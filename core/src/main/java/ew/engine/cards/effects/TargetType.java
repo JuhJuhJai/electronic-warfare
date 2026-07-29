@@ -1,0 +1,157 @@
+package ew.engine.cards.effects;
+
+/**
+ * Enum of target params. Names resovled in match.
+ * (Card, Commander, Zone, LivingObject) applies to a type of target based on its instance state.
+ */
+public enum TargetType {
+    // These targets are for Pattern Targets, referential to the lane|col position of the card using it.
+    // In choosing available targets, these are INCLUSIVE.
+    // ...damn I've gotta get more creative with patterns.
+    // f = forward, r = right, b = backwards, l = left.
+    Zone3f3l, Zone3f2l, Zone3f1l, Zone3f, Zone3f1r, Zone3f2r, Zone3f3r,
+    Zone2f3l, Zone2f2l, Zone2f1l, Zone2f, Zone2f1r, Zone2f2r, Zone2f3r,
+    Zone1f3l, Zone1f2l, Zone1f1l, Zone1f, Zone1f1r, Zone1f2r, Zone1f3r,
+    Zone3l,   Zone2l,   Zone1l,  ZoneSelf, Zone1r,  Zone2r,   Zone3r,
+    Zone1b3l, Zone1b2l, Zone1b1l, Zone1b, Zone1b1r, Zone1b2r, Zone1b3r,
+    Zone2b3l, Zone2b2l, Zone2b1l, Zone2b, Zone2b1r, Zone2b2r, Zone2b3r,
+    Zone3b3l, Zone3b2l, Zone3b1l, Zone3b, Zone3b1r, Zone3b2r, Zone3b3r,
+
+    // A Target that mentions Target is used when a TargetField or TargetOffField is explicitly stated before
+    Target,
+    ExceptUsersTargets,
+
+    // Declared types also are used when a Declaration is made beforehand.
+    DeclaredName,
+    DeclaredAttribute,
+    DeclaredPile,
+    /** As a targetType, keeps object that are in the declared direction */
+    DeclaredDirection,
+
+    // Targets used when target isn't explicitly stated
+    Self,
+    NotSelf,
+    OwningCommander,
+    ControllingCommander,
+    UsingCommander, // The Commander that pays the cost when the card isn't on the field (before being placed, activated in hand, etc.)
+    OpponentCommander,
+
+    Gamestate, // Used singularly, for something not owned by anything except the match (the current phase, for example)
+
+    ZonesOnly,
+    // For effects other than the above, zone targets include the cards in the zones.
+    FieldZones,
+    OccupiedZones,
+    UnoccupiedZones,
+    ZonesOnYourSide,
+    ZonesOnYourOpponentsSide,
+    OpenFieldZones,
+    AttackZones,
+    FrontlineZones,
+    BacklineZones,
+    ProductionZones,
+    CloseProductionZones,
+    FarProductionZones,
+
+    ZonesAdjacentToThis,
+    ZonesAdjacentToTarget,
+    ZonesInThisLane,
+    ZonesInThisFile,
+    ZonesInTargetsLane,
+    ZonesInTargetsFile,
+    ZonesYouControl,
+    ZonesYouDontControl,
+
+    // Card targets
+    Cards,
+    CardsExceptThisCard,
+
+    CardsYouOwn,
+    CardsYouDontOwn,
+    CardsYouControl,
+    CardsYouDontControl,
+    CardsYouUse,
+    CardsYouDontUse,
+
+    AttackCards,
+    ProductionCards,
+    DecisiveCards,
+    TokenCards,
+
+    HumanCards,
+    MachineCards,
+    RockCards,
+    PlantCards,
+    WindCards,
+    WaterCards,
+    FlameCards,
+    BeastCards,
+    DivineCards,
+    GhoulCards,
+    EtherCards,
+    RitualCards,
+
+    FaceUpCards,
+    FaceDownCards,
+    ShroudableCards,
+    ShroudedCards,
+    CardsShroudedThisTurn,
+    CardsNotShroudedThisTurn,
+    RevealedCards,
+    UnrevealedCards,
+    DestroyedCards, // refers to destroyed cards on the field
+    NonDestroyedCards,
+    RidingCards,
+    RodeCards,
+
+    CardsOnTheField,
+    CardsInHand,
+    CardsInDeck,
+    CardsInDecisiveDeck,
+    CardsInDestroyedPile,
+    CardsInDiscardPile,
+    CardsInDisplacedPile,
+
+    CardsNotOnTheField,
+    CardsNotInHand,
+    CardsNotInDeck,
+    CardsNotInDecisiveDeck,
+    CardsNotDestroyed,
+    CardsNotDiscarded,
+    CardsNotDisplaced,
+
+    // Rideability checks
+    RideableCards,
+    RideableCardsWithoutARider,
+    RideableCardsWhoseRideableCostCanBePaidByUser,
+    CardsThatCanRideAnAdjacentCard, // CardsAdjacentToARideableCardWithNoRiderANDWhoseRideableCostCanBePaidByUser
+    CardsThatCanRideTheTarget,
+
+    WithFortificationCounters, WithFrozenCounters, WithFlameCounters,
+    WithInfectionCounters, WithEtherealCounters, WithEchoCounters,
+    WithMomentumCounters,
+
+    WithEnergyCounters, WithBountyCounters, WithScrapCounters, WithTideCounters,
+    WithRageCounters, WithSturdyCounters, WithSiGNLCounters, WithTravelCounters,
+    WithFervorCounters, WithStorageCounters, WithUndeadCounters, WithVirtueCounters,
+    WithSinCounters, WithDreamCounters, WithInjectionCounters, WithVeilCounters,
+    WithOverchargeCounters,
+
+    PlacementCostIsMet, // by the user of the checked card
+
+    // For cards that are used by an effect that places cards
+    // Cards that can be used are stored in the target of the card that places cards.
+    CurrentlyUsableCards,
+
+    // PlacementCostCanBeMet excludes the card that would be placed from using itself.
+    PlacementCostCanBeMetByUsersFieldCards,
+    PlacementCostCanBeMetByUsersCardsInHand,
+    PlacementCostCanBeMetByUsersDestroyedCards,
+    PlacementCostCanBeMetByUsersDiscardedCards,
+    PlacementCostCanBeMetByUsersDisplacedCards,
+    PlacementCostCanBeMetByUsersDeck,
+    PlacementCostCanBeMetByUsersDecisivePileCards,
+    PlacementCostCanBeMetByTargets,
+    PlacementCostCanBeMetByAnyFieldCards,
+    PlacementCostCanBeMetByOpponentsFieldCards,
+}

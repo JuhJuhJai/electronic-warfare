@@ -1,0 +1,83 @@
+package ew.engine.cards.effects;
+
+import ew.engine.resolver.VariableGameNum;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Conditions (along with the effect's type) are what determine when an effect can be used.
+ * This is an information class.
+ */
+public class Condition {
+    final List<Condition> conditions;
+    final ConditionType type;
+    final List<TargetType> targetType; // Multiple targets indicates more stipulations checked cards must meet
+    final VariableGameNum check;
+
+    public List<Condition> getCheckConditions() {
+        return conditions;
+    }
+    public ConditionType getType() {
+        return type;
+    }
+    public List<TargetType> getTarget() {
+        return targetType;
+    }
+    public VariableGameNum getCheck() {
+        return check;
+    }
+
+    protected Condition(List<Condition> checkConditions, ConditionType type, List<TargetType> targetType, VariableGameNum check) {
+        this.conditions = checkConditions;
+        this.type = type;
+        this.targetType = targetType;
+        this.check = check;
+    }
+
+    public static Condition inPosition(List<TargetType> usableState) {
+        Condition condition = new Condition(List.of(), ConditionType.MinThings, new ArrayList<>(List.of(TargetType.Self)), new VariableGameNum(1));
+        condition.getTarget().addAll(usableState);
+        return condition;
+    }
+
+    public static Condition inPosition(TargetType usableState) {
+        return inPosition(List.of(usableState));
+    }
+
+    public static Condition timing(ConditionType timingPoint) {
+        return new Condition(List.of(), timingPoint, List.of(TargetType.Gamestate), VariableGameNum.ZERO());
+    }
+
+    public static Condition of(ConditionType type, List<TargetType> targetType, VariableGameNum check) {
+        return new Condition(List.of(), type, targetType, check);
+    }
+
+    public static Condition of(ConditionType type, List<TargetType> targetType, int check) {
+        return of(type, targetType, new VariableGameNum(check));
+    }
+
+    public static Condition of(ConditionType type, TargetType targetType, VariableGameNum check) {
+        return of(type, List.of(targetType), check);
+    }
+
+    public static Condition of(ConditionType type, TargetType targetType, int check) {
+        return of(type, List.of(targetType), new VariableGameNum(check));
+    }
+
+    public static Condition conditional(List<Condition> checkConditions, ConditionType type, List<TargetType> targetType, VariableGameNum check) {
+        return new Condition(checkConditions, type, targetType, check);
+    }
+
+    public static Condition conditional(List<Condition> checkConditions, ConditionType type, List<TargetType> targetType, int check) {
+        return conditional(checkConditions, type, targetType, new VariableGameNum(check));
+    }
+
+    public static Condition conditional(List<Condition> checkConditions, ConditionType type, TargetType targetType, VariableGameNum check) {
+        return conditional(checkConditions, type, List.of(targetType), check);
+    }
+
+    public static Condition conditional(List<Condition> checkConditions, ConditionType type, TargetType targetType, int check) {
+        return conditional(checkConditions, type, List.of(targetType), new VariableGameNum(check));
+    }
+}
