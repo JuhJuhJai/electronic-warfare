@@ -62,6 +62,17 @@ public class EffectChange {
         return of(type, List.of(target), new VariableGameNum(strength));
     }
 
+    /** Abbreviation that sets strength to 1. Still normally specify a strength of 1 unless the type is clear. (e.g. destroy) */
+    public static EffectChange of(EffectChangeType type, List<TargetType> targets) {
+        return of(type, targets, new VariableGameNum(1));
+    }
+
+    /** Abbreviation that sets strength to 1. Still normally specify a strength of 1 unless the type is clear. (e.g. destroy) */
+    public static EffectChange of(EffectChangeType type, TargetType target) {
+        return of(type, List.of(target), 1);
+    }
+
+
     public static EffectChange duration(EffectChangeType type, List<TargetType> targets, VariableGameNum strength, EffectDuration duration) {
         return new EffectChange(List.of(), type, targets, strength, duration);
     }
@@ -77,6 +88,7 @@ public class EffectChange {
     public static EffectChange duration(EffectChangeType type, TargetType target, int strength, EffectDuration duration) {
         return duration(type, List.of(target), new VariableGameNum(strength), duration);
     }
+
 
     public static EffectChange conditional(List<Condition> conditions, EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
         return new EffectChange(conditions, type, targets, strength, EffectDuration.INSTANT());

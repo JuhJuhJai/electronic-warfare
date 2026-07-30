@@ -68,11 +68,25 @@ public class Effect {
                 Condition.of(type == CardType.ATTACK ?
                         ConditionType.AvailableAttackPlacementSpace :
                         ConditionType.AvailableProductionPlacementSpace,
-                    new ArrayList<TargetType>(List.of(TargetType.UsingCommander)), 1)
+                    List.of(TargetType.UsingCommander), 1)
             ),
             List.of(
                 EffectChange.of(EffectChangeType.PayMaterial, new ArrayList<TargetType>(List.of(TargetType.UsingCommander)), placeMaterialCost)
             )
+        );
+    }
+
+    /** Abbreviation for BASIC_MATERIAL that takes a token */
+    public static Effect TOKEN_MATERIAL(CardType tokenType) {
+        if (!(tokenType == CardType.TOKENATTACK || tokenType == CardType.TOKENPRODUCTION)) throw new IllegalArgumentException("Invalid card type (" + tokenType + ") for Token Material Cost.");
+        return PLACE_COST("",
+            List.of(
+                Condition.of(tokenType == CardType.TOKENATTACK ?
+                        ConditionType.AvailableAttackPlacementSpace :
+                        ConditionType.AvailableProductionPlacementSpace,
+                    List.of(TargetType.UsingCommander), 1)
+            ),
+            List.of()
         );
     }
 
@@ -105,6 +119,14 @@ public class Effect {
 
     public static Effect UNSHROUD(String effectText, List<EffectChange> effect) {
         return UNSHROUD(effectText, List.of(), effect);
+    }
+
+    public static Effect UNSHROUD(String effectText, List<EffectChange> cost, EffectChange effect) {
+        return new Effect(effectText, false, EffectType.Unshroud, List.of(), cost, List.of(effect));
+    }
+
+    public static Effect UNSHROUD(String effectText, EffectChange effect) {
+        return UNSHROUD(effectText, List.of(), List.of(effect));
     }
 
     // Placed CAN have a condition. It's treated like a trigger. It ALWAYS must remain on the field before it resolves, however.

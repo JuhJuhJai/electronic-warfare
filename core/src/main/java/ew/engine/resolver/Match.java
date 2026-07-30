@@ -223,14 +223,16 @@ public class Match {
                                 }
 
                                 case PlaceUsingHand -> {
-                                    final CardInstance cardToPlace = state.getCard(change.getChoiceInfo().getFirst());
+                                    final CardInstance cardToPlace = state.getCard(change.getChoiceInfo().get
+                                        (0));
 
                                 }
 
                                 case Damage -> {
                                     if (boardLocation != BoardLocation.FIELD)
                                         throw new IllegalStateException(target + " isn't on the field to be dealt damage.");
-                                    int damage = change.getChoiceInfo().getFirst();
+                                    int damage = change.getChoiceInfo().get
+                                        (0);
                                     final int startingDamage = damage;
 
                                     // Fortification Counter Clause
@@ -263,7 +265,8 @@ public class Match {
                                 case Restore -> {
                                     if (boardLocation != BoardLocation.FIELD)
                                         throw new IllegalStateException(target + " isn't on the field to be restored.");
-                                    int restoration = change.getChoiceInfo().getFirst();
+                                    int restoration = change.getChoiceInfo().get
+                                        (0);
                                     final int startingRestoration = restoration;
 
                                     // Infection Counter Clause
@@ -294,12 +297,14 @@ public class Match {
 
                                 // Inherent Counters
                                 case AddFortificationCounters -> {
-                                    target.addCounter(CounterType.Fortification, change.getChoiceInfo().getFirst());
+                                    target.addCounter(CounterType.Fortification, change.getChoiceInfo().get
+                                        (0));
                                 }
 
                                 // NonInherent Counters
                                 case AddEnergyCounters -> {
-                                    target.addCounter(CounterType.Energy, change.getChoiceInfo().getFirst());
+                                    target.addCounter(CounterType.Energy, change.getChoiceInfo().get
+                                        (0));
                                 }
 
                                 default ->
@@ -330,7 +335,9 @@ public class Match {
      * Automatically returns the first option if there's only one option for a legalChoice.
      */
     private GameChoiceChange getPlayerChangeChoice(ControllerInstance controller, List<GameChoiceChange> legalChoices) {
-        if (legalChoices.size() == 1 && legalChoices.getFirst().effect.getType() != EffectChangeType.Target) return legalChoices.getFirst();
+        if (legalChoices.size() == 1 && legalChoices.get
+            (0).effect.getType() != EffectChangeType.Target) return legalChoices.get
+            (0);
         return controller.getEffectChoice(legalChoices, random);
     }
 
@@ -514,6 +521,7 @@ public class Match {
                     }
                     if (checkVal > 0) return false;
                 }
+
                 case AvailableProductionPlacementSpace -> {
                     for (CommanderInstance check : getCommanderChoices(condition, activeContinuous)) {
                         for (ZoneInstance zoneInstance : state.getField().playerProductionZones(check.getSide())) {
@@ -1008,12 +1016,13 @@ public class Match {
                     };
 
                     availableChoices.removeIf(candidate -> {
-                        switch (candidate.getInstancedPlaceCost().getConditions().getFirst().getType()) {
+                        switch (candidate.getInstancedPlaceCost().getConditions().get(0).getType()) {
                             case MaterialAvailable -> {
                                 final List<Integer> availableMaterial = new ArrayList<Integer>(cardsForMaterial.stream()
                                     .filter(c -> c.getInstanceID() != candidate.getInstanceID() // A card can't use itself
                                         // A card must use cards which match with its MaterialAvailable target
-                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().getFirst(), activeConstantContinuous)).isEmpty())
+                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get
+                                        (0), activeConstantContinuous)).isEmpty())
                                     .map(c -> getMaterialPlaceCost(c).getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, activeConstantContinuous))
                                     .toList()
                                 );
@@ -1024,12 +1033,14 @@ public class Match {
                             case CountersAvailable -> {  // Specific counter types to check will be added, if needed
                                 final int availableCounters = cardsForMaterial.stream()
                                     .filter(c -> c.getInstanceID() != candidate.getInstanceID() // A card can't use itself
-                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().getFirst(), activeConstantContinuous)).isEmpty())
+                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get
+                                        (0), activeConstantContinuous)).isEmpty())
                                     .map(CardInstance::getCounters)
                                     .flatMap(List::stream)
                                     .toList()
                                     .size();
-                                final int neededCounters = candidate.getInstancedPlaceCost().getConditions().getFirst().getCheck()
+                                final int neededCounters = candidate.getInstancedPlaceCost().getConditions().get
+                                        (0).getCheck()
                                     .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, activeConstantContinuous);
                                 return neededCounters > availableCounters;
                             }
@@ -1038,10 +1049,12 @@ public class Match {
                                 cardsForMaterial.stream()
                                     .filter(c -> c.getInstanceID() != candidate.getInstanceID() // A card can't use itself
                                         && c.getPosition().getBoardLocation() == BoardLocation.FIELD // Can only take health from cards on the field
-                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().getFirst(), activeConstantContinuous)).isEmpty())
+                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get
+                                        (0), activeConstantContinuous)).isEmpty())
                                     .map(CardInstance::getHealthInstance)
                                     .forEach(availableHealth::addAndGet);
-                                final int neededHealth = candidate.getInstancedPlaceCost().getConditions().getFirst().getCheck()
+                                final int neededHealth = candidate.getInstancedPlaceCost().getConditions().get
+                                        (0).getCheck()
                                     .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, activeConstantContinuous);
                                 return neededHealth > availableHealth.get();
                             }
@@ -1097,10 +1110,10 @@ public class Match {
     private static VariableGameNum getMaterialPlaceCost(LivingObject check) {
         for (EffectChangeInstance change : check.getInstancedPlaceCost().getInstanceEffectChanges()) {
             switch (change.getType()) {
-                case EffectChangeType.PayMaterial, EffectChangeType.DisplaceMaterial,
-                     EffectChangeType.DiscardMaterial, EffectChangeType.DestroyMaterial,
-                     EffectChangeType.ReturnMaterialToHand, EffectChangeType.ShuffleMaterial,
-                     EffectChangeType.SendMaterialToDecisiveDeck, EffectChangeType.AddRageCountersToMaterial
+                case PayMaterial, DisplaceMaterial,
+                     DiscardMaterial, DestroyMaterial,
+                     ReturnMaterialToHand, ShuffleMaterial,
+                     SendMaterialToDecisiveDeck, AddRageCountersToMaterial
                      -> {
                     return change.getStrengthInstance();
                 }

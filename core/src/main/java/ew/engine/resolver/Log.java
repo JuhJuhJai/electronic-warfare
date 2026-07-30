@@ -1,4 +1,4 @@
-package ew.engine.log;
+package ew.engine.resolver;
 
 import ew.engine.board.GameEvent;
 

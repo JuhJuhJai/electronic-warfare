@@ -3,7 +3,7 @@ package ew.engine.board;
 import ew.playerData.CardStored;
 import ew.playerData.Commander;
 import ew.playerData.Deck;
-import ew.engine.log.Log;
+import ew.engine.resolver.Log;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -213,8 +213,8 @@ public final class GameState {
             checkZone.getCards().removeIf(cardInstance -> !cardInstance.occupiesZone);
             if (checkZone.getCards().size() > 2) throw new IllegalStateException("Zone " + checkZone + " has more than two cards.");
             if (checkZone.getCards().size() == 2) {
-                if (checkZone.getCards().getFirst().isRider()) if (!checkZone.getCards().getLast().isRode()) throw new IllegalStateException("Zone " + checkZone + " hsa a rider without a rode card.");
-                else if (checkZone.getCards().getFirst().isRode()) if (!checkZone.getCards().getLast().isRider()) throw new IllegalStateException("Zone " + checkZone + " has a rode card without a rider.");
+                if (checkZone.getCards().get(0).isRider()) if (!checkZone.getCards().get(1).isRode()) throw new IllegalStateException("Zone " + checkZone + " hsa a rider without a rode card.");
+                else if (checkZone.getCards().get(0).isRode()) if (!checkZone.getCards().get(1).isRider()) throw new IllegalStateException("Zone " + checkZone + " has a rode card without a rider.");
                 else throw new IllegalStateException("Zone " + checkZone + " has 2 cards without a rider or rode card.");
             }
         }

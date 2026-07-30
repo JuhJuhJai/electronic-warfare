@@ -306,8 +306,61 @@ public class CardDefinition {
                 ));
             }
 
-            // I don't want to have to change the resolving system later for rituals, so I'm just implementing one now.
             case 6 -> {
+                rarity = CardRarity.COMMON;
+                cardArt = "Card Placeholder.jpg";
+                name = "Backroom Dealer";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.PRODUCTION;
+                attribute = CardAttribute.Human;
+                health = 6;
+
+                placeCost = Effect.BASIC_MATERIAL(CardType.PRODUCTION, 6);
+
+                effects = new ArrayList<Effect>(Arrays.asList(
+                    Effect.PRODUCTION(2),
+                    Effect.FIELD_ACTIVATABLE(
+                        "While you control a shrouded card in attack zone(s), pay 3 material → " +
+                            "place a shrouded Conspiracy Token, then you can secretly swap the positions of " +
+                            "two shrouded cards you own in attack zones.",
+                        new ArrayList<Condition>(List.of(
+                            Condition.of(ConditionType.MinThings, List.of(TargetType.FieldZones, TargetType.ShroudedCards), 1),
+                            Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, 3)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, 3)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.PlaceConspiracyToken, List.of(TargetType.ZonesOnly, TargetType.AttackZones), 1),
+                            EffectChange.of(EffectChangeType.Swap, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
+                        ))
+                    )
+                ));
+            }
+
+            case 7 -> {
+                rarity = CardRarity.COMMON;
+                cardArt = "Card Placeholder.jpg";
+                name = "Conspiracy Token";
+                isToken = true;
+                isDecisive = false;
+                type = CardType.TOKENATTACK;
+                attribute = CardAttribute.Human;
+                health = 1;
+
+                placeCost = Effect.TOKEN_MATERIAL(CardType.TOKENATTACK);
+
+                effects = new ArrayList<Effect>(List.of(
+                    Effect.UNSHROUD(
+                        "Unshroud: Destroy this card.",
+                        EffectChange.of(EffectChangeType.Destroy, TargetType.Self)
+                    )
+                ));
+            }
+
+            // I don't want to have to change the resolving system later for rituals, so I'm just implementing one now.
+            case 8 -> {
                 rarity = CardRarity.COMMON;
                 cardArt = "Card Placeholder.jpg";
                 name = "Plantsheep";
@@ -408,13 +461,13 @@ public class CardDefinition {
         }
     }
 
-    /** Returns a token's cardID based on its given placement change */
+    /** Returns a token's cardID based on its referenced EffectChangeType */
     public static int getTokenID(EffectChangeType tokenPlacement) {
         if (!(tokenPlacement.ordinal() >= 28 && tokenPlacement.ordinal() <= 45))
             throw new IllegalArgumentException("Invalid EffectChangeType (" + tokenPlacement + ") for getTokenID.");
 
         return switch(tokenPlacement) {
-            // etc
+            case PlaceConspiracyToken -> 7;
             default -> throw new IllegalArgumentException("Token type (" + tokenPlacement.toString().substring(5) + ") not yet implemented.");
         };
     }
