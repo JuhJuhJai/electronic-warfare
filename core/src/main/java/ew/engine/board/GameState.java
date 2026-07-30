@@ -17,8 +17,9 @@ import java.util.stream.Stream;
  */
 public final class GameState {
 
-    public final AtomicInteger livingID = new AtomicInteger(3); // gamestate is 0, commander 1 is 1, commander 2 is 2
+    public final AtomicInteger livingID = new AtomicInteger(1); // gamestate is 0, commander 1 is 1, commander 2 is 2
     public final AtomicInteger effectID = new AtomicInteger(0);
+    public final AtomicInteger nextPriority = new AtomicInteger(1);
 
     final Log log = new Log();
     final Field field = new Field(livingID);
@@ -63,19 +64,20 @@ public final class GameState {
 
     /** Also initializes commander decks. */
     public GameState(Commander goingFirst, Deck goingFirstDeck, Commander goingSecond, Deck goingSecondDeck, SplittableRandom random) {
-        this.playerOne = new CommanderInstance(goingFirst, 1, effectID);
+        this.playerOne = new CommanderInstance(goingFirst, livingID, effectID);
         for (Map.Entry<CardStored, Integer> entry : goingFirstDeck.getCards().entrySet()) {
             for (int i = entry.getValue(); i >= 0; i--) {
                 playerOne.getDeck().add(new CardInstance(playerOne, entry.getKey(), livingID, effectID));
             }
         }
 
-        this.playerTwo = new CommanderInstance(goingSecond, 2, effectID);
+        this.playerTwo = new CommanderInstance(goingSecond, livingID, effectID);
         for (Map.Entry<CardStored, Integer> entry : goingSecondDeck.getCards().entrySet()) {
             for (int i = entry.getValue(); i >= 0; i--) {
                 playerTwo.getDeck().add(new CardInstance(playerTwo, entry.getKey(), livingID, effectID));
             }
         }
+
 
         playerOne.shuffleDeck(random.nextLong());
         playerTwo.shuffleDeck(random.nextLong());
@@ -85,8 +87,6 @@ public final class GameState {
     public Log getLog()     { return log; }
     public CommanderInstance getCommander(SideID id) { return id == SideID.ONE ? playerOne : playerTwo; }
     public CommanderInstance getOpponentOf(SideID id) { return getCommander(id.opponent()); }
-    public LivingObject getLivingObject(int instanceID) { for (LivingObject check : getLivingObjects()) if (check.getInstanceID() == instanceID) return check;
-        throw new IllegalArgumentException("No LivingObject exists with an id of " + instanceID); }
     public int getTurn()                 { return turn; }
     public Phase getPhase()              { return phase; }
     public SideID getWinner()            { return winner; }
@@ -177,6 +177,12 @@ public final class GameState {
             .map(LivingObject::getSelf)
             .sorted(Comparator.comparingInt(LivingObject::getPriority).reversed())
             .toList();
+    }
+
+    public LivingObject getLivingObject(int instanceID) {
+        if (instanceID == 0) return null;
+        for (LivingObject check : getLivingObjects()) if (check.getInstanceID() == instanceID) return check;
+        throw new IllegalArgumentException("No LivingObject exists with an id of " + instanceID);
     }
     public CardInstance getCard(int cardID) throws IllegalArgumentException {
         for (CardInstance card : getCards()) if (card.getInstanceID() == cardID) return card;

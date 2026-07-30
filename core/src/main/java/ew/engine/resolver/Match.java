@@ -109,46 +109,6 @@ public class Match {
     }
 
     /**
-     * Resolves trigger chain rules, which are as follows:
-     * When a timing point is reached, check for any triggers whose conditions are true. Those triggers are "met".
-     * Commanders alternate choices for which trigger they own that has been met which they want to resolve.
-     * The commander who chooses first is the one who has the first opportunity to play this turn.
-     * If a commander doesn't have any met triggers, then their opponent resolves any of theirs.
-     * If neither commander has any met triggers, or all triggers that remain are strategic and they aren't chosen, then the trigger chain ends.
-     * At the end of the trigger chain, remove all that's "Just happened"
-     * For the purpose of this, placed effects are triggers whose condition is "If this card is placed [cost] -> [effect]"
-     */
-    private void resolveTriggerChains() {
-        List<EffectChangeInstance> c = getActiveConstantContinuous();
-        List<EffectInstance> metEffects = getAvailableEffects(c);
-        if (metEffects.isEmpty()) return;
-
-
-        state.setBetweenEffects(true);
-
-        state.setBetweenEffects(false);
-
-
-        state.clearJustHappened();
-    }
-
-    /**
-     * Abbreviation for resolveGameChoice with zero strength and no target.
-     */
-    private void systemChange(EffectChangeType changeType, List<EffectChangeInstance> activeContinuous) {
-        resolveGameChange(List.of(
-            new GameChoiceChange(
-                new EffectChangeInstance(
-                    EffectChange.system(changeType),
-                    null,
-                    state.getEffectID(),
-                    null),
-                (List<LivingObject>) null,
-                null)),
-            activeContinuous);
-    }
-
-    /**
      * Given a gameChoiceChange (several if simultaneous) in priority order, resolves that change's effect on the gamestate.
      * ActiveContinuous may include an optional continuous whose effect has been chosen to be used.
      */
@@ -223,16 +183,14 @@ public class Match {
                                 }
 
                                 case PlaceUsingHand -> {
-                                    final CardInstance cardToPlace = state.getCard(change.getChoiceInfo().get
-                                        (0));
+                                    final CardInstance cardToPlace = state.getCard(change.getChoiceInfo().get(0));
 
                                 }
 
                                 case Damage -> {
                                     if (boardLocation != BoardLocation.FIELD)
                                         throw new IllegalStateException(target + " isn't on the field to be dealt damage.");
-                                    int damage = change.getChoiceInfo().get
-                                        (0);
+                                    int damage = change.getChoiceInfo().get(0);
                                     final int startingDamage = damage;
 
                                     // Fortification Counter Clause
@@ -265,8 +223,7 @@ public class Match {
                                 case Restore -> {
                                     if (boardLocation != BoardLocation.FIELD)
                                         throw new IllegalStateException(target + " isn't on the field to be restored.");
-                                    int restoration = change.getChoiceInfo().get
-                                        (0);
+                                    int restoration = change.getChoiceInfo().get(0);
                                     final int startingRestoration = restoration;
 
                                     // Infection Counter Clause
@@ -297,14 +254,12 @@ public class Match {
 
                                 // Inherent Counters
                                 case AddFortificationCounters -> {
-                                    target.addCounter(CounterType.Fortification, change.getChoiceInfo().get
-                                        (0));
+                                    target.addCounter(CounterType.Fortification, change.getChoiceInfo().get(0));
                                 }
 
                                 // NonInherent Counters
                                 case AddEnergyCounters -> {
-                                    target.addCounter(CounterType.Energy, change.getChoiceInfo().get
-                                        (0));
+                                    target.addCounter(CounterType.Energy, change.getChoiceInfo().get(0));
                                 }
 
                                 default ->
@@ -331,13 +286,51 @@ public class Match {
     }
 
     /**
+     * Resolves trigger chain rules, which are as follows:
+     * When a timing point is reached, check for any triggers whose conditions are true. Those triggers are "met".
+     * Commanders alternate choices for which trigger they own that has been met which they want to resolve.
+     * The commander who chooses first is the one who has the first opportunity to play this turn.
+     * If a commander doesn't have any met triggers, then their opponent resolves any of theirs.
+     * If neither commander has any met triggers, or all triggers that remain are strategic and they aren't chosen, then the trigger chain ends.
+     * At the end of the trigger chain, remove all that's "Just happened"
+     * For the purpose of this, placed effects are triggers whose condition is "If this card is placed [cost] -> [effect]"
+     */
+    private void resolveTriggerChains() {
+        List<EffectChangeInstance> c = getActiveConstantContinuous();
+        List<EffectInstance> metEffects = getAvailableEffects(c);
+        if (metEffects.isEmpty()) return;
+
+
+        state.setBetweenEffects(true);
+
+        state.setBetweenEffects(false);
+
+
+        state.clearJustHappened();
+    }
+
+    /**
+     * Abbreviation for resolveGameChoice with zero strength and no target.
+     */
+    private void systemChange(EffectChangeType changeType, List<EffectChangeInstance> activeContinuous) {
+        resolveGameChange(List.of(
+                new GameChoiceChange(
+                    new EffectChangeInstance(
+                        EffectChange.system(changeType),
+                        null,
+                        state.getEffectID(),
+                        null),
+                    (List<LivingObject>) null,
+                    null)),
+            activeContinuous);
+    }
+
+    /**
      * Returns the choice a commander chooses from a list of gameChoiceChanges.
      * Automatically returns the first option if there's only one option for a legalChoice.
      */
     private GameChoiceChange getPlayerChangeChoice(ControllerInstance controller, List<GameChoiceChange> legalChoices) {
-        if (legalChoices.size() == 1 && legalChoices.get
-            (0).effect.getType() != EffectChangeType.Target) return legalChoices.get
-            (0);
+        if (legalChoices.size() == 1 && legalChoices.get(0).effect.getType() != EffectChangeType.Target) return legalChoices.get(0);
         return controller.getEffectChoice(legalChoices, random);
     }
 
@@ -358,21 +351,34 @@ public class Match {
                 // Adds usable continuous that affect the future change first.
                 for (EffectChangeInstance chosenContinuous : getActiveOptionalContinuous(change, activeConstantContinuous)) {
                     final List<GameChoiceChange> continuousChoices = new ArrayList<>();
-                    for (LivingObject target : getLivingChoices(chosenContinuous, activeConstantContinuous)) {
-                        continuousChoices.add()
+                    if (!(chosenContinuous.getTargetInstance() == null || chosenContinuous.getTargetInstance().isEmpty())) {
+                        for (LivingObject target : getLivingChoices(chosenContinuous, activeConstantContinuous)) {
+                            continuousChoices.add(new GameChoiceChange(
+                                chosenContinuous,
+                                List.of(target),
+                                List.of(chosenContinuous.getStrengthInstance()
+                                    .getValue(state, sideIDtoController(chosenContinuous.getUser().getUser()), chosenContinuous, target, activeConstantContinuous)
+                            )));
+                        }
                     }
+                    else continuousChoices.add(new GameChoiceChange(
+                        chosenContinuous,
+                        List.of(),
+                        List.of(chosenContinuous.getStrengthInstance()
+                            .getValue(state, sideIDtoController(chosenContinuous.getUser().getUser()), chosenContinuous, null, activeConstantContinuous))
+                    ));
                     effectSegment.add(continuousChoices);
                 }
 
-                final List<GameChoiceChange> choices = new ArrayList<>();
                 // Given a game choice, parses the current change to add every available choice for that change ONLY to choices.
                 // There's always at least 1 choice (as something like "damage" would have 1 choice to do that number of damage).
+                final List<GameChoiceChange> choices = new ArrayList<>();
                 final LivingObject user = change.getUser();
                 switch (change.getType()) {
                     // Added: one target can target multiple things in one change
                     case Target -> {
                         final int numOfTargets = change.getStrengthInstance()
-                            .getValue(state, sideIDtoController(user.getUser()), change, activeConstantContinuous);
+                            .getValue(state, sideIDtoController(user.getUser()), change, user,  activeConstantContinuous);
 
                         final List<LivingObject> availableTargets = getLivingChoices(change, activeConstantContinuous);
                         for (int i = 0; i < numOfTargets; i++) {
@@ -386,13 +392,16 @@ public class Match {
                     }
 
                     // If a gameChoiceChange's type doesn't need anything other than strength to resolve on its targets.
-                    // If a continuous effect can be used on it, then it can't be default.
-                    default -> choices.add(new GameChoiceChange(
-                        change,
-                        getLivingChoices(change, activeConstantContinuous),
-                        List.of(change
-                            .getStrengthInstance()
-                            .getValue(state, sideIDtoController(user.getUser()), change, activeConstantContinuous))));
+                    default -> {
+                        for (LivingObject choice : getLivingChoices(change, activeConstantContinuous)) {
+                            choices.add(new GameChoiceChange(
+                                change,
+                                choice,
+                                List.of(change
+                                    .getStrengthInstance()
+                                    .getValue(state, sideIDtoController(user.getUser()), change, choice, activeConstantContinuous))));
+                        }
+                    }
                 }
                 effectSegment.add(choices);
             }
@@ -501,7 +510,7 @@ public class Match {
 
         // Conditions based on the effect's actual conditions
         for (ConditionInstance condition : effect.getInstanceConditions()) {
-            int checkVal = condition.getCheck().getValue(state, controller, condition, activeContinuous);
+            int checkVal = condition.getCheck().getValue(state, controller, condition, user, activeContinuous);
             switch (condition.getType()) {
                 case MinHealth -> {
                     for(LivingObject check : getLivingChoices(condition, activeContinuous)) checkVal -= check.getHealthInstance();
@@ -591,7 +600,7 @@ public class Match {
                     return !canMakeExactSum(
                         getLivingChoices(condition, activeContinuous).stream()
                             .filter(o -> o.getInstanceID() != user.getInstanceID())
-                            .map(c -> getMaterialPlaceCost(c).getValue(state, controller, condition, activeContinuous))
+                            .map(c -> getMaterialPlaceCost(c).getValue(state, controller, condition, user, activeContinuous))
                             .toList(),
                         checkVal);
                 }
@@ -1021,27 +1030,24 @@ public class Match {
                                 final List<Integer> availableMaterial = new ArrayList<Integer>(cardsForMaterial.stream()
                                     .filter(c -> c.getInstanceID() != candidate.getInstanceID() // A card can't use itself
                                         // A card must use cards which match with its MaterialAvailable target
-                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get
-                                        (0), activeConstantContinuous)).isEmpty())
+                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get(0), activeConstantContinuous)).isEmpty())
                                     .map(c -> getMaterialPlaceCost(c).getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, activeConstantContinuous))
                                     .toList()
                                 );
                                 final int candidateMaterial = getMaterialPlaceCost(candidate)
-                                    .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, activeConstantContinuous);
+                                    .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, candidate, activeConstantContinuous);
                                 return !canMakeExactSum(availableMaterial, candidateMaterial);
                             }
                             case CountersAvailable -> {  // Specific counter types to check will be added, if needed
                                 final int availableCounters = cardsForMaterial.stream()
                                     .filter(c -> c.getInstanceID() != candidate.getInstanceID() // A card can't use itself
-                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get
-                                        (0), activeConstantContinuous)).isEmpty())
+                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get(0), activeConstantContinuous)).isEmpty())
                                     .map(CardInstance::getCounters)
                                     .flatMap(List::stream)
                                     .toList()
                                     .size();
-                                final int neededCounters = candidate.getInstancedPlaceCost().getConditions().get
-                                        (0).getCheck()
-                                    .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, activeConstantContinuous);
+                                final int neededCounters = candidate.getInstancedPlaceCost().getConditions().get(0).getCheck()
+                                    .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, candidate, activeConstantContinuous);
                                 return neededCounters > availableCounters;
                             }
                             case HealthAvailable -> {
@@ -1049,13 +1055,11 @@ public class Match {
                                 cardsForMaterial.stream()
                                     .filter(c -> c.getInstanceID() != candidate.getInstanceID() // A card can't use itself
                                         && c.getPosition().getBoardLocation() == BoardLocation.FIELD // Can only take health from cards on the field
-                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get
-                                        (0), activeConstantContinuous)).isEmpty())
+                                        && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get(0), activeConstantContinuous)).isEmpty())
                                     .map(CardInstance::getHealthInstance)
                                     .forEach(availableHealth::addAndGet);
-                                final int neededHealth = candidate.getInstancedPlaceCost().getConditions().get
-                                        (0).getCheck()
-                                    .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, activeConstantContinuous);
+                                final int neededHealth = candidate.getInstancedPlaceCost().getConditions().get(0).getCheck()
+                                    .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, candidate, activeConstantContinuous);
                                 return neededHealth > availableHealth.get();
                             }
                             default -> { return true; } // the card doesn't have a "uses cards" condition first, so it doesn't use cards to place.

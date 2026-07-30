@@ -3,21 +3,23 @@ package ew.server;
 import ew.playerData.Commander;
 import ew.engine.resolver.Match;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public class Server {
-    final Map<Long, Commander> commanderList;
-    final Map<Long, Match> matchList;
-    final List<Commander> waitingRoom;
+    final int WAITING_TIME = 20; // Seconds
+    final Map<Long, Commander> commanderList = new HashMap<>();
+    final Map<Long, Room> roomList = new HashMap<>();
+    final List<Commander> waitingRoom = new ArrayList<>();
+    SplittableRandom random = new SplittableRandom();
     long nextCommanderID = 1;
+    long nextMatchID = 1;
+    long nextControllerID = 1;
 
     public Server() {
-        commanderList = new HashMap<>();
-        matchList = new HashMap<>();
-        waitingRoom = new ArrayList<>();
         commanderList.put(0L, new Commander(0L, "Admin"));
     }
 
@@ -26,21 +28,54 @@ public class Server {
     }
 
     /** Returns the ID of the made commander. */
-    public Long createCommander(String name) {
+    public long createCommander(String name) {
         commanderList.put(nextCommanderID, new Commander(nextCommanderID, name));
         return nextCommanderID++;
     }
 
-    /** Returns a matchID when the commander joins the game. */
-    public long joinGame(Commander joiningCommander) {
+    // Okay just redo all of this
 
+    /** Returns the ID of a room the commander has joined - 0 if no room has been joined. */
+    public long joinGame(Commander joiningCommander) throws ExecutionException, InterruptedException {
+        waitingRoom.add(joiningCommander);
+
+        CompletableFuture<Long> joined = CompletableFuture.supplyAsync(
+            () -> {
+                try {
+                    double x = 0;
+                    while (x < WAITING_TIME) {
+                        final long room = addToRoom(joiningCommander);
+                        if (room != 0) {
+                            return room;
+                        }
+                        Thread.sleep(10);
+                        x += 0.01;
+                    }
+                } catch (InterruptedException ex) {
+                    throw new RuntimeException(ex);
+                }
+                return 0L;
+            }
+        );
+
+        final long room = joined.get();
+        waitingRoom.remove(joiningCommander);
+        if (room != 0) {
+            return room;
+        }
+        return 0;
     }
 
-    /**
-     * Given a commander and matchID, get the current choices available for that commander to make.
-     * Throws IllegalArgumentException when the matchID doesn't match to a commander.
-     */
-    public void getNextAction(long matchID, Commander commanderInGame) {
-
+    private long addToRoom(Commander toAdd) {
+        for (Commander commander : waitingRoom) {
+            if (toAdd.getPlayerID() != commander.getPlayerID()) {
+                final long r = random.nextLong();
+                roomList.put(r, new Room(new Match(nextMatchID, r,
+                    nextControllerID++, toAdd, toAdd.getSavedDecks().get(toAdd.getSelectedDeck()),
+                    nextControllerID++, commander, commander.getSavedDecks().get(commander.getSelectedDeck()))));
+                return nextMatchID++;
+            }
+        }
+        return 0;
     }
 }

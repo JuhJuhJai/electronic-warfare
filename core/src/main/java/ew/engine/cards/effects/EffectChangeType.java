@@ -40,7 +40,7 @@ public enum EffectChangeType {
     Undisplace,
     RideAdjacent, /* the following ride effects make the choice ride the target */
         RideByEffect, RideWithoutCost, RideWithoutCostHeedingRestrictions,
-    Swap,
+    Swap, SecretlySwap,
     Warp,
     MoveForwards, MoveBackwards, MoveLeftOrRight, MoveForwardsOrBackwards, MoveAnyDirection, // orthogonal
     GainMaterial, LoseMaterial,
@@ -97,11 +97,7 @@ public enum EffectChangeType {
     RideablePayMaterial,
 
     // The following are Chosen Continuous effects (That are chosen at continuous resolution)
-    IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle,
-
-    // The following are EffectChangeConditions which are checked for during resolution and affect following effect changes
-    NoCondition,
-    TargetHealthHigherThanOriginalHealth;
+    IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle;
 
     /**
      * Returns the simultaneity number of an effect, as it is in the simultaneous resolution order.

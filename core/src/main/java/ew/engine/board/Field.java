@@ -102,7 +102,7 @@ public final class Field {
 
         boolean wasRemoved = true;
         try { zoneAt(card.getPosition()).removeCard(card.getInstanceID()); }
-        catch (IllegalStateException _) {
+        catch (IllegalStateException e) {
             return false;
         }
 

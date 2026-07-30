@@ -107,6 +107,7 @@ public class VariableGameNum {
     public int getValue(GameState state,
                         ControllerInstance chooser,
                         EffectStipulationObject effectUsing,
+                        LivingObject target, // For conditions, the target is the card using the effect. Target may be null, in which case, the target is the gamestate.
                         List<EffectChangeInstance> activeContinuous) {
         final LivingObject user = effectUsing.getUser();
 
@@ -120,8 +121,8 @@ public class VariableGameNum {
             case ChosenNum -> {
                 if (isSet) {
                     final int choice = baseValue + chooser.getNum(
-                        min.getValue(state, chooser, effectUsing, activeContinuous),
-                        max.getValue(state, chooser, effectUsing, activeContinuous)
+                        min.getValue(state, chooser, effectUsing, target, activeContinuous),
+                        max.getValue(state, chooser, effectUsing, target, activeContinuous)
                     );
                     user.setX(choice);
                     return choice;
@@ -132,7 +133,7 @@ public class VariableGameNum {
             // ?. Also sets the user's ?.
             case SetNum -> {
                 if (isSet) {
-                    final int gameValue = baseValue + modifier.getValue(state, chooser, effectUsing, activeContinuous);
+                    final int gameValue = baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous);
                     user.setQ(gameValue);
                     return gameValue;
                 }
@@ -168,14 +169,14 @@ public class VariableGameNum {
             case BonusOnOpponentsSide -> {
                 for (ZoneInstance zoneInstance : state.getField().getSide(user.getController().opponent())) {
                     for (CardInstance card : zoneInstance.getCards()) {
-                        if (user.getInstanceID() == card.getInstanceID()) return baseValue + modifier.getValue(state, chooser, effectUsing, activeContinuous);
+                        if (user.getInstanceID() == card.getInstanceID()) return baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous);
                     }
                 }
                 return baseValue;
             }
 
             case PerUniqueDamagedTarget -> { // basically just for Piranha
-                return baseValue + modifier.getValue(state, chooser, effectUsing, activeContinuous) *
+                return baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous) *
                     Math.toIntExact(state.getJustHappened().stream()
                     .flatMap(List::stream)
                     .filter(t -> t.getChange().getType() != EffectChangeType.Damage || !(t.getChange().getUser().equals(user)))
@@ -186,17 +187,17 @@ public class VariableGameNum {
 
             case Precision -> {
                 return baseValue + state.getCommander(user.getUser()).getPrecision()
-                    * modifier.getValue(state, chooser, effectUsing, activeContinuous);
+                    * modifier.getValue(state, chooser, effectUsing, target, activeContinuous);
             }
 
             case PerCardThisCardUses -> {
                 // When displacing for material, a card's Q value is set to the number of cards used.
-                return baseValue + modifier.getValue(state, chooser, effectUsing, activeContinuous) * user.getQ();
+                return baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous) * user.getQ();
             }
 
             case MinCardThisCardUses -> {
                 // When checking for material available, a card's Q value is set to the minimum number of cards required to equal the strength
-                return baseValue + modifier.getValue(state, chooser, effectUsing, activeContinuous) * user.getQ();
+                return baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous) * user.getQ();
             }
 
             default -> throw new IllegalArgumentException("Unexpected VariableGameNum Type for Effect: " + type);

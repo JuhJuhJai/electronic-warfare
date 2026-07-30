@@ -333,14 +333,14 @@ public class CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.PlaceConspiracyToken, List.of(TargetType.ZonesOnly, TargetType.AttackZones), 1),
-                            EffectChange.of(EffectChangeType.Swap, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
+                            EffectChange.of(EffectChangeType.SecretlySwap, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
                         ))
                     )
                 ));
             }
 
             case 7 -> {
-                rarity = CardRarity.COMMON;
+                rarity = CardRarity.TOKEN;
                 cardArt = "Card Placeholder.jpg";
                 name = "Conspiracy Token";
                 isToken = true;

@@ -8,6 +8,8 @@ public class Commander {
     String name;
     final CardCollection collection;
     final ArrayList<Deck> savedDecks;
+    final List<Integer> controllerIDs = new ArrayList<>();
+    int selectedDeck = 0;
     int wins = 0;
     int losses = 0;
 
@@ -25,12 +27,17 @@ public class Commander {
         this.savedDecks = savedDecks;
     }
 
-    public void setName(String newName) { this.name = newName; }
-    public void incrementWins() { this.wins++; }
-    public void incrementLoss() { this.losses++; }
-
     public long getPlayerID() { return playerID; }
     public CardCollection getCardCollection() { return collection; }
     public String getName() { return name; }
     public List<Deck> getSavedDecks() { return savedDecks; }
+    public int getSelectedDeck() { return selectedDeck; }
+    public List<Integer> getControllerIDs() { return controllerIDs; }
+
+    public void setName(String newName) { this.name = newName; }
+    public void setSelectedDeck(int newSelection) { this.selectedDeck = newSelection; }
+    public void incrementWins() { this.wins++; }
+    public void incrementLoss() { this.losses++; }
+    public void addControllerID(int controllerID) { controllerIDs.add(controllerID); }
+    public void removeControllerID(int controllerID) { controllerIDs.remove(controllerID); }
 }

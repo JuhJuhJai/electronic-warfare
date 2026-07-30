@@ -58,12 +58,12 @@ public final class CommanderInstance implements LivingObject {
     private boolean revealed = false;
     private boolean isDestroyed = false; // et to true when health is zero.
 
-    public CommanderInstance(Commander player, int instanceID, AtomicInteger nextEffectIDs) {
+    public CommanderInstance(Commander player, AtomicInteger livingID, AtomicInteger nextEffectIDs) {
         this.name = player.getName();
         this.playerCommanderID = player.getPlayerID();
+        this.instanceID = livingID.getAndIncrement();
         this.sideID = instanceID == 1 ? SideID.ONE : SideID.TWO;
         this.position = new Position(sideID == SideID.ONE ? BoardLocation.COMMANDER_ONE : BoardLocation.COMMANDER_TWO);
-        this.instanceID = instanceID;
         this.priority = instanceID;
         for (Effect effect : effects) this.instancedEffects.add(new EffectInstance(effect, this, nextEffectIDs));
     }
@@ -235,7 +235,7 @@ public final class CommanderInstance implements LivingObject {
         switch (newPosition.getBoardLocation()) {
             case DECK_ONE, DECK_TWO -> { // It's the match's job to shuffle after adding a card to the deck.
                 try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException _) {
+                catch (IllegalStateException e) {
                     wasRemoved = false;
                 }
                 drawPile.add(card);
@@ -244,7 +244,7 @@ public final class CommanderInstance implements LivingObject {
 
             case HAND_ONE, HAND_TWO -> {
                 try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException _) {
+                catch (IllegalStateException e) {
                     wasRemoved = false;
                 }
                 hand.add(card);
@@ -253,7 +253,7 @@ public final class CommanderInstance implements LivingObject {
 
             case DESTROYED_PILE_ONE, DESTROYED_PILE_TWO -> {
                 try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException _) {
+                catch (IllegalStateException e) {
                     wasRemoved = false;
                 }
                 destroyedPile.add(card);
@@ -262,7 +262,7 @@ public final class CommanderInstance implements LivingObject {
 
             case DISCARD_PILE_ONE , DISCARD_PILE_TWO -> {
                 try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException _) {
+                catch (IllegalStateException e) {
                     wasRemoved = false;
                 }
                 discardPile.add(card);
@@ -271,7 +271,7 @@ public final class CommanderInstance implements LivingObject {
 
             case DISPLACED_PILE_ONE, DISPLACED_PILE_TWO -> {
                 try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException _) {
+                catch (IllegalStateException e) {
                     wasRemoved = false;
                 }
                 displacedPile.add(card);
@@ -280,7 +280,7 @@ public final class CommanderInstance implements LivingObject {
 
             case DECISIVE_PILE_ONE, DECISIVE_PILE_TWO -> {
                 try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException _) {
+                catch (IllegalStateException e) {
                     wasRemoved = false;
                 }
                 decisivePile.add(card);
