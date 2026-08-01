@@ -9,6 +9,6 @@ public class MainMenu extends Game {
 
     @Override
     public void create() {
-        setScreen(new LoginScreen());
+        setScreen(new LoginScreen(server));
     }
 }

@@ -2,6 +2,7 @@ package ew.engine.resolver;
 
 import ew.engine.board.*;
 import ew.engine.cards.effects.EffectChangeType;
+import ew.server.ControllerInstance;
 
 import java.util.List;
 

@@ -151,7 +151,7 @@ public final class GameState {
         }
     }
 
-    public List<EffectInstance> getEffects() {
+    public List<EffectInstance> getInstancedEffects() {
         return getLivingObjects().stream()
             .flatMap(obj -> obj.getInstancedEffects().stream())
             .toList();
@@ -182,9 +182,17 @@ public final class GameState {
     public LivingObject getLivingObject(int instanceID) {
         if (instanceID == 0) return null;
         for (LivingObject check : getLivingObjects()) if (check.getInstanceID() == instanceID) return check;
-        throw new IllegalArgumentException("No LivingObject exists with an id of " + instanceID);
+        throw new IllegalArgumentException("No LivingObject exist with an id of " + instanceID);
     }
-    public CardInstance getCard(int cardID) throws IllegalArgumentException {
+    /** Use for effects that check across originalID (e.g. exclusive) */
+    public List<LivingObject> getOriginalObject(int originalID) {
+        if (originalID == 0) return null;
+        List<LivingObject> originals = new ArrayList<>();
+        for (LivingObject check : getLivingObjects()) if (check.getOriginalID() == originalID) originals.add(check);
+        if (originals.isEmpty()) throw new IllegalArgumentException("No LivingObject exist with original ID " + originalID);
+        return originals;
+    }
+    public CardInstance getCard(int cardID) {
         for (CardInstance card : getCards()) if (card.getInstanceID() == cardID) return card;
         throw new IllegalArgumentException("Out of bounds cardID: " + cardID);
     }

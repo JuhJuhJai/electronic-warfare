@@ -6,6 +6,7 @@ import ew.playerData.Commander;
 import ew.playerData.Deck;
 import ew.engine.board.*;
 import ew.engine.cards.effects.*;
+import ew.server.ControllerInstance;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -23,25 +24,25 @@ public class Match {
     final MatchFormat format = MatchFormat.STANDARD; // Eventually change to be set in the constructor.
     boolean gameNotOver = true;
 
-    public ControllerInstance sideIDtoController(SideID side) {
+    private ControllerInstance sideIDtoController(SideID side) {
         if (side == SideID.NEUTRAL) return null;
         return side == SideID.ONE ? controllerONE : controllerTWO;
     }
 
     /** Standard Match. */
-    public Match(long matchID, long seed, long controllerID1, Commander player1, Deck player1Deck, long controllerID2, Commander player2, Deck player2Deck) {
+    public Match(long matchID, long seed, ControllerInstance controllerONE, Commander player1, Deck player1Deck, ControllerInstance controllerTWO, Commander player2, Deck player2Deck) {
         // setup
         this.matchID = matchID;
         random = new SplittableRandom(seed);
         if (random.nextInt(1, 2) == 1) {
             state = new GameState(player1, player1Deck, player2, player2Deck, random);
-            controllerONE = new ControllerInstance(controllerID1, player1);
-            controllerTWO = new ControllerInstance(controllerID2, player2);
+            this.controllerONE = controllerONE;
+            this.controllerTWO = controllerTWO;
         }
         else {
             state = new GameState(player2, player2Deck, player1, player1Deck, random);
-            controllerONE = new ControllerInstance(controllerID2, player2);
-            controllerTWO = new ControllerInstance(controllerID1, player1);
+            this.controllerONE = controllerTWO;
+            this.controllerTWO = controllerONE;
         }
     }
 

@@ -1,8 +1,12 @@
 package ew.playerData;
 
+import ew.server.Server;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 
+/** This is an information class that the server uses. */
 public class Commander {
     final long playerID;
     String name;
@@ -12,6 +16,12 @@ public class Commander {
     int selectedDeck = 0;
     int wins = 0;
     int losses = 0;
+
+    @Override
+    public boolean equals(Object obj) {
+        if (!(obj instanceof Commander)) return false;
+        return ((Commander) obj).getPlayerID() == playerID;
+    }
 
     public Commander(long playerID, String name) {
         this.playerID = playerID;

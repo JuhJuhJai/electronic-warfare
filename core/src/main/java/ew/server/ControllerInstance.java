@@ -1,18 +1,21 @@
-package ew.engine.resolver;
+package ew.server;
 
+import ew.engine.resolver.GameChoice;
+import ew.engine.resolver.GameChoiceChange;
 import ew.playerData.Commander;
 
 import java.util.List;
 import java.util.Random;
 import java.util.SplittableRandom;
 
+/** Class that saves future actions the commander will make. It is Match's only method of communication out, and way to recieve input. */
 public class ControllerInstance {
-    final long controllerID;
-    final long commanderID;
+    final Commander commander;
+    final Room room;
 
-    public ControllerInstance(long controllerID, Commander controller) {
-        this.controllerID = controllerID;
-        this.commanderID = controller.getPlayerID();
+    public ControllerInstance(Room room, Commander controller) {
+        this.commander = controller;
+        this.room = room;
     }
 
     /** Just randomly chooses a GameChoice from the list for now. */

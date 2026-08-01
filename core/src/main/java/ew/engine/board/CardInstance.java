@@ -226,5 +226,3 @@ public final class CardInstance implements LivingObject {
     }
     public String toString() { return nameInstance + " cardID " + cardInstanceId + " at " + position; }
 }
-
-

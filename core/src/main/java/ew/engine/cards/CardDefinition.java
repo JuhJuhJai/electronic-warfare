@@ -307,7 +307,7 @@ public class CardDefinition {
             }
 
             case 6 -> {
-                rarity = CardRarity.COMMON;
+                rarity = CardRarity.RARE;
                 cardArt = "Card Placeholder.jpg";
                 name = "Backroom Dealer";
                 isToken = false;

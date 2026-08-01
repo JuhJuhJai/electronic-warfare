@@ -87,6 +87,8 @@ public enum EffectChangeType {
     MatchStart, MatchEnd, Surrender, Disconnect,
     SetupAdd,
 
+    RemoveFromGame,
+
     // Continuous effects will be verbose and specific. They can't be modular.
     // The following are Constant Continuous effects
     Production,
