@@ -127,6 +127,7 @@ public enum TargetType {
     CardsThatCanRideAnAdjacentCard, // CardsAdjacentToARideableCardWithNoRiderANDWhoseRideableCostCanBePaidByUser
     CardsThatCanRideTheTarget,
 
+    // Counter checks
     WithFortificationCounters, WithFrozenCounters, WithFlameCounters,
     WithInfectionCounters, WithEtherealCounters, WithEchoCounters,
     WithMomentumCounters,
@@ -137,11 +138,12 @@ public enum TargetType {
     WithSinCounters, WithDreamCounters, WithInjectionCounters, WithVeilCounters,
     WithOverchargeCounters,
 
+    // Placement cost checks
     PlacementCostIsMet, // by the user of the checked card
 
-    // For cards that are used by an effect that places cards
+    // For cards that are used by an effect that places cards.
     // Cards that can be used are stored in the target of the card that places cards.
-    CurrentlyUsableCards,
+    CurrentlyUsable,
 
     // PlacementCostCanBeMet excludes the card that would be placed from using itself.
     PlacementCostCanBeMetByUsersFieldCards,

@@ -62,6 +62,7 @@ public final class CardInstance implements LivingObject {
     boolean isTokenInstance;
     Position undisplacementPosition = null;
     EffectDurationInstance undisplacementTime = null;
+    List<Integer> usedByEffectID;
 
     List<TargetInstance> target = new ArrayList<>();
     int Xvariable = 0;
@@ -154,6 +155,7 @@ public final class CardInstance implements LivingObject {
     public boolean isDecisive()         { return isDecisive; }
     public boolean isTokenInstance()    { return isTokenInstance; }
     public boolean isDecisiveInstance() { return isDecisiveInstance; }
+    public List<Integer> getUsedByEffectID() { return usedByEffectID; }
 
     public void setTypeInstance(CardType newType) { this.typeInstance = newType; }
     public void setName(String newName) { this.nameInstance = newName; }
@@ -216,6 +218,7 @@ public final class CardInstance implements LivingObject {
     public void clearTargets()                       { this.target = new ArrayList<>(); }
     public void setDecisiveState(boolean isDecisive) { this.isDecisiveInstance = isDecisive; }
     public void setTokenState(boolean isToken)       { this.isTokenInstance = isToken; }
+    public void setUsedByEffectID(List<Integer> usingEffectID) { this.usedByEffectID = usingEffectID; }
 
     public boolean equals(Object o) {
         if (!(o instanceof CardInstance other)) return false;

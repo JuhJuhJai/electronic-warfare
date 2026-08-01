@@ -34,6 +34,7 @@ public final class CommanderInstance implements LivingObject {
 
 
     List<TargetInstance> target = new ArrayList<>();
+    List<Integer> usedByEffectID;
     int Xvariable = 0;
     int Qvariable = 0;
     int declaredNum = 0;
@@ -134,6 +135,7 @@ public final class CommanderInstance implements LivingObject {
     public boolean isDecisiveInstance() { return false; }
     public Effect getPlaceCost() { return null; }
     public EffectInstance getInstancedPlaceCost() { return null; }
+    public List<Integer> getUsedByEffectID() { return usedByEffectID; }
 
     public List<CardInstance> getHand()          { return hand; }
     public List<CardInstance> getDeck()          { return drawPile; }
@@ -216,6 +218,7 @@ public final class CommanderInstance implements LivingObject {
     public void clearTargets() { this.target = new ArrayList<>(); }
     public void setDecisiveState(boolean isDecisive) { throw new ClassCastException("Attempted to change decisive state of " + this); }
     public void setTokenState(boolean isToken) { throw new ClassCastException("Attempted to change token state of " + this); }
+    public void setUsedByEffectID(List<Integer> usingEffectID) { this.usedByEffectID = usingEffectID; }
 
     public boolean equals(Object o) {
         if (!(o instanceof CommanderInstance other)) return false;
@@ -332,7 +335,7 @@ public final class CommanderInstance implements LivingObject {
 
      /** Shuffles this commander's deck using the Fisher-Yates algorithm. */
      public void shuffleDeck(long shuffleRandomness) {
-         SplittableRandom random = new SplittableRandom(shuffleRandomness);
+         Random random = new Random(shuffleRandomness);
          for (int i = drawPile.size() - 1; i > 0; i--) {
              int j = random.nextInt(i); // random index from 0 to i
              CardInstance temp = drawPile.get(i);

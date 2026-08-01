@@ -16,11 +16,16 @@ public class Commander {
     int selectedDeck = 0;
     int wins = 0;
     int losses = 0;
+    int draws = 0;
 
     @Override
     public boolean equals(Object obj) {
         if (!(obj instanceof Commander)) return false;
         return ((Commander) obj).getPlayerID() == playerID;
+    }
+
+    public String toString() {
+        return name + "(" + wins + " - " + losses + " - " + draws + ")";
     }
 
     public Commander(long playerID, String name) {
@@ -48,6 +53,7 @@ public class Commander {
     public void setSelectedDeck(int newSelection) { this.selectedDeck = newSelection; }
     public void incrementWins() { this.wins++; }
     public void incrementLoss() { this.losses++; }
+    public void incrementDraws() { this.draws++; }
     public void addControllerID(int controllerID) { controllerIDs.add(controllerID); }
     public void removeControllerID(int controllerID) { controllerIDs.remove(controllerID); }
 }

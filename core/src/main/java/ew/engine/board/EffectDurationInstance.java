@@ -21,6 +21,12 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
     int timesUsed = 0;
     boolean isNegated = false;
 
+    @Override
+    public boolean equals(Object other) {
+        if (!(other instanceof EffectDurationInstance)) return false;
+        return ((EffectDurationInstance) other).getEffectID() == effectInstanceID;
+    }
+
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectInstance getChangeFrom() { return changeFrom; }
     public ConditionType getTicksOnInstance() { return ticksInstance; }

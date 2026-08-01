@@ -79,13 +79,12 @@ public enum EffectChangeType {
     Negate,
 
     // The following effects are System Effect Changes
-    BeginDrawPhase, EndDrawPhase,
-    BeginBuildPhase, OpportunityToPlayUsed, OpportunityToPlayPassed, EndBuildPhase,
-    BeginCombatPhase, AfterActionSelection, AfterAction, EndCombatPhase,
-    BeginAftermathPhase, AfterMovement, EndAftermathPhase,
-
     MatchStart, MatchEnd, Surrender, Disconnect,
-    SetupAdd,
+
+    BeginDrawPhase, SetupAdd, GainCollectionMaterial, DrawPhaseDraw, EndDrawPhase,
+    BeginBuildPhase, CommanderOpportunity, EndBuildPhase,
+    BeginCombatPhase, CommanderLaneSelection, CommanderActionListSelection, DoNextAction, EndCombatPhase,
+    BeginAftermathPhase, CommanderAftermathMovement, AftermathDiscard, CheckForWin, EndAftermathPhase,
 
     RemoveFromGame,
 
@@ -98,12 +97,12 @@ public enum EffectChangeType {
 
     RideablePayMaterial,
 
-    // The following are Chosen Continuous effects (That are chosen at continuous resolution)
+    // The following are Optional Continuous effects (That are chosen at continuous resolution)
     IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle;
 
     /**
      * Returns the simultaneity number of an effect, as it is in the simultaneous resolution order.
-     * As there are several effects,
+     * As there some have several types of effect per reference, many ordinal are assigned to the same value.
      */
     public int simultNum() {
         final int n = this.ordinal();

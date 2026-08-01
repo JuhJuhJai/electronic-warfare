@@ -1,8 +1,10 @@
 package ew.server;
 
+import ew.engine.resolver.MatchFormat;
 import ew.playerData.Commander;
 import ew.engine.resolver.Match;
 
+import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -11,7 +13,7 @@ public class Server {
     final Map<Long, Commander> commanderList = new HashMap<>();
     final Map<Long, Room> roomList = new HashMap<>();
     final Queue<Commander> waitingRoom = new ConcurrentLinkedQueue<>();
-    SplittableRandom random = new SplittableRandom();
+    final SecureRandom random = new SecureRandom();
     long nextCommanderID = 1;
     long nextMatchID = 1;
 
@@ -37,15 +39,15 @@ public class Server {
 
         double waitingTime = 0;
         while (waitingTime < MAX_WAITING_TIME) {
+            Thread.sleep(20);
+            waitingTime += 0.02;
             for (Commander commander : waitingRoom) {
                 if (joiningCommander.getPlayerID() != commander.getPlayerID()) {
-                    final long r = random.nextLong();
-                    roomList.put(r, new Room(nextMatchID, r, joiningCommander, commander));
+                    roomList.put(nextMatchID, new Room(MatchFormat.STANDARD, nextMatchID, random.nextInt(), joiningCommander, commander));
+                    waitingRoom.remove(commander);
                     return nextMatchID++;
                 }
             }
-            Thread.sleep(20);
-            waitingTime += 0.02;
         }
 
         waitingRoom.remove(joiningCommander);

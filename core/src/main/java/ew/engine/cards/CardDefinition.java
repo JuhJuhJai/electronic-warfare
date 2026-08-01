@@ -39,11 +39,11 @@ public class CardDefinition {
                     "1 Material.",
                     false,
                     new ArrayList<Condition>(Arrays.asList(
-                        Condition.conditional(List.of(), ConditionType.MinMaterial, TargetType.UsingCommander, new VariableGameNum(1)),
-                        Condition.conditional(List.of(), ConditionType.AvailableAttackPlacementSpace, TargetType.UsingCommander, new VariableGameNum(1))
+                        Condition.conditional(List.of(), ConditionType.MinMaterial, TargetType.UsingCommander, VariableGameNum.Num(1)),
+                        Condition.conditional(List.of(), ConditionType.AvailableAttackPlacementSpace, TargetType.UsingCommander, VariableGameNum.Num(1))
                     )),
                     new ArrayList<EffectChange>(List.of(
-                        EffectChange.conditional(List.of(), EffectChangeType.PayMaterial, TargetType.UsingCommander, new VariableGameNum(1))
+                        EffectChange.conditional(List.of(), EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Num(1))
                     )),
                     new ArrayList<EffectChange>()
                 );
@@ -53,8 +53,8 @@ public class CardDefinition {
                         "Twice per turn → Empty Effect.",
                         false,
                         new ArrayList<Condition>(List.of(
-                            Condition.conditional(List.of(), ConditionType.MinThings, List.of(TargetType.Self, TargetType.FieldZones), new VariableGameNum(1)), // This card is on a field zone
-                            Condition.conditional(List.of(), ConditionType.MaxEffectPerTurn, TargetType.Self, new VariableGameNum(2))
+                            Condition.conditional(List.of(), ConditionType.MinThings, List.of(TargetType.Self, TargetType.FieldZones), VariableGameNum.Num(1)), // This card is on a field zone
+                            Condition.conditional(List.of(), ConditionType.MaxEffectPerTurn, TargetType.Self, VariableGameNum.Num(2))
                         )),
                         new ArrayList<EffectChange>(),
                         new ArrayList<EffectChange>()
@@ -100,7 +100,7 @@ public class CardDefinition {
                             EffectChange.of(
                                 EffectChangeType.Damage,
                                 TargetType.Target,
-                                new VariableGameNum(3, VariableNumType.BonusOnOpponentsSide, 1))
+                                VariableGameNum.DefineQ(3, VariableNumType.BonusOnOpponentsSide, 1))
                         ))
                     )
                 ));
@@ -183,7 +183,7 @@ public class CardDefinition {
                     Effect.FIELD_TRIGGER(
                         "Once per turn, if a production card you own is discarded or destroyed → gain 2 material.",
                         new ArrayList<Condition>(List.of(
-                            Condition.of(ConditionType.MaxEffectPerTurn, TargetType.Self, 1),
+                            Condition.UsesPerTurn(1),
                             Condition.of(ConditionType.CardDestroyedOrDiscarded,
                                 List.of(TargetType.CardsYouOwn, TargetType.ProductionCards), 1)
                         )),
@@ -211,7 +211,7 @@ public class CardDefinition {
                     Effect.FIELD_TRIGGER(
                         "If the build phase ends → add 1 Energy Counter to this card.",
                         new ArrayList<Condition>(List.of(
-                            Condition.of(ConditionType.BuildPhaseEnds, TargetType.Gamestate, 0)
+                            Condition.Timing(ConditionType.BuildPhaseEnds)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.AddEnergyCounters, TargetType.Self, 1)
@@ -225,12 +225,12 @@ public class CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.RemoveEnergyCounters, TargetType.CardsYouControl,
-                                new VariableGameNum(new VariableGameNum(1), new VariableGameNum(2))
+                                VariableGameNum.DefineX(1, 2)
                             ),
                             Target.of(List.of(TargetType.FieldZones, TargetType.Cards))
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.Restore, TargetType.Target, new VariableGameNum(VariableNumType.ChosenNum))
+                            EffectChange.of(EffectChangeType.Restore, TargetType.Target, VariableGameNum.PreviousX())
                         ))
                     )
                 ));
@@ -259,7 +259,7 @@ public class CardDefinition {
                         "If the combat phase begins, remove 1 Tide Counter from this card → move this card forwards or backwards 1 zone.",
                         new ArrayList<Condition>(List.of(
                             Condition.inPosition(TargetType.CardsOnTheField),
-                            Condition.timing(ConditionType.CombatPhaseBegins),
+                            Condition.Timing(ConditionType.CombatPhaseBegins),
                             Condition.of(ConditionType.MinTideCounters, TargetType.Self, 1),
                             Condition.of(ConditionType.MinThings, List.of(TargetType.ZonesAdjacentToThis, TargetType.ZonesInThisLane, TargetType.UnoccupiedZones), 1)
                         )),
@@ -300,7 +300,7 @@ public class CardDefinition {
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.Damage, TargetType.Target, 1),
                             EffectChange.of(EffectChangeType.AddTideCounters, TargetType.Self,
-                                new VariableGameNum(0, VariableNumType.PerUniqueDamagedTarget, 1))
+                                VariableGameNum.DefineQ(0, VariableNumType.PerUniqueDamagedTarget, 1))
                         ))
                     )
                 ));
@@ -375,13 +375,13 @@ public class CardDefinition {
                         "displace cards until the end of the next Aftermath Phase whose material cost totals 6 Material, " +
                         "then pay 2 material for each card used.",
                     new ArrayList<Condition>(List.of(
-                        Condition.of(ConditionType.MaterialAvailable, List.of(TargetType.CurrentlyUsableCards, TargetType.CardsNotDisplaced), 6),
-                        Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, new VariableGameNum(VariableNumType.MinCardThisCardUses, 2)),
+                        Condition.of(ConditionType.MaterialAvailable, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), 6),
+                        Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, VariableGameNum.DefineQ(VariableNumType.MinCardThisCardUses, 2)),
                         Condition.of(ConditionType.AvailableAttackPlacementSpace, TargetType.UsingCommander, 1)
                     )),
                     new ArrayList<EffectChange>(List.of(
-                        EffectChange.of(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsableCards, TargetType.CardsNotDisplaced), 6),
-                        EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, new VariableGameNum(VariableNumType.PerCardThisCardUses, 2))
+                        EffectChange.of(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), 6),
+                        EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.DefineQ(VariableNumType.PerCardThisCardUses, 2))
                     ))
                 );
 
@@ -423,7 +423,7 @@ public class CardDefinition {
                             EffectChange.duration(EffectChangeType.Reveal, TargetType.Self, 1, new EffectDuration(ConditionType.AftermathPhaseEnds, 1))
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.PlaceUsingHand, List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.RitualCards), 1)
+                            EffectChange.of(EffectChangeType.PlaceUsingHand, List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.RitualCards, TargetType.PlacementCostCanBeMetByUsersCardsInHand), 1)
                         ))
                     ),
                     Effect.ACTION(
@@ -447,7 +447,7 @@ public class CardDefinition {
                                 Condition.of(
                                     ConditionType.MinHealth,
                                     TargetType.Target,
-                                    new VariableGameNum(1, VariableNumType.ThisTargetsHealth, 1))),
+                                    VariableGameNum.DefineQ(VariableNumType.ThisTargetsHealth, 1))),
                                 EffectChangeType.HalveHealthRoundedUp,
                                 TargetType.Target,
                                 1),

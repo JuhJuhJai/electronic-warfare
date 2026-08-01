@@ -26,4 +26,13 @@ public class GameChoiceChange {
         this.target = List.of(target);
         this.choiceInfo = choiceInfo;
     }
+
+    public static GameChoiceChange NOT_USED() {
+        return new GameChoiceChange(null, (List<LivingObject>) null, null);
+    }
+
+    public boolean equals(Object other) {
+        if (!(other instanceof GameChoiceChange)) return false;
+        return ((GameChoiceChange) other).getChange() == effect;
+    }
 }

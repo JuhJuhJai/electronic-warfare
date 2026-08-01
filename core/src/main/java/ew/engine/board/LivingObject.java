@@ -63,6 +63,7 @@ public interface LivingObject {
     boolean isDecisive();
     boolean isTokenInstance();
     boolean isDecisiveInstance();
+    public List<Integer> getUsedByEffectID();
 
     void setTypeInstance(CardType newType);
     void setName(String newName);
@@ -104,4 +105,5 @@ public interface LivingObject {
     void clearTargets();
     void setDecisiveState(boolean isDecisive);
     void setTokenState(boolean isToken);
+    void setUsedByEffectID(List<Integer> usingEffectID);
 }

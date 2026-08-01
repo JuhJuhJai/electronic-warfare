@@ -25,6 +25,12 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     int timesUsed = 0;
     boolean isNegated = false;
 
+    @Override
+    public boolean equals(Object other) {
+        if (!(other instanceof EffectChangeInstance)) return false;
+        return ((EffectChangeInstance) other).getEffectID() == effectInstanceID;
+    }
+
     public EffectInstance getChangeFrom() { return changeFrom; }
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectChangeType getTypeInstance() { return typeInstance; }

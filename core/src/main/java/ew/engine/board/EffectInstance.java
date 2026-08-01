@@ -30,6 +30,17 @@ public class EffectInstance extends Effect implements EffectObject {
     int timesUsed = 0;
     boolean isNegated = false;
 
+    @Override
+    public boolean equals(Object other) {
+        if (!(other instanceof EffectInstance)) return false;
+        return ((EffectInstance) other).getEffectID() == effectInstanceID;
+    }
+
+    @Override
+    public String toString() {
+        return getEffectID() + ": " + getEffectText();
+    }
+
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public List<EffectChangeInstance> getInstanceCost() { return instanceCost; }
     public List<EffectChangeInstance> getInstanceEffectChanges() { return instanceEffectChanges; }

@@ -8,8 +8,6 @@ import java.util.List;
 public class Log {
     List<List<GameEvent>> log = new ArrayList<>();
 
-    public Log() {}
-
     /**
      * Adds the given event to the FULL event list.
      * Simultaneous events are in the same list.
@@ -28,7 +26,7 @@ public class Log {
 
     public List<List<GameEvent>> getLog(int turn) {
         return log.stream()
-            .filter(e -> e.getFirst().getTurn() != turn)
+            .filter(e -> e.get(0).getTurn() != turn)
             .toList();
     }
 }

@@ -31,6 +31,12 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
     int timesUsed = 0;
     boolean isNegated = false;
 
+    @Override
+    public boolean equals(Object other) {
+        if (!(other instanceof ConditionInstance)) return false;
+        return ((ConditionInstance) other).getEffectID() == effectInstanceID;
+    }
+
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectInstance getChangeFrom() { return changeFrom; }
     public ConditionType getTypeInstance() { return typeInstance; }

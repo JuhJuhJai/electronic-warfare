@@ -36,7 +36,7 @@ public class Condition {
     }
 
     public static Condition inPosition(List<TargetType> usableState) {
-        Condition condition = new Condition(List.of(), ConditionType.MinThings, new ArrayList<>(List.of(TargetType.Self)), new VariableGameNum(1));
+        Condition condition = new Condition(List.of(), ConditionType.MinThings, new ArrayList<>(List.of(TargetType.Self)), VariableGameNum.Num(1));
         condition.getTarget().addAll(usableState);
         return condition;
     }
@@ -45,7 +45,11 @@ public class Condition {
         return inPosition(List.of(usableState));
     }
 
-    public static Condition timing(ConditionType timingPoint) {
+    public static Condition UsesPerTurn(int perTurn) {
+        return new Condition(List.of(), ConditionType.MaxEffectPerTurn, List.of(TargetType.Self), VariableGameNum.Num(perTurn));
+    }
+
+    public static Condition Timing(ConditionType timingPoint) {
         return new Condition(List.of(), timingPoint, List.of(TargetType.Gamestate), VariableGameNum.ZERO());
     }
 
@@ -54,7 +58,7 @@ public class Condition {
     }
 
     public static Condition of(ConditionType type, List<TargetType> targetType, int check) {
-        return of(type, targetType, new VariableGameNum(check));
+        return of(type, targetType, VariableGameNum.Num(check));
     }
 
     public static Condition of(ConditionType type, TargetType targetType, VariableGameNum check) {
@@ -62,7 +66,7 @@ public class Condition {
     }
 
     public static Condition of(ConditionType type, TargetType targetType, int check) {
-        return of(type, List.of(targetType), new VariableGameNum(check));
+        return of(type, List.of(targetType), VariableGameNum.Num(check));
     }
 
     public static Condition conditional(List<Condition> checkConditions, ConditionType type, List<TargetType> targetType, VariableGameNum check) {
@@ -70,7 +74,7 @@ public class Condition {
     }
 
     public static Condition conditional(List<Condition> checkConditions, ConditionType type, List<TargetType> targetType, int check) {
-        return conditional(checkConditions, type, targetType, new VariableGameNum(check));
+        return conditional(checkConditions, type, targetType, VariableGameNum.Num(check));
     }
 
     public static Condition conditional(List<Condition> checkConditions, ConditionType type, TargetType targetType, VariableGameNum check) {
@@ -78,6 +82,6 @@ public class Condition {
     }
 
     public static Condition conditional(List<Condition> checkConditions, ConditionType type, TargetType targetType, int check) {
-        return conditional(checkConditions, type, List.of(targetType), new VariableGameNum(check));
+        return conditional(checkConditions, type, List.of(targetType), VariableGameNum.Num(check));
     }
 }

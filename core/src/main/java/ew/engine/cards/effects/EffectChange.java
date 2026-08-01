@@ -51,7 +51,7 @@ public class EffectChange {
     }
 
     public static EffectChange of(EffectChangeType type, List<TargetType> targets, int strength) {
-        return of(type, targets, new VariableGameNum(strength));
+        return of(type, targets, VariableGameNum.Num(strength));
     }
 
     public static EffectChange of(EffectChangeType type, TargetType target, VariableGameNum strength) {
@@ -59,12 +59,12 @@ public class EffectChange {
     }
 
     public static EffectChange of(EffectChangeType type, TargetType target, int strength) {
-        return of(type, List.of(target), new VariableGameNum(strength));
+        return of(type, List.of(target), VariableGameNum.Num(strength));
     }
 
     /** Abbreviation that sets strength to 1. Still normally specify a strength of 1 unless the type is clear. (e.g. destroy) */
     public static EffectChange of(EffectChangeType type, List<TargetType> targets) {
-        return of(type, targets, new VariableGameNum(1));
+        return of(type, targets, VariableGameNum.Num(1));
     }
 
     /** Abbreviation that sets strength to 1. Still normally specify a strength of 1 unless the type is clear. (e.g. destroy) */
@@ -78,7 +78,7 @@ public class EffectChange {
     }
 
     public static EffectChange duration(EffectChangeType type, List<TargetType> targets, int strength, EffectDuration duration) {
-        return duration(type, targets, new VariableGameNum(strength), duration);
+        return duration(type, targets, VariableGameNum.Num(strength), duration);
     }
 
     public static EffectChange duration(EffectChangeType type, TargetType target, VariableGameNum strength, EffectDuration duration) {
@@ -86,7 +86,7 @@ public class EffectChange {
     }
 
     public static EffectChange duration(EffectChangeType type, TargetType target, int strength, EffectDuration duration) {
-        return duration(type, List.of(target), new VariableGameNum(strength), duration);
+        return duration(type, List.of(target), VariableGameNum.Num(strength), duration);
     }
 
 
@@ -95,7 +95,7 @@ public class EffectChange {
     }
 
     public static EffectChange conditional(List<Condition> conditions, EffectChangeType type, List<TargetType> targets, int strength) {
-        return conditional(conditions, type, targets, new VariableGameNum(strength));
+        return conditional(conditions, type, targets, VariableGameNum.Num(strength));
     }
 
     public static EffectChange conditional(List<Condition> conditions, EffectChangeType type, TargetType target, VariableGameNum strength) {
@@ -103,7 +103,7 @@ public class EffectChange {
     }
 
     public static EffectChange conditional(List<Condition> conditions, EffectChangeType type, TargetType target, int strength) {
-        return conditional(conditions, type, List.of(target), new VariableGameNum(strength));
+        return conditional(conditions, type, List.of(target), VariableGameNum.Num(strength));
     }
 
     public static EffectChange conditional(List<Condition> conditions, EffectChangeType type, List<TargetType> targets, VariableGameNum strength, EffectDuration duration) {
@@ -111,7 +111,7 @@ public class EffectChange {
     }
 
     public static EffectChange conditional(List<Condition> conditions, EffectChangeType type, List<TargetType> targets, int strength, EffectDuration duration) {
-        return conditional(conditions, type, targets, new VariableGameNum(strength), duration);
+        return conditional(conditions, type, targets, VariableGameNum.Num(strength), duration);
     }
 
     public static EffectChange conditional(List<Condition> conditions, EffectChangeType type, TargetType target, VariableGameNum strength, EffectDuration duration) {
@@ -119,6 +119,6 @@ public class EffectChange {
     }
 
     public static EffectChange conditional(List<Condition> conditions, EffectChangeType type, TargetType target, int strength, EffectDuration duration) {
-        return conditional(conditions, type, List.of(target), new VariableGameNum(strength), duration);
+        return conditional(conditions, type, List.of(target), VariableGameNum.Num(strength), duration);
     }
 }

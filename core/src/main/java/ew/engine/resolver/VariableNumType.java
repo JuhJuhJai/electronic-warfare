@@ -2,8 +2,8 @@ package ew.engine.resolver;
 
 public enum VariableNumType {
     Num,
-    ChosenNum, // x
-    SetNum, // ?
+    XNum, // x
+    QNum, // ?
 
     // Below are declared values which are saved in the card until being received by its respective type.
     DeclaredNum,

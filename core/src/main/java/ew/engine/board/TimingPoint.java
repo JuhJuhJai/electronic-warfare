@@ -28,17 +28,21 @@ public enum TimingPoint {
      */
     C0,
     /**
-     * After Action Selection
+     * After Lane Selection
      */
     C1,
     /**
-     * After Each Action
+     * After Action Selection
      */
     C2,
     /**
-     * End Combat Phase
+     * After Each Action
      */
     C3,
+    /**
+     * End Combat Phase
+     */
+    C4,
 
     /**
      * Start Aftermath phase

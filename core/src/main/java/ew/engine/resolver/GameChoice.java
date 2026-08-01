@@ -18,4 +18,13 @@ public class GameChoice {
         this.effect = effect;
         this.initialOptions = initialOptions;
     }
+
+    public static GameChoice NOT_USED() {
+        return new GameChoice(null, null);
+    }
+
+    public boolean equals(Object other) {
+        if (!(other instanceof GameChoice)) return false;
+        return ((GameChoice) other).getEffect() == effect;
+    }
 }

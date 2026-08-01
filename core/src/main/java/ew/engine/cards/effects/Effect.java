@@ -95,19 +95,19 @@ public class Effect {
      * and follow the multiple of 3 rule for placement cost. (Displace cards until end of next
      * aftermath whose material cost totals x material, then pay x divided by 3 material per card used).
      */
-    public static Effect RITUAL_PLACEMENT(CardType type, int materialCostTotal) {
+    public static Effect RITUAL_COST(CardType type, int materialCostTotal) {
         if (!(type == CardType.ATTACK || type == CardType.PRODUCTION)) throw new IllegalArgumentException("Invalid card type (" + type + ") for Ritual Place Cost.");
         final int paymentPerCard = (materialCostTotal + 1) / 3;
         return PLACE_COST("By an effect that uses cards, displace cards until the end of the next Aftermath Phase " +
             "whose material cost totals " + materialCostTotal + " material, then pay " + paymentPerCard + " for each card used.",
             new ArrayList<Condition>(List.of(
-                Condition.of(ConditionType.MaterialAvailable, List.of(TargetType.CurrentlyUsableCards, TargetType.CardsNotDisplaced), materialCostTotal),
-                Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, new VariableGameNum(VariableNumType.MinCardThisCardUses, paymentPerCard)),
+                Condition.of(ConditionType.MaterialAvailable, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), materialCostTotal),
+                Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, VariableGameNum.DefineQ(VariableNumType.MinCardThisCardUses, paymentPerCard)),
                 Condition.of(ConditionType.AvailableAttackPlacementSpace, TargetType.UsingCommander, 1)
             )),
             new ArrayList<EffectChange>(List.of(
-                EffectChange.of(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsableCards, TargetType.CardsNotDisplaced), materialCostTotal),
-                EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, new VariableGameNum(VariableNumType.PerCardThisCardUses, paymentPerCard))
+                EffectChange.of(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), materialCostTotal),
+                EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.DefineQ(VariableNumType.PerCardThisCardUses, paymentPerCard))
             ))
         );
     }
@@ -129,7 +129,8 @@ public class Effect {
         return UNSHROUD(effectText, List.of(), List.of(effect));
     }
 
-    // Placed CAN have a condition. It's treated like a trigger. It ALWAYS must remain on the field before it resolves, however.
+
+    // Placed ALWAYS must remain on the field before it resolves.
     public static Effect PLACED(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
         return new Effect(effectText, false, EffectType.Placed, Stream.of(List.of(Condition.inPosition(TargetType.CardsOnTheField)), conditions).flatMap(List::stream).toList(), cost, effect);
     }
@@ -141,6 +142,7 @@ public class Effect {
     public static Effect PLACED(String effectText, List<EffectChange> effect) {
         return PLACED(effectText, List.of(), List.of(), effect);
     }
+
 
     public static Effect TRIGGER(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
         return new Effect(effectText, usableWhileShrouded, EffectType.Trigger, conditions, cost, effect);
@@ -161,7 +163,6 @@ public class Effect {
     public static Effect FIELD_TRIGGER(String effectText, List<Condition> conditions, List<EffectChange> effect) {
         return FIELD_TRIGGER(effectText, false, conditions, List.of(), effect);
     }
-
 
 
     public static Effect ACTIVATABLE(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {

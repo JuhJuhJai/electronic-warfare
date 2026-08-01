@@ -15,90 +15,82 @@ public class VariableGameNum {
     VariableGameNum modifier;
     final boolean isSet;
 
-    public static VariableGameNum ZERO() {
-        return new VariableGameNum(0);
+    private VariableGameNum(int baseValue, VariableNumType type, VariableGameNum modifier, VariableGameNum min, VariableGameNum max, boolean isSet) {
+        this.baseValue = baseValue;
+        this.min = min;
+        this.max = max;
+        this.type = type;
+        this.modifier = modifier;
+        this.isSet = isSet;
     }
 
-    public static VariableGameNum ONE() {
-        return new VariableGameNum(1);
-    }
-
-    public VariableGameNum(VariableGameNum copyNum) {
-        this.baseValue = copyNum.baseValue;
-        this.min = copyNum.min;
-        this.max = copyNum.max;
-        this.type = copyNum.type;
-        this.modifier = copyNum.modifier;
-        this.isSet = copyNum.isSet;
+    public static VariableGameNum Copy(VariableGameNum copyNum) {
+        return new VariableGameNum(copyNum.baseValue, copyNum.type, copyNum.modifier, copyNum.min, copyNum.max, copyNum.isSet);
     }
 
     /** Normal num. */
-    public VariableGameNum(int value) {
-        this.baseValue = value;
-        this.type = VariableNumType.Num;
-        this.isSet = true;
+    public static VariableGameNum Num(int value) {
+        return new VariableGameNum(value, VariableNumType.Num, null, null, null, true);
     }
 
-    /**
-     * Num dependent on x or ? defined before.
-     * @param type ChosenNum or SetNum
-     */
-    public VariableGameNum(VariableNumType type) {
-        baseValue = 0; // not used in resolution
-        this.type = type;
-        this.isSet = false;
+    public static VariableGameNum ZERO() {
+        return VariableGameNum.Num(0);
     }
 
-    /** "[do] x..." effects, whose value is chosen by the user at use */
-    public VariableGameNum(VariableGameNum min, VariableGameNum max) {
-        baseValue = 0;
-        this.min = min;
-        this.max = max;
-        this.type = VariableNumType.ChosenNum;
-        this.isSet = true;
+    public static VariableGameNum ONE() {
+        return VariableGameNum.Num(1);
     }
 
-    /** Defines the ? in "?, where ? is..." effects */
-    public VariableGameNum(int baseValue,
-                           VariableNumType type,
-                           int modifier,
-                           VariableGameNum min,
-                           VariableGameNum max) {
-        this.baseValue = baseValue;
-        this.type = type;
-        this.modifier = new VariableGameNum(modifier);
-        this.min = min;
-        this.max = max;
-        this.isSet = true;
+    /** When X has been defined before in the same effect, use this instead of defining X again. */
+    public static VariableGameNum PreviousX() {
+        return new VariableGameNum(0, VariableNumType.XNum, null, null, null, false);
     }
 
-    /**
-     * Abbreviation for defining the ? in "?, where ? is..." effects.
-     * Sets the minimum to 0 and the maximum to 99.
-     */
-    public VariableGameNum(int baseValue,
-                           VariableNumType type,
-                           int modifier) {
-        this.baseValue = baseValue;
-        this.type = type;
-        this.modifier = new VariableGameNum(modifier);
-        this.min = new VariableGameNum(0);
-        this.max = new VariableGameNum(99);
-        this.isSet = true;
+    /** When X has been defined before in the same effect, use this instead of defining X again. */
+    public static VariableGameNum PreviousQ() {
+        return new VariableGameNum(0, VariableNumType.QNum, null, null, null, false);
+    }
+
+
+    public static VariableGameNum DefineX(VariableGameNum min, VariableGameNum max) {
+        return new VariableGameNum(0, VariableNumType.XNum, null, min, max, true);
+    }
+
+    public static VariableGameNum DefineX(int min, int max) {
+        return VariableGameNum.DefineX(VariableGameNum.Num(min), VariableGameNum.Num(max));
+    }
+
+
+    public static VariableGameNum DefineQ(int baseValue, VariableNumType type, VariableGameNum modifier, VariableGameNum min, VariableGameNum max) {
+        return new VariableGameNum(baseValue, type, modifier, min, max, true);
+    }
+
+    public static VariableGameNum DefineQ(int baseValue, VariableNumType type, int modifier, VariableGameNum min, VariableGameNum max) {
+        return VariableGameNum.DefineQ(baseValue, type, VariableGameNum.Num(modifier), min, max);
     }
 
     /**
      * Abbreviation for defining the ? in "?, where ? is..." effects.
      * Sets the base value to 0, the minimum to 0 and the maximum to 99.
      */
-    public VariableGameNum(VariableNumType type,
-                           int modifier) {
-        this.baseValue = 0;
-        this.type = type;
-        this.modifier = new VariableGameNum(modifier);
-        this.min = new VariableGameNum(0);
-        this.max = new VariableGameNum(99);
-        this.isSet = true;
+    public static VariableGameNum DefineQ(int baseValue, VariableNumType type, int modifier) {
+        return VariableGameNum.DefineQ(baseValue, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+    }
+
+    /**
+     * Abbreviation for defining the ? in "?, where ? is..." effects.
+     * Sets the base value to 0, the minimum to 0 and the maximum to 99.
+     */
+    public static VariableGameNum DefineQ(VariableNumType type, int modifier) {
+        return VariableGameNum.DefineQ(0, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+    }
+
+    /**
+     * Abbreviation for defining the ? in "?, where ? is..." effects.
+     * Sets the base value to 0, the modifier to 0, the minimum to 0 and the maximum to 99.
+     */
+    public static VariableGameNum DefineQ(VariableNumType type) {
+        return VariableGameNum.DefineQ(0, type, 0, VariableGameNum.ZERO(), VariableGameNum.Num(99));
     }
 
     /**
@@ -119,7 +111,7 @@ public class VariableGameNum {
             }
 
             // x. Also sets the user's x.
-            case ChosenNum -> {
+            case XNum -> {
                 if (isSet) {
                     final int choice = baseValue + chooser.getNum(
                         min.getValue(state, chooser, effectUsing, target, activeContinuous),
@@ -132,7 +124,7 @@ public class VariableGameNum {
             }
 
             // ?. Also sets the user's ?.
-            case SetNum -> {
+            case QNum -> {
                 if (isSet) {
                     final int gameValue = baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous);
                     user.setQ(gameValue);

@@ -43,6 +43,7 @@ public final class ZoneInstance implements LivingObject {
     boolean isRevealed = false;
 
     List<TargetInstance> target = new ArrayList<>();
+    List<Integer> usedByEffectID;
     int Xvariable = 0;
     int Qvariable = 0;
     int declaredNum = 0;
@@ -127,6 +128,7 @@ public final class ZoneInstance implements LivingObject {
     public boolean isDecisiveInstance() { return false; }
     public Effect getPlaceCost() { return null; }
     public EffectInstance getInstancedPlaceCost() { return null; }
+    public List<Integer> getUsedByEffectID() { return usedByEffectID; }
 
     public void setTypeInstance(CardType newType) { throw new ClassCastException("Attempted to set the CardType of " + this); }
     public void setName(String newName) { throw new ClassCastException("Attempted to set the name of " + this); }
@@ -169,6 +171,7 @@ public final class ZoneInstance implements LivingObject {
     public void clearTargets()                      { this.target = new ArrayList<TargetInstance>(); }
     public void setDecisiveState(boolean isDecisive) { throw new ClassCastException("Attempted to set the decisive state of " + this); }
     public void setTokenState(boolean isToken) { throw new ClassCastException("Attempted to set the token state of " + this); }
+    public void setUsedByEffectID(List<Integer> usingEffectID) { this.usedByEffectID = usingEffectID; }
     public boolean equals(Object o) {
         if (!(o instanceof ZoneInstance other)) return false;
         return other.getInstanceID() == instanceID;
