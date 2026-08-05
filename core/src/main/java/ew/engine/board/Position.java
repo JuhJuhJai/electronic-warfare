@@ -11,41 +11,59 @@ import java.util.Objects;
  * and resolved per commander via {@link Field#step}.
  */
 public class Position {
-    private BoardLocation location;
-    private CardFieldState fieldState;
-    private int lane;
-    private int file;
+    private final BoardLocation location;
+    private final CardRideState fieldState;
+    private final int lane;
+    private final int file;
 
     public int getLane() { return lane; }
+    /** The same as lane. */
+    public int getPilePos() { return lane; }
     public int getFile() { return file; }
     public BoardLocation getBoardLocation() { return location; }
-    public CardFieldState getFieldState() { return fieldState; }
+    public CardRideState getFieldState() { return fieldState; }
 
     public String toString() { return "Location: " + location + ", " + fieldState + " (" + lane + ", " + file + ")"; }
 
-    public boolean equals(Position check) {
-        return this.location == check.getBoardLocation()
-            && this.lane == check.getLane()
-            && this.file == check.getFile()
-            && switch(check.getFieldState()) {
-                case ZONE -> this.fieldState == CardFieldState.ZONE || this.fieldState == CardFieldState.RIDER || this.fieldState == CardFieldState.RODE;
-                case RIDER -> this.fieldState == CardFieldState.ZONE || this.fieldState == CardFieldState.RIDER;
-                case RODE -> this.fieldState == CardFieldState.ZONE || this.fieldState == CardFieldState.RODE;
-                case OFF_FIELD -> this.fieldState == CardFieldState.OFF_FIELD;
-            };
+    public int hashCode() {
+        return Objects.hash(location, fieldState, lane, file);
     }
 
-    public boolean isAdjacent(int lane, int file) {
+    public boolean equals(Object o) {
+        if (!(o instanceof Position other)) return false;
+        return other.getBoardLocation() == location
+            && other.getLane() == lane
+            && other.getFile() == file
+            && switch(other.getFieldState()) {
+            case ZONE -> this.fieldState == CardRideState.ZONE || this.fieldState == CardRideState.RIDER || this.fieldState == CardRideState.RODE;
+            case RIDER -> this.fieldState == CardRideState.ZONE || this.fieldState == CardRideState.RIDER;
+            case RODE -> this.fieldState == CardRideState.ZONE || this.fieldState == CardRideState.RODE;
+            case OFF_FIELD -> this.fieldState == CardRideState.OFF_FIELD;
+        };
+    }
+
+    /**
+     * Returns true if the check position is orthogonally adjacent to this position
+     * or the check position is on the same zone as this position, but has a different FieldState.
+     */
+    public boolean isAdjacent(Position check) {
         return this.location == BoardLocation.FIELD
-            && ((this.lane == lane - 1) || (this.lane == lane + 1))
-            && ((this.file == file - 1) || (this.file == file + 1));
+            && (
+                (((this.lane == check.getLane() - 1) || (this.lane == check.getLane() + 1))
+                    && ((this.file == check.getFile() - 1) || (this.file == check.getFile() + 1)))
+                || (this.lane == check.getLane()
+                    && this.file == check.getFile()
+                    && check.getFieldState() != CardRideState.ZONE
+                    && this.fieldState != check.getFieldState())
+        );
     }
 
-    public Position(int lane, int file, CardFieldState cardFieldState) {
+    /** Use for on field positions. Lane and Files that are out of bounds are set to the proper FieldState. */
+    public Position(int lane, int file, CardRideState cardRideState) {
         if (lane < 1) {
             this.lane = 0;
             this.file = 0;
-            this.fieldState = CardFieldState.OFF_FIELD;
+            this.fieldState = CardRideState.OFF_FIELD;
             if (file < 3) this.location = BoardLocation.COMMANDER_ONE;
             else if (file > 3) this.location = BoardLocation.COMMANDER_TWO;
             else this.location = BoardLocation.BOARD;
@@ -53,7 +71,7 @@ public class Position {
         else if (lane > 5) {
             this.lane = 0;
             this.file = 0;
-            this.fieldState = CardFieldState.OFF_FIELD;
+            this.fieldState = CardRideState.OFF_FIELD;
             if (file < 3) this.location = BoardLocation.COMMANDER_ONE;
             else if (file > 3) this.location = BoardLocation.COMMANDER_TWO;
             else this.location = BoardLocation.BOARD;
@@ -61,60 +79,36 @@ public class Position {
         else if (file < 1) {
             this.lane = 0;
             this.file = 0;
-            this.fieldState = CardFieldState.OFF_FIELD;
+            this.fieldState = CardRideState.OFF_FIELD;
             this.location = BoardLocation.COMMANDER_ONE;
         }
         else if (file > 5) {
             this.lane = 0;
             this.file = 0;
-            this.fieldState = CardFieldState.OFF_FIELD;
+            this.fieldState = CardRideState.OFF_FIELD;
             this.location = BoardLocation.COMMANDER_TWO;
         }
         else {
             this.lane = lane;
             this.file = file;
             this.location = BoardLocation.FIELD;
-            this.fieldState = cardFieldState;
+            this.fieldState = cardRideState;
         }
     }
 
-    public Position(BoardLocation location) {
+    /** Use for off field positions. */
+    public Position(BoardLocation location, CardRideState state, int pilePosition) {
         this.location = location;
-        this.fieldState = CardFieldState.OFF_FIELD;
-        this.lane = 0;
+        this.fieldState = state;
+        this.lane = pilePosition;
         this.file = 0;
     }
 
-    public void posChange(int lane, int file, CardFieldState cardFieldState) {
-        if (lane < 1 || lane > 5) throw new IllegalArgumentException("Lane must be between 1..5 for posChange.");
-        if (file < 1 || file > 5) throw new IllegalArgumentException("File must be between 1..5 for posChange.");
-        this.lane = lane;
-        this.file = file;
-        this.location = BoardLocation.FIELD;
-        this.fieldState = cardFieldState;
+    public static Position COMMANDER_ONE() {
+        return new Position(BoardLocation.COMMANDER_ONE, CardRideState.OFF_FIELD, 0);
     }
 
-    public void posChange(BoardLocation location) {
-        this.location = location;
-        this.lane = 0;
-        this.file = 0;
-    }
-
-    public Position(Position copyPos) {
-        this.lane = copyPos.getLane();
-        this.file = copyPos.getFile();
-        this.location = copyPos.getBoardLocation();
-        this.fieldState = copyPos.getFieldState();
-    }
-
-    public boolean equals(Object o) {
-        if (!(o instanceof Position other)) return false;
-        return other.getBoardLocation() == location
-            && other.getFieldState() == fieldState
-            && other.getLane() == lane
-            && other.getFile() == file;
-    }
-    public int hashCode() {
-        return Objects.hash(location, fieldState, lane, file);
+    public static Position COMMANDER_TWO() {
+        return new Position(BoardLocation.COMMANDER_TWO, CardRideState.OFF_FIELD, 0);
     }
 }

@@ -31,7 +31,7 @@ public class Server {
         return nextCommanderID++;
     }
 
-    /** Returns the ID of a room the commander has joined - 0 if no room has been joined. */
+    /** Returns the ID of a room the commander has joined - 0 if no room was joined within the MAX_WAITING_TIME. */
     public long joinGame(Commander joiningCommander) throws InterruptedException, IllegalStateException {
         if (waitingRoom.contains(joiningCommander)) throw new IllegalStateException("Commander " + joiningCommander + " is already in waiting list.");
 
@@ -44,6 +44,7 @@ public class Server {
             for (Commander commander : waitingRoom) {
                 if (joiningCommander.getPlayerID() != commander.getPlayerID()) {
                     roomList.put(nextMatchID, new Room(MatchFormat.STANDARD, nextMatchID, random.nextInt(), joiningCommander, commander));
+                    waitingRoom.remove(joiningCommander);
                     waitingRoom.remove(commander);
                     return nextMatchID++;
                 }

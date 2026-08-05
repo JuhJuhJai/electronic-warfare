@@ -25,6 +25,7 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
     ArrayList<TargetType> targetInstance;
     VariableGameNum checkInstance;
     List<ConditionInstance> instanceConditions;
+    final EffectChangeInstance effectChangeFron;
 
     LivingObject user;
     final int effectInstanceID; // effectID's can conflict with living objects. They aren't living objects.
@@ -38,7 +39,7 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
     }
 
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
-    public EffectInstance getChangeFrom() { return changeFrom; }
+    public EffectInstance getEffectFrom() { return changeFrom; }
     public ConditionType getTypeInstance() { return typeInstance; }
     public List<TargetType> getTargetInstance() { return targetInstance; }
     public VariableGameNum getStrengthInstance() { return checkInstance; }
@@ -47,6 +48,7 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
     public int getTimesUsed() { return timesUsed; }
     public boolean isNegated() { return isNegated; }
     public LivingObject getUser() { return user; }
+    public EffectChangeInstance getEffectChangeFrom() { return effectChangeFron; }
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = (ArrayList<ConditionInstance>) conditions; }
     public void setTypeInstance(ConditionType conditionType) { this.typeInstance = conditionType; }
@@ -70,5 +72,22 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
         for (Condition checkCondition : condition.getCheckConditions()) {
             instanceConditions.add(new ConditionInstance(checkCondition, owner, nextEffectIDs, changeFrom));
         }
+        this.effectChangeFron = null;
+    }
+
+    public ConditionInstance(Condition condition, LivingObject owner, AtomicInteger nextEffectIDs, EffectChangeInstance changeFrom) {
+        super(condition.getCheckConditions(), condition.getType(), condition.getTarget(), condition.getCheck());
+        this.owner = owner;
+        this.changeFrom = changeFrom.getEffectFrom();
+        this.user = owner;
+        this.effectInstanceID = nextEffectIDs.getAndIncrement();
+        this.typeInstance = condition.getType();
+        this.targetInstance = (ArrayList<TargetType>) condition.getTarget();
+        this.checkInstance = condition.getCheck();
+        this.instanceConditions = new ArrayList<ConditionInstance>();
+        for (Condition checkCondition : condition.getCheckConditions()) {
+            instanceConditions.add(new ConditionInstance(checkCondition, owner, nextEffectIDs, changeFrom));
+        }
+        this.effectChangeFron = changeFrom;
     }
 }

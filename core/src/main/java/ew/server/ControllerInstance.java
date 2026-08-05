@@ -13,6 +13,7 @@ import java.util.random.RandomGenerator;
 
 /** Class that saves future actions the commander will make. It is Match's only method of communication to commanders. */
 public class ControllerInstance {
+    List<Integer> nextNumber;
     List<GameChoice> nextChoice;
     List<GameChoiceChange> nextChangeChoice;
     volatile Integer choice;
@@ -21,10 +22,12 @@ public class ControllerInstance {
     final Room room;
 
     public void setTime(double time) { this.time = time; }
+    public void setChoice(int choice) { this.choice = choice; }
 
     public Commander getCommander() { return commander; }
     public Room getRoom() { return room; }
     public double getTime() { return time; }
+    public List<Integer> getNextNumber() { return nextNumber; }
     public List<GameChoice> getNextChoice() { return nextChoice; }
     public List<GameChoiceChange> getNextChange() { return nextChangeChoice; }
 
@@ -35,7 +38,7 @@ public class ControllerInstance {
 
     /** Adds available choices to this NextChoice list, then waits for the Server to check its nextChoice and set its choice integer. */
     public GameChoice addChoice(List<GameChoice> availableChoices) {
-        nextChoice = availableChoices;
+        this.nextChoice = availableChoices;
         while (choice == null) {
             Thread.onSpinWait();
         }
@@ -47,7 +50,7 @@ public class ControllerInstance {
 
     /** Adds available choiceChange to this NextChoice list, then waits for the Server to check its nextChangeChoice and set its choice integer. */
     public GameChoiceChange addEffectChoice(List<GameChoiceChange> availableChoices) {
-        nextChangeChoice = availableChoices;
+        this.nextChangeChoice = availableChoices;
         while (choice == null) {
             Thread.onSpinWait();
         }
@@ -58,8 +61,14 @@ public class ControllerInstance {
     }
 
     /** Just returns a random num for now. */
-    public int getNum(int min, int max) {
-        Random random = new Random((int) (Math.random() * 100));
-        return random.nextInt(min, max);
+    public int addNumChoice(List<Integer> numbers) {
+        this.nextNumber = numbers;
+        while (choice == null) {
+            Thread.onSpinWait();
+        }
+        final int chosen = numbers.get(choice);
+        nextNumber = null;
+        choice = null;
+        return chosen;
     }
 }

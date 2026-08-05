@@ -25,7 +25,7 @@ public class TargetInstance {
     }
 
     public TargetInstance(Position target) {
-        if (target.getFieldState() == CardFieldState.OFF_FIELD) throw new IllegalArgumentException("Position of Target not on field.");
+        if (target.getFieldState() == CardRideState.OFF_FIELD) throw new IllegalArgumentException("Position of Target not on field.");
         this.target = target;
         this.knownTargetID = 0;
     }

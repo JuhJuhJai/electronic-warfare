@@ -2,7 +2,11 @@ package ew.engine.resolver;
 
 public enum VariableNumType {
     Num,
-    XNum, // x
+
+    XNum, // x or the previously chosen x
+    EvenXNum, // set x, but the user must choose an even number
+    OddXNum, // set x, but the user must choose an odd number
+
     QNum, // ?
 
     // Below are declared values which are saved in the card until being received by its respective type.
@@ -18,6 +22,8 @@ public enum VariableNumType {
     PerUniqueDamagedTarget, // for Piranha
     PerCardThisCardUses,
     MinCardThisCardUses,
-    ThisTargetsHealth,
     Precision,
+
+    // Below MUST resolve during resolution (others can do both)
+    ThisTargetsOriginalHealth,
 }

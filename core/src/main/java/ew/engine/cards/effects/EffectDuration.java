@@ -14,12 +14,12 @@ public class EffectDuration {
     public List<Condition> getDurationCondition() { return durationCondition; }
 
     public static EffectDuration INSTANT() {
-        return new EffectDuration(List.of(), ConditionType.NONE, new VariableGameNum(0));
+        return new EffectDuration(List.of(), ConditionType.NONE, VariableGameNum.Num(0));
     }
 
     public EffectDuration(ConditionType ticksOn, int tickNum) {
         this.type = ticksOn;
-        this.tickNum = new VariableGameNum(tickNum);
+        this.tickNum = VariableGameNum.Num(tickNum);
         this.durationCondition = List.of();
     }
 
@@ -31,7 +31,7 @@ public class EffectDuration {
 
     public EffectDuration(List<Condition> durationCondition, ConditionType ticksOn, int tickNum) {
         this.type = ticksOn;
-        this.tickNum = new VariableGameNum(tickNum);
+        this.tickNum = VariableGameNum.Num(tickNum);
         this.durationCondition = durationCondition;
     }
 

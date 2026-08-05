@@ -76,7 +76,7 @@ public class Effect {
         );
     }
 
-    /** Abbreviation for BASIC_MATERIAL that takes a token */
+    /** Abbreviation for BASIC_MATERIAL that takes a token and only requires available space. */
     public static Effect TOKEN_MATERIAL(CardType tokenType) {
         if (!(tokenType == CardType.TOKENATTACK || tokenType == CardType.TOKENPRODUCTION)) throw new IllegalArgumentException("Invalid card type (" + tokenType + ") for Token Material Cost.");
         return PLACE_COST("",
@@ -93,21 +93,21 @@ public class Effect {
     /**
      * Abbreviation for PlaceCost designed for cards that must be placed by an effect which uses cards
      * and follow the multiple of 3 rule for placement cost. (Displace cards until end of next
-     * aftermath whose material cost totals x material, then pay x divided by 3 material per card used).
+     * aftermath whose material cost totals [x] material, then pay [x / 3] material per card used).
      */
     public static Effect RITUAL_COST(CardType type, int materialCostTotal) {
         if (!(type == CardType.ATTACK || type == CardType.PRODUCTION)) throw new IllegalArgumentException("Invalid card type (" + type + ") for Ritual Place Cost.");
-        final int paymentPerCard = (materialCostTotal + 1) / 3;
+        final int paymentPerCard = (materialCostTotal + 1) / 3; // +1 for proper rounding on rituals without an exact multiple of 3 for total cost
         return PLACE_COST("By an effect that uses cards, displace cards until the end of the next Aftermath Phase " +
             "whose material cost totals " + materialCostTotal + " material, then pay " + paymentPerCard + " for each card used.",
             new ArrayList<Condition>(List.of(
                 Condition.of(ConditionType.MaterialAvailable, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), materialCostTotal),
-                Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, VariableGameNum.DefineQ(VariableNumType.MinCardThisCardUses, paymentPerCard)),
+                Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.MinCardThisCardUses, paymentPerCard)),
                 Condition.of(ConditionType.AvailableAttackPlacementSpace, TargetType.UsingCommander, 1)
             )),
             new ArrayList<EffectChange>(List.of(
                 EffectChange.of(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), materialCostTotal),
-                EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.DefineQ(VariableNumType.PerCardThisCardUses, paymentPerCard))
+                EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.PerCardThisCardUses, paymentPerCard))
             ))
         );
     }

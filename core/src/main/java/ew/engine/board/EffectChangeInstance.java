@@ -31,7 +31,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
         return ((EffectChangeInstance) other).getEffectID() == effectInstanceID;
     }
 
-    public EffectInstance getChangeFrom() { return changeFrom; }
+    public EffectInstance getEffectFrom() { return changeFrom; }
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectChangeType getTypeInstance() { return typeInstance; }
     public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
@@ -72,7 +72,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     public EffectChangeInstance(EffectChangeInstance copyInstance) {
         super(copyInstance.getChangeConditions(), copyInstance.getType(), copyInstance.getTargetInstance(), copyInstance.getStrengthInstance(), copyInstance.getDurationInstance());
         this.owner = copyInstance.getOwner();
-        this.changeFrom = copyInstance.getChangeFrom();
+        this.changeFrom = copyInstance.getEffectFrom();
         this.instanceConditions = copyInstance.getInstanceConditions();
         this.user = copyInstance.getUser();
         this.effectInstanceID = copyInstance.getEffectID();

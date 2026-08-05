@@ -25,7 +25,6 @@ public enum ConditionType {
     MinSinCounters, MinDreamCounters, MinInjectionCounters, MinVeilCounters,
     MinOverchargeCounters,
 
-
     MaxEffectPerTurn,
     Exclusive,
 
@@ -82,5 +81,5 @@ public enum ConditionType {
     Option3,
     Option4,
     Option5,
-    Option6, // max of 6 options
+    Option6, // max of 6 options, currently
 }

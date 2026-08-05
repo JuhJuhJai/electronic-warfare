@@ -28,7 +28,7 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
     }
 
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
-    public EffectInstance getChangeFrom() { return changeFrom; }
+    public EffectInstance getEffectFrom() { return changeFrom; }
     public ConditionType getTicksOnInstance() { return ticksInstance; }
     public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
     public VariableGameNum getStrengthInstance() { return strengthInstance; }
@@ -64,7 +64,7 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
         super(copyInstance.getDurationCondition(), copyInstance.getTicksOnInstance(), copyInstance.getStrengthInstance());
         this.targetRequirementsInstance = copyInstance.getTargetInstance();
         this.strengthInstance = copyInstance.getStrengthInstance();
-        this.changeFrom = copyInstance.getChangeFrom();
+        this.changeFrom = copyInstance.getEffectFrom();
         this.ticksInstance = copyInstance.getTicksOnInstance();
         this.owner = copyInstance.getOwner();
         this.user = copyInstance.getUser();

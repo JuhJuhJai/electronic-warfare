@@ -10,7 +10,7 @@ public interface EffectObject {
     int hashCode();
     String toString();
 
-    EffectInstance getChangeFrom();
+    EffectInstance getEffectFrom();
     LivingObject getOwner();
     LivingObject getUser();
     List<ConditionInstance> getInstanceConditions();

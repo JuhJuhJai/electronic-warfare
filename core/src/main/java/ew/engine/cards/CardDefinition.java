@@ -53,7 +53,7 @@ public class CardDefinition {
                         "Twice per turn → Empty Effect.",
                         false,
                         new ArrayList<Condition>(List.of(
-                            Condition.conditional(List.of(), ConditionType.MinThings, List.of(TargetType.Self, TargetType.FieldZones), VariableGameNum.Num(1)), // This card is on a field zone
+                            Condition.inPosition(TargetType.CardsOnTheField),
                             Condition.conditional(List.of(), ConditionType.MaxEffectPerTurn, TargetType.Self, VariableGameNum.Num(2))
                         )),
                         new ArrayList<EffectChange>(),
@@ -100,7 +100,7 @@ public class CardDefinition {
                             EffectChange.of(
                                 EffectChangeType.Damage,
                                 TargetType.Target,
-                                VariableGameNum.DefineQ(3, VariableNumType.BonusOnOpponentsSide, 1))
+                                VariableGameNum.Variable(3, VariableNumType.BonusOnOpponentsSide, 1))
                         ))
                     )
                 ));
@@ -126,8 +126,8 @@ public class CardDefinition {
                                 TargetType.AttackZones,
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
-                                    {false, false, true , false, true , false, false},
-                                    {false, false, true , false, true , false, false},
+                                    {false, false, true,  false, true,  false, false},
+                                    {false, false, true,  false, true,  false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
@@ -138,8 +138,8 @@ public class CardDefinition {
                                 TargetType.AttackZones,
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
-                                    {false, false, true , false, true , false, false},
-                                    {false, false, true , false, true , false, false},
+                                    {false, false, true,  false, true,  false, false},
+                                    {false, false, true,  false, true,  false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
@@ -150,8 +150,8 @@ public class CardDefinition {
                                 TargetType.AttackZones,
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
-                                    {false, false, true , false, true , false, false},
-                                    {false, false, true , false, true , false, false},
+                                    {false, false, true,  false, true,  false, false},
+                                    {false, false, true,  false, true,  false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
@@ -277,9 +277,9 @@ public class CardDefinition {
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
-                                    {false, false, true , false, true , false, false},
+                                    {false, false, true,  false, true,  false, false},
                                     {false, false, false, false, false, false, false},
-                                    {false, false, true , false, true , false, false},
+                                    {false, false, true,  false, true,  false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false}
                                 }
@@ -289,9 +289,9 @@ public class CardDefinition {
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
-                                    {false, false, true , false, true , false, false},
+                                    {false, false, true,  false, true,  false, false},
                                     {false, false, false, false, false, false, false},
-                                    {false, false, true , false, true , false, false},
+                                    {false, false, true,  false, true,  false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false}
                                 }
@@ -300,7 +300,7 @@ public class CardDefinition {
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.Damage, TargetType.Target, 1),
                             EffectChange.of(EffectChangeType.AddTideCounters, TargetType.Self,
-                                VariableGameNum.DefineQ(0, VariableNumType.PerUniqueDamagedTarget, 1))
+                                VariableGameNum.Variable(0, VariableNumType.PerUniqueDamagedTarget, 1))
                         ))
                     )
                 ));
@@ -376,12 +376,12 @@ public class CardDefinition {
                         "then pay 2 material for each card used.",
                     new ArrayList<Condition>(List.of(
                         Condition.of(ConditionType.MaterialAvailable, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), 6),
-                        Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, VariableGameNum.DefineQ(VariableNumType.MinCardThisCardUses, 2)),
+                        Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.MinCardThisCardUses, 2)),
                         Condition.of(ConditionType.AvailableAttackPlacementSpace, TargetType.UsingCommander, 1)
                     )),
                     new ArrayList<EffectChange>(List.of(
                         EffectChange.of(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), 6),
-                        EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.DefineQ(VariableNumType.PerCardThisCardUses, 2))
+                        EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.PerCardThisCardUses, 2))
                     ))
                 );
 
@@ -434,8 +434,8 @@ public class CardDefinition {
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
-                                    {false, false, false, true , false, false, false},
-                                    {false, false, true , false, true , false, false},
+                                    {false, false, false, true,  false, false, false},
+                                    {false, false, true,  false, true,  false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false}
@@ -447,7 +447,7 @@ public class CardDefinition {
                                 Condition.of(
                                     ConditionType.MinHealth,
                                     TargetType.Target,
-                                    VariableGameNum.DefineQ(VariableNumType.ThisTargetsHealth, 1))),
+                                    VariableGameNum.Variable(VariableNumType.ThisTargetsOriginalHealth, 1))),
                                 EffectChangeType.HalveHealthRoundedUp,
                                 TargetType.Target,
                                 1),

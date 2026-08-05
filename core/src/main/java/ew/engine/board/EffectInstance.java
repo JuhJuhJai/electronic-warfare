@@ -44,7 +44,7 @@ public class EffectInstance extends Effect implements EffectObject {
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public List<EffectChangeInstance> getInstanceCost() { return instanceCost; }
     public List<EffectChangeInstance> getInstanceEffectChanges() { return instanceEffectChanges; }
-    public EffectInstance getChangeFrom() { return this; }
+    public EffectInstance getEffectFrom() { return this; }
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }

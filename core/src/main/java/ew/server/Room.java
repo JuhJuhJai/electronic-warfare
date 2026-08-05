@@ -5,12 +5,10 @@ import ew.engine.resolver.*;
 import ew.playerData.Commander;
 
 import java.security.SecureRandom;
-import java.security.SecureRandomParameters;
-import java.security.SecureRandomSpi;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
 
 /** Stores one match and the commanders who control it, whose details can be read by the server. */
 public class Room {
@@ -23,6 +21,7 @@ public class Room {
 
     final ControllerInstance controller1;
     final ControllerInstance controller2;
+    final List<Commander> spectators = new ArrayList<>();
 
     public String toString() { return format + " room with match between " + controller1.getCommander() + " and " + controller2.getCommander(); }
     public long getRoomID() { return roomID; }
@@ -55,16 +54,57 @@ public class Room {
             two, two.getSavedDecks().get(two.getSelectedDeck()));
     }
 
-    /** Returns whether a commander was successfully added as a spectator. */
+    /** Adds a commander to a list of spectators, who can receive log events and gamestate updates. Returns whether a commander was successfully added. */
     public boolean addSpectator(Commander joiningCommander) {
-
+        if (Stream.of(controller1, controller2).map(ControllerInstance::getCommander).anyMatch(c -> c == joiningCommander)) return false;
+        spectators.add(joiningCommander);
+        return true;
     }
 
     /**
      * Given a commander and matchID, get the current choices available for that commander to make.
      * Throws IllegalArgumentException when the matchID doesn't match to a commander.
      */
-    public List<GameChoice> getNextAction(long commanderID) {
-        if (controller1.getCommander().getPlayerID() == commanderID) return controller1.get
+    public List<GameChoice> getNextEffect(long commanderID) {
+        if (controller1.getCommander().getPlayerID() == commanderID) return controller1.getNextChoice();
+        if (controller2.getCommander().getPlayerID() == commanderID) return controller2.getNextChoice();
+        throw new IllegalArgumentException(commanderID + " isn't a controller in " + this);
+    }
+
+    /**
+     * Given a commander and matchID, get the current choices available for that commander to make.
+     * Throws IllegalArgumentException when the matchID doesn't match to a commander.
+     */
+    public List<GameChoiceChange> getNextChange(long commanderID) {
+        if (controller1.getCommander().getPlayerID() == commanderID) return controller1.getNextChange();
+        if (controller2.getCommander().getPlayerID() == commanderID) return controller2.getNextChange();
+        throw new IllegalArgumentException(commanderID + " isn't a controller in " + this);
+    }
+
+    public List<String> getLog(long commanderID) {
+        if (controller1.getCommander().getPlayerID() == commanderID) return log.getLog().stream()
+            .flatMap(List::stream)
+            .map(g -> {
+                if (g.getPlayer1Vis()) return g.toVisibleString();
+                else return g.toHiddenString();
+            })
+            .toList();
+        if (controller2.getCommander().getPlayerID() == commanderID) return log.getLog().stream()
+            .flatMap(List::stream)
+            .map(g -> {
+                if (g.getPlayer1Vis()) return g.toVisibleString();
+                else return g.toHiddenString();
+            })
+            .toList();
+        if (spectators.stream().map(Commander::getPlayerID).anyMatch(c -> c == commanderID)) {
+            return log.getLog().stream()
+                .flatMap(List::stream)
+                .map(g -> {
+                    if (g.getPlayer1Vis() || g.getPlayer2Vis()) return g.toVisibleString();
+                    return g.toHiddenString();
+                })
+                .toList();
+        }
+        throw new IllegalArgumentException("Given commanderID " + commanderID + " isn't in this room.");
     }
 }

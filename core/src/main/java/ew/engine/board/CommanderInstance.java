@@ -14,23 +14,23 @@ import java.util.stream.Stream;
  */
 public final class CommanderInstance implements LivingObject {
 
-    private final long playerCommanderID;
+    final long playerCommanderID;
 
     public static final int STARTING_HEALTH = 20;
     public static final int STARTING_COLLECTION_BASE = 10;
 
-    private final SideID sideID;
-    private final Position position;
-    private final int instanceID;
+    final SideID sideID;
+    final Position position;
+    final int instanceID;
 
-    private final String name;
-    private int health = STARTING_HEALTH;
-    private final int priority;
-    private int material = 0;
-    private int collectionBase = STARTING_COLLECTION_BASE;
-    private int bonusCollection = 0;
-    private final List<CounterType> counters = new ArrayList<>();
-    public ArrayList<EffectInstance> instancedEffects = new ArrayList<>();
+    final String name;
+    int health = STARTING_HEALTH;
+    final int priority;
+    int material = 0;
+    int collectionBase = STARTING_COLLECTION_BASE;
+    int bonusCollection = 0;
+    final List<CounterType> counters = new ArrayList<>();
+    List<EffectInstance> instancedEffects = new ArrayList<>();
 
 
     List<TargetInstance> target = new ArrayList<>();
@@ -44,27 +44,26 @@ public final class CommanderInstance implements LivingObject {
     int declaredDirection = 0;
     int declaredChoice = 0;
 
-    private final List<CardInstance> hand = new ArrayList<>();
+    // Piles. Index 0 is the top of the pile, which only mostly matters for the draw pile. Cards can gain a rider in every pile.
+    final List<CardInstance> hand          = new ArrayList<>(11);
+    final List<CardInstance> drawPile      = new ArrayList<CardInstance>(60);
+    final List<CardInstance> destroyedPile = new ArrayList<CardInstance>(); // CR4.2.2
+    final List<CardInstance> discardPile   = new ArrayList<CardInstance>(); // CR4.2.3
+    final List<CardInstance> displacedPile = new ArrayList<CardInstance>(); // CR4.2.5
+    final List<CardInstance> decisivePile  = new ArrayList<CardInstance>(2); // CR4.2.4 (0-2 decisive cards)
 
-    // Piles. Index 0 is the top of the pile, which only mostly matters for the draw pile.
-    private final List<CardInstance> drawPile      = new ArrayList<CardInstance>(60);
-    private final List<CardInstance> destroyedPile = new ArrayList<CardInstance>(); // CR4.2.2
-    private final List<CardInstance> discardPile   = new ArrayList<CardInstance>(); // CR4.2.3
-    private final List<CardInstance> displacedPile = new ArrayList<CardInstance>(); // CR4.2.5
-    private final List<CardInstance> decisivePile  = new ArrayList<CardInstance>(2); // CR4.2.4 (0-2 decisive cards)
-
-    private boolean passed = false; // unable to place any more cards by opportunity to play once passing.
-    private boolean negated = false;
-    private boolean opponentVis = true;
-    private boolean revealed = false;
-    private boolean isDestroyed = false; // et to true when health is zero.
+    boolean passed = false; // unable to place any more cards by opportunity to play once passing.
+    boolean negated = false;
+    boolean opponentVis = true;
+    boolean revealed = false;
+    boolean isDestroyed = false; // et to true when health is zero.
 
     public CommanderInstance(Commander player, AtomicInteger livingID, AtomicInteger nextEffectIDs) {
         this.name = player.getName();
         this.playerCommanderID = player.getPlayerID();
         this.instanceID = livingID.getAndIncrement();
         this.sideID = instanceID == 1 ? SideID.ONE : SideID.TWO;
-        this.position = new Position(sideID == SideID.ONE ? BoardLocation.COMMANDER_ONE : BoardLocation.COMMANDER_TWO);
+        this.position = sideID == SideID.ONE ? Position.COMMANDER_ONE() : Position.COMMANDER_TWO();
         this.priority = instanceID;
         for (Effect effect : effects) this.instancedEffects.add(new EffectInstance(effect, this, nextEffectIDs));
     }
@@ -143,7 +142,8 @@ public final class CommanderInstance implements LivingObject {
     public List<CardInstance> getDiscardPile()   { return discardPile; }
     public List<CardInstance> getDisplacedPile() { return displacedPile; }
     public List<CardInstance> getDecisivePile()  { return decisivePile; }
-    /** Doesn't return cards a commander has on the field. Use field.getCards() for that. */
+
+    /** Doesn't return cards a commander controls on the field. Use field.getCards() for that. */
     public List<CardInstance> getCards() {
         return Stream.of(hand, drawPile, destroyedPile, discardPile, displacedPile, decisivePile)
             .flatMap(List::stream)
@@ -152,7 +152,7 @@ public final class CommanderInstance implements LivingObject {
 
     // Low level state setters. Exceptions may be thrown for LivingObject cases that do not apply to Commanders.
     public void setHealthInstance(int v)         { this.health = v; }
-    public void setOpportunities()          { }
+    public void setOpportunities(List<EffectInstance> newOpportunities) { this.instancedEffects = newOpportunities; }
     public void setMaterial(int v)          { this.material = v; }
     public void setCollectionBase(int v)    { this.collectionBase = v; }
     public void setBonusCollection(int v)   { this.bonusCollection = v; }

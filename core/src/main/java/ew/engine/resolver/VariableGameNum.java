@@ -4,7 +4,7 @@ import ew.engine.board.*;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.server.ControllerInstance;
 
-import java.util.List;
+import java.util.ArrayList;import java.util.List;
 
 public class VariableGameNum {
     final int baseValue;
@@ -28,11 +28,6 @@ public class VariableGameNum {
         return new VariableGameNum(copyNum.baseValue, copyNum.type, copyNum.modifier, copyNum.min, copyNum.max, copyNum.isSet);
     }
 
-    /** Normal num. */
-    public static VariableGameNum Num(int value) {
-        return new VariableGameNum(value, VariableNumType.Num, null, null, null, true);
-    }
-
     public static VariableGameNum ZERO() {
         return VariableGameNum.Num(0);
     }
@@ -41,12 +36,42 @@ public class VariableGameNum {
         return VariableGameNum.Num(1);
     }
 
+    /** Normal num. */
+    public static VariableGameNum Num(int value) {
+        return new VariableGameNum(value, VariableNumType.Num, null, null, null, true);
+    }
+
+
+    public static VariableGameNum Variable(int baseValue, VariableNumType type, VariableGameNum modifier, VariableGameNum min, VariableGameNum max) {
+        return new VariableGameNum(baseValue, type, modifier, min, max, true);
+    }
+
+    public static VariableGameNum Variable(int baseValue, VariableNumType type, int modifier, VariableGameNum min, VariableGameNum max) {
+        return VariableGameNum.Variable(baseValue, type, VariableGameNum.Num(modifier), min, max);
+    }
+
+    /** Sets the minimum to 0 and the maximum to 99. */
+    public static VariableGameNum Variable(int baseValue, VariableNumType type, int modifier) {
+        return VariableGameNum.Variable(baseValue, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+    }
+
+    /** Sets the base value to 0, the minimum to 0 and the maximum to 99. */
+    public static VariableGameNum Variable(VariableNumType type, VariableGameNum modifier) {
+        return VariableGameNum.Variable(0, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+    }
+
+    /** Sets the base value to 0, the minimum to 0 and the maximum to 99. */
+    public static VariableGameNum Variable(VariableNumType type, int modifier) {
+        return VariableGameNum.Variable(0, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+    }
+
+
     /** When X has been defined before in the same effect, use this instead of defining X again. */
     public static VariableGameNum PreviousX() {
         return new VariableGameNum(0, VariableNumType.XNum, null, null, null, false);
     }
 
-    /** When X has been defined before in the same effect, use this instead of defining X again. */
+    /** When ? has been defined before in the same effect, use this instead of defining X again. */
     public static VariableGameNum PreviousQ() {
         return new VariableGameNum(0, VariableNumType.QNum, null, null, null, false);
     }
@@ -60,37 +85,38 @@ public class VariableGameNum {
         return VariableGameNum.DefineX(VariableGameNum.Num(min), VariableGameNum.Num(max));
     }
 
-
-    public static VariableGameNum DefineQ(int baseValue, VariableNumType type, VariableGameNum modifier, VariableGameNum min, VariableGameNum max) {
-        return new VariableGameNum(baseValue, type, modifier, min, max, true);
+    public static VariableGameNum DefineXEven(VariableGameNum min, VariableGameNum max) {
+        return new VariableGameNum(0, VariableNumType.EvenXNum, null, min, max, true);
     }
 
-    public static VariableGameNum DefineQ(int baseValue, VariableNumType type, int modifier, VariableGameNum min, VariableGameNum max) {
-        return VariableGameNum.DefineQ(baseValue, type, VariableGameNum.Num(modifier), min, max);
+    public static VariableGameNum DefineXEven(int min, int max) {
+        return VariableGameNum.DefineXEven(VariableGameNum.Num(min), VariableGameNum.Num(max));
     }
 
-    /**
-     * Abbreviation for defining the ? in "?, where ? is..." effects.
-     * Sets the base value to 0, the minimum to 0 and the maximum to 99.
-     */
-    public static VariableGameNum DefineQ(int baseValue, VariableNumType type, int modifier) {
-        return VariableGameNum.DefineQ(baseValue, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+    public static VariableGameNum DefineXOdd(VariableGameNum min, VariableGameNum max) {
+        return new VariableGameNum(0, VariableNumType.OddXNum, null, min, max, true);
     }
 
-    /**
-     * Abbreviation for defining the ? in "?, where ? is..." effects.
-     * Sets the base value to 0, the minimum to 0 and the maximum to 99.
-     */
-    public static VariableGameNum DefineQ(VariableNumType type, int modifier) {
-        return VariableGameNum.DefineQ(0, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+    public static VariableGameNum DefineXOdd(int min, int max) {
+        return VariableGameNum.DefineXOdd(VariableGameNum.Num(min), VariableGameNum.Num(max));
     }
 
-    /**
-     * Abbreviation for defining the ? in "?, where ? is..." effects.
-     * Sets the base value to 0, the modifier to 0, the minimum to 0 and the maximum to 99.
-     */
-    public static VariableGameNum DefineQ(VariableNumType type) {
-        return VariableGameNum.DefineQ(0, type, 0, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+    public static VariableGameNum DefineQ(int baseValue, VariableGameNum modifier, VariableGameNum min, VariableGameNum max) {
+        return new VariableGameNum(baseValue, VariableNumType.QNum, modifier, min, max, true);
+    }
+
+    public static VariableGameNum DefineQ(int baseValue, VariableGameNum modifier, int min, int max) {
+        return DefineQ(baseValue, modifier, VariableGameNum.Num(min), VariableGameNum.Num(max));
+    }
+
+    /** Abbreviation for defining Q that sets the minimum to 0 and the maximum to 99 */
+    public static VariableGameNum DefineQ(int baseValue, VariableGameNum modifier) {
+        return DefineQ(baseValue, modifier, 0, 99);
+    }
+
+    /** Abbreviation for defining Q that sets the base value to 0, the minimum to 0, and the maximum to 99 */
+    public static VariableGameNum DefineQ(VariableGameNum modifier) {
+        return DefineQ(0, modifier, 0, 99);
     }
 
     /**
@@ -100,7 +126,7 @@ public class VariableGameNum {
     public int getValue(GameState state,
                         ControllerInstance chooser,
                         EffectStipulationObject effectUsing,
-                        LivingObject target, // For conditions, the target is the card using the effect. Target may be null, in which case, the target is the gamestate.
+                        LivingObject target,
                         List<EffectChangeInstance> activeContinuous) {
         final LivingObject user = effectUsing.getUser();
 
@@ -113,14 +139,35 @@ public class VariableGameNum {
             // x. Also sets the user's x.
             case XNum -> {
                 if (isSet) {
-                    final int choice = baseValue + chooser.getNum(
+                    final int choice = baseValue + chooser.addNumChoice(getRange(
                         min.getValue(state, chooser, effectUsing, target, activeContinuous),
-                        max.getValue(state, chooser, effectUsing, target, activeContinuous)
+                        max.getValue(state, chooser, effectUsing, target, activeContinuous),
+                        null)
                     );
                     user.setX(choice);
                     return choice;
                 }
                 else return user.getX();
+            }
+
+            case EvenXNum -> {
+                final int choice = baseValue + chooser.addNumChoice(getRange(
+                    min.getValue(state, chooser, effectUsing, target, activeContinuous),
+                    max.getValue(state, chooser, effectUsing, target, activeContinuous),
+                    true)
+                );
+                user.setX(choice);
+                return choice;
+            }
+
+            case OddXNum -> {
+                final int choice = baseValue + chooser.addNumChoice(getRange(
+                    min.getValue(state, chooser, effectUsing, target, activeContinuous),
+                    max.getValue(state, chooser, effectUsing, target, activeContinuous),
+                    false)
+                );
+                user.setX(choice);
+                return choice;
             }
 
             // ?. Also sets the user's ?.
@@ -172,7 +219,7 @@ public class VariableGameNum {
                 return baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous) *
                     Math.toIntExact(state.getJustHappened().stream()
                     .flatMap(List::stream)
-                    .filter(t -> t.getChange().getType() != EffectChangeType.Damage || !(t.getChange().getUser().equals(user)))
+                    .filter(t -> t.getChange().getType() == EffectChangeType.Damage && t.getChange().getUser().equals(user) && t.getEventInfo().get(1) > 0) // 1 is how much actual damage impacted health
                     .map(GameEvent::getTarget)
                     .distinct()
                     .count());
@@ -189,11 +236,48 @@ public class VariableGameNum {
             }
 
             case MinCardThisCardUses -> {
-                // When checking for material available, a card's Q value is set to the minimum number of cards required to equal the strength
+                // When checking for material available, a card's Q value is set to the minimum number of cards required.
                 return baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous) * user.getQ();
             }
 
-            default -> throw new IllegalArgumentException("Unexpected VariableGameNum Type for Effect: " + type);
+            case ThisTargetsOriginalHealth -> {
+                return baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous) + target.getHealth();
+            }
+
+            default -> throw new IllegalArgumentException("Unexpected VariableGameNum Type: " + type);
         }
+    }
+
+    /**
+     * Returns a list of Integer between the range, inclusive, if evens is null.
+     * If evens is true, the retuned list only contains even numbers, otherwise it contains only odd numbers.
+     */
+    private static List<Integer> getRange(int min, int max, Boolean evens) {
+        List<Integer> nums = new ArrayList<>();
+        if (evens == null) {
+            for (int i = min; i <= max; i++) {
+                nums.add(i);
+            }
+        } else if (evens) {
+            if (min % 2 == 0) {
+                for (int i = min; i <= max; i += 2) {
+                    nums.add(i);
+                }
+            }
+            else for (int i = min + 1; i <= max; i += 2) {
+                nums.add(i);
+            }
+        }
+        else {
+            if (min % 2 == 1) {
+                for (int i = min; i <= max; i += 2) {
+                    nums.add(i);
+                }
+            }
+            else for (int i = min + 1; i <= max; i += 2) {
+                nums.add(i);
+            }
+        }
+        return nums;
     }
 }

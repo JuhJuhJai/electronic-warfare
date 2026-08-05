@@ -1,5 +1,6 @@
 package ew.engine.board;
 
+import ew.engine.cards.effects.EffectChange;
 import ew.engine.resolver.GameChoice;
 import ew.engine.resolver.MatchFormat;
 import ew.playerData.CardStored;
@@ -24,6 +25,7 @@ public final class GameState {
     public final AtomicInteger livingID = new AtomicInteger(1); // gamestate is 0, commander 1 is 1, commander 2 is 2
     public final AtomicInteger effectID = new AtomicInteger(1);
     public final AtomicInteger nextPriority = new AtomicInteger(1);
+    public boolean gameGoing = false;
     GameResult gameResult;
 
     final Field field = new Field(livingID);
@@ -95,6 +97,10 @@ public final class GameState {
     public SideID getTriggerOpportunity() { return triggerOpportunity; }
     public SideID getFirstToPass()       { return firstToPass; }
     public int getSelectedLane()         { return selectedLane; }
+    public List<Integer> getResolvedLanes() { return resolvedLanes; }
+    public List<GameChoice> getPlayerOneActionList() { return playerOneActionList; }
+    public List<GameChoice> getPlayerTwoActionList() { return playerTwoActionList; }
+
     public List<Phase> getPhaseOrder() { return phaseOrder; }
     public List<Phase> getPhaseOrderInstance()   { return phaseOrderInstance; }
     public List<List<GameEvent>> getJustHappened() { return justHappened; }
@@ -108,13 +114,18 @@ public final class GameState {
 
     public void setTurn(int v)                  { this.turn = v; }
     public void setPhase(Phase v)               { this.phase = v; }
-    public void setTimingPoint(TimingPoint t) { this.currentTimingPoint = t; }
+    public void setTimingPoint(TimingPoint t)   { this.currentTimingPoint = t; }
     public void setWinner(SideID winner)        { this.winner = winner; }
     public void setOpportunityHolder(SideID v)  { this.opportunityHolder = v; }
     public void setFirstOpportunity(SideID v)   { this.firstOpportunity = v; }
-    public void setTriggerOpportunity(SideID v)  { this.triggerOpportunity = v; }
+    public void setTriggerOpportunity(SideID v) { this.triggerOpportunity = v; }
     public void setFirstToPass(SideID v)        { this.firstToPass = v; }
     public void setSelectedLane(int laneSelection) { this.selectedLane = laneSelection; }
+    public void setResolvedLanes(List<Integer> lanes) { this.resolvedLanes = lanes; }
+    public void addResolvedLane(int lane) { this.resolvedLanes.add(lane); }
+    public void setPlayerOneActionList(List<GameChoice> actionList) { this.playerOneActionList = actionList; }
+    public void setPlayerTwoActionList(List<GameChoice> actionList) { this.playerTwoActionList = actionList; }
+
     public void setPhaseOrder(ArrayList<Phase> phaseOrderInstance) { this.phaseOrderInstance = phaseOrderInstance; }
     public void addJustHappened(List<GameEvent> simultaneousEffects) { justHappened.add(simultaneousEffects); }
     public void addJustHappened(GameEvent effect) { justHappened.add(List.of(effect)); }
@@ -122,6 +133,7 @@ public final class GameState {
     public void setEffectsWithDuration(List<EffectChangeInstance> newEffects) { this.effectsWithDuration = newEffects; }
     public void setEffectsUsedThisTurn(List<EffectInstance> newEffects) { this.effectsUsedThisTurn = newEffects; }
     public void setBetweenEffects(boolean isBetweenEffects) { this.isBetweenEffects = isBetweenEffects; }
+    public void setGameResult(GameResult result) { this.gameResult = result; }
 
     /**
      * Removes a card from its old position,
@@ -152,6 +164,12 @@ public final class GameState {
         }
     }
 
+    public EffectObject getInstancedEffect(int effectID) {
+        for (EffectInstance effect : getInstancedEffects()) {
+            if (effect.getEffectID() == effectID) return effect;
+        }
+        throw new IllegalArgumentException("No effect has ID: " + effectID);
+    }
     public List<EffectInstance> getInstancedEffects() {
         return getLivingObjects().stream()
             .flatMap(obj -> obj.getInstancedEffects().stream())

@@ -28,7 +28,7 @@ public enum EffectChangeType {
         // PlaceUsing adds the targetInstance that defines the cards that can be used to the card.
         PlaceUsingHand, PlaceUsingField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingTarget,
         PlaceUsingOrWithEffect,
-        PlaceConspiracyToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
+        PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
         PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
         PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
         PlaceTargetNameToken,
@@ -81,7 +81,11 @@ public enum EffectChangeType {
     // The following effects are System Effect Changes
     MatchStart, MatchEnd, Surrender, Disconnect,
 
-    BeginDrawPhase, SetupAdd, GainCollectionMaterial, DrawPhaseDraw, EndDrawPhase,
+    ShuffleDeck, ShuffleHand,
+
+    SetupAddOrDraw, Draw4OrRetry, ClearJustHappened,
+
+    BeginDrawPhase, GainCollectionMaterial, DrawPhaseDraw, EndDrawPhase,
     BeginBuildPhase, CommanderOpportunity, EndBuildPhase,
     BeginCombatPhase, CommanderLaneSelection, CommanderActionListSelection, DoNextAction, EndCombatPhase,
     BeginAftermathPhase, CommanderAftermathMovement, AftermathDiscard, CheckForWin, EndAftermathPhase,

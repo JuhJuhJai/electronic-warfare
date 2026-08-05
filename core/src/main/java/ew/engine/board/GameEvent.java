@@ -46,11 +46,13 @@ public class GameEvent {
         this.targetID = 0;
     }
 
-    // If the user of the instance is null, then the gamestate did the change.
+    // If the user of the changeInstance is null, then the gamestate did the change.
 
+    /** Returns the formatted information from the change to a player that has full information from the change. */
     public String toVisibleString() {
 
     }
+    /** Returns the formatter information from the change to a player that has the minimal information from the change. May be empty. */
     public String toHiddenString() {
 
     }

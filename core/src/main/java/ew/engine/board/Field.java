@@ -18,7 +18,7 @@ public final class Field {
         for (int lane = 1; lane <= 5; lane++) {
             for (int file = 1; file <= 5; file++) {
                 zoneInstances[lane][file] = new ZoneInstance(
-                        new Position(lane, file, CardFieldState.ZONE),
+                        new Position(lane, file, CardRideState.ZONE),
                         typeFor(lane, file),
                         sideFor(file),
                         nextLivingIDs.getAndIncrement());
@@ -217,7 +217,7 @@ public final class Field {
         }
         int lane = from.getLane() + dLane;
         int file = from.getFile() + dFile;
-        if (lane < 1 || lane > 5 || file < 1 || file > 5 || (lane == 1 && file == 3) || (lane == 5 && file == 3)) return new Position(lane, file, CardFieldState.OFF_FIELD);
-        return new Position(lane, file, CardFieldState.ZONE);
+        if (lane < 1 || lane > 5 || file < 1 || file > 5 || (lane == 1 && file == 3) || (lane == 5 && file == 3)) return new Position(lane, file, CardRideState.OFF_FIELD);
+        return new Position(lane, file, CardRideState.ZONE);
     }
 }
