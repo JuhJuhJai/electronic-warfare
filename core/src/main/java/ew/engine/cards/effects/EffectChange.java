@@ -46,6 +46,10 @@ public class EffectChange {
         return new EffectChange(List.of(), type, List.of(TargetType.Gamestate), VariableGameNum.ZERO(), EffectDuration.INSTANT());
     }
 
+    public static EffectChange choose(int choices) {
+        return new EffectChange(List.of(), EffectChangeType.Choose, List.of(), VariableGameNum.Num(choices), EffectDuration.INSTANT());
+    }
+
     public static EffectChange of(EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
         return new EffectChange(List.of(), type, targets, strength, EffectDuration.INSTANT());
     }
@@ -121,4 +125,37 @@ public class EffectChange {
     public static EffectChange conditional(List<Condition> conditions, EffectChangeType type, TargetType target, int strength, EffectDuration duration) {
         return conditional(conditions, type, List.of(target), VariableGameNum.Num(strength), duration);
     }
+
+    public static EffectChange conditional(Condition condition, EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
+        return new EffectChange(List.of(condition), type, targets, strength, EffectDuration.INSTANT());
+    }
+
+    public static EffectChange conditional(Condition condition, EffectChangeType type, List<TargetType> targets, int strength) {
+        return conditional(condition, type, targets, VariableGameNum.Num(strength));
+    }
+
+    public static EffectChange conditional(Condition condition, EffectChangeType type, TargetType target, VariableGameNum strength) {
+        return conditional(condition, type, List.of(target), strength);
+    }
+
+    public static EffectChange conditional(Condition condition, EffectChangeType type, TargetType target, int strength) {
+        return conditional(condition, type, List.of(target), VariableGameNum.Num(strength));
+    }
+
+    public static EffectChange conditional(Condition condition, EffectChangeType type, List<TargetType> targets, VariableGameNum strength, EffectDuration duration) {
+        return new EffectChange(List.of(condition), type, targets, strength, duration);
+    }
+
+    public static EffectChange conditional(Condition condition, EffectChangeType type, List<TargetType> targets, int strength, EffectDuration duration) {
+        return conditional(condition, type, targets, VariableGameNum.Num(strength), duration);
+    }
+
+    public static EffectChange conditional(Condition condition, EffectChangeType type, TargetType target, VariableGameNum strength, EffectDuration duration) {
+        return conditional(condition, type, List.of(target), strength, duration);
+    }
+
+    public static EffectChange conditional(Condition condition, EffectChangeType type, TargetType target, int strength, EffectDuration duration) {
+        return conditional(condition, type, List.of(target), VariableGameNum.Num(strength), duration);
+    }
+
 }

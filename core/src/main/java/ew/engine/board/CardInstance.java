@@ -72,7 +72,7 @@ public final class CardInstance implements LivingObject {
     int declaredAttribute = 0; // x = ordinal of card attribute (1 = Human, 2 = Machine, etc.)
     int declaredPile = 0; // x = ordinal of board location (1 = COMMANDER_ONE, 2 = DECK_ONE, etc.)
     int declaredDirection = 0; // 1 = forwards, then clockwise.
-    int declaredChoice = 0; // for "Choose x: ..." effects.
+    List<Integer> declaredChoice =  new ArrayList<>(2); // for "Choose x: ..." effects.
 
     public CardInstance(CommanderInstance owner, CardStored card, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
         CardDefinition reference = new CardDefinition(card.cardID());
@@ -97,7 +97,7 @@ public final class CardInstance implements LivingObject {
 
         this.owner = owner;
         this.user = owner.getSide();
-        this.position = owner.getSide() == SideID.ONE ? new Position(BoardLocation.DECK_ONE) : new Position(BoardLocation.DECK_TWO);
+        this.position = owner.getSide() == SideID.ONE ? new Position(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().size()) : new Position(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().size());
         this.modifier = card.modifier();
         this.cardInstanceId = this.cardPriority = nextCardIDs.getAndIncrement();
         this.instancedPlaceCost = new EffectInstance(placeCost, this, nextEffectIDs);
@@ -132,7 +132,7 @@ public final class CardInstance implements LivingObject {
     public int getDeclaredAttribute()   { return declaredAttribute; }
     public int getDeclaredPile()        { return declaredPile; }
     public int getDeclaredDirection()   { return declaredDirection; }
-    public int getDeclaredChoice()      { return declaredChoice; }
+    public List<Integer> getDeclaredChoices()      { return declaredChoice; }
     public boolean isNegated()          { return isNegated; }
     public List<CounterType> getCounters()  { return counters; }
     public boolean hasCounter(CounterType counter) { return counters.contains(counter); }
@@ -172,7 +172,7 @@ public final class CardInstance implements LivingObject {
     public void setDeclaredAttribute(int d)   { declaredAttribute = d; }
     public void setDeclaredPile(int d)  { declaredPile = d; }
     public void setDeclaredDirection(int d)   { declaredDirection = d; }
-    public void setDeclaredChoice(int choice) { declaredChoice = choice; }
+    public void setDeclaredChoices(List<Integer> choice) { declaredChoice = choice; }
     public void addEffect(EffectInstance effect) { this.instancedEffects.add(effect); }
     public void removeEffect(int effectID) { for (int i = 0; i < instancedEffects.size(); i++) if (instancedEffects.get(i).getEffectID() == effectID) { instancedEffects.remove(i); return; }
         throw new IllegalArgumentException(cardID + " effect " + effectID + " not found to remove."); }

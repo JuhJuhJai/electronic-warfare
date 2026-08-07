@@ -38,7 +38,7 @@ public class Effect {
         this.effect = effect;
     }
 
-    // There's a world where I have placeCost with effects.
+    // There's a world where there's placeCost with effects.
     public static Effect PLACE_COST(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
         return new Effect(effectText, usableWhileShrouded, EffectType.PlaceCost, conditions, cost, effect);
     }
@@ -59,7 +59,7 @@ public class Effect {
         return PLACE_COST(effectText, List.of(), cost, List.of());
     }
 
-    /** Abbreviation for PlaceCost that generates effect text and the proper placement condition based on the card's type. */
+    /** Abbreviation for PLACE_COST that generates effect text and the proper placement condition based on the card's type. */
     public static Effect BASIC_MATERIAL(CardType type, int placeMaterialCost) {
         if (!(type == CardType.ATTACK || type == CardType.PRODUCTION)) throw new IllegalArgumentException("Invalid card type (" + type + ") for Basic Material Cost.");
         return PLACE_COST(placeMaterialCost + " Material",
@@ -112,7 +112,7 @@ public class Effect {
         );
     }
 
-    // Unshroud's condition is never controlled by the card, it always happens when the card unshrouds. Handled by the resolver.
+    // Unshroud's condition to be used when the card is unshrouded isn't controlled by the card, it always happens when the card unshrouds. Handled by the resolver.
     public static Effect UNSHROUD(String effectText, List<EffectChange> cost, List<EffectChange> effect) {
         return new Effect(effectText, false, EffectType.Unshroud, List.of(), cost, effect);
     }

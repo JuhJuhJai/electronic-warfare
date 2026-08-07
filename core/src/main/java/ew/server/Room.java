@@ -34,7 +34,7 @@ public class Room {
 
     public void addLogEvent(GameEvent event)        { log.addEvent(List.of(event)); }
     public void addLogEvent(List<GameEvent> events) { log.addEvent(events); }
-    public void setResult(GameResult result)        { this.result = result; }
+    public void setResult(GameResult result)        { this.result = result; } // Used by the match.
 
     public Room(MatchFormat format, long roomID, int seed, Commander one, Commander two) {
         this.format = format;

@@ -13,7 +13,6 @@ import ew.server.Room;
 
 import java.security.SecureRandom;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
@@ -59,62 +58,48 @@ public class Match {
                 switch (phase) {
                     case DRAW -> {
                         // If another draw phase already occurred, then don't increase the turn count
-                        if (!justHappenedThisTurn(EffectChangeType.BeginDrawPhase, state.getTurn())) state.setTurn(state.getTurn() + 1);
+                        if (!justHappenedOnTurn(EffectChangeType.BeginDrawPhase, state.getTurn())) state.setTurn(state.getTurn() + 1);
 
-                        // Don't draw on the first turn
-                        if (state.getTurn() != 1) { systemChange(EffectChangeType.DrawPhaseDraw); }
+                        systemChange(EffectChangeType.DrawPhaseDraw);
                         systemChange(EffectChangeType.GainCollectionMaterial);
                         systemChange(EffectChangeType.BeginDrawPhase);
-                        resolveTriggerChains();
 
                         systemChange(EffectChangeType.EndDrawPhase);
-                        resolveTriggerChains();
                     }
 
                     case BUILD -> {
                         systemChange(EffectChangeType.BeginBuildPhase); // Includes giving knowledge of which commander has the first opportunity
-                        resolveTriggerChains();
 
                         while (noConsecutivePasses()) {
                             systemChange(EffectChangeType.CommanderOpportunity); // Includes the commander with the opportunity spending it (using an activatable / passing)
-                            resolveTriggerChains();
                         }
 
                         systemChange(EffectChangeType.EndBuildPhase);
-                        resolveTriggerChains();
                     }
 
                     case COMBAT -> {
                         systemChange(EffectChangeType.BeginCombatPhase);
-                        resolveTriggerChains();
 
                         while (hasAvailableLanes()) {
                             systemChange(EffectChangeType.CommanderLaneSelection); // also sets the next commander to choose a lane
-                            resolveTriggerChains();
                             systemChange(EffectChangeType.CommanderActionListSelection);
                             while (hasAvailableActions()) {
                                 systemChange(EffectChangeType.DoNextAction);
-                                resolveTriggerChains();
                             }
                         }
 
                         systemChange(EffectChangeType.EndCombatPhase);
-                        resolveTriggerChains();
                     }
 
                     case AFTERMATH -> {
                         systemChange(EffectChangeType.BeginAftermathPhase);
-                        resolveTriggerChains();
 
                         systemChange(EffectChangeType.CommanderAftermathMovement);
-                        resolveTriggerChains();
 
                         systemChange(EffectChangeType.CheckForWin); // If one commander's health <= 0, the other wins. If both are below zero, it's a draw.
                         if (state.getGameResult() != null) return state.getGameResult();
 
-                        systemChange(EffectChangeType.AftermathDiscard);
-                        systemChange(EffectChangeType.EndAftermathPhase);
-                        resolveTriggerChains();
+                        systemChange(EffectChangeType.EndAftermathPhase); // Aftermath discard included in ending aftermath phase
                     }
                 }
             }
@@ -138,12 +123,34 @@ public class Match {
             getActiveOptionalContinuous(effectChange, getActiveConstantContinuous()));
     }
 
+    private void systemChange(EffectChangeType changeType, List<Integer> choiceInfo) {
+        final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getEffectID(), null);
+        resolveGameChange(List.of(
+                new GameChoiceChange(
+                    effectChange,
+                    (List<LivingObject>) null,
+                    choiceInfo)),
+            getActiveOptionalContinuous(effectChange, getActiveConstantContinuous()));
+    }
+
     /**
      * Returns true unless the last two opportunities to play have been passed. Sets the state's firstToPass when it returns false.
      */
     private boolean noConsecutivePasses() {
-        room.getLog().getLog(state.getTurn()).stream()
+        final List<EffectChangeInstance> passesAndUses = room.getLog().getLog(state.getTurn()).stream()
             .flatMap(List::stream)
+            .map(GameEvent::getChange)
+            .filter(type -> type.getType() == EffectChangeType.CommanderOpportunity || type.getType() == EffectChangeType.Pass)
+            .toList();
+        EffectChangeInstance lastChoice = null;
+        for (EffectChangeInstance choice : passesAndUses) {
+            if (choice.getType() == EffectChangeType.Pass && lastChoice != null && lastChoice.getType() == EffectChangeType.Pass) {
+                state.setFirstToPass(lastChoice.getUser().getUser());
+                return false;
+            }
+            lastChoice = choice;
+        }
+        return true;
     }
 
     /** Returns true unless no lanes are available for selection during the combat phase (has been selected / has no cards with usable action) */
@@ -191,52 +198,173 @@ public class Match {
             final List<LivingObject> changeTargets = change.getTarget();
             final EffectChangeInstance effectChange = change.getChange();
 
-            if (effectChange.getOwner() == null) { // It's the match making the change. Automatically adds to eventList.
+            if (effectChange.getOwner() == null) { // It's the match making the change.
                 switch(effectChange.getType()) {
+                    case DrawPhaseDraw -> {
+                        // Doesn't draw on the first turn
+                        if (state.getTurn() != 1) {
+
+                        }
+                    }
+
+                    case GainCollectionMaterial -> {
+                        // loop for every commander
+                    }
+
                     case BeginDrawPhase -> {
                         state.setPhase(Phase.DRAW);
                         state.setTimingPoint(TimingPoint.D0);
+
+                        eventList.add(new GameEvent(state, effectChange));
+                        resolveTriggerChains();
+                    }
+
+                    case CommanderOpportunity -> {
+                        // Choice between available effects and "Not used". If "Not used", then it's a pass (set type)
                     }
 
                     case EndDrawPhase -> {
                         state.setTimingPoint(TimingPoint.D1);
+
+                        eventList.add(new GameEvent(state, effectChange));
+                        resolveTriggerChains();
                     }
 
                     case BeginBuildPhase -> {
                         state.setPhase(Phase.BUILD);
                         state.setTimingPoint(TimingPoint.B0);
+                        eventList.add(new GameEvent(state, effectChange));
+
+                        // Frozen Counter Removal
+                        for (LivingObject obj : state.getLivingObjects()) {
+                            if (obj.getCounters().contains(CounterType.Frozen)) {
+
+                                final int originalFrozenCounters = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Frozen).count());
+                                obj.removeCounter(CounterType.Frozen, 1);
+                                final int frozenCounters = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Frozen).count());
+
+                                eventList.add(new GameEvent(state,
+                                    effectChange.returnAndSetTypeInstance(EffectChangeType.FrozenRemoval),
+                                    obj,
+                                    List.of(
+                                        originalFrozenCounters, // Original number of Frozen Counters
+                                        frozenCounters // New number of Frozen Counters
+                                    ),
+                                    obj.getCommanderOneVis(),
+                                    obj.getCommanderTwoVis()
+                                ));
+                            }
+                        }
+
+                        resolveTriggerChains();
                     }
 
                     case EndBuildPhase -> {
                         state.setTimingPoint(TimingPoint.B3);
+
+                        eventList.add(new GameEvent(state, effectChange));
+                        resolveTriggerChains();
                     }
 
                     case BeginCombatPhase -> {
                         state.setPhase(Phase.COMBAT);
                         state.setTimingPoint(TimingPoint.C0);
+
+                        eventList.add(new GameEvent(state, effectChange));
+                        resolveTriggerChains();
+                    }
+
+                    case CommanderLaneSelection -> {
+
+                        resolveTriggerChains();
+                    }
+
+                    case CommanderActionListSelection -> {
+
+                    }
+
+                    case DoNextAction -> {
+
+                        resolveTriggerChains();
                     }
 
                     case EndCombatPhase -> {
                         state.setTimingPoint(TimingPoint.C4);
+                        eventList.add(new GameEvent(state, effectChange));
+
+                        // Flame Counters
+                        for (LivingObject obj : state.getLivingObjects()) {
+                            if (obj.getCounters().contains(CounterType.Flame)) {
+                                final int damage = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Flame).count());
+                                final int newHealth = obj.getHealth() - damage;
+                                obj.setHealthInstance(newHealth);
+
+                                final int flameToRemove = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Flame).count() / 2); // rounds down
+                                obj.removeCounter(CounterType.Flame, flameToRemove);
+
+                                eventList.add(new GameEvent(state,
+                                    effectChange.returnAndSetTypeInstance(EffectChangeType.FlameRemoval),
+                                    obj,
+                                    List.of(
+                                        damage, // Damage from FlameCounters
+                                        newHealth, // New health of the thing
+                                        flameToRemove // Flame counters removed
+                                    ),
+                                    obj.getCommanderOneVis(),
+                                    obj.getCommanderTwoVis()
+                                ));
+                            }
+                        }
+
+                        resolveTriggerChains();
                     }
 
                     case BeginAftermathPhase -> {
                         state.setPhase(Phase.AFTERMATH);
                         state.setTimingPoint(TimingPoint.A0);
+
+                        eventList.add(new GameEvent(state, effectChange));
+                        resolveTriggerChains();
+                    }
+
+                    case CommanderAftermathMovement -> {
+
+                        resolveTriggerChains();
+                    }
+
+                    case CheckForWin -> {
+
                     }
 
                     case EndAftermathPhase -> {
                         state.setTimingPoint(TimingPoint.A2);
+
+                        eventList.add(new GameEvent(state, effectChange));
+
+                        // Aftermath Discard
+                        List<GameChoiceChange> discards = new ArrayList<>();
+                        for (CommanderInstance commander : state.getCommanders()) {
+                            final int maxHandSize = 6 + activeContinuous.stream()
+                                .filter(candidate -> candidate.getTypeInstance() == EffectChangeType.IncreaseHandSize)
+                                .mapToInt(candidate -> candidate.getStrength().getValue(state, sideIDtoController(commander.getSide()), candidate, (List<LivingObject>) null, activeContinuous))
+                                .sum();
+                            final int currentSize = commander.getHand().size();
+                            if (currentSize > maxHandSize) {
+                                discards.add(getPlayerChangeChoice(sideIDtoController(commander.getSide()), getChoices(effectChange.returnAndSetTypeAndStrengthInstance(EffectChangeType.AftermathDiscard, VariableGameNum.Num(currentSize - maxHandSize)), activeContinuous)));
+                            }
+                        }
+                        resolveGameChange(discards, activeContinuous);
+
+                        resolveTriggerChains();
                     }
 
                     default -> throw new IllegalArgumentException("EffectChangeType not usable on Gamestate.");
                 }
-                eventList.add(new GameEvent(state, effectChange));
             }
 
             // For LivingObject effects. Echo Counters not implemented.
             else {
-                if (checkConditions(change, activeContinuous)) {
+                if (checkChangeConditions(change, activeContinuous)) {
                     final LivingObject user = effectChange.getUser();
                     for (LivingObject target : changeTargets) {
                         final BoardLocation boardLocation = target.getPosition().getBoardLocation();
@@ -271,9 +399,9 @@ public class Match {
                                     int damage = change.getChoiceInfo().get(0);
                                     final int startingDamage = damage;
 
-                                    // Fortification Counter Clause
+                                    // Fortification Counters
                                     int damageReduced = 0;
-                                    if (change.getChange().getEffectFrom().getType() == EffectType.Action) {
+                                    if (effectChange.getEffectFrom().getType() == EffectType.Action) {
                                         while (damage > 1 && target.getCounters().contains(CounterType.Fortification)) {
                                             target.removeCounter(CounterType.Fortification, 1);
                                             damage--;
@@ -285,7 +413,7 @@ public class Match {
                                     target.setHealthInstance(newHealth);
 
                                     eventList.add(new GameEvent(state,
-                                        change.getChange(),
+                                        effectChange,
                                         target,
                                         List.of(
                                             startingDamage, // original damage
@@ -304,7 +432,7 @@ public class Match {
                                     int restoration = change.getChoiceInfo().get(0);
                                     final int startingRestoration = restoration;
 
-                                    // Infection Counter Clause
+                                    // Infection Counters
                                     final int reverseRestoration = Math.abs(restoration) * -1;
                                     int infectionReduction = 0;
                                     while (restoration >= reverseRestoration && target.getCounters().contains(CounterType.Infection)) {
@@ -317,7 +445,7 @@ public class Match {
                                     target.setHealthInstance(newHealth);
 
                                     eventList.add(new GameEvent(state,
-                                        change.getChange(),
+                                        effectChange,
                                         target,
                                         List.of(
                                             startingRestoration, // original restoration
@@ -328,6 +456,10 @@ public class Match {
                                         target.getCommanderOneVis(),
                                         target.getCommanderTwoVis()
                                     ));
+                                }
+
+                                case Discard, AftermathDiscard -> {
+
                                 }
 
                                 // Inherent Counters
@@ -348,7 +480,7 @@ public class Match {
                         }
                     }
                 }
-                else { // The effect's conditons weren't met.
+                else { // The effect's conditions weren't met.
                     eventList.add(new GameEvent(state,
                         change.getChange(),
                         null,
@@ -363,8 +495,35 @@ public class Match {
         state.addJustHappened(eventList);
     }
 
+    /**
+     * Resolves trigger chain rules, which are as follows:
+     * When a timing point is reached, check for any triggers whose conditions are true. Those triggers are "met".
+     * Commanders alternate choices for which trigger they own that has been met which they want to resolve.
+     * The commander who chooses first is the one who has the first opportunity to play this turn.
+     * If a commander doesn't have any met triggers, then their opponent resolves any of theirs.
+     * If neither commander has any met triggers, or all triggers that remain are strategic and they aren't chosen, then the trigger chain ends.
+     * At the end of the trigger chain, remove all that's "Just happened"
+     * For the purposes of this, placed effects are triggers whose condition is "If this card is placed [cost] -> [effect]". This is already checked for
+     * in whether a placed effect can be used - just treat it like another trigger.
+     * Also - if a card is destroyed because of its own cost (explicitly destroyed, not by damage), then the rest of its changes still resolve.
+     */
+    private void resolveTriggerChains() {
+        List<EffectChangeInstance> c = getActiveConstantContinuous();
+        List<EffectInstance> metEffects = getAvailableEffects(c);
+        while (!metEffects.isEmpty()) {
+
+
+            state.setBetweenEffects(true);
+
+            state.setBetweenEffects(false);
+
+        }
+
+        state.clearJustHappened();
+    }
+
     /** EffectChanges that are resolving are checked for legality here. */
-    private boolean checkConditions(GameChoiceChange gameChange, List<EffectChangeInstance> activeContinuous) {
+    private boolean checkChangeConditions(GameChoiceChange gameChange, List<EffectChangeInstance> activeContinuous) {
         final EffectChangeType type = gameChange.getChange().getTypeInstance();
         final EffectChangeInstance change = gameChange.getChange();
         final List<LivingObject> changeTargets = gameChange.getTarget();
@@ -388,38 +547,12 @@ public class Match {
                 }
             }
             else {
-                int checkVal = condition.getCheck().getValue(state, controller, condition, null, activeContinuous);
+                int checkVal = condition.getCheck().getValue(state, controller, condition, (LivingObject) null, activeContinuous);
                 if (falseCondition(condition, checkVal, activeContinuous)) return false;
             }
         }
 
         return true;
-    }
-
-    /**
-     * Resolves trigger chain rules, which are as follows:
-     * When a timing point is reached, check for any triggers whose conditions are true. Those triggers are "met".
-     * Commanders alternate choices for which trigger they own that has been met which they want to resolve.
-     * The commander who chooses first is the one who has the first opportunity to play this turn.
-     * If a commander doesn't have any met triggers, then their opponent resolves any of theirs.
-     * If neither commander has any met triggers, or all triggers that remain are strategic and they aren't chosen, then the trigger chain ends.
-     * At the end of the trigger chain, remove all that's "Just happened"
-     * For the purpose of this, placed effects are triggers whose condition is "If this card is placed [cost] -> [effect]"
-     *
-     * Also - if a card is destroyed because of its own cost (explicitly destroyed, not by damage), then the rest of its changes still resolve.
-     */
-    private void resolveTriggerChains() {
-        List<EffectChangeInstance> c = getActiveConstantContinuous();
-        List<EffectInstance> metEffects = getAvailableEffects(c);
-        if (metEffects.isEmpty()) return;
-
-
-        state.setBetweenEffects(true);
-
-        state.setBetweenEffects(false);
-
-
-        state.clearJustHappened();
     }
 
     /**
@@ -484,13 +617,14 @@ public class Match {
     }
 
 
-    /** Used to check whether an optional continuous can be used on a given EffectChangeInstance. */
+    /** Used to check whether an optional continuous can be used on a given EffectChangeInstance. Does not check for the same things */
     private boolean checkOptionalContinuous(EffectInstance optionalContinuous, EffectChangeInstance changeableEffect, List<EffectChangeInstance> activeContinuous) {
         if (optionalContinuous.getEffectFrom().getType() != EffectType.OptionalContinuous) throw new IllegalArgumentException("Attempted to check optional conditions of non-optional effect: " + optionalContinuous);
         switch(changeableEffect.getType()) {
             case Excavate -> {
                 return optionalContinuous.getInstanceEffectChanges().stream().anyMatch(e ->
-                    e.getType() == EffectChangeType.IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle);
+                    e.getTypeInstance() == EffectChangeType.IfYouExcavateCanExcavateMore
+                || e.getTypeInstance() == EffectChangeType.IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle);
             }
         }
         return false;
@@ -621,7 +755,7 @@ public class Match {
         if (type != EffectType.ConstantContinuous && type != EffectType.OptionalContinuous
             && user.getCounters().contains(CounterType.Frozen)) return false;
 
-        // Conditions based on the effect's actual conditions
+        // Conditions based on the effect's actual written conditions
         for (ConditionInstance condition : effect.getInstanceConditions()) {
             int checkVal = condition.getCheck().getValue(state, controller, condition, user, activeConstantContinuous);
             if (falseCondition(condition, checkVal, activeConstantContinuous)) return false;
@@ -629,19 +763,19 @@ public class Match {
         return true;
     }
 
-    /** Returns true if the given condition is false with the given checkValue. */
+    /** Returns true if the given condition is not met with the given checkValue. */
     private boolean falseCondition(ConditionInstance condition, int checkVal, List<EffectChangeInstance> activeContinuous) {
         switch (condition.getTypeInstance()) {
             case NONE -> {}
 
             case MinHealth -> {
                 for(LivingObject check : getLivingChoices(condition, activeContinuous)) checkVal -= check.getHealthInstance();
-                if (checkVal > 0) return true;
+                if (checkVal <= 0) return false;
             }
 
             case MinMaterial -> {
                 for(CommanderInstance check : getCommanderChoices(condition, activeContinuous)) checkVal -= check.getMaterial();
-                if (checkVal > 0) return true;
+                if (checkVal <= 0) return false;
             }
 
             case AvailableAttackPlacementSpace -> {
@@ -650,7 +784,7 @@ public class Match {
                         if (zoneInstance.isEmpty()) checkVal--;
                     }
                 }
-                if (checkVal > 0) return true;
+                if (checkVal <= 0) return false;
             }
 
             case AvailableProductionPlacementSpace -> {
@@ -659,22 +793,22 @@ public class Match {
                         if (zoneInstance.isEmpty()) checkVal--;
                     }
                 }
-                if (checkVal > 0) return true;
+                if (checkVal <= 0) return false;
             }
 
             case MinThings -> {
                 checkVal -= getLivingChoices(condition, activeContinuous).size();
-                if (checkVal > 0) return true;
+                if (checkVal <= 0) return false;
             }
 
             case MaxThings -> {
                 checkVal -= getLivingChoices(condition, activeContinuous).size();
-                if (checkVal < 0) return true;
+                if (checkVal >= 0) return false;
             }
 
             case MaxEffectPerTurn -> {
                 checkVal -= condition.getEffectFrom().getTimesUsed();
-                if (checkVal <= 0) return true;
+                if (checkVal > 0) return false;
             }
 
             // Below check "Just Happened"
@@ -682,21 +816,21 @@ public class Match {
                 for (CardInstance check : getCardChoices(condition, activeContinuous)) {
                     if (justHappenedOnObject(EffectChangeType.Destroy, check)) checkVal--;
                 }
-                if (checkVal > 0) return true;
+                if (checkVal <= 0) return false;
             }
 
             case CardDiscarded -> {
                 for (CardInstance check : getCardChoices(condition, activeContinuous)) {
                     if (justHappenedOnObject(EffectChangeType.Discard, check)) checkVal--;
                 }
-                if (checkVal > 0) return true;
+                if (checkVal <= 0) return false;
             }
 
             case CardDisplaced -> {
                 for (CardInstance check : getCardChoices(condition, activeContinuous)) {
                     if (justHappenedOnObject(EffectChangeType.Displace, check)) checkVal--;
                 }
-                if (checkVal > 0) return true;
+                if (checkVal <= 0) return false;
             }
 
             // GameState conditions
@@ -704,7 +838,7 @@ public class Match {
                  BuildPhaseBegins, BuildPhaseEnds,
                  CombatPhaseBegins, CombatPhaseEnds,
                  AftermathPhaseBegins, AftermathPhaseEnds -> {
-                if (state.getTimingPoint() != switch(condition.getTypeInstance()) {
+                if (state.getTimingPoint() == switch(condition.getTypeInstance()) {
                     case DrawPhaseBegins -> TimingPoint.D0;
                     case DrawPhaseEnds -> TimingPoint.D1;
                     case BuildPhaseBegins -> TimingPoint.B0;
@@ -714,61 +848,41 @@ public class Match {
                     case AftermathPhaseBegins -> TimingPoint.A0;
                     case AftermathPhaseEnds -> TimingPoint.A2;
                     default -> TimingPoint.D0;
-                }) return true;
+                }) return false;
             }
 
             case PhaseBegins -> {
                 switch(state.getTimingPoint()) {
-                    case D0, B0, C0, A0 -> { }
+                    case D0, B0, C0, A0 -> {return false;}
                     default -> {return true;}
                 }
             }
 
             case PhaseEnds -> {
                 switch(state.getTimingPoint()) {
-                    case D1, B3, C4, A2 -> { }
+                    case D1, B3, C4, A2 -> {return false;}
                     default -> {return true;}
                 }
             }
 
             // Use Optional only for effectChange conditions
             case Optional -> {
-                if (Objects.equals(getPlayerChangeChoice(sideIDtoController(condition.getUser().getUser()), List.of(
+                if (!Objects.equals(getPlayerChangeChoice(sideIDtoController(condition.getUser().getUser()), List.of(
                     GameChoiceChange.NOT_USED(),
                     new GameChoiceChange(condition.getEffectChangeFrom(), List.of(), List.of())))
-                , GameChoiceChange.NOT_USED())) return true;
+                , GameChoiceChange.NOT_USED())) return false;
             }
 
-            case Option1 -> {
-                if (condition.getUser().getDeclaredChoice() != 1) return true;
-            }
-
-            case Option2 -> {
-                if (condition.getUser().getDeclaredChoice() != 2) return true;
-            }
-
-            case Option3 -> {
-                if (condition.getUser().getDeclaredChoice() != 3) return true;
-            }
-
-            case Option4 -> {
-                if (condition.getUser().getDeclaredChoice() != 4) return true;
-            }
-
-            case Option5 -> {
-                if (condition.getUser().getDeclaredChoice() != 5) return true;
-            }
-
-            case Option6 -> {
-                if (condition.getUser().getDeclaredChoice() != 6) return true;
+            case Choice -> {
+                if (condition.getUser().getDeclaredChoices().contains(checkVal)) return false;
             }
 
             // Cards that Use cards conditions
             case MaterialAvailable -> {
-                return canMakeExactSum(
+                return !canMakeExactSum(
                     getLivingChoices(condition, activeContinuous).stream()
                         .filter(o -> o.getInstanceID() != condition.getUser().getInstanceID())
-                        .map(c -> getMaterialPlaceCost(c).getValue(state, sideIDtoController(condition.getUser().getUser()), condition, condition.getUser(), activeContinuous))
+                        .map(c -> getMaterialPlaceCost(c, activeContinuous).getValue(state, sideIDtoController(condition.getUser().getUser()), condition, condition.getUser(), activeContinuous))
                         .toList(),
                     checkVal);
             }
@@ -783,20 +897,19 @@ public class Match {
             }
 
             case HealthAvailable -> {
-                final AtomicInteger totalHealth = new AtomicInteger();
-                getLivingChoices(condition, activeContinuous).stream()
+                int totalHealth = getLivingChoices(condition, activeContinuous).stream()
                     .filter(o -> o.getInstanceID() != condition.getUser().getInstanceID() && o.getPosition().getBoardLocation() == BoardLocation.FIELD)
-                    .map(LivingObject::getHealthInstance)
-                    .forEach(totalHealth::addAndGet);
-                return totalHealth.get() < checkVal;
+                    .mapToInt(LivingObject::getHealthInstance)
+                    .sum();
+                return totalHealth < checkVal;
             }
 
             default -> throw new IllegalArgumentException("Condition type (" + condition.getType() + ") is not implemented.");
         }
-        return false;
+        return true;
     }
 
-    /** Checks GameState's JustHappened for the given EffectChangeType */
+    /** Checks GameState's JustHappened for the given EffectChangeType. */
     private boolean justHappened(EffectChangeType typeCheck) {
         return !state.getJustHappened().stream()
             .flatMap(List::stream)
@@ -805,7 +918,7 @@ public class Match {
             .isEmpty();
     }
 
-    /** Checks GameState's JustHappened for the given EffectChangeType happening on the User. */
+    /** Checks GameState's JustHappened for the given EffectChangeType happening on check. */
     private boolean justHappenedOnObject(EffectChangeType typeCheck, LivingObject check) {
         return !state.getJustHappened().stream()
             .flatMap(List::stream)
@@ -814,7 +927,7 @@ public class Match {
             .isEmpty();
     }
 
-    /** Checks the Log of the current phase (as checked by GameState) for a typeCheck */
+    /** Checks the Log of the current phase (as checked by GameState) for an effectChangeType. */
     private boolean justHappenedThisPhase(EffectChangeType typeCheck) {
         final List<List<GameEvent>> log = room.getLog().getLog();
         int i = log.size() - 1;
@@ -832,7 +945,7 @@ public class Match {
         return false;
     }
 
-    /** Checks the Log for information on what's happened in the given turn. */
+    /** Checks the Log of the current phase (as checked by GameState) for an effectChangeType happening on check. */
     private boolean justHappenedThisPhaseOnObject(EffectChangeType typeCheck, LivingObject check) {
         final List<List<GameEvent>> log = room.getLog().getLog();
         int i = log.size() - 1;
@@ -850,8 +963,8 @@ public class Match {
         return false;
     }
 
-    /** Checks the Log of the given turn for a typeCheck */
-    private boolean justHappenedThisTurn(EffectChangeType typeCheck, int turn) {
+    /** Checks the Log of the given turn for a EffectChangeType. */
+    private boolean justHappenedOnTurn(EffectChangeType typeCheck, int turn) {
         return !room.getLog().getLog(turn).stream()
             .flatMap(List::stream)
             .filter(e -> e.getChange().getType() == typeCheck)
@@ -859,8 +972,8 @@ public class Match {
             .isEmpty();
     }
 
-    /** Checks the Log for information on what's happened in the given turn. */
-    private boolean justHappenedThisTurnOnObject(EffectChangeType typeCheck, int turn, LivingObject check) {
+    /** Checks the Log of a given turn for a EffectChangeType happening on check.  */
+    private boolean justHappenedOnTurnOnObject(EffectChangeType typeCheck, int turn, LivingObject check) {
         return !room.getLog().getLog(turn).stream()
             .flatMap(List::stream)
             .filter(e -> e.getChange().getType() == typeCheck && e.getTarget() == check.getInstanceID())
@@ -877,7 +990,7 @@ public class Match {
             .isEmpty();
     }
 
-    /** Checks GameState's JustHappened for the given effect happening on the User. */
+    /** Checks GameState's JustHappened for the given effect happening on check. */
     private boolean justHappenedOnObject(EffectObject effectCheck, LivingObject check) {
         return !state.getJustHappened().stream()
             .flatMap(List::stream)
@@ -886,7 +999,7 @@ public class Match {
             .isEmpty();
     }
 
-    /** Checks the Log of the current phase (as checked by GameState) for a typeCheck */
+    /** Checks the Log of the current phase (as checked by GameState) for an effect. */
     private boolean justHappenedThisPhase(EffectObject typeCheck) {
         final List<List<GameEvent>> log = room.getLog().getLog();
         int i = log.size() - 1;
@@ -904,7 +1017,7 @@ public class Match {
         return false;
     }
 
-    /** Checks the Log for information on what's happened in the given turn. */
+    /** Checks the Log of the current phase (as checked by GameState) for an effect happening on check. */
     private boolean justHappenedThisPhaseOnObject(EffectObject typeCheck, LivingObject check) {
         final List<List<GameEvent>> log = room.getLog().getLog();
         int i = log.size() - 1;
@@ -922,8 +1035,8 @@ public class Match {
         return false;
     }
 
-    /** Checks the Log of the given turn for an effect */
-    private boolean justHappenedThisTurn(EffectObject effectCheck, int turn) {
+    /** Checks the Log of the given turn for an effect. */
+    private boolean justHappenedOnTurn(EffectObject effectCheck, int turn) {
         return !room.getLog().getLog(turn).stream()
             .flatMap(List::stream)
             .filter(e -> e.getChange() == effectCheck)
@@ -931,8 +1044,8 @@ public class Match {
             .isEmpty();
     }
 
-    /** Checks the Log for information on what's happened in the given turn. */
-    private boolean justHappenedThisTurnOnObject(EffectObject effectCheck, int turn, LivingObject check) {
+    /** Checks the Log of a given turn for an effect happening on check. */
+    private boolean justHappenedOnTurnOnObject(EffectObject effectCheck, int turn, LivingObject check) {
         return !room.getLog().getLog(turn).stream()
             .flatMap(List::stream)
             .filter(e -> e.getChange() == effectCheck && e.getTarget() == check.getInstanceID())
@@ -967,7 +1080,7 @@ public class Match {
                                                                 List<EffectChangeInstance> activeConstantContinuous) {
         final List<TargetType> targetType = usingEffect.getTargetInstance();
         if (targetType == null || targetType.isEmpty()) return null;
-        if (targetType.contains(TargetType.Gamestate)) return new ArrayList<>();
+        if (targetType.contains(TargetType.Gamestate)) return new ArrayList<>(0);
 
         final LivingObject user = usingEffect.getUser();
         List<T> availableChoices = new ArrayList<T>(list);
@@ -1025,7 +1138,7 @@ public class Match {
                     availableChoices.removeIf(candidate -> candidate.getPosition().getBoardLocation().toDeclared() != user.getDeclaredPile());
 
                 case DeclaredDirection -> {
-                    if (user.getPosition().getBoardLocation() != BoardLocation.FIELD) throw new IllegalStateException("Checking TARGET for declared direction for " + user + ", not on the field.");
+                    if (user.getPosition().getBoardLocation() != BoardLocation.FIELD) throw new IllegalStateException("Checking declared direction for " + user + ", who isn't on the field.");
                     switch (user.getDeclaredDirection()) {
                         // Directions start forwards and go clockwise
                         case 1 -> {
@@ -1087,6 +1200,7 @@ public class Match {
 
                     final List<ZoneInstance> zones = new ArrayList<>(state.getZones());
                     zones.removeIf(candidate -> switch(currentType) {
+                        case FieldZones -> false;
                         case OccupiedZones -> !candidate.isOccupied();
                         case UnoccupiedZones -> candidate.isOccupied();
                         case OpenFieldZones -> !(candidate.getType() == ZoneType.OPEN_FIELD);
@@ -1148,7 +1262,9 @@ public class Match {
                      FaceUpCards, FaceDownCards, ShroudableCards, ShroudedCards, CardsShroudedThisTurn,
                      CardsNotShroudedThisTurn, RevealedCards, UnrevealedCards, RidingCards, RodeCards,
                      CardsOnTheField, CardsInHand, CardsInDeck, CardsInDecisiveDeck, CardsInDestroyedPile,
-                     CardsInDiscardPile, CardsInDisplacedPile -> {
+                     CardsInDiscardPile, CardsInDisplacedPile,
+                     CardsNotOnTheField, CardsNotInHand, CardsNotInDeck, CardsNotInDecisiveDeck, CardsNotDestroyed,
+                     CardsNotDiscarded, CardsNotDisplaced -> {
                     final List<CardInstance> cards = state.getCards();
                     availableChoices.removeIf(candidate -> {
                         final int candidateID = candidate.getInstanceID();
@@ -1200,12 +1316,13 @@ public class Match {
                             case ShroudableCards -> !isShroudable(state.getCard(candidate.getInstanceID()), activeConstantContinuous);
                             case ShroudedCards -> !candidate.isShrouded();
                             case CardsShroudedThisTurn ->
-                                justHappenedThisTurnOnObject(EffectChangeType.Shroud, state.getTurn(), candidate);
+                                justHappenedOnTurnOnObject(EffectChangeType.Shroud, state.getTurn(), candidate);
                             case RevealedCards -> !candidate.isRevealed();
                             case UnrevealedCards -> candidate.isRevealed();
                             case RidingCards -> !candidate.isRider();
                             case RodeCards -> !candidate.isRode();
-                            case CardsOnTheField -> candidate.getPosition().getFieldState() == CardRideState.OFF_FIELD;
+
+                            case CardsOnTheField -> candidate.getPosition().getBoardLocation() != BoardLocation.FIELD;
                             case CardsInHand ->
                                 !(candidate.getPosition().getBoardLocation() == BoardLocation.HAND_ONE ||
                                     candidate.getPosition().getBoardLocation() == BoardLocation.HAND_TWO);
@@ -1224,6 +1341,26 @@ public class Match {
                             case CardsInDisplacedPile ->
                                 !(candidate.getPosition().getBoardLocation() == BoardLocation.DISPLACED_PILE_ONE ||
                                     candidate.getPosition().getBoardLocation() == BoardLocation.DISPLACED_PILE_TWO);
+
+                            case CardsNotOnTheField -> candidate.getPosition().getBoardLocation() == BoardLocation.FIELD;
+                            case CardsNotInHand ->
+                                candidate.getPosition().getBoardLocation() == BoardLocation.HAND_ONE ||
+                                candidate.getPosition().getBoardLocation() == BoardLocation.HAND_TWO;
+                            case CardsNotInDeck ->
+                                candidate.getPosition().getBoardLocation() == BoardLocation.DECK_ONE ||
+                                candidate.getPosition().getBoardLocation() == BoardLocation.DECK_TWO;
+                            case CardsNotInDecisiveDeck ->
+                                candidate.getPosition().getBoardLocation() == BoardLocation.DECISIVE_PILE_ONE ||
+                                candidate.getPosition().getBoardLocation() == BoardLocation.DECISIVE_PILE_TWO;
+                            case CardsNotDestroyed ->
+                                candidate.getPosition().getBoardLocation() == BoardLocation.DESTROYED_PILE_ONE ||
+                                candidate.getPosition().getBoardLocation() == BoardLocation.DESTROYED_PILE_TWO;
+                            case CardsNotDiscarded ->
+                                candidate.getPosition().getBoardLocation() == BoardLocation.DISCARD_PILE_ONE ||
+                                candidate.getPosition().getBoardLocation() == BoardLocation.DISCARD_PILE_TWO;
+                            case CardsNotDisplaced ->
+                                candidate.getPosition().getBoardLocation() == BoardLocation.DISPLACED_PILE_ONE ||
+                                candidate.getPosition().getBoardLocation() == BoardLocation.DISPLACED_PILE_TWO;
                             default -> false;
                         };
                     });
@@ -1276,7 +1413,7 @@ public class Match {
                      PlacementCostCanBeMetByUsersDecisivePileCards, PlacementCostCanBeMetByTargets,
                      PlacementCostCanBeMetByAnyFieldCards, PlacementCostCanBeMetByOpponentsFieldCards -> {
 
-                    final List<CardInstance> cardsForMaterial = switch(currentType) {
+                    final List<CardInstance> cardsToBeUsed = switch(currentType) {
                         case PlacementCostCanBeMetByUsersFieldCards -> state.getField().getCards().stream()
                             .filter(c -> c.getUser() == user.getUser()).toList();
                         case PlacementCostCanBeMetByUsersCardsInHand -> state.getCommander(user.getUser()).getHand();
@@ -1295,53 +1432,55 @@ public class Match {
                         case PlacementCostCanBeMetByAnyFieldCards -> state.getField().getCards();
                         case PlacementCostCanBeMetByOpponentsFieldCards -> state.getField().getCards().stream()
                             .filter(c -> c.getUser() == user.getUser().opponent()).toList();
-                        default -> state.getCards();
+                        default -> throw new IllegalArgumentException("How did we get here?");
                     };
 
                     availableChoices.removeIf(candidate -> {
                         switch (candidate.getInstancedPlaceCost().getConditions().get(0).getType()) {
                             case MaterialAvailable -> {
-                                final List<Integer> availableMaterial = new ArrayList<Integer>(cardsForMaterial.stream()
+                                final List<Integer> availableMaterial = new ArrayList<Integer>(cardsToBeUsed.stream()
                                     .filter(c -> c.getInstanceID() != candidate.getInstanceID() // A card can't use itself
-                                        // A card must use cards which match with its MaterialAvailable target
+                                        // A card may only use cards which match with its material available target.
                                         && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get(0), activeConstantContinuous)).isEmpty())
-                                    .map(c -> getMaterialPlaceCost(c).getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, candidate, activeConstantContinuous))
-                                    .toList()
-                                );
-                                final int candidateMaterial = getMaterialPlaceCost(candidate)
+                                    .map(c -> getMaterialPlaceCost(c, activeConstantContinuous).getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, candidate, activeConstantContinuous))
+                                    .toList());
+
+                                final int candidateMaterial = getMaterialPlaceCost(candidate, activeConstantContinuous)
                                     .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, candidate, activeConstantContinuous);
+
                                 return !canMakeExactSum(availableMaterial, candidateMaterial);
                             }
                             case CountersAvailable -> {  // Specific counter types to check will be added, if needed
-                                final int availableCounters = cardsForMaterial.stream()
+                                final int availableCounters = cardsToBeUsed.stream()
                                     .filter(c -> c.getInstanceID() != candidate.getInstanceID() // A card can't use itself
                                         && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get(0), activeConstantContinuous)).isEmpty())
                                     .map(CardInstance::getCounters)
                                     .flatMap(List::stream)
                                     .toList()
                                     .size();
+
                                 final int neededCounters = candidate.getInstancedPlaceCost().getConditions().get(0).getCheck()
                                     .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, candidate, activeConstantContinuous);
                                 return neededCounters > availableCounters;
                             }
                             case HealthAvailable -> {
-                                final AtomicInteger availableHealth = new AtomicInteger(0);
-                                cardsForMaterial.stream()
+                                int availableHealth = cardsToBeUsed.stream()
                                     .filter(c -> c.getInstanceID() != candidate.getInstanceID() // A card can't use itself
                                         && c.getPosition().getBoardLocation() == BoardLocation.FIELD // Can only take health from cards on the field
                                         && !Objects.requireNonNull(findChoicesFromList(type, ensureMatches(type, c), candidate.getInstancedPlaceCost().getInstanceConditions().get(0), activeConstantContinuous)).isEmpty())
-                                    .map(CardInstance::getHealthInstance)
-                                    .forEach(availableHealth::addAndGet);
+                                    .mapToInt(CardInstance::getHealthInstance)
+                                    .sum();
+
                                 final int neededHealth = candidate.getInstancedPlaceCost().getConditions().get(0).getCheck()
                                     .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, candidate, activeConstantContinuous);
-                                return neededHealth > availableHealth.get();
+                                return neededHealth > availableHealth;
                             }
                             default -> { return true; } // the card doesn't have a "uses cards" condition first, so it doesn't use cards to place.
                         }
                     });
                 }
 
-                default -> throw new IllegalArgumentException("LivingObject Target Type (" + currentType + ") not yet implemented.");
+                default -> throw new IllegalArgumentException("Target Type (" + currentType + ") not yet implemented.");
             }
             if (availableChoices.isEmpty()) break;
             i++;
@@ -1372,20 +1511,21 @@ public class Match {
             default -> throw new IllegalArgumentException("Given pattern for patternToPosition " + pattern + " is invalid.");
         };
 
-        return new Position(lane, file, CardRideState.ZONE);
+        return new Position(lane, file, CardRideState.NORMAL);
     }
 
-    private boolean isShroudable(CardInstance check, List<EffectChangeInstance> activeContinuous) {
+    /** Returns whether a card has an "Unshroud" effect, heeding activeContinuous. */
+    private static boolean isShroudable(CardInstance check, List<EffectChangeInstance> activeContinuous) {
         return check.getInstancedEffects().stream()
             .anyMatch(candidate -> candidate.getType() == EffectType.Unshroud
-                && !(candidate.isNegated() || candidate.getEffectFrom().isNegated() || candidate.getUser().isNegated()));
+                && !(candidate.isNegated() || candidate.getUser().isNegated()));
     }
 
     /**
      * Returns the VariableGameNum which denotes a card's written / modified material cost.
-     * Importantly, does not check ANYTHING else.
+     * Importantly, does not check ANYTHING else. Disregards continuous.
      */
-    private static VariableGameNum getMaterialPlaceCost(LivingObject check) {
+    private static VariableGameNum getMaterialPlaceCost(LivingObject check, List<EffectChangeInstance> activeContinuous) {
         for (EffectChangeInstance change : check.getInstancedPlaceCost().getInstanceEffectChanges()) {
             switch (change.getType()) {
                 case PayMaterial, DisplaceMaterial,

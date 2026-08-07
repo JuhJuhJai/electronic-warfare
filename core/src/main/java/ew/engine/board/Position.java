@@ -21,7 +21,7 @@ public class Position {
     public int getPilePos() { return lane; }
     public int getFile() { return file; }
     public BoardLocation getBoardLocation() { return location; }
-    public CardRideState getFieldState() { return fieldState; }
+    public CardRideState getRideState() { return fieldState; }
 
     public String toString() { return "Location: " + location + ", " + fieldState + " (" + lane + ", " + file + ")"; }
 
@@ -34,11 +34,10 @@ public class Position {
         return other.getBoardLocation() == location
             && other.getLane() == lane
             && other.getFile() == file
-            && switch(other.getFieldState()) {
-            case ZONE -> this.fieldState == CardRideState.ZONE || this.fieldState == CardRideState.RIDER || this.fieldState == CardRideState.RODE;
-            case RIDER -> this.fieldState == CardRideState.ZONE || this.fieldState == CardRideState.RIDER;
-            case RODE -> this.fieldState == CardRideState.ZONE || this.fieldState == CardRideState.RODE;
-            case OFF_FIELD -> this.fieldState == CardRideState.OFF_FIELD;
+            && switch(other.getRideState()) {
+            case NORMAL -> this.fieldState == CardRideState.NORMAL || this.fieldState == CardRideState.RIDER || this.fieldState == CardRideState.RODE;
+            case RIDER -> this.fieldState == CardRideState.NORMAL || this.fieldState == CardRideState.RIDER;
+            case RODE -> this.fieldState == CardRideState.NORMAL || this.fieldState == CardRideState.RODE;
         };
     }
 
@@ -49,12 +48,14 @@ public class Position {
     public boolean isAdjacent(Position check) {
         return this.location == BoardLocation.FIELD
             && (
+                // The position is adjacent
                 (((this.lane == check.getLane() - 1) || (this.lane == check.getLane() + 1))
                     && ((this.file == check.getFile() - 1) || (this.file == check.getFile() + 1)))
+                    // The position is on the same zone, but with a different RideState
                 || (this.lane == check.getLane()
                     && this.file == check.getFile()
-                    && check.getFieldState() != CardRideState.ZONE
-                    && this.fieldState != check.getFieldState())
+                    && check.getRideState() != CardRideState.NORMAL
+                    && this.fieldState != check.getRideState())
         );
     }
 
@@ -63,7 +64,7 @@ public class Position {
         if (lane < 1) {
             this.lane = 0;
             this.file = 0;
-            this.fieldState = CardRideState.OFF_FIELD;
+            this.fieldState = CardRideState.NORMAL;
             if (file < 3) this.location = BoardLocation.COMMANDER_ONE;
             else if (file > 3) this.location = BoardLocation.COMMANDER_TWO;
             else this.location = BoardLocation.BOARD;
@@ -71,7 +72,7 @@ public class Position {
         else if (lane > 5) {
             this.lane = 0;
             this.file = 0;
-            this.fieldState = CardRideState.OFF_FIELD;
+            this.fieldState = CardRideState.NORMAL;
             if (file < 3) this.location = BoardLocation.COMMANDER_ONE;
             else if (file > 3) this.location = BoardLocation.COMMANDER_TWO;
             else this.location = BoardLocation.BOARD;
@@ -79,13 +80,13 @@ public class Position {
         else if (file < 1) {
             this.lane = 0;
             this.file = 0;
-            this.fieldState = CardRideState.OFF_FIELD;
+            this.fieldState = CardRideState.NORMAL;
             this.location = BoardLocation.COMMANDER_ONE;
         }
         else if (file > 5) {
             this.lane = 0;
             this.file = 0;
-            this.fieldState = CardRideState.OFF_FIELD;
+            this.fieldState = CardRideState.NORMAL;
             this.location = BoardLocation.COMMANDER_TWO;
         }
         else {
@@ -105,10 +106,10 @@ public class Position {
     }
 
     public static Position COMMANDER_ONE() {
-        return new Position(BoardLocation.COMMANDER_ONE, CardRideState.OFF_FIELD, 0);
+        return new Position(BoardLocation.COMMANDER_ONE, CardRideState.NORMAL, 0);
     }
 
     public static Position COMMANDER_TWO() {
-        return new Position(BoardLocation.COMMANDER_TWO, CardRideState.OFF_FIELD, 0);
+        return new Position(BoardLocation.COMMANDER_TWO, CardRideState.NORMAL, 0);
     }
 }

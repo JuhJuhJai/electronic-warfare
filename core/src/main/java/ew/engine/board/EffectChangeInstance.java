@@ -31,6 +31,10 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
         return ((EffectChangeInstance) other).getEffectID() == effectInstanceID;
     }
 
+    public boolean equalsType(EffectChangeInstance other) {
+        return typeInstance == other.typeInstance;
+    }
+
     public EffectInstance getEffectFrom() { return changeFrom; }
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectChangeType getTypeInstance() { return typeInstance; }
@@ -43,7 +47,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     public int getTimesUsed() { return timesUsed; }
     public boolean isNegated() { return isNegated; }
 
-    public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = (ArrayList<ConditionInstance>) conditions; }
+    public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
     public void setTypeInstance(EffectChangeType effectChangeType) { this.typeInstance = effectChangeType; }
     public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
     public void setStrengthInstance(VariableGameNum newStrength) { this.strengthInstance = newStrength; }
@@ -52,6 +56,9 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     public void setTimesUsed(int timesUsed) { this.timesUsed = timesUsed; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
+
+    public EffectChangeInstance returnAndSetTypeInstance(EffectChangeType newType) { this.typeInstance = newType; return this; }
+    public EffectChangeInstance returnAndSetTypeAndStrengthInstance(EffectChangeType newType, VariableGameNum newStrength) { this.typeInstance = newType; this.strengthInstance = newStrength; return this; }
 
     public EffectChangeInstance(EffectChange effectChange, LivingObject owner, AtomicInteger nextEffectIDs, EffectInstance changeFrom) {
         super(effectChange.getChangeConditions(), effectChange.getType(), effectChange.getTargetRequirements(), effectChange.getStrength(), effectChange.getDuration());
@@ -70,7 +77,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     }
 
     public EffectChangeInstance(EffectChangeInstance copyInstance) {
-        super(copyInstance.getChangeConditions(), copyInstance.getType(), copyInstance.getTargetInstance(), copyInstance.getStrengthInstance(), copyInstance.getDurationInstance());
+        super(copyInstance.getChangeConditions(), copyInstance.getType(), copyInstance.getTargetRequirements(), copyInstance.getStrength(), copyInstance.getDuration());
         this.owner = copyInstance.getOwner();
         this.changeFrom = copyInstance.getEffectFrom();
         this.instanceConditions = copyInstance.getInstanceConditions();
@@ -82,13 +89,5 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
         this.durationInstance = new EffectDurationInstance(copyInstance.getDurationInstance());
         this.timesUsed = copyInstance.getTimesUsed();
         this.isNegated = copyInstance.isNegated();
-    }
-
-    public boolean equals(EffectChangeInstance other) {
-        return effectInstanceID == other.effectInstanceID;
-    }
-
-    public boolean equalsType(EffectChangeInstance other) {
-        return typeInstance == other.typeInstance;
     }
 }

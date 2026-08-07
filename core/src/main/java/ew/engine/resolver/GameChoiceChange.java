@@ -2,8 +2,11 @@ package ew.engine.resolver;
 
 import ew.engine.board.EffectChangeInstance;
 import ew.engine.board.LivingObject;
+import ew.engine.cards.effects.EffectChange;
+import ew.engine.cards.effects.EffectChangeType;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Class used to communicate the available options for the GameChoice they made */
 public class GameChoiceChange {

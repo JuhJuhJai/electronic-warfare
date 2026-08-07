@@ -17,7 +17,7 @@ public class TargetInstance {
     }
 
     /** Return if check is a target, including its Lane, File, Board Location, and CardField State. Does NOT check instanceID. */
-    public boolean isOnFieldTarget(LivingObject check) { return target.equals(check.getPosition()); }
+    public boolean isOnFieldTarget(LivingObject check) { return target == check.getPosition(); }
 
     public TargetInstance(Position target, int knownTargetID) {
         this.target = target;
@@ -25,7 +25,7 @@ public class TargetInstance {
     }
 
     public TargetInstance(Position target) {
-        if (target.getFieldState() == CardRideState.OFF_FIELD) throw new IllegalArgumentException("Position of Target not on field.");
+        if (target.getBoardLocation() != BoardLocation.FIELD) throw new IllegalArgumentException("Position of Target not on field.");
         this.target = target;
         this.knownTargetID = 0;
     }

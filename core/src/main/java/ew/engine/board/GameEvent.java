@@ -46,13 +46,23 @@ public class GameEvent {
         this.targetID = 0;
     }
 
-    // If the user of the changeInstance is null, then the gamestate did the change.
+    /** Abbreviation for system changes. */
+    public GameEvent(GameState timingCheck, EffectChangeInstance systemChange, List<Integer> eventInfo) {
+        this.change = new EffectChangeInstance(systemChange);
+        this.eventInfo = eventInfo;
+        this.player1Vis = true;
+        this.player2Vis = true;
+        this.turn = timingCheck.getTurn();
+        this.timingPoint = timingCheck.getTimingPoint();
+        this.targetID = 0;
+    }
 
-    /** Returns the formatted information from the change to a player that has full information from the change. */
+    // If the owner of the effectChangeInstance is null, then the gamestate did the change.
+    /** Returns the formatted information from this change to a player that has full information from the change. */
     public String toVisibleString() {
 
     }
-    /** Returns the formatter information from the change to a player that has the minimal information from the change. May be empty. */
+    /** Returns the formatter information from this change to a player that has the minimal information from the change. May be empty. */
     public String toHiddenString() {
 
     }

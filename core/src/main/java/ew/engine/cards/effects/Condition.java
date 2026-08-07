@@ -84,4 +84,44 @@ public class Condition {
     public static Condition conditional(List<Condition> checkConditions, ConditionType type, TargetType targetType, int check) {
         return conditional(checkConditions, type, List.of(targetType), VariableGameNum.Num(check));
     }
+
+    public static Condition conditional(Condition checkCondition, ConditionType type, List<TargetType> targetType, VariableGameNum check) {
+        return new Condition(List.of(checkCondition), type, targetType, check);
+    }
+
+    public static Condition conditional(Condition checkConditions, ConditionType type, List<TargetType> targetType, int check) {
+        return conditional(checkConditions, type, targetType, VariableGameNum.Num(check));
+    }
+
+    public static Condition conditional(Condition checkCondition, ConditionType type, TargetType targetType, VariableGameNum check) {
+        return conditional(checkCondition, type, List.of(targetType), check);
+    }
+
+    public static Condition conditional(Condition checkCondition, ConditionType type, TargetType targetType, int check) {
+        return conditional(checkCondition, type, List.of(targetType), VariableGameNum.Num(check));
+    }
+
+    public static Condition OPTION1() {
+        return of(ConditionType.Choice, TargetType.Self, 1);
+    }
+
+    public static Condition OPTION2() {
+        return of(ConditionType.Choice, TargetType.Self, 2);
+    }
+
+    public static Condition OPTION3() {
+        return of(ConditionType.Choice, TargetType.Self, 3);
+    }
+
+    public static Condition OPTION4() {
+        return of(ConditionType.Choice, TargetType.Self, 4);
+    }
+
+    public static Condition OPTION5() {
+        return of(ConditionType.Choice, TargetType.Self, 5);
+    }
+
+    public static Condition OPTION6() {
+        return of(ConditionType.Choice, TargetType.Self, 6);
+    }
 }

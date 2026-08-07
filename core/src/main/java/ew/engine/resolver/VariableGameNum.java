@@ -5,6 +5,7 @@ import ew.engine.cards.effects.EffectChangeType;
 import ew.server.ControllerInstance;
 
 import java.util.ArrayList;import java.util.List;
+import java.util.stream.Stream;
 
 public class VariableGameNum {
     final int baseValue;
@@ -76,7 +77,6 @@ public class VariableGameNum {
         return new VariableGameNum(0, VariableNumType.QNum, null, null, null, false);
     }
 
-
     public static VariableGameNum DefineX(VariableGameNum min, VariableGameNum max) {
         return new VariableGameNum(0, VariableNumType.XNum, null, min, max, true);
     }
@@ -119,6 +119,14 @@ public class VariableGameNum {
         return DefineQ(0, modifier, 0, 99);
     }
 
+    public int getValue(GameState state,
+                        ControllerInstance chooser,
+                        EffectStipulationObject effectUsing,
+                        LivingObject target,
+                        List<EffectChangeInstance> activeContinuous) {
+        return getValue(state, chooser, effectUsing, List.of(target), activeContinuous);
+    }
+
     /**
      * Determines the value of a number.
      * May also set the declared values of the livingObject user.
@@ -126,7 +134,7 @@ public class VariableGameNum {
     public int getValue(GameState state,
                         ControllerInstance chooser,
                         EffectStipulationObject effectUsing,
-                        LivingObject target,
+                        List<LivingObject> target, // May be null
                         List<EffectChangeInstance> activeContinuous) {
         final LivingObject user = effectUsing.getUser();
 
@@ -201,10 +209,6 @@ public class VariableGameNum {
                 return user.getDeclaredDirection();
             }
 
-            case DeclaredChoice -> {
-                return user.getDeclaredChoice();
-            }
-
             // Specific case
             case BonusOnOpponentsSide -> {
                 for (ZoneInstance zoneInstance : state.getField().getSide(user.getController().opponent())) {
@@ -241,7 +245,7 @@ public class VariableGameNum {
             }
 
             case ThisTargetsOriginalHealth -> {
-                return baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous) + target.getHealth();
+                return baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous) + target.stream().mapToInt(LivingObject::getHealth).sum();
             }
 
             default -> throw new IllegalArgumentException("Unexpected VariableGameNum Type: " + type);

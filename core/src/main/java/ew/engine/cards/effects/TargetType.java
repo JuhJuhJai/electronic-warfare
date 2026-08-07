@@ -25,8 +25,7 @@ public enum TargetType {
     DeclaredName,
     DeclaredAttribute,
     DeclaredPile,
-    /** As a targetType, keeps object that are in the declared direction */
-    DeclaredDirection,
+    DeclaredDirection, // Keeps objects which are in the
 
     // Targets used when target isn't explicitly stated
     Self,

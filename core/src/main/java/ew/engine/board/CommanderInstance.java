@@ -42,7 +42,7 @@ public final class CommanderInstance implements LivingObject {
     int declaredAttribute = 0;
     int declaredPile = 0;
     int declaredDirection = 0;
-    int declaredChoice = 0;
+    List<Integer> declaredChoice = new ArrayList<>(2);
 
     // Piles. Index 0 is the top of the pile, which only mostly matters for the draw pile. Cards can gain a rider in every pile.
     final List<CardInstance> hand          = new ArrayList<>(11);
@@ -105,7 +105,7 @@ public final class CommanderInstance implements LivingObject {
     public int getDeclaredAttribute()   { return declaredAttribute; }
     public int getDeclaredPile()        { return declaredPile; }
     public int getDeclaredDirection()   { return declaredDirection; }
-    public int getDeclaredChoice()      { return declaredChoice; }
+    public List<Integer> getDeclaredChoices()      { return declaredChoice; }
     public SideID getOwner()            { return sideID; }
     public SideID getController()       { return sideID; }
     public SideID getUser()             { return sideID; }
@@ -189,7 +189,7 @@ public final class CommanderInstance implements LivingObject {
     public void setDeclaredAttribute(int d) { declaredAttribute = d; }
     public void setDeclaredPile(int d)      { declaredPile = d; }
     public void setDeclaredDirection(int d) { declaredDirection = d; }
-    public void setDeclaredChoice(int choice) { declaredChoice = choice; }
+    public void setDeclaredChoices(List<Integer> choice) { declaredChoice = choice; }
     public void addEffect(EffectInstance effect) { this.instancedEffects.add(effect); }
     public void removeEffect(int effectID) { for (int i = 0; i < instancedEffects.size(); i++) if (instancedEffects.get(i).getEffectID() == effectID) { instancedEffects.remove(i); return; }
         throw new IllegalArgumentException(sideID + " effect ID " + effectID + " not found to remove."); }

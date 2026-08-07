@@ -359,8 +359,42 @@ public class CardDefinition {
                 ));
             }
 
-            // I don't want to have to change the resolving system later for rituals, so I'm just implementing one now.
             case 8 -> {
+                rarity = CardRarity.COMMON;
+                cardArt = "Card Placeholder.jpg";
+                name = "Gadget";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.ATTACK;
+                attribute = CardAttribute.Machine;
+                health = 3;
+
+                placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 2);
+
+                effects = new ArrayList<Effect>(List.of(
+                    Effect.FIELD_ACTIVATABLE(
+                        "Once per turn → " +
+                            "randomly choose 1: (1) Gain 1 Material. (2) Move a machine card you control backwards 1 zone. " +
+                            "(3) Move a machine card you control forwards 1 zone. (4) Return this card to the hand.",
+                        new ArrayList<Condition>(List.of(
+                            Condition.UsesPerTurn(1)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.choose(4),
+                            EffectChange.conditional(Condition.OPTION1(), EffectChangeType.GainMaterial, TargetType.UsingCommander, 1),
+                            EffectChange.conditional(Condition.OPTION2(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
+                            EffectChange.conditional(Condition.OPTION3(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
+                            EffectChange.conditional(Condition.OPTION4(), EffectChangeType.ReturnToHand, TargetType.Self, 1)
+                        ))
+                    )
+                ));
+            }
+
+            // I don't want to have to change the resolving system later for rituals, so I'm just implementing one now.
+            case 9 -> {
                 rarity = CardRarity.COMMON;
                 cardArt = "Card Placeholder.jpg";
                 name = "Plantsheep";

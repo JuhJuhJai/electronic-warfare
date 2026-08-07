@@ -76,10 +76,5 @@ public enum ConditionType {
     // Only for the conditions of an EffectChange
     Optional,
     // Below checks the declared choice of the card (Choosing is an effectChange)
-    Option1,
-    Option2,
-    Option3,
-    Option4,
-    Option5,
-    Option6, // max of 6 options, currently
+    Choice // The strength determines which value of choice is needed.
 }

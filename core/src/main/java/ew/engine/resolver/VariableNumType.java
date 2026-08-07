@@ -15,7 +15,6 @@ public enum VariableNumType {
     DeclaredAttribute,
     DeclaredPile,
     DeclaredDirection,
-    DeclaredChoice,
 
     // Below are types for derived values that may change automatically with the gamestate.
     BonusOnOpponentsSide,
@@ -24,6 +23,6 @@ public enum VariableNumType {
     MinCardThisCardUses,
     Precision,
 
-    // Below MUST resolve during resolution (others can do both)
+    // Below MUST resolve during resolution, as it checks something that can only happen before an EffectChange (others can do both)
     ThisTargetsOriginalHealth,
 }

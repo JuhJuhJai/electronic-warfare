@@ -18,7 +18,7 @@ public enum EffectChangeType {
     // The following are effects referenced in the Simultaneous Resolution Order
     PayMaterial, PayHealth,
     Target,
-    DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection, // Strength determines reference. There are too many options.
+    DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection, Choose, // Strength determines reference. There are too many options.
     Reveal,
     Unshroud,
     Shuffle, ShuffleMaterial,
@@ -78,6 +78,20 @@ public enum EffectChangeType {
     ChangeTarget,
     Negate,
 
+    // Continuous effects will be verbose and specific. They can't be modular.
+    // The following are Constant Continuous effects
+    Production,
+    IncreaseAttackDamage,
+    IfCardYouControlWouldBeNegatedDestroyThisCard,
+    IfYouWouldNegateACardAddThisCardToHand,
+    IncreaseHandSize,
+
+    RideablePayMaterial,
+
+    // The following are Optional Continuous effects (That are chosen at effect resolution)
+    IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle,
+    IfYouExcavateCanExcavateMore,
+
     // The following effects are System Effect Changes
     MatchStart, MatchEnd, Surrender, Disconnect,
 
@@ -86,23 +100,11 @@ public enum EffectChangeType {
     SetupAddOrDraw, Draw4OrRetry, ClearJustHappened,
 
     BeginDrawPhase, GainCollectionMaterial, DrawPhaseDraw, EndDrawPhase,
-    BeginBuildPhase, CommanderOpportunity, EndBuildPhase,
-    BeginCombatPhase, CommanderLaneSelection, CommanderActionListSelection, DoNextAction, EndCombatPhase,
-    BeginAftermathPhase, CommanderAftermathMovement, AftermathDiscard, CheckForWin, EndAftermathPhase,
+    BeginBuildPhase, FrozenRemoval, CommanderOpportunity, Pass, EndBuildPhase,
+    BeginCombatPhase, CommanderLaneSelection, CommanderActionListSelection, DoNextAction, EndCombatPhase, FlameRemoval,
+    BeginAftermathPhase, CommanderAftermathMovement, CheckForWin, EndAftermathPhase, AftermathDiscard,
 
-    RemoveFromGame,
-
-    // Continuous effects will be verbose and specific. They can't be modular.
-    // The following are Constant Continuous effects
-    Production,
-    IncreaseAttackDamage,
-    IfCardYouControlWouldBeNegatedDestroyThisCard,
-    IfYouWouldNegateACardAddThisCardToHand,
-
-    RideablePayMaterial,
-
-    // The following are Optional Continuous effects (That are chosen at continuous resolution)
-    IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle;
+    RemoveFromGame;
 
     /**
      * Returns the simultaneity number of an effect, as it is in the simultaneous resolution order.
