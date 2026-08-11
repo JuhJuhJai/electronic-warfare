@@ -4,4 +4,4 @@ import ew.playerData.Commander;
 
 import java.util.List;
 
-public record GameResult(List<Commander> commandersInGame, List<GameResultType> commanderResult) {}
+public record GameResult(Commander commandersInGame, GameResultType commanderResult) {}

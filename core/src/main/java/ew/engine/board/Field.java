@@ -64,7 +64,7 @@ public final class Field {
     public ZoneInstance zoneAt(int lane, int file) { return zoneInstances[lane][file]; }
 
     /** Returns a List of zones in a lane */
-    public List<ZoneInstance> lane(int lane) {
+    public List<ZoneInstance> getLane(int lane) {
         List<ZoneInstance> out = new ArrayList<>(5);
         for (int file = 1; file <= 5; file++)  if (zoneInstances[lane][file].getType().isField()) out.add(zoneInstances[lane][file]);
         return out;

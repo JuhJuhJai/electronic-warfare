@@ -135,7 +135,7 @@ public enum TargetType {
     WithRageCounters, WithSturdyCounters, WithSiGNLCounters, WithTravelCounters,
     WithFervorCounters, WithStorageCounters, WithUndeadCounters, WithVirtueCounters,
     WithSinCounters, WithDreamCounters, WithInjectionCounters, WithVeilCounters,
-    WithOverchargeCounters,
+    WithOverchargeCounters, WithCounters,
 
     // Placement cost checks
     PlacementCostIsMet, // by the user of the checked card

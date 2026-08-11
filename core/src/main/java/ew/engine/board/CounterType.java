@@ -54,7 +54,10 @@ public enum CounterType {
     ChangeNameEcho,
     EffectRemoveEcho,
     NegateEcho,
-    EmptyEcho;
+    EmptyEcho,
+
+    // Used exclusively for
+    Any;
 
     public static List<CounterType> getEchoCounters() {
         return Arrays.asList(RevealEcho,

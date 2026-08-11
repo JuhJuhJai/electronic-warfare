@@ -2,7 +2,6 @@ package ew.server;
 
 import ew.engine.resolver.MatchFormat;
 import ew.playerData.Commander;
-import ew.engine.resolver.Match;
 
 import java.security.SecureRandom;
 import java.util.*;

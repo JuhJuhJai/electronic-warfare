@@ -100,9 +100,12 @@ public enum EffectChangeType {
     SetupAddOrDraw, Draw4OrRetry, ClearJustHappened,
 
     BeginDrawPhase, GainCollectionMaterial, DrawPhaseDraw, EndDrawPhase,
-    BeginBuildPhase, FrozenRemoval, CommanderOpportunity, Pass, EndBuildPhase,
-    BeginCombatPhase, CommanderLaneSelection, CommanderActionListSelection, DoNextAction, EndCombatPhase, FlameRemoval,
-    BeginAftermathPhase, CommanderAftermathMovement, CheckForWin, EndAftermathPhase, AftermathDiscard,
+    BeginBuildPhase, CommanderOpportunity, Pass, EndBuildPhase,
+    BeginCombatPhase, CommanderLaneSelection, CommanderActionListSelection, DoNextAction, EndCombatPhase,
+    BeginAftermathPhase, CheckForWin, EndAftermathPhase,
+
+    CommanderAftermathMovement, FrozenRemoval, FlameRemoval, FlameDamage, EtherealDouble, EtherealDisplace,
+    AftermathDiscard,
 
     RemoveFromGame;
 

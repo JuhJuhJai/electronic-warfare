@@ -25,8 +25,9 @@ public final class GameState {
     public final AtomicInteger livingID = new AtomicInteger(1); // gamestate is 0, commander 1 is 1, commander 2 is 2
     public final AtomicInteger effectID = new AtomicInteger(1);
     public final AtomicInteger nextPriority = new AtomicInteger(1);
+    public final MatchFormat format;
     public boolean gameGoing = false;
-    GameResult gameResult;
+    List<GameResult> gameResult;
 
     final Field field = new Field(livingID);
     final CommanderInstance playerOne;
@@ -71,6 +72,7 @@ public final class GameState {
 
     /** Also initializes commander decks. */
     public GameState(MatchFormat format, Commander goingFirst, Deck goingFirstDeck, Commander goingSecond, Deck goingSecondDeck) {
+        this.format = format;
         this.playerOne = new CommanderInstance(goingFirst, livingID, effectID);
         for (Map.Entry<CardStored, Integer> entry : goingFirstDeck.getCards().entrySet()) {
             for (int i = entry.getValue(); i >= 0; i--) {
@@ -86,6 +88,7 @@ public final class GameState {
         }
     }
 
+    public MatchFormat getFormat() { return format; }
     public Field getField() { return field; }
     public CommanderInstance getCommander(SideID id) { return id == SideID.ONE ? playerOne : playerTwo; }
     public CommanderInstance getOpponentOf(SideID id) { return getCommander(id.opponent()); }
@@ -110,7 +113,7 @@ public final class GameState {
     public AtomicInteger getLivingID() { return livingID; }
     public AtomicInteger getEffectID() { return effectID; }
     public TimingPoint getTimingPoint() { return currentTimingPoint; }
-    public GameResult getGameResult() { return gameResult; }
+    public List<GameResult> getGameResult() { return gameResult; }
 
     public void setTurn(int v)                  { this.turn = v; }
     public void setPhase(Phase v)               { this.phase = v; }
@@ -133,7 +136,7 @@ public final class GameState {
     public void setEffectsWithDuration(List<EffectChangeInstance> newEffects) { this.effectsWithDuration = newEffects; }
     public void setEffectsUsedThisTurn(List<EffectInstance> newEffects) { this.effectsUsedThisTurn = newEffects; }
     public void setBetweenEffects(boolean isBetweenEffects) { this.isBetweenEffects = isBetweenEffects; }
-    public void setGameResult(GameResult result) { this.gameResult = result; }
+    public void setGameResult(List<GameResult> result) { this.gameResult = result; }
 
     /**
      * Removes a card from its old position,

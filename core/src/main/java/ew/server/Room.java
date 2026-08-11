@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 public class Room {
     final long roomID;
     final long seed;
-    final Match match;
+    final Engine engine;
     final Log log = new Log();
     final MatchFormat format;
     GameResult result = null;
@@ -49,7 +49,7 @@ public class Room {
             controller1 = new ControllerInstance(this, two);
             controller2 = new ControllerInstance(this, one);
         }
-        this.match = new Match(this, roomID, random,
+        this.engine = new Engine(this, roomID, random,
             one, one.getSavedDecks().get(one.getSelectedDeck()),
             two, two.getSavedDecks().get(two.getSelectedDeck()));
     }
