@@ -7,12 +7,16 @@ import ew.server.Server;
  * First screen of the application. Displayed after the application is created.
  * On this screen, someone could make a commander or login as an existing one found on the server, using commander ID for now.
  * The commander ID is the "key". The player does not get access to anything other than connecting to the server with their key.
+ * If the commanderID has been set earlier, then some debug is being used. This screen instead immediately continues to GameScreen,
+ * the commander being set to the given ID.
  */
 public class LoginScreen implements Screen {
     final Server server;
+    final long commanderID; // is -1 if no commander is assigned by MainMenu.
 
-    public LoginScreen(Server server) {
+    public LoginScreen(Server server, long commanderID) {
         this.server = server;
+        this.commanderID = commanderID;
     }
 
     @Override

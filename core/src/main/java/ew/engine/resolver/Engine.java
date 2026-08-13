@@ -6,10 +6,7 @@ import ew.playerData.Commander;
 import ew.playerData.Deck;
 import ew.engine.board.*;
 import ew.engine.cards.effects.*;
-import ew.server.ControllerInstance;
-import ew.server.GameResult;
-import ew.server.GameResultType;
-import ew.server.Room;
+import ew.server.*;
 
 import java.security.SecureRandom;
 import java.util.*;
@@ -718,8 +715,7 @@ public class Engine {
                     case PlaceUsingDisplaced ->  state.getCommander(user.getUser()).getDisplacedPile();
                     case PlaceUsingDeck -> state.getCommander(user.getUser()).getDeck();
                     case PlaceUsingDecisivePile -> state.getCommander(user.getUser()).getDecisivePile();
-                    case PlaceUsingTarget ->
-                        state.getCards().stream()
+                    case PlaceUsingTarget -> state.getCards().stream()
                             .filter(card -> {
                                 if (card.getPosition().getBoardLocation() == BoardLocation.FIELD)
                                     return user.getTarget().stream().anyMatch(t -> t.isOnFieldTarget(card));
@@ -731,7 +727,8 @@ public class Engine {
                     default -> throw new IllegalArgumentException("How did we get here?");
                 };
 
-                // Set "Being Used By" for each usedCard, first. This is unset by resolveAfterEffect.
+                // Set "Being Used By" for each usedCard, first.
+                // This is unset by resolveAfterEffect.
                 for (LivingObject beingUsed : usedCards) {
                     final List<Integer> alreadyBeingUsedBy = new ArrayList<>(beingUsed.getUsedByEffectID());
                     alreadyBeingUsedBy.add(change.getEffectID());
@@ -1409,9 +1406,9 @@ public class Engine {
                      HumanCards, MachineCards, RockCards, PlantCards, WindCards, WaterCards, FlameCards, BeastCards,
                      DivineCards, GhoulCards, EtherCards, RitualCards,
                      FaceUpCards, FaceDownCards, ShroudableCards, ShroudedCards, CardsShroudedThisTurn,
-                     CardsNotShroudedThisTurn, RevealedCards, UnrevealedCards, RidingCards, RodeCards,
-                     CardsOnTheField, CardsInHand, CardsInDeck, CardsInDecisiveDeck, CardsInDestroyedPile,
-                     CardsInDiscardPile, CardsInDisplacedPile,
+                     CardsNotShroudedThisTurn, RevealedCards, UnrevealedCards, DestroyedCards, NonDestroyedCards,
+                     RidingCards, RodeCards, CardsOnTheField, CardsInHand, CardsInDeck, CardsInDecisiveDeck,
+                     CardsInDestroyedPile, CardsInDiscardPile, CardsInDisplacedPile,
                      CardsNotOnTheField, CardsNotInHand, CardsNotInDeck, CardsNotInDecisiveDeck, CardsNotDestroyed,
                      CardsNotDiscarded, CardsNotDisplaced -> {
                     final List<CardInstance> cards = state.getCards();
@@ -1468,6 +1465,8 @@ public class Engine {
                                 justHappenedOnTurnOnObject(EffectChangeType.Shroud, state.getTurn(), candidate);
                             case RevealedCards -> !candidate.isRevealed();
                             case UnrevealedCards -> candidate.isRevealed();
+                            case DestroyedCards -> !candidate.isDestroyed();
+                            case NonDestroyedCards -> candidate.isDestroyed();
                             case RidingCards -> !candidate.isRider();
                             case RodeCards -> !candidate.isRode();
 
@@ -1516,7 +1515,7 @@ public class Engine {
                 }
 
                 case WithFortificationCounters, WithFrozenCounters, WithFlameCounters, WithInfectionCounters,
-                     WithEtherealCounters, WithEchoCounters, WithMomentumCounters, WithEnergyCounters,
+                     WithEtherealCounters, WithMomentumCounters, WithEnergyCounters,
                      WithBountyCounters, WithScrapCounters, WithTideCounters, WithRageCounters,
                      WithSturdyCounters, WithSiGNLCounters, WithTravelCounters, WithFervorCounters,
                      WithStorageCounters, WithUndeadCounters, WithVirtueCounters, WithSinCounters,
@@ -1527,7 +1526,6 @@ public class Engine {
                         case WithFlameCounters -> CounterType.Flame;
                         case WithInfectionCounters -> CounterType.Infection;
                         case WithEtherealCounters -> CounterType.Ethereal;
-                        case WithEchoCounters -> CounterType.getEchoCounters();
                         case WithMomentumCounters -> CounterType.Momentum;
                         case WithEnergyCounters -> CounterType.Energy;
                         case WithBountyCounters -> CounterType.Bounty;
@@ -1546,8 +1544,12 @@ public class Engine {
                         case WithInjectionCounters -> CounterType.Injection;
                         case WithVeilCounters -> CounterType.Veil;
                         case WithOverchargeCounters -> CounterType.Overcharge;
-                        default -> CounterType.EmptyEcho;
+                        default -> throw new IllegalArgumentException("How did we get here?");
                     }));
+                }
+
+                case WithEchoCounters -> {
+                    availableChoices.removeIf(candidate -> candidate.hasCounter(CounterType.getEchoCounters()));
                 }
 
                 case WithCounters -> {

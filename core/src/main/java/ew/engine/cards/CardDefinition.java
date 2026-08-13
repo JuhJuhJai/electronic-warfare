@@ -375,7 +375,8 @@ public class CardDefinition {
                     Effect.FIELD_ACTIVATABLE(
                         "Once per turn → " +
                             "randomly choose 1: (1) Gain 1 Material. (2) Move a machine card you control backwards 1 zone. " +
-                            "(3) Move a machine card you control forwards 1 zone. (4) Draw 1 card. (5) Return this card to the hand.",
+                            "(3) Move a machine card you control forwards 1 zone. (4) Draw 1 card from your opponent's deck, " +
+                            "then destroy this card. (5) Return this card to the hand.",
                         new ArrayList<Condition>(List.of(
                             Condition.UsesPerTurn(1)
                         )),
@@ -383,12 +384,13 @@ public class CardDefinition {
 
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.choose(5),
+                            EffectChange.chooseRandom(5),
                             EffectChange.conditional(Condition.OPTION1(), EffectChangeType.GainMaterial, TargetType.UsingCommander, 1),
                             EffectChange.conditional(Condition.OPTION2(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
                             EffectChange.conditional(Condition.OPTION3(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
-                            EffectChange.conditional(Condition.OPTION4(), EffectChangeType.ReturnToHand, TargetType.Self, 1),
-                            EffectChange.conditional(Condition.OPTION5(), EffectChangeType.Draw, TargetType.)
+                            EffectChange.conditional(Condition.OPTION4(), EffectChangeType.DrawFromOpponentsDeck, TargetType.Cards, 1), // The target type for a draw specifies which types of cards may be drawn. This usually doesn't matter.
+                            EffectChange.conditional(Condition.OPTION4(), EffectChangeType.Destroy, TargetType.Self, 1),
+                            EffectChange.conditional(Condition.OPTION5(), EffectChangeType.ReturnToHand, TargetType.Self, 1)
                         ))
                     )
                 ));
@@ -505,5 +507,9 @@ public class CardDefinition {
             case PlaceConspiracyToken -> 7;
             default -> throw new IllegalArgumentException("Token type (" + tokenPlacement.toString().substring(5) + ") not yet implemented.");
         };
+    }
+
+    public static int maxID() {
+        return 9;
     }
 }

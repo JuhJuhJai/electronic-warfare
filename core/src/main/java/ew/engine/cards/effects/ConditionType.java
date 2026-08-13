@@ -17,7 +17,7 @@ public enum ConditionType {
     MinCounters,
     MinFortificationCounters, MinFrozenCounters, MinFlameCounters,
     MinInfectionCounters, MinEtherealCounters, MinEchoCounters,
-    MinMomentumCounters,
+    MinMomentumCounters, MaxMomentumCounters,
 
     MinEnergyCounters, MinBountyCounters, MinScrapCounters, MinTideCounters,
     MinRageCounters, MinSturdyCounters, MinSiGNLCounters, MinTravelCounters,
@@ -44,7 +44,7 @@ public enum ConditionType {
     PhaseBegins,
     PhaseEnds,
 
-    UsersEffectEnds,
+    EffectEnds,
 
     CardDestroyed,
     CardDiscarded,

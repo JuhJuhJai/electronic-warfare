@@ -7,6 +7,7 @@ import java.util.List;
 public class EffectDuration {
     final VariableGameNum tickNum;
     final ConditionType type;
+    // Condition that must be true during the duration of the effect - if ever false, the duration ends.
     final List<Condition> durationCondition;
 
     public VariableGameNum getStrength() { return tickNum; }
@@ -15,6 +16,10 @@ public class EffectDuration {
 
     public static EffectDuration INSTANT() {
         return new EffectDuration(List.of(), ConditionType.NONE, VariableGameNum.Num(0));
+    }
+
+    public static EffectDuration EFFECT_END() {
+        return new EffectDuration(List.of(), ConditionType.EffectEnds, VariableGameNum.Num(1));
     }
 
     public EffectDuration(ConditionType ticksOn, int tickNum) {

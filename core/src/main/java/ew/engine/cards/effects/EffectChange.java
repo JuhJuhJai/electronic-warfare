@@ -50,6 +50,10 @@ public class EffectChange {
         return new EffectChange(List.of(), EffectChangeType.Choose, List.of(), VariableGameNum.Num(choices), EffectDuration.INSTANT());
     }
 
+    public static EffectChange chooseRandom(int choices) {
+        return new EffectChange(List.of(), EffectChangeType.ChooseRandomly, List.of(), VariableGameNum.Num(choices), EffectDuration.INSTANT());
+    }
+
     public static EffectChange of(EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
         return new EffectChange(List.of(), type, targets, strength, EffectDuration.INSTANT());
     }

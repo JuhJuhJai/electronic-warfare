@@ -12,7 +12,7 @@ public class RandomControllerInstance extends ControllerInstance {
     final RandomGenerator random;
 
     public RandomControllerInstance(Room room, Commander controller, RandomGenerator random) {
-        super (room, controller);
+        super(room, controller);
         this.random = random;
     }
 

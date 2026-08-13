@@ -98,8 +98,8 @@ public enum TargetType {
     CardsNotShroudedThisTurn,
     RevealedCards,
     UnrevealedCards,
-    DestroyedCards, // refers to destroyed cards on the field
-    NonDestroyedCards,
+    DestroyedCards, // refers to destroyed cards on the field, their isDestroyed state.
+    NonDestroyedCards, // This too
     RidingCards,
     RodeCards,
 
@@ -124,7 +124,7 @@ public enum TargetType {
     RideableCardsWithoutARider,
     RideableCardsWhoseRideableCostCanBePaidByUser,
     CardsThatCanRideAnAdjacentCard, // CardsAdjacentToARideableCardWithNoRiderANDWhoseRideableCostCanBePaidByUser
-    CardsThatCanRideTheTarget,
+    CardsThatCanRideThisTarget,
 
     // Counter checks
     WithFortificationCounters, WithFrozenCounters, WithFlameCounters,

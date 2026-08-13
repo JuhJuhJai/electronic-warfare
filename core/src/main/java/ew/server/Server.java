@@ -20,6 +20,29 @@ public class Server {
         commanderList.put(0L, new Commander(0L, "Admin"));
     }
 
+    /**
+     * Returns a List(GameChoice), a List(List(GameChoiceChange)), List(Integer), or null,
+     * which denotes whether there's a change waiting for the given commanderID
+     * in the given roomID.
+     */
+    public List<Object> getNextChange(long roomID, long commanderID) throws IllegalArgumentException {
+        final ControllerInstance controller = roomList.get(roomID).getController(commanderID);
+        // Pretend these return pure information rather than java objects. I'll make a function later.
+        // For now, the client checks instanceof.
+        if (controller.getNextChoice() != null) return Collections.singletonList(controller.getNextChoice());
+        if (controller.getNextChange() != null) return Collections.singletonList(controller.getNextChange());
+        if (controller.getNextNumber() != null) return Collections.singletonList(controller.getNextNumber());
+        return null;
+    }
+
+    /**
+     * Sets the given room's controllerInstance connected to the commanderID's choice value
+     * with the given List(Integer).
+     */
+    public void submitChoice(long roomID, long commanderID, List<Integer> choice) throws IllegalArgumentException {
+        roomList.get(roomID).getController(commanderID).setChoice(choice);
+    }
+
     public Commander getCommander(long commanderID) {
         return commanderList.get(commanderID);
     }
@@ -42,10 +65,21 @@ public class Server {
             waitingTime += 0.02;
             for (Commander commander : waitingRoom) {
                 if (joiningCommander.getPlayerID() != commander.getPlayerID()) {
-                    roomList.put(nextMatchID, new Room(MatchFormat.STANDARD, nextMatchID, random.nextInt(), joiningCommander, commander));
+                    roomList.put(nextMatchID, new PlayerRoom(MatchFormat.STANDARD, nextMatchID, random.nextInt(), joiningCommander, commander));
                     waitingRoom.remove(joiningCommander);
                     waitingRoom.remove(commander);
                     return nextMatchID++;
+                }
+                else if (!waitingRoom.contains(joiningCommander)) {
+                    for (Room room : roomList.values()) {
+                        try {
+                            room.getController(joiningCommander.getPlayerID());
+                            return room.getRoomID();
+                        } catch (IllegalArgumentException ignored) {
+
+                        }
+                    }
+                    return 0;
                 }
             }
         }

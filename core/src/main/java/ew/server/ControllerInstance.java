@@ -6,10 +6,6 @@ import ew.playerData.Commander;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
-import java.util.SplittableRandom;
-import java.util.concurrent.CompletableFuture;
-import java.util.random.RandomGenerator;
 
 /** Class that saves future actions the commander will make. It is Match's only method of communication to commanders. */
 public class ControllerInstance {

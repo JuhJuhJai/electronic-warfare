@@ -1,17 +1,14 @@
 package ew.engine.board;
 
-import ew.engine.cards.effects.EffectChange;
 import ew.engine.resolver.GameChoice;
 import ew.engine.resolver.MatchFormat;
 import ew.playerData.CardStored;
 import ew.playerData.Commander;
 import ew.playerData.Deck;
-import ew.engine.resolver.Log;
 import ew.server.GameResult;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
 /**

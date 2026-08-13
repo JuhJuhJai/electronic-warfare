@@ -18,12 +18,12 @@ public enum EffectChangeType {
     // The following are effects referenced in the Simultaneous Resolution Order
     PayMaterial, PayHealth,
     Target,
-    DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection, Choose, // Strength determines reference. There are too many options.
+    DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection, Choose, ChooseRandomly, // Strength determines reference. There are too many options.
     Reveal,
     Unshroud,
     Shuffle, ShuffleMaterial,
     Discard, SendToDiscard, DiscardMaterial,
-    Draw, ReturnToHand, ReturnMaterialToHand,
+    Draw, DrawFromOpponentsDeck, ReturnToHand, ReturnMaterialToHand,
     Place, PlaceOnTarget, PlaceWithNoCost,
         // PlaceUsing adds the targetInstance that defines the cards that can be used to the card.
         PlaceUsingHand, PlaceUsingField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingDeck,

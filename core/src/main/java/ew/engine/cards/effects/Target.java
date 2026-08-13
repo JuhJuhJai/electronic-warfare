@@ -18,7 +18,7 @@ public final class Target extends EffectChange {
     }
 
     public static Target of(List<TargetType> stipulations, VariableGameNum numOfTargets) {
-        return new Target(List.of(), stipulations, numOfTargets, new EffectDuration(ConditionType.UsersEffectEnds, 1));
+        return new Target(List.of(), stipulations, numOfTargets, EffectDuration.EFFECT_END());
     }
 
     public static Target of(TargetType stipulations) {
@@ -30,32 +30,52 @@ public final class Target extends EffectChange {
     }
 
     public static Target of(TargetType stipulations, int numOfTargets) {
-        return Target.of(List.of(stipulations), new VariableGameNum(numOfTargets));
+        return Target.of(List.of(stipulations), VariableGameNum.Num(numOfTargets));
     }
 
     public static Target of(List<TargetType> stipulations, int numOfTargets) {
-        return Target.of(stipulations, new VariableGameNum(numOfTargets));
+        return Target.of(stipulations, VariableGameNum.Num(numOfTargets));
     }
 
     public static Target of(TargetType stipulations, VariableGameNum numOfTargets) {
         return Target.of(List.of(stipulations), numOfTargets);
     }
 
+    public static Target conditional(List<Condition> targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets) {
+        return new Target(targetCondition, stipulations, numOfTargets, EffectDuration.EFFECT_END());
+    }
+
+    public static Target conditional(Condition targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets) {
+        return new Target(List.of(targetCondition), stipulations, numOfTargets, EffectDuration.EFFECT_END());
+    }
+
+    public static Target conditional(Condition targetCondition, List<TargetType> stipulations, int numOfTargets) {
+        return new Target(List.of(targetCondition), stipulations, VariableGameNum.Num(numOfTargets), EffectDuration.EFFECT_END());
+    }
+
+    public static Target conditional(Condition targetCondition, TargetType stipulations, VariableGameNum numOfTargets) {
+        return new Target(List.of(targetCondition), List.of(stipulations), numOfTargets, EffectDuration.EFFECT_END());
+    }
+
+    public static Target conditional(Condition targetCondition, TargetType stipulations, int numOfTargets) {
+        return new Target(List.of(targetCondition), List.of(stipulations), VariableGameNum.Num(numOfTargets), EffectDuration.EFFECT_END());
+    }
+
     public static Target pattern(List<TargetType> stipulations, Boolean[][] pattern, VariableGameNum numOfTargets) {
         return new Target(List.of(), Stream.of(patternToStipulation(pattern), stipulations).flatMap(List::stream).toList(),
-            numOfTargets, new EffectDuration(ConditionType.UsersEffectEnds, 1));
+            numOfTargets, EffectDuration.EFFECT_END());
     }
 
     public static Target pattern(Boolean[][] pattern) {
-        return Target.pattern(List.of(), pattern, new VariableGameNum(1));
+        return Target.pattern(List.of(), pattern, VariableGameNum.Num(1));
     }
 
     public static Target pattern(TargetType stipulations, Boolean[][] pattern) {
-        return Target.pattern(List.of(stipulations), pattern, new VariableGameNum(1));
+        return Target.pattern(List.of(stipulations), pattern, VariableGameNum.Num(1));
     }
 
     public static Target pattern(List<TargetType> stipulations, Boolean[][] pattern) {
-        return Target.pattern(stipulations, pattern, new VariableGameNum(1));
+        return Target.pattern(stipulations, pattern, VariableGameNum.Num(1));
     }
 
     /**

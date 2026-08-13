@@ -1,116 +1,42 @@
 package ew.server;
 
-import ew.engine.board.GameEvent;
 import ew.engine.resolver.*;
 import ew.playerData.Commander;
 
 import java.security.SecureRandom;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
-/** Stores one match and the commanders who control it, whose details can be read by the server. */
-public class Room {
-    final long roomID;
-    final long seed;
-    final Engine engine;
-    final Log log = new Log();
-    final MatchFormat format;
-    GameResult result = null;
-
-    final ControllerInstance controller1;
-    final ControllerInstance controller2;
-    final List<Commander> spectators = new ArrayList<>();
-
-    public String toString() { return format + " room with match between " + controller1.getCommander() + " and " + controller2.getCommander(); }
-    public long getRoomID() { return roomID; }
-    public long getSeed() { return seed; }
-    public ControllerInstance getController1() { return controller1; }
-    public ControllerInstance getController2() { return controller2; }
-    public Log getLog()                             { return log; }
+public interface Room {
+    public String toString();
+    public long getRoomID();
+    public long getSeed();
+    public ControllerInstance getController1();
+    public ControllerInstance getController2();
+    public ControllerInstance getController(long ID) throws IllegalArgumentException;
+    public List<Commander> getSpectators();
+    public Log getLog();
     /** Returns null if the game isn't finished. */
-    public GameResult getGameResult() { return result; }
-
-    public void addLogEvent(GameEvent event)        { log.addEvent(List.of(event)); }
-    public void addLogEvent(List<GameEvent> events) { log.addEvent(events); }
-    public void setResult(GameResult result)        { this.result = result; } // Used by the match.
-
-    public Room(MatchFormat format, long roomID, int seed, Commander one, Commander two) {
-        this.format = format;
-        this.roomID = roomID;
-        this.seed = seed;
-        RandomGenerator random = new SecureRandom(SecureRandom.getSeed(seed));
-        if (random.nextInt(1, 2) == 1) {
-            controller1 = new ControllerInstance(this, one);
-            controller2 = new ControllerInstance(this, two);
-        }
-        else {
-            controller1 = new ControllerInstance(this, two);
-            controller2 = new ControllerInstance(this, one);
-        }
-        this.engine = new Engine(this, roomID, random,
-            one, one.getSavedDecks().get(one.getSelectedDeck()),
-            two, two.getSavedDecks().get(two.getSelectedDeck()));
-    }
+    public GameResult getGameResult();
+    public void setResult(GameResult result);
 
     /** Adds a commander to a list of spectators, who can receive log events and gamestate updates. Returns whether a commander was successfully added. */
-    public boolean addSpectator(Commander joiningCommander) {
-        if (Stream.of(controller1, controller2).map(ControllerInstance::getCommander).anyMatch(c -> c == joiningCommander)) return false;
-        spectators.add(joiningCommander);
-        return true;
-    }
+    public boolean addSpectator(Commander joiningCommander);
 
     /**
      * Given a commander and matchID, get the current choices available for that commander to make.
      * Throws IllegalArgumentException when the matchID doesn't match to a commander.
      */
-    public List<GameChoice> getNextEffect(long commanderID) {
-        if (controller1.getCommander().getPlayerID() == commanderID) return controller1.getNextChoice();
-        if (controller2.getCommander().getPlayerID() == commanderID) return controller2.getNextChoice();
-        throw new IllegalArgumentException(commanderID + " isn't a controller in " + this);
-    }
+    public List<GameChoice> getNextEffect(long commanderID);
 
     /**
      * Given a commander and matchID, get the current choices available for that commander to make.
      * Throws IllegalArgumentException when the matchID doesn't match to a commander.
      */
-    public List<List<GameChoiceChange>> getNextChange(long commanderID) {
-        if (controller1.getCommander().getPlayerID() == commanderID) return controller1.getNextChange();
-        if (controller2.getCommander().getPlayerID() == commanderID) return controller2.getNextChange();
-        throw new IllegalArgumentException(commanderID + " isn't a controller in " + this);
-    }
+    public List<List<GameChoiceChange>> getNextChange(long commanderID);
 
-    public List<Integer> getNextNumber(long commanderID) {
-        if (controller1.getCommander().getPlayerID() == commanderID) return controller1.getNextNumber();
-        if (controller2.getCommander().getPlayerID() == commanderID) return controller2.getNextNumber();
-        throw new IllegalArgumentException(commanderID + " isn't a controller in " + this);
-    }
+    public List<Integer> getNextNumber(long commanderID);
 
-    public List<String> getLog(long commanderID) {
-        if (controller1.getCommander().getPlayerID() == commanderID) return log.getLog().stream()
-            .flatMap(List::stream)
-            .map(g -> {
-                if (g.getPlayer1Vis()) return g.toVisibleString();
-                else return g.toHiddenString();
-            })
-            .toList();
-        if (controller2.getCommander().getPlayerID() == commanderID) return log.getLog().stream()
-            .flatMap(List::stream)
-            .map(g -> {
-                if (g.getPlayer1Vis()) return g.toVisibleString();
-                else return g.toHiddenString();
-            })
-            .toList();
-        if (spectators.stream().map(Commander::getPlayerID).anyMatch(c -> c == commanderID)) {
-            return log.getLog().stream()
-                .flatMap(List::stream)
-                .map(g -> {
-                    if (g.getPlayer1Vis() || g.getPlayer2Vis()) return g.toVisibleString();
-                    return g.toHiddenString();
-                })
-                .toList();
-        }
-        throw new IllegalArgumentException("Given commanderID " + commanderID + " isn't in this room.");
-    }
+    public List<String> getLog(long commanderID);
 }
