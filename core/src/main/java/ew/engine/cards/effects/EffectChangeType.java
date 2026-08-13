@@ -26,8 +26,8 @@ public enum EffectChangeType {
     Draw, ReturnToHand, ReturnMaterialToHand,
     Place, PlaceOnTarget, PlaceWithNoCost,
         // PlaceUsing adds the targetInstance that defines the cards that can be used to the card.
-        PlaceUsingHand, PlaceUsingField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingTarget,
-        PlaceUsingOrWithEffect,
+        PlaceUsingHand, PlaceUsingField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingDeck,
+        PlaceUsingDecisivePile, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField, PlaceUsingTarget, PlaceUsingOrWithEffect,
         PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
         PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
         PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
@@ -40,7 +40,7 @@ public enum EffectChangeType {
     Undisplace,
     RideAdjacent, /* the following ride effects make the choice ride the target */
         RideByEffect, RideWithoutCost, RideWithoutCostHeedingRestrictions,
-    Swap, SecretlySwap,
+    SwapWithTarget, SecretlySwapWithTarget, Swap2Choices, SecretlySwap2Choices,
     Warp,
     MoveForwards, MoveBackwards, MoveLeftOrRight, MoveForwardsOrBackwards, MoveAnyDirection, // orthogonal
     GainMaterial, LoseMaterial,

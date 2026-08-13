@@ -333,7 +333,7 @@ public class CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.PlaceConspiracyToken, List.of(TargetType.ZonesOnly, TargetType.AttackZones), 1),
-                            EffectChange.of(EffectChangeType.SecretlySwap, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
+                            EffectChange.of(EffectChangeType.SecretlySwap2Choices, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
                         ))
                     )
                 ));
@@ -375,7 +375,7 @@ public class CardDefinition {
                     Effect.FIELD_ACTIVATABLE(
                         "Once per turn → " +
                             "randomly choose 1: (1) Gain 1 Material. (2) Move a machine card you control backwards 1 zone. " +
-                            "(3) Move a machine card you control forwards 1 zone. (4) Return this card to the hand.",
+                            "(3) Move a machine card you control forwards 1 zone. (4) Draw 1 card. (5) Return this card to the hand.",
                         new ArrayList<Condition>(List.of(
                             Condition.UsesPerTurn(1)
                         )),
@@ -383,11 +383,12 @@ public class CardDefinition {
 
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.choose(4),
+                            EffectChange.choose(5),
                             EffectChange.conditional(Condition.OPTION1(), EffectChangeType.GainMaterial, TargetType.UsingCommander, 1),
                             EffectChange.conditional(Condition.OPTION2(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
                             EffectChange.conditional(Condition.OPTION3(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
-                            EffectChange.conditional(Condition.OPTION4(), EffectChangeType.ReturnToHand, TargetType.Self, 1)
+                            EffectChange.conditional(Condition.OPTION4(), EffectChangeType.ReturnToHand, TargetType.Self, 1),
+                            EffectChange.conditional(Condition.OPTION5(), EffectChangeType.Draw, TargetType.)
                         ))
                     )
                 ));

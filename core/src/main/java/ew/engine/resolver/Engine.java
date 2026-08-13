@@ -119,31 +119,31 @@ public class Engine {
      */
     private void systemChange(EffectChangeType changeType) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getEffectID(), null);
-        resolveGameChange(List.of(
+        resolveGameChange(List.of(List.of(
                 new GameChoiceChange(
                     effectChange,
                     (List<LivingObject>) null,
-                    null)),
+                    null))),
             getActiveOptionalContinuous(effectChange, getActiveConstantContinuous()));
     }
 
     private void systemChange(EffectChangeType changeType, List<Integer> choiceInfo) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getEffectID(), null);
-        resolveGameChange(List.of(
+        resolveGameChange(List.of(List.of(
                 new GameChoiceChange(
                     effectChange,
                     (List<LivingObject>) null,
-                    choiceInfo)),
+                    choiceInfo))),
             getActiveOptionalContinuous(effectChange, getActiveConstantContinuous()));
     }
 
     private void systemChange(EffectChangeType changeType, List<LivingObject> targets, List<Integer> choiceInfo) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getEffectID(), null);
-        resolveGameChange(List.of(
+        resolveGameChange(List.of(List.of(
                 new GameChoiceChange(
                     effectChange,
                     targets,
-                    choiceInfo)),
+                    choiceInfo))),
             getActiveOptionalContinuous(effectChange, getActiveConstantContinuous()));
     }
 
@@ -192,6 +192,7 @@ public class Engine {
      * Given a list of ActiveContinuous, resolves effects that occur after each effect via systemChange.
      * a) Sending destroyed cards on the field to the Destroyed Pile of its owner;
      * b) Undoing effects with duration;
+     * c) Removing "Used by" from cards.
      */
     private void resolveAfterEffect(List<EffectChangeInstance> activeConstantContinuous) {
 
@@ -215,331 +216,337 @@ public class Engine {
      * Given a gameChoiceChange (several if simultaneous) in priority order, resolves that change's effect on the gamestate.
      * ActiveContinuous may include an optional continuous whose effect has been chosen to be used.
      */
-    private void resolveGameChange(List<GameChoiceChange> choice, List<EffectChangeInstance> activeContinuous) {
-        choice.sort(Comparator.comparing(effect -> effect.getChange().getType().simultNum()));
+    private void resolveGameChange(List<List<GameChoiceChange>> choice, List<EffectChangeInstance> activeContinuous) {
+        // The first change in every effect has the base effectChangeType
+        choice.sort(Comparator.comparing(effect -> effect.get(0).getChange().getType().simultNum()));
 
         List<GameEvent> eventList = new ArrayList<>();
 
-        for (GameChoiceChange change : choice) {
-            final List<LivingObject> changeTargets = change.getTarget();
-            final EffectChangeInstance effectChange = change.getChange();
+        for (List<GameChoiceChange> singularEffect : choice) {
+            for (GameChoiceChange change : singularEffect) {
+                final List<LivingObject> changeTargets = change.getTarget();
+                final EffectChangeInstance effectChange = change.getChange();
 
-            if (effectChange.getOwner() == null) { // It's the match making the change.
-                switch(effectChange.getType()) {
+                if (effectChange.getOwner() == null) { // It's the match making the change.
+                    switch (effectChange.getType()) {
 
 
-                    case DrawPhaseDraw -> {
-                        // Doesn't draw on the first turn
-                        if (state.getTurn() != 1) {
+                        case DrawPhaseDraw -> {
+                            // Doesn't draw on the first turn
+                            if (state.getTurn() != 1) {
 
-                        }
-                    }
-
-                    case GainCollectionMaterial -> {
-                        // loop for every commander
-                    }
-
-                    case BeginDrawPhase -> {
-                        state.setPhase(Phase.DRAW);
-                        state.setTimingPoint(TimingPoint.D0);
-
-                        eventList.add(new GameEvent(state, effectChange));
-                        resolveTriggerChains();
-                    }
-
-                    case CommanderOpportunity -> {
-                        // Choice between available effects and "Not used". If "Not used", then it's a pass (set type)
-                    }
-
-                    case EndDrawPhase -> {
-                        state.setTimingPoint(TimingPoint.D1);
-
-                        eventList.add(new GameEvent(state, effectChange));
-                        resolveTriggerChains();
-                    }
-
-                    case BeginBuildPhase -> {
-                        state.setPhase(Phase.BUILD);
-                        state.setTimingPoint(TimingPoint.B0);
-                        eventList.add(new GameEvent(state, effectChange));
-
-                        for (LivingObject obj : state.getLivingObjects()) {
-
-                            // Frozen Counter Removal
-                            if (obj.getCounters().contains(CounterType.Frozen)) {
-                                systemChange(EffectChangeType.FrozenRemoval, List.of(obj), List.of(1));
-                            }
-
-                            // Ethereal Doubling. Displacement is handled by ResolveAfterChange.
-                            if (obj.getCounters().contains(CounterType.Ethereal)) {
-                                final int originalEthereal = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Ethereal).count());
-                                obj.addCounter(CounterType.Ethereal, originalEthereal);
-                                final int newEthereal = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Ethereal).count());
-
-                                eventList.add(new GameEvent(state,
-                                    effectChange.returnAndSetTypeAndStrengthInstance(EffectChangeType.EtherealDouble, VariableGameNum.Num(originalEthereal)),
-                                    obj,
-                                    List.of(
-                                        originalEthereal,// Original number of Ethereal Counters
-                                        newEthereal // New number of Ethereal Counters
-                                    ),
-                                    obj.getCommanderOneVis(),
-                                    obj.getCommanderTwoVis()
-                                ));
                             }
                         }
 
-                        resolveTriggerChains();
-                    }
-
-                    case EndBuildPhase -> {
-                        state.setTimingPoint(TimingPoint.B3);
-
-                        eventList.add(new GameEvent(state, effectChange));
-                        resolveTriggerChains();
-                    }
-
-                    case BeginCombatPhase -> {
-                        state.setPhase(Phase.COMBAT);
-                        state.setTimingPoint(TimingPoint.C0);
-
-                        eventList.add(new GameEvent(state, effectChange));
-                        resolveTriggerChains();
-                    }
-
-                    case CommanderLaneSelection -> {
-
-                        resolveTriggerChains();
-                    }
-
-                    case CommanderActionListSelection -> {
-
-                    }
-
-                    case DoNextAction -> {
-
-                        resolveTriggerChains();
-                    }
-
-                    case EndCombatPhase -> {
-                        state.setTimingPoint(TimingPoint.C4);
-                        eventList.add(new GameEvent(state, effectChange));
-
-                        // Flame Counters
-                        for (LivingObject obj : state.getLivingObjects()) {
-                            if (obj.getCounters().contains(CounterType.Flame)) {
-                                final int damage = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Flame).count());
-                                final int newHealth = obj.getHealth() - damage;
-                                obj.setHealthInstance(newHealth);
-
-                                final int flameToRemove = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Flame).count() / 2); // rounds down
-                                obj.removeCounter(CounterType.Flame, flameToRemove);
-
-                                eventList.add(new GameEvent(state,
-                                    effectChange.returnAndSetTypeInstance(EffectChangeType.FlameRemoval),
-                                    obj,
-                                    List.of(
-                                        damage, // Damage from FlameCounters
-                                        newHealth, // New health of the thing
-                                        flameToRemove // Flame counters removed
-                                    ),
-                                    obj.getCommanderOneVis(),
-                                    obj.getCommanderTwoVis()
-                                ));
-                            }
+                        case GainCollectionMaterial -> {
+                            // loop for every commander
                         }
 
-                        resolveTriggerChains();
-                    }
+                        case BeginDrawPhase -> {
+                            state.setPhase(Phase.DRAW);
+                            state.setTimingPoint(TimingPoint.D0);
 
-                    case BeginAftermathPhase -> {
-                        state.setPhase(Phase.AFTERMATH);
-                        state.setTimingPoint(TimingPoint.A0);
-
-                        eventList.add(new GameEvent(state, effectChange));
-                        resolveTriggerChains();
-                    }
-
-                    case CommanderAftermathMovement -> {
-
-                        resolveTriggerChains();
-                    }
-
-                    case CheckForWin -> {
-
-                    }
-
-                    case EndAftermathPhase -> {
-                        state.setTimingPoint(TimingPoint.A2);
-
-                        eventList.add(new GameEvent(state, effectChange));
-
-                        // Aftermath Discard
-                        List<GameChoiceChange> discards = new ArrayList<>();
-                        for (CommanderInstance commander : state.getCommanders()) {
-                            final int maxHandSize = 6 + activeContinuous.stream()
-                                .filter(candidate -> candidate.getTypeInstance() == EffectChangeType.IncreaseHandSize)
-                                .mapToInt(candidate -> candidate.getStrength().getValue(state, sideIDtoController(commander.getSide()), candidate, (List<LivingObject>) null, activeContinuous))
-                                .sum();
-                            final int currentSize = commander.getHand().size();
-                            if (currentSize > maxHandSize) {
-                                discards.add(getPlayerChangeChoice(sideIDtoController(commander.getSide()), getChoices(effectChange.returnAndSetTypeAndStrengthInstance(EffectChangeType.AftermathDiscard, VariableGameNum.Num(currentSize - maxHandSize)), activeContinuous)));
-                            }
+                            eventList.add(new GameEvent(state, effectChange));
+                            resolveTriggerChains();
                         }
-                        resolveGameChange(discards, activeContinuous);
 
-                        resolveTriggerChains();
+                        case CommanderOpportunity -> {
+                            // Choice between available effects and "Not used". If "Not used", then it's a pass (set type)
+                        }
+
+                        case EndDrawPhase -> {
+                            state.setTimingPoint(TimingPoint.D1);
+
+                            eventList.add(new GameEvent(state, effectChange));
+                            resolveTriggerChains();
+                        }
+
+                        case BeginBuildPhase -> {
+                            state.setPhase(Phase.BUILD);
+                            state.setTimingPoint(TimingPoint.B0);
+                            eventList.add(new GameEvent(state, effectChange));
+
+                            for (LivingObject obj : state.getLivingObjects()) {
+
+                                // Frozen Counter Removal
+                                if (obj.getCounters().contains(CounterType.Frozen)) {
+                                    systemChange(EffectChangeType.FrozenRemoval, List.of(obj), List.of(1));
+                                }
+
+                                // Ethereal Doubling. Displacement is handled by ResolveAfterChange.
+                                if (obj.getCounters().contains(CounterType.Ethereal)) {
+                                    final int originalEthereal = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Ethereal).count());
+                                    obj.addCounter(CounterType.Ethereal, originalEthereal);
+                                    final int newEthereal = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Ethereal).count());
+
+                                    eventList.add(new GameEvent(state,
+                                        effectChange.returnAndSetTypeAndStrengthInstance(EffectChangeType.EtherealDouble, VariableGameNum.Num(originalEthereal)),
+                                        obj,
+                                        List.of(
+                                            originalEthereal,// Original number of Ethereal Counters
+                                            newEthereal // New number of Ethereal Counters
+                                        ),
+                                        obj.getCommanderOneVis(),
+                                        obj.getCommanderTwoVis()
+                                    ));
+                                }
+                            }
+
+                            resolveTriggerChains();
+                        }
+
+                        case EndBuildPhase -> {
+                            state.setTimingPoint(TimingPoint.B3);
+
+                            eventList.add(new GameEvent(state, effectChange));
+                            resolveTriggerChains();
+                        }
+
+                        case BeginCombatPhase -> {
+                            state.setPhase(Phase.COMBAT);
+                            state.setTimingPoint(TimingPoint.C0);
+
+                            eventList.add(new GameEvent(state, effectChange));
+                            resolveTriggerChains();
+                        }
+
+                        case CommanderLaneSelection -> {
+
+                            resolveTriggerChains();
+                        }
+
+                        case CommanderActionListSelection -> {
+
+                        }
+
+                        case DoNextAction -> {
+
+                            resolveTriggerChains();
+                        }
+
+                        case EndCombatPhase -> {
+                            state.setTimingPoint(TimingPoint.C4);
+                            eventList.add(new GameEvent(state, effectChange));
+
+                            // Flame Counters
+                            for (LivingObject obj : state.getLivingObjects()) {
+                                if (obj.getCounters().contains(CounterType.Flame)) {
+                                    final int damage = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Flame).count());
+                                    final int newHealth = obj.getHealth() - damage;
+                                    obj.setHealthInstance(newHealth);
+
+                                    final int flameToRemove = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Flame).count() / 2); // rounds down
+                                    obj.removeCounter(CounterType.Flame, flameToRemove);
+
+                                    eventList.add(new GameEvent(state,
+                                        effectChange.returnAndSetTypeInstance(EffectChangeType.FlameRemoval),
+                                        obj,
+                                        List.of(
+                                            damage, // Damage from FlameCounters
+                                            newHealth, // New health of the thing
+                                            flameToRemove // Flame counters removed
+                                        ),
+                                        obj.getCommanderOneVis(),
+                                        obj.getCommanderTwoVis()
+                                    ));
+                                }
+                            }
+
+                            resolveTriggerChains();
+                        }
+
+                        case BeginAftermathPhase -> {
+                            state.setPhase(Phase.AFTERMATH);
+                            state.setTimingPoint(TimingPoint.A0);
+
+                            eventList.add(new GameEvent(state, effectChange));
+                            resolveTriggerChains();
+                        }
+
+                        case CommanderAftermathMovement -> {
+
+                            resolveTriggerChains();
+                        }
+
+                        case CheckForWin -> {
+
+                        }
+
+                        case EndAftermathPhase -> {
+                            state.setTimingPoint(TimingPoint.A2);
+
+                            eventList.add(new GameEvent(state, effectChange));
+
+                            // Aftermath Discard
+                            List<GameChoiceChange> discards = new ArrayList<>();
+                            for (CommanderInstance commander : state.getCommanders()) {
+                                final int maxHandSize = 6 + activeContinuous.stream()
+                                    .filter(candidate -> candidate.getTypeInstance() == EffectChangeType.IncreaseHandSize)
+                                    .mapToInt(candidate -> candidate.getStrength().getValue(state, sideIDtoController(commander.getSide()), candidate, (List<LivingObject>) null, activeContinuous))
+                                    .sum();
+                                final int currentSize = commander.getHand().size();
+                                if (currentSize > maxHandSize) {
+                                    discards.add(
+                                        getPlayerChangeChoice(
+                                            sideIDtoController(commander.getSide()),
+                                            getChoices(effectChange.returnAndSetTypeAndStrengthInstance(EffectChangeType.AftermathDiscard, VariableGameNum.Num(currentSize - maxHandSize)), activeContinuous)
+                                        ).get(0));
+                                }
+                            }
+                            resolveGameChange(discards, activeContinuous);
+
+                            resolveTriggerChains();
+                        }
+
+                        default -> throw new IllegalArgumentException("EffectChangeType not usable on Gamestate.");
                     }
-
-                    default -> throw new IllegalArgumentException("EffectChangeType not usable on Gamestate.");
                 }
-            }
 
-            // For LivingObject effects. Echo Counters not implemented.
-            else {
-                if (checkChangeConditions(change, activeContinuous)) {
-                    final LivingObject user = effectChange.getUser();
-                    final EffectChangeType type = effectChange.getType();
-                    for (LivingObject target : changeTargets) {
-                        final BoardLocation boardLocation = target.getPosition().getBoardLocation();
-                        try {
-                            switch (type) {
-                                case Target -> {
-                                    if (boardLocation == BoardLocation.FIELD
-                                        || boardLocation == BoardLocation.COMMANDER_ONE
-                                        || boardLocation == BoardLocation.COMMANDER_TWO) {
-
-                                    }
-                                }
-
-                                case Place -> {
-                                    final CardInstance cardToPlace = state.getCard(change.getChoiceInfo().get(0));
-
-                                }
-
-                                case PlaceUsingHand -> {
-                                    final CardInstance cardToPlace = state.getCard(change.getChoiceInfo().get(0));
-                                    final List<CardInstance> cardsUsed = new ArrayList<>();
-                                    for (int i = 1; i < change.getChoiceInfo().size(); i++) {
-                                        cardsUsed.add(state.getCard(change.getChoiceInfo().get(i)));
-                                    }
-                                    final int numCardsUsed = cardsUsed.size();
-
-                                }
-
-                                case Damage, FlameDamage -> {
-                                    if (boardLocation != BoardLocation.FIELD)
-                                        throw new IllegalStateException(target + " isn't on the field to be dealt damage.");
-                                    int damage = change.getChoiceInfo().get(0);
-                                    final int startingDamage = damage;
-
-                                    // Fortification Counters
-                                    int damageReduced = 0;
-                                    if (type == EffectChangeType.Damage && effectChange.getEffectFrom().getType() == EffectType.Action) {
-                                        while (damage > 1 && target.getCounters().contains(CounterType.Fortification)) {
-                                            target.removeCounter(CounterType.Fortification, 1);
-                                            damage--;
-                                            damageReduced++;
+                // For LivingObject effects. Echo Counters not implemented.
+                else {
+                    if (checkChangeConditions(change, activeContinuous)) {
+                        final LivingObject user = effectChange.getUser();
+                        final EffectChangeType type = effectChange.getType();
+                        for (LivingObject target : changeTargets) {
+                            final BoardLocation boardLocation = target.getPosition().getBoardLocation();
+                            try {
+                                switch (type) {
+                                    case Target -> {
+                                        if (boardLocation == BoardLocation.FIELD
+                                            || boardLocation == BoardLocation.COMMANDER_ONE
+                                            || boardLocation == BoardLocation.COMMANDER_TWO) {
+                                            // resolves to on field target
                                         }
                                     }
 
-                                    final int newHealth = target.getHealthInstance() - damage;
-                                    target.setHealthInstance(newHealth);
+                                    case Place -> {
+                                        final CardInstance cardToPlace = state.getCard(change.getChoiceInfo().get(0));
 
-                                    eventList.add(new GameEvent(state,
-                                        effectChange,
-                                        target,
-                                        List.of(
-                                            startingDamage, // original damage
-                                            damage, // actual damage
-                                            newHealth, // new health of the thing
-                                            damageReduced // damage reduced by fortification
-                                        ),
-                                        target.getCommanderOneVis(),
-                                        target.getCommanderTwoVis()
-                                    ));
-                                }
-
-                                case Restore -> {
-                                    if (boardLocation != BoardLocation.FIELD)
-                                        throw new IllegalStateException(target + " isn't on the field to be restored.");
-                                    int restoration = change.getChoiceInfo().get(0);
-                                    final int startingRestoration = restoration;
-
-                                    // Infection Counters
-                                    final int reverseRestoration = Math.abs(restoration) * -1;
-                                    int infectionReduction = 0;
-                                    while (restoration >= reverseRestoration && target.getCounters().contains(CounterType.Infection)) {
-                                        target.removeCounter(CounterType.Infection, 1);
-                                        restoration--;
-                                        infectionReduction++;
                                     }
 
-                                    final int newHealth = target.getHealthInstance() + restoration;
-                                    target.setHealthInstance(newHealth);
+                                    case PlaceUsingHand -> {
+                                        final CardInstance cardToPlace = state.getCard(change.getChoiceInfo().get(0));
+                                        final List<CardInstance> cardsUsed = new ArrayList<>();
+                                        for (int i = 1; i < change.getChoiceInfo().size(); i++) {
+                                            cardsUsed.add(state.getCard(change.getChoiceInfo().get(i)));
+                                        }
+                                        final int numCardsUsed = cardsUsed.size();
 
-                                    eventList.add(new GameEvent(state,
-                                        effectChange,
-                                        target,
-                                        List.of(
-                                            startingRestoration, // original restoration
-                                            restoration, // actual restoration
-                                            newHealth, // new health of the thing
-                                            infectionReduction // restoration reduced by infection
-                                        ),
-                                        target.getCommanderOneVis(),
-                                        target.getCommanderTwoVis()
-                                    ));
+                                    }
+
+                                    case Damage, FlameDamage -> {
+                                        if (boardLocation != BoardLocation.FIELD)
+                                            throw new IllegalStateException(target + " isn't on the field to be dealt damage.");
+                                        int damage = change.getChoiceInfo().get(0);
+                                        final int startingDamage = damage;
+
+                                        // Fortification Counters
+                                        int damageReduced = 0;
+                                        if (type == EffectChangeType.Damage && effectChange.getEffectFrom().getType() == EffectType.Action) {
+                                            while (damage > 1 && target.getCounters().contains(CounterType.Fortification)) {
+                                                target.removeCounter(CounterType.Fortification, 1);
+                                                damage--;
+                                                damageReduced++;
+                                            }
+                                        }
+
+                                        final int newHealth = target.getHealthInstance() - damage;
+                                        target.setHealthInstance(newHealth);
+
+                                        eventList.add(new GameEvent(state,
+                                            effectChange,
+                                            target,
+                                            List.of(
+                                                startingDamage, // original damage
+                                                damage, // actual damage
+                                                newHealth, // new health of the thing
+                                                damageReduced // damage reduced by fortification
+                                            ),
+                                            target.getCommanderOneVis(),
+                                            target.getCommanderTwoVis()
+                                        ));
+                                    }
+
+                                    case Restore -> {
+                                        if (boardLocation != BoardLocation.FIELD)
+                                            throw new IllegalStateException(target + " isn't on the field to be restored.");
+                                        int restoration = change.getChoiceInfo().get(0);
+                                        final int startingRestoration = restoration;
+
+                                        // Infection Counters
+                                        final int reverseRestoration = Math.abs(restoration) * -1;
+                                        int infectionReduction = 0;
+                                        while (restoration >= reverseRestoration && target.getCounters().contains(CounterType.Infection)) {
+                                            target.removeCounter(CounterType.Infection, 1);
+                                            restoration--;
+                                            infectionReduction++;
+                                        }
+
+                                        final int newHealth = target.getHealthInstance() + restoration;
+                                        target.setHealthInstance(newHealth);
+
+                                        eventList.add(new GameEvent(state,
+                                            effectChange,
+                                            target,
+                                            List.of(
+                                                startingRestoration, // original restoration
+                                                restoration, // actual restoration
+                                                newHealth, // new health of the thing
+                                                infectionReduction // restoration reduced by infection
+                                            ),
+                                            target.getCommanderOneVis(),
+                                            target.getCommanderTwoVis()
+                                        ));
+                                    }
+
+                                    case Discard, AftermathDiscard -> {
+
+                                    }
+
+                                    // Inherent Counters
+                                    case AddFortificationCounters -> {
+                                        target.addCounter(CounterType.Fortification, change.getChoiceInfo().get(0));
+                                    }
+                                    case RemoveFrozenCounters -> {
+                                        final int originalFrozenCounters = Math.toIntExact(target.getCounters().stream().filter(counter -> counter == CounterType.Frozen).count());
+                                        target.removeCounter(CounterType.Frozen, 1);
+                                        final int frozenCounters = Math.toIntExact(target.getCounters().stream().filter(counter -> counter == CounterType.Frozen).count());
+
+                                        eventList.add(new GameEvent(state,
+                                            effectChange,
+                                            target,
+                                            List.of(
+                                                originalFrozenCounters, // Original number of Frozen Counters
+                                                frozenCounters // New number of Frozen Counters
+                                            ),
+                                            target.getCommanderOneVis(),
+                                            target.getCommanderTwoVis()
+                                        ));
+                                    }
+
+                                    // NonInherent Counters
+                                    case AddEnergyCounters -> {
+                                        target.addCounter(CounterType.Energy, change.getChoiceInfo().get(0));
+                                    }
+
+                                    default ->
+                                        throw new IllegalArgumentException("EffectChangeType not usable by LivingObject.");
                                 }
-
-                                case Discard, AftermathDiscard -> {
-
-                                }
-
-                                // Inherent Counters
-                                case AddFortificationCounters -> {
-                                    target.addCounter(CounterType.Fortification, change.getChoiceInfo().get(0));
-                                }
-                                case RemoveFrozenCounters -> {
-                                    final int originalFrozenCounters = Math.toIntExact(target.getCounters().stream().filter(counter -> counter == CounterType.Frozen).count());
-                                    target.removeCounter(CounterType.Frozen, 1);
-                                    final int frozenCounters = Math.toIntExact(target.getCounters().stream().filter(counter -> counter == CounterType.Frozen).count());
-
-                                    eventList.add(new GameEvent(state,
-                                        effectChange,
-                                        target,
-                                        List.of(
-                                            originalFrozenCounters, // Original number of Frozen Counters
-                                            frozenCounters // New number of Frozen Counters
-                                        ),
-                                        target.getCommanderOneVis(),
-                                        target.getCommanderTwoVis()
-                                    ));
-                                }
-
-                                // NonInherent Counters
-                                case AddEnergyCounters -> {
-                                    target.addCounter(CounterType.Energy, change.getChoiceInfo().get(0));
-                                }
-
-                                default ->
-                                    throw new IllegalArgumentException("EffectChangeType not usable by LivingObject.");
+                            } catch (RuntimeException e) {
+                                System.out.println(e + "\n" + Arrays.toString(e.getStackTrace()));
                             }
-                        } catch (RuntimeException e) {
-                            System.out.println(e + "\n" + Arrays.toString(e.getStackTrace()));
                         }
+                    } else { // The effect's conditions weren't met.
+                        eventList.add(new GameEvent(state,
+                            change.getChange(),
+                            null,
+                            null,
+                            change.getChange().getUser().getCommanderOneVis(),
+                            change.getChange().getUser().getCommanderTwoVis()
+                        ));
                     }
+                    resolveAfterChange(activeContinuous);
                 }
-                else { // The effect's conditions weren't met.
-                    eventList.add(new GameEvent(state,
-                        change.getChange(),
-                        null,
-                        null,
-                        change.getChange().getUser().getCommanderOneVis(),
-                        change.getChange().getUser().getCommanderTwoVis()
-                    ));
-                }
-                resolveAfterChange(activeContinuous);
             }
         }
         state.addJustHappened(eventList);
@@ -610,23 +617,24 @@ public class Engine {
      * Returns the choice a commander chooses from a list of gameChoiceChanges.
      * Automatically returns the first option if there's only one option for a legalChoice.
      */
-    private GameChoiceChange getPlayerChangeChoice(ControllerInstance controller, List<GameChoiceChange> legalChoices) {
-        if (legalChoices.size() == 1 && legalChoices.get(0).effect.getType() != EffectChangeType.Target) return legalChoices.get(0);
+    private List<GameChoiceChange> getPlayerChangeChoice(ControllerInstance controller, List<List<GameChoiceChange>> legalChoices) {
+        if (legalChoices.size() == 1 && legalChoices.get(0).get(0).effect.getType() != EffectChangeType.Target) return legalChoices.get(0);
         return controller.addEffectChoice(legalChoices);
     }
 
     /**
-     * Given a GameChoice, returns a list of list of list of gameChoiceChanges,
-     * where the first list denotes whether it's the cost or effect of the gameChoice,
+     * Given a GameChoice (Effect), returns a list of list of list of list of gameChoiceChange,
+     * where the first list denotes if it's the cost or effect of the gameChoice,
      * the second list is one choice,
-     * and the third list is every possible choice for that choice.
+     * the third list is each change for that choice,
+     * and the fourth list is every possible choice for that change.
      * Effects are resolved through GameChoiceChange.
      */
-    private List<List<List<GameChoiceChange>>> getGameChoiceChanges(GameChoice gameChoice, List<EffectChangeInstance> activeConstantContinuous) {
-        final List<List<List<GameChoiceChange>>> gameChoiceChanges = new ArrayList<>(); // each effect has a cost and effect that are List<GameChoiceChange>
+    private List<List<List<List<GameChoiceChange>>>> getGameChoiceChanges(GameChoice gameChoice, List<EffectChangeInstance> activeConstantContinuous) {
+        final List<List<List<List<GameChoiceChange>>>> gameChoiceChanges = new ArrayList<>(); // each effect has a cost and effect that are List<GameChoiceChange>
 
         for (List<EffectChangeInstance> e : List.of(gameChoice.getEffect().getInstanceCost(), gameChoice.getEffect().getInstanceEffectChanges())) {
-            final List<List<GameChoiceChange>> changeSegment = new ArrayList<>(); // each GameChoiceChange can have different choices for what to target
+            final List<List<List<GameChoiceChange>>> changeSegment = new ArrayList<>(); // each GameChoiceChange can have several changes and different choices for each change
 
             for (EffectChangeInstance change : e) {
                 changeSegment.add(getChoices(change, getActiveOptionalContinuous(change, activeConstantContinuous)));
@@ -681,59 +689,140 @@ public class Engine {
         return false;
     }
 
-    /** Given an EffectChangeInstance, converts that change into a list of GameChoiceChange that represents every possible change for that effect. */
-    private List<GameChoiceChange> getChoices(EffectChangeInstance change, List<EffectChangeInstance> activeContinuous) {
-        final List<GameChoiceChange> choices = new ArrayList<>();
+    /**
+     * Given an EffectChangeInstance, converts that change into a list of list of GameChoiceChange
+     * that represents every possible change for that effect in the order that they're done.
+     */
+    private List<List<GameChoiceChange>> getChoices(EffectChangeInstance change, List<EffectChangeInstance> activeContinuous) {
+        final List<List<GameChoiceChange>> choiceList = new ArrayList<>();
+
         final LivingObject user = change.getUser();
         final List<LivingObject> availableTargets = getLivingChoices(change, activeContinuous);
         final int strength = change.getStrengthInstance().getValue(state, sideIDtoController(user.getUser()), change, user, activeContinuous);
+        final EffectChangeType currentType = change.getType();
+
         switch (change.getType()) {
-            case Target -> {
 
-            }
+            // Strength is ignored for place effects, unless it's 0.
+            case Place, PlaceUsingField, PlaceUsingHand, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced,
+                 PlaceUsingDeck, PlaceUsingDecisivePile, PlaceUsingTarget, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField -> {
+                if (strength == 0) return List.of(List.of());
 
-            // Targets must be zones
+                final List<CardInstance> usedCards = switch(currentType) {
+                    case Place -> new ArrayList<>(0);
+                    case PlaceUsingField -> state.getField().getCards().stream()
+                        .filter(c -> c.getUser() == user.getUser()).toList();
+                    case PlaceUsingHand -> state.getCommander(user.getUser()).getHand();
+                    case PlaceUsingDestroyed -> state.getCommander(user.getUser()).getDestroyedPile();
+                    case PlaceUsingDiscard ->  state.getCommander(user.getUser()).getDiscardPile();
+                    case PlaceUsingDisplaced ->  state.getCommander(user.getUser()).getDisplacedPile();
+                    case PlaceUsingDeck -> state.getCommander(user.getUser()).getDeck();
+                    case PlaceUsingDecisivePile -> state.getCommander(user.getUser()).getDecisivePile();
+                    case PlaceUsingTarget ->
+                        state.getCards().stream()
+                            .filter(card -> {
+                                if (card.getPosition().getBoardLocation() == BoardLocation.FIELD)
+                                    return user.getTarget().stream().anyMatch(t -> t.isOnFieldTarget(card));
+                                else return user.getTarget().stream().anyMatch(t -> t.isOffFieldTarget(card));
+                            }).toList();
+                    case PlaceUsingCardsOnField -> state.getField().getCards();
+                    case PlaceUsingOpponentsCardsOnField -> state.getField().getCards().stream()
+                        .filter(c -> c.getUser() == user.getUser().opponent()).toList();
+                    default -> throw new IllegalArgumentException("How did we get here?");
+                };
 
-            // ID of the card to place
-            // ID of the zone to place it on
-            // 0 for RideState zone, 1 for RideState rider (2 for rode)
-            case Place -> {
-                // First find available LivingObject whose cost can be paid
-                List<LivingObject> placeableCards = availableTargets.stream()
-                    .filter(card -> ensureMatches(CardInstance, checkEffectConditions(card.getInstancedPlaceCost(), activeContinuous)))
-                    .toList();
-
-                for (LivingObject )
-
-            }
-
-            case PlaceUsingHand -> {
-                final List<LivingObject> cardsToPlace = getLivingChoices(change, activeContinuous);
-
-                for (LivingObject beingUsed : getLivingChoices(change, activeContinuous)) {
+                // Set "Being Used By" for each usedCard, first. This is unset by resolveAfterEffect.
+                for (LivingObject beingUsed : usedCards) {
                     final List<Integer> alreadyBeingUsedBy = new ArrayList<>(beingUsed.getUsedByEffectID());
                     alreadyBeingUsedBy.add(change.getEffectID());
                     beingUsed.setUsedByEffectID(alreadyBeingUsedBy);
                 }
 
-                for (LivingObject cardThatUses : cardsToPlace) {
+                final List<GameChoiceChange> choices1 = new ArrayList<>();
+                final List<GameChoiceChange> choices2 = new ArrayList<>();
+                // For every card that can be placed
+                for (LivingObject card : availableTargets.stream()
+                        .filter(card -> card instanceof CardInstance && checkEffectConditions(card.getInstancedPlaceCost(), activeContinuous))
+                        .toList()) {
+                    // For every available combination of used cards that the target can use
+                    for (List<LivingObject> usableThings : function(usedCards)) {
+                        // Create a choice for the cards that are used
+                        choices1.add(new GameChoiceChange(
+                            change,
+                            usableThings,
+                            List.of(
+                                card.getInstanceID() // Placed card's instanceID
+                            )
+                        ));
+                    }
+                    // For every zone that card can be placed
+                    for (ZoneInstance zone : state.getField().getZones().stream()
+                        .filter(zone ->
+                            switch (card.getCardType()) {
+                                case ATTACK, DECISIVEATTACK, TOKENATTACK ->
+                                    (zone.getType() == ZoneType.FRONTLINE || zone.getType() == ZoneType.BACKLINE || zone.getType() == ZoneType.OPEN_FIELD);
+                                case PRODUCTION, DECISIVEPRODUCTION, TOKENPRODUCTION ->
+                                    (zone.getType() == ZoneType.CLOSE_PRODUCTION || zone.getType() == ZoneType.FAR_PRODUCTION);
+                                default -> false;
+                            }
+                                && zone.getSide() == card.getUser()
+                                && !zone.isOccupied())
+                        .toList()) {
+                        // Create a choice for the card to be placed on that zone
+                        choices2.add(new GameChoiceChange(
+                            change,
+                            card,
+                            List.of(
+                                card.getInstanceID(), // Placed card's instanceID
+                                zone.getInstanceID() // id of zone to place on
+                            )
+                        ));
+                    }
+                }
+                choiceList.add(choices1); // Cards that are used to place the card
+                choiceList.add(choices2); // Zone the card is placed on
+            }
 
+            // For gameChoiceChange whose strength determines the number of targets it can select from all of its choices
+            case Target, Reveal, Unshroud, Shuffle -> {
+                for (LivingObject obj : availableTargets) {
+                    // Bro I have no clue how to fucking create a modular system for "After the number on the list of Integers, that's the different targets"
+                    // Make a list, then fill it recursively. A new list is made each time.
                 }
             }
 
-            // If a GameChoiceChange's type doesn't need anything other than strength to resolve on its targets.
+            case Draw -> {
+
+            }
+
+            // For gameChoiceChange that don't need anything other than strength to resolve on all of its choices
+            case Draw -> {
+                List<GameChoiceChange> choices = new ArrayList<>();
+                choices.add(new GameChoiceChange(
+                    change,
+                    getLivingChoices(change, activeContinuous),
+                    List.of(
+                        strength
+                    )
+                ));
+                choiceList.add(choices);
+            }
+            // If a GameChoiceChange's type doesn't need anything other than strength to resolve on its one choice.
             default -> {
+                List<GameChoiceChange> choices = new ArrayList<>();
                 for (LivingObject choice : getLivingChoices(change, activeContinuous)) {
                     choices.add(new GameChoiceChange(
                         change,
                         choice,
-                        List.of(change
-                            .getStrengthInstance()
-                            .getValue(state, sideIDtoController(user.getUser()), change, choice, activeContinuous))));
+                        List.of(
+                            strength
+                        )
+                    ));
                 }
+                choiceList.add(choices);
             }
         }
-        return choices;
+        return choiceList;
     }
 
     /** Returns the choice a commander chooses from a list of GameChoice. */
@@ -927,9 +1016,9 @@ public class Engine {
 
             // Use Optional only for effectChange conditions
             case Optional -> {
-                if (!Objects.equals(getPlayerChangeChoice(sideIDtoController(condition.getUser().getUser()), List.of(
+                if (!Objects.equals(getPlayerChangeChoice(sideIDtoController(condition.getUser().getUser()), List.of(List.of(
                     GameChoiceChange.NOT_USED(),
-                    new GameChoiceChange(condition.getEffectChangeFrom(), List.of(), List.of())))
+                    new GameChoiceChange(condition.getEffectChangeFrom(), List.of(), List.of()))))
                 , GameChoiceChange.NOT_USED())) return false;
             }
 

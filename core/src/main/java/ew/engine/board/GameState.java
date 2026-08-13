@@ -225,7 +225,7 @@ public final class GameState {
 
     /**
      * Throws an exception if any of the following are true:
-     * 1. More than 2 of the same livingObject exist (have the same instanceID)
+     * 1. More than 2 of the same livingObject or effect exist (have the same instanceID)
      * 2. More than 2 LivingObject have the same priority
      * 3. More than 2 cards are in a zone or 2 cards are in a zone and aren't a rider / rode pair
      * 4. A card's attribute is "None"
@@ -235,11 +235,24 @@ public final class GameState {
      */
     public void checkLegalGamestate() {
         // 1 & 2. the key is the instanceID, the value is the Priority
-        HashMap<Integer, Integer> checkedObjects = new HashMap<>();
-        for (LivingObject check : getLivingObjects()) {
-            if (checkedObjects.containsKey(check.getInstanceID())) throw new IllegalStateException("InstanceID of " + check.getNameInstance() + ", " + check.getInstanceID() + ", conflicts with another card.");
-            if (checkedObjects.containsValue(check.getPriority())) throw new IllegalStateException("Priority of " + check.getNameInstance() + ", " + check.getPriority() + ", conflicts with another card.");
-            checkedObjects.put(check.getInstanceID(), check.getPriority());
+        {
+            HashMap<Integer, Integer> checkedObjects = new HashMap<>();
+            for (LivingObject check : getLivingObjects()) {
+                if (checkedObjects.containsKey(check.getInstanceID()))
+                    throw new IllegalStateException("InstanceID of " + check.getNameInstance() + ", " + check.getInstanceID() + ", conflicts with another LivingObject.");
+                if (checkedObjects.containsValue(check.getPriority()))
+                    throw new IllegalStateException("Priority of " + check.getNameInstance() + ", " + check.getPriority() + ", conflicts with another LivingObject.");
+                checkedObjects.put(check.getInstanceID(), check.getPriority());
+            }
+        }
+
+        {
+            HashMap<Integer, Boolean> checkedEffects = new HashMap<>();
+            for (EffectInstance check : getInstancedEffects()) {
+                if (checkedEffects.containsKey(check.getEffectID()))
+                    throw new IllegalStateException("InstanceID of " + check + " conflicts with another effect.");
+                checkedEffects.put(check.getEffectID(), true);
+            }
         }
 
         // 3.

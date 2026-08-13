@@ -75,9 +75,15 @@ public class Room {
      * Given a commander and matchID, get the current choices available for that commander to make.
      * Throws IllegalArgumentException when the matchID doesn't match to a commander.
      */
-    public List<GameChoiceChange> getNextChange(long commanderID) {
+    public List<List<GameChoiceChange>> getNextChange(long commanderID) {
         if (controller1.getCommander().getPlayerID() == commanderID) return controller1.getNextChange();
         if (controller2.getCommander().getPlayerID() == commanderID) return controller2.getNextChange();
+        throw new IllegalArgumentException(commanderID + " isn't a controller in " + this);
+    }
+
+    public List<Integer> getNextNumber(long commanderID) {
+        if (controller1.getCommander().getPlayerID() == commanderID) return controller1.getNextNumber();
+        if (controller2.getCommander().getPlayerID() == commanderID) return controller2.getNextNumber();
         throw new IllegalArgumentException(commanderID + " isn't a controller in " + this);
     }
 
