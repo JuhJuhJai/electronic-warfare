@@ -13,6 +13,8 @@ import java.util.*;
 import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
+import static ew.engine.cards.effects.TargetType.WithFrozenCounters;
+
 /**
  * Creates a gamestate and returns the winning commander after starting.
  * Rule authority partly split with VariableGameNum.
@@ -124,13 +126,13 @@ public class Engine {
             getActiveOptionalContinuous(effectChange, getActiveConstantContinuous()));
     }
 
-    private void systemChange(EffectChangeType changeType, List<Integer> choiceInfo) {
+    private void systemChange(EffectChangeType changeType, List<LivingObject> targets) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getEffectID(), null);
         resolveGameChange(List.of(List.of(
                 new GameChoiceChange(
                     effectChange,
-                    (List<LivingObject>) null,
-                    choiceInfo))),
+                    targets,
+                    null))),
             getActiveOptionalContinuous(effectChange, getActiveConstantContinuous()));
     }
 
@@ -189,7 +191,8 @@ public class Engine {
      * Given a list of ActiveContinuous, resolves effects that occur after each effect via systemChange.
      * a) Sending destroyed cards on the field to the Destroyed Pile of its owner;
      * b) Undoing effects with duration;
-     * c) Removing "Used by" from cards.
+     * c) Removing "Used by" from cards;
+     * d) Shuffling decks that have been searched / excavated;
      */
     private void resolveAfterEffect(List<EffectChangeInstance> activeConstantContinuous) {
 
@@ -203,7 +206,7 @@ public class Engine {
      * d) Updating the user of living objects back to controller / owner;
      * e) Resetting searched / excavated / used state;
      * f) Ending duration which have their conditions changed false;
-     * g) Displacing cards who have more Ethereal Counters than health
+     * g) Displacing cards who have more Ethereal Counters than health;
      */
     private void resolveAfterChange(List<EffectChangeInstance> activeContinuous) {
 
@@ -292,6 +295,25 @@ public class Engine {
                             resolveTriggerChains();
                         }
 
+                        case FrozenRemoval -> {
+                            for (LivingObject obj : changeTargets) {
+                                final int originalFrozenCounters = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Frozen).count());
+                                obj.removeCounter(CounterType.Frozen, 1);
+                                final int frozenCounters = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Frozen).count());
+
+                                eventList.add(new GameEvent(state,
+                                    effectChange,
+                                    obj,
+                                    List.of(
+                                        originalFrozenCounters, // Original number of Frozen Counters
+                                        frozenCounters // New number of Frozen Counters
+                                    ),
+                                    obj.getCommanderOneVis(),
+                                    obj.getCommanderTwoVis()
+                                ));
+                            }
+                        }
+
                         case EndBuildPhase -> {
                             state.setTimingPoint(TimingPoint.B3);
 
@@ -328,28 +350,34 @@ public class Engine {
                             // Flame Counters
                             for (LivingObject obj : state.getLivingObjects()) {
                                 if (obj.getCounters().contains(CounterType.Flame)) {
-                                    final int damage = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Flame).count());
-                                    final int newHealth = obj.getHealth() - damage;
-                                    obj.setHealthInstance(newHealth);
-
-                                    final int flameToRemove = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Flame).count() / 2); // rounds down
-                                    obj.removeCounter(CounterType.Flame, flameToRemove);
-
-                                    eventList.add(new GameEvent(state,
-                                        effectChange.returnAndSetTypeInstance(EffectChangeType.FlameRemoval),
-                                        obj,
-                                        List.of(
-                                            damage, // Damage from FlameCounters
-                                            newHealth, // New health of the thing
-                                            flameToRemove // Flame counters removed
-                                        ),
-                                        obj.getCommanderOneVis(),
-                                        obj.getCommanderTwoVis()
-                                    ));
+                                    systemChange(EffectChangeType.FlameRemoval, List.of(obj));
                                 }
                             }
 
                             resolveTriggerChains();
+                        }
+
+                        case FlameRemoval -> {
+                            for (LivingObject obj : changeTargets) {
+                                final int damage = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Flame).count());
+                                final int newHealth = obj.getHealth() - damage;
+                                obj.setHealthInstance(newHealth);
+
+                                final int flameToRemove = Math.toIntExact(obj.getCounters().stream().filter(counter -> counter == CounterType.Flame).count() / 2); // rounds down
+                                obj.removeCounter(CounterType.Flame, flameToRemove);
+
+                                eventList.add(new GameEvent(state,
+                                    effectChange.returnAndSetTypeInstance(EffectChangeType.FlameRemoval),
+                                    obj,
+                                    List.of(
+                                        damage, // Damage from FlameCounters
+                                        newHealth, // New health of the thing
+                                        flameToRemove // Flame counters removed
+                                    ),
+                                    obj.getCommanderOneVis(),
+                                    obj.getCommanderTwoVis()
+                                ));
+                            }
                         }
 
                         case BeginAftermathPhase -> {
@@ -403,11 +431,11 @@ public class Engine {
                 else {
                     if (checkChangeConditions(change, activeContinuous)) {
                         final LivingObject user = effectChange.getUser();
-                        final EffectChangeType type = effectChange.getType();
+                        final EffectChangeType currentType = effectChange.getType();
                         for (LivingObject target : changeTargets) {
                             final BoardLocation boardLocation = target.getPosition().getBoardLocation();
                             try {
-                                switch (type) {
+                                switch (currentType) {
                                     case Target -> {
                                         if (boardLocation == BoardLocation.FIELD
                                             || boardLocation == BoardLocation.COMMANDER_ONE
@@ -439,7 +467,7 @@ public class Engine {
 
                                         // Fortification Counters
                                         int damageReduced = 0;
-                                        if (type == EffectChangeType.Damage && effectChange.getEffectFrom().getType() == EffectType.Action) {
+                                        if (currentType == EffectChangeType.Damage && effectChange.getEffectFrom().getType() == EffectType.Action) {
                                             while (damage > 1 && target.getCounters().contains(CounterType.Fortification)) {
                                                 target.removeCounter(CounterType.Fortification, 1);
                                                 damage--;
@@ -500,30 +528,52 @@ public class Engine {
 
                                     }
 
-                                    // Inherent Counters
-                                    case AddFortificationCounters -> {
-                                        target.addCounter(CounterType.Fortification, change.getChoiceInfo().get(0));
-                                    }
-                                    case RemoveFrozenCounters -> {
-                                        final int originalFrozenCounters = Math.toIntExact(target.getCounters().stream().filter(counter -> counter == CounterType.Frozen).count());
-                                        target.removeCounter(CounterType.Frozen, 1);
-                                        final int frozenCounters = Math.toIntExact(target.getCounters().stream().filter(counter -> counter == CounterType.Frozen).count());
+                                    case AddBountyCounters, AddScrapCounters, AddTideCounters, AddRageCounters, AddSturdyCounters,
+                                         AddSiGNLCounters, AddTravelCounters, AddFervorCounters, AddStorageCounters, AddUndeadCounters,
+                                         AddVirtueCounters, AddSinCounters, AddDreamCounters, AddInjectionCounters, AddVeilCounters,
+                                         AddOverchargeCounters, AddFortificationCounters, AddFrozenCounters, AddFlameCounters, AddInfectionCounters,
+                                         AddEtherealCounters, AddMomentumCounters,
+                                         AddDamageEcho, AddRestoreEcho -> {
+                                        CounterType counterType = CounterType.convertCounter(currentType);
+                                        final int originalCounters = Math.toIntExact(target.getCounters().stream()
+                                            .filter(counter -> counter == counterType).count());
+                                        target.addCounter(counterType, change.getChoiceInfo().get(0));
+                                        final int newCounters = Math.toIntExact(target.getCounters().stream().filter(counter -> counter == counterType).count());
 
                                         eventList.add(new GameEvent(state,
                                             effectChange,
                                             target,
                                             List.of(
-                                                originalFrozenCounters, // Original number of Frozen Counters
-                                                frozenCounters // New number of Frozen Counters
+                                                originalCounters, // Original number of given Counters
+                                                newCounters // New number of given Counters
                                             ),
                                             target.getCommanderOneVis(),
                                             target.getCommanderTwoVis()
                                         ));
                                     }
 
-                                    // NonInherent Counters
-                                    case AddEnergyCounters -> {
-                                        target.addCounter(CounterType.Energy, change.getChoiceInfo().get(0));
+                                    case RemoveEnergyCounters, RemoveBountyCounters, RemoveScrapCounters, RemoveTideCounters,
+                                         RemoveRageCounters, RemoveSturdyCounters, RemoveSiGNLCounters, RemoveTravelCounters, RemoveFervorCounters,
+                                         RemoveStorageCounters, RemoveUndeadCounters, RemoveVirtueCounters, RemoveSinCounters, RemoveDreamCounters,
+                                         RemoveInjectionCounters, RemoveVeilCounters, RemoveOverchargeCounters, RemoveFortificationCounters,
+                                         RemoveFrozenCounters, RemoveFlameCounters, RemoveInfectionCounters, RemoveEtherealCounters,
+                                         RemoveMomentumCounters, RemoveDamageEcho, RemoveRestoreEcho -> {
+                                        CounterType counterType = CounterType.convertCounter(currentType);
+                                        final int originalCounters = Math.toIntExact(target.getCounters().stream()
+                                            .filter(counter -> counter == counterType).count());
+                                        target.removeCounter(counterType, change.getChoiceInfo().get(0));
+                                        final int newCounters = Math.toIntExact(target.getCounters().stream().filter(counter -> counter == counterType).count());
+
+                                        eventList.add(new GameEvent(state,
+                                            effectChange,
+                                            target,
+                                            List.of(
+                                                originalCounters, // Original number of given Counters
+                                                newCounters // New number of given Counters
+                                            ),
+                                            target.getCommanderOneVis(),
+                                            target.getCommanderTwoVis()
+                                        ));
                                     }
 
                                     default ->
@@ -542,9 +592,9 @@ public class Engine {
                             change.getChange().getUser().getCommanderTwoVis()
                         ));
                     }
-                    resolveAfterChange(activeContinuous);
                 }
             }
+            resolveAfterChange(activeContinuous);
         }
         state.addJustHappened(eventList);
     }
@@ -611,11 +661,15 @@ public class Engine {
     }
 
     /**
-     * Returns the choice a commander chooses from a list of gameChoiceChanges.
+     * Returns the choice a commander chooses from a list of list of gameChoiceChanges,
+     * where the first list is the number of choices to be made that don't depend on the
+     * previous choice, and the second list is each option for that choice.
      * Automatically returns the first option if there's only one option for a legalChoice.
      */
     private List<GameChoiceChange> getPlayerChangeChoice(ControllerInstance controller, List<List<GameChoiceChange>> legalChoices) {
-        if (legalChoices.size() == 1 && legalChoices.get(0).get(0).effect.getType() != EffectChangeType.Target) return legalChoices.get(0);
+        if (legalChoices.size() == 1
+            && legalChoices.get(0).size() == 1
+            && legalChoices.get(0).get(0).getChange().getType() != EffectChangeType.Target) return legalChoices.get(0);
         return controller.addEffectChoice(legalChoices);
     }
 
@@ -673,14 +727,27 @@ public class Engine {
     }
 
 
-    /** Used to check whether an optional continuous can be used on a given EffectChangeInstance. Does not check for the same things */
-    private boolean checkOptionalContinuous(EffectInstance optionalContinuous, EffectChangeInstance changeableEffect, List<EffectChangeInstance> activeContinuous) {
+    /** Used to check whether an optional continuous can affect an EffectChangeInstance, only based on its type. */
+    private static boolean checkOptionalContinuous(EffectInstance optionalContinuous, EffectChangeInstance changeableEffect, List<EffectChangeInstance> activeContinuous) {
         if (optionalContinuous.getEffectFrom().getType() != EffectType.OptionalContinuous) throw new IllegalArgumentException("Attempted to check optional conditions of non-optional effect: " + optionalContinuous);
+
+        final EffectInstance effectFrom = changeableEffect.getEffectFrom();
         switch(changeableEffect.getType()) {
             case Excavate -> {
                 return optionalContinuous.getInstanceEffectChanges().stream().anyMatch(e ->
-                    e.getTypeInstance() == EffectChangeType.IfYouExcavateCanExcavateMore
-                || e.getTypeInstance() == EffectChangeType.IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle);
+                    e.getUser() == changeableEffect.getUser() && (
+                        e.getTypeInstance() == EffectChangeType.IfYouExcavateCanExcavateMore
+                        || e.getTypeInstance() == EffectChangeType.IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle
+                    )
+                );
+            }
+
+            case Damage -> {
+                return optionalContinuous.getInstanceEffectChanges().stream().anyMatch(e ->
+                    e.getUser() == changeableEffect.getUser() && (
+                        effectFrom.getType() == EffectType.Action && e.getTypeInstance() == EffectChangeType.IfAttackCanAddDamage
+                    )
+                );
             }
         }
         return false;
@@ -694,6 +761,7 @@ public class Engine {
         final List<List<GameChoiceChange>> choiceList = new ArrayList<>();
 
         final LivingObject user = change.getUser();
+        final ControllerInstance controller = sideIDtoController(user.getUser());
         final List<LivingObject> availableTargets = getLivingChoices(change, activeContinuous);
         final int strength = change.getStrengthInstance().getValue(state, sideIDtoController(user.getUser()), change, user, activeContinuous);
         final EffectChangeType currentType = change.getType();
@@ -788,8 +856,28 @@ public class Engine {
                 }
             }
 
-            case Draw -> {
+            case AddEnergyCounters, AddBountyCounters -> { // etc...
+                CounterType counterToAdd = CounterType.convertCounter(currentType);
 
+            }
+
+            // Asks the client for its choice each time, then provides a singular choice of all the choices that were made.
+            case RemoveEnergyCounters, RemoveBountyCounters -> { // etc...
+                CounterType counterToRemove = CounterType.convertCounter(currentType);
+
+                // For each counter to remove
+                List<GameChoiceChange> choices = new ArrayList<>();
+                for (int i = 0; i < strength; i++) {
+                    // Make a list of cards that can be selected for removal
+                    List<GameChoiceChange> oneRemoval = new ArrayList<>();
+                    for (LivingObject object : getLivingChoices(change, activeContinuous).stream()
+                        .filter(o -> o.hasCounter(counterToRemove)).toList()) {
+                        oneRemoval.add(new GameChoiceChange(change, object, List.of()));
+                    }
+                    GameChoiceChange choice = getPlayerChangeChoice(controller, List.of(oneRemoval)).get(0);
+                    choices.add(choice);
+                }
+                choiceList.add(choices);
             }
 
             // For gameChoiceChange that don't need anything other than strength to resolve on all of its choices
@@ -909,8 +997,13 @@ public class Engine {
         return true;
     }
 
-    /** Returns true if the given condition is not met with the given checkValue. */
+    /** Abbreviation for false condition that stets UsedByEffectID to 0. */ // An effect can never have an ID of 0.
     private boolean falseCondition(ConditionInstance condition, int checkVal, List<EffectChangeInstance> activeContinuous) {
+        return falseCondition(condition, checkVal, activeContinuous, 0);
+    }
+
+    /** Returns true if the given condition is not met with the given checkValue. */
+    private boolean falseCondition(ConditionInstance condition, int checkVal, List<EffectChangeInstance> activeContinuous, int usedByEffectID) {
         switch (condition.getTypeInstance()) {
             case NONE -> {}
 
@@ -1000,14 +1093,12 @@ public class Engine {
             case PhaseBegins -> {
                 switch(state.getTimingPoint()) {
                     case D0, B0, C0, A0 -> {return false;}
-                    default -> {return true;}
                 }
             }
 
             case PhaseEnds -> {
                 switch(state.getTimingPoint()) {
                     case D1, B3, C4, A2 -> {return false;}
-                    default -> {return true;}
                 }
             }
 
@@ -1015,7 +1106,7 @@ public class Engine {
             case Optional -> {
                 if (!Objects.equals(getPlayerChangeChoice(sideIDtoController(condition.getUser().getUser()), List.of(List.of(
                     GameChoiceChange.NOT_USED(),
-                    new GameChoiceChange(condition.getEffectChangeFrom(), List.of(), List.of()))))
+                    GameChoiceChange.NO_INFO(condition.getEffectChangeFrom())))).get(0)
                 , GameChoiceChange.NOT_USED())) return false;
             }
 
@@ -1025,29 +1116,29 @@ public class Engine {
 
             // Cards that Use cards conditions
             case MaterialAvailable -> {
-                return !canMakeExactSum(
+                if (!canMakeExactSum(
                     getLivingChoices(condition, activeContinuous).stream()
-                        .filter(o -> o.getInstanceID() != condition.getUser().getInstanceID())
+                        .filter(o ->  o.getUsedByEffectID().contains(usedByEffectID) && o.getInstanceID() != condition.getUser().getInstanceID())
                         .map(c -> getMaterialPlaceCost(c, activeContinuous).getValue(state, sideIDtoController(condition.getUser().getUser()), condition, condition.getUser(), activeContinuous))
                         .toList(),
-                    checkVal);
+                    checkVal)) return false;
             }
 
             case CountersAvailable -> {
-                return getLivingChoices(condition, activeContinuous).stream()
-                    .filter(o -> o.getInstanceID() != condition.getUser().getInstanceID())
+                if (getLivingChoices(condition, activeContinuous).stream()
+                    .filter(o -> o.getUsedByEffectID().contains(usedByEffectID) && o.getInstanceID() != condition.getUser().getInstanceID())
                     .map(LivingObject::getCounters)
                     .flatMap(List::stream)
                     .toList()
-                    .size() < checkVal;
+                    .size() < checkVal) return false;
             }
 
             case HealthAvailable -> {
                 int totalHealth = getLivingChoices(condition, activeContinuous).stream()
-                    .filter(o -> o.getInstanceID() != condition.getUser().getInstanceID() && o.getPosition().getBoardLocation() == BoardLocation.FIELD)
+                    .filter(o -> o.getUsedByEffectID().contains(usedByEffectID) && o.getInstanceID() != condition.getUser().getInstanceID() && o.getPosition().getBoardLocation() == BoardLocation.FIELD)
                     .mapToInt(LivingObject::getHealthInstance)
                     .sum();
-                return totalHealth < checkVal;
+                if (totalHealth < checkVal) return false;
             }
 
             default -> throw new IllegalArgumentException("Condition type (" + condition.getType() + ") is not implemented.");
@@ -1118,7 +1209,7 @@ public class Engine {
             .isEmpty();
     }
 
-    /** Checks the Log of a given turn for a EffectChangeType happening on check.  */
+    /** Checks the Log of a given turn for a EffectChangeType happening on check. */
     private boolean justHappenedOnTurnOnObject(EffectChangeType typeCheck, int turn, LivingObject check) {
         return !room.getLog().getLog(turn).stream()
             .flatMap(List::stream)
@@ -1411,17 +1502,9 @@ public class Engine {
                      CardsInDestroyedPile, CardsInDiscardPile, CardsInDisplacedPile,
                      CardsNotOnTheField, CardsNotInHand, CardsNotInDeck, CardsNotInDecisiveDeck, CardsNotDestroyed,
                      CardsNotDiscarded, CardsNotDisplaced -> {
-                    final List<CardInstance> cards = state.getCards();
                     availableChoices.removeIf(candidate -> {
-                        final int candidateID = candidate.getInstanceID();
-                        boolean notFound = true;
-                        for (CardInstance card : cards) {
-                            if (candidateID == card.getInstanceID()) {
-                                notFound = false;
-                                break;
-                            }
-                        }
-                        return notFound || switch (currentType) {
+                        if (!(candidate instanceof CardInstance)) return true;
+                        return switch (currentType) {
                             case Cards -> false;
                             case CardsExceptThisCard -> candidate.equals(user);
                             case CardsYouOwn -> candidate.getOwner() != user.getUser();
@@ -1509,7 +1592,7 @@ public class Engine {
                             case CardsNotDisplaced ->
                                 candidate.getPosition().getBoardLocation() == BoardLocation.DISPLACED_PILE_ONE ||
                                 candidate.getPosition().getBoardLocation() == BoardLocation.DISPLACED_PILE_TWO;
-                            default -> false;
+                            default -> throw new IllegalArgumentException("How did we get here?");
                         };
                     });
                 }
@@ -1520,32 +1603,7 @@ public class Engine {
                      WithSturdyCounters, WithSiGNLCounters, WithTravelCounters, WithFervorCounters,
                      WithStorageCounters, WithUndeadCounters, WithVirtueCounters, WithSinCounters,
                      WithDreamCounters, WithInjectionCounters, WithVeilCounters, WithOverchargeCounters -> {
-                    availableChoices.removeIf(candidate -> !candidate.hasCounter(switch (currentType) {
-                        case WithFortificationCounters -> CounterType.Fortification;
-                        case WithFrozenCounters -> CounterType.Frozen;
-                        case WithFlameCounters -> CounterType.Flame;
-                        case WithInfectionCounters -> CounterType.Infection;
-                        case WithEtherealCounters -> CounterType.Ethereal;
-                        case WithMomentumCounters -> CounterType.Momentum;
-                        case WithEnergyCounters -> CounterType.Energy;
-                        case WithBountyCounters -> CounterType.Bounty;
-                        case WithScrapCounters -> CounterType.Scrap;
-                        case WithTideCounters -> CounterType.Tide;
-                        case WithRageCounters -> CounterType.Rage;
-                        case WithSturdyCounters -> CounterType.Sturdy;
-                        case WithSiGNLCounters -> CounterType.SiGNL;
-                        case WithTravelCounters -> CounterType.Travel;
-                        case WithFervorCounters -> CounterType.Fervor;
-                        case WithStorageCounters -> CounterType.Storage;
-                        case WithUndeadCounters -> CounterType.Undead;
-                        case WithVirtueCounters -> CounterType.Virtue;
-                        case WithSinCounters -> CounterType.Sin;
-                        case WithDreamCounters -> CounterType.Dream;
-                        case WithInjectionCounters -> CounterType.Injection;
-                        case WithVeilCounters -> CounterType.Veil;
-                        case WithOverchargeCounters -> CounterType.Overcharge;
-                        default -> throw new IllegalArgumentException("How did we get here?");
-                    }));
+                    availableChoices.removeIf(candidate -> !candidate.hasCounter(CounterType.convertCounter(currentType)));
                 }
 
                 case WithEchoCounters -> {
@@ -1676,10 +1734,7 @@ public class Engine {
                 && !(candidate.isNegated() || candidate.getUser().isNegated()));
     }
 
-    /**
-     * Returns the VariableGameNum which denotes a card's written / modified material cost.
-     * Importantly, does not check ANYTHING else. Disregards continuous.
-     */
+    /** Returns the VariableGameNum which denotes a card's written / modified material cost, heeding activeContinuous. */
     private static VariableGameNum getMaterialPlaceCost(LivingObject check, List<EffectChangeInstance> activeContinuous) {
         for (EffectChangeInstance change : check.getInstancedPlaceCost().getInstanceEffectChanges()) {
             switch (change.getType()) {
@@ -1695,9 +1750,7 @@ public class Engine {
         return VariableGameNum.Num(0);
     }
 
-    /**
-     * Return true if some subset of values sums exactly to target, without any duplicate of values.
-     */
+    /** Return true if some subset of values sums exactly to target, without any duplicate of values. */
     private static boolean canMakeExactSum(List<Integer> values, int target) {
         if (target <= 0) return false;
         boolean[] reachable = new boolean[target + 1];

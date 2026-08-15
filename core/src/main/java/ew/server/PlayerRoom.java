@@ -10,7 +10,7 @@ import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
 /** Stores one match and the commanders who control it, whose details can be read by the server. */
-public class PlayerRoom implements Room {
+public final class PlayerRoom implements Room {
     final long roomID;
     final long seed;
     final Engine engine;

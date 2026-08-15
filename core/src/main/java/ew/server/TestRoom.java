@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
-public class TestRoom implements Room {
+public final class TestRoom implements Room {
 
     final long roomID;
     final long seed;

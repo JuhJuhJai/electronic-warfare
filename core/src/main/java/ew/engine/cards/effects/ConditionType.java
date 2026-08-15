@@ -73,7 +73,7 @@ public enum ConditionType {
     // Only for EffectDuration.
     NONE,
 
-    // Only for the conditions of an EffectChange
+    /** Only use optional for effectChange Conditions. */
     Optional,
     // Below checks the declared choice of the card (Choosing is an effectChange)
     Choice // The strength determines which value of choice is needed.

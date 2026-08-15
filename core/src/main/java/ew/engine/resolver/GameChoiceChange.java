@@ -34,6 +34,8 @@ public class GameChoiceChange {
         return new GameChoiceChange(null, (List<LivingObject>) null, null);
     }
 
+    public static GameChoiceChange NO_INFO(EffectChangeInstance effect) { return new GameChoiceChange(effect, List.of(), List.of()); }
+
     public boolean equals(Object other) {
         if (!(other instanceof GameChoiceChange)) return false;
         return ((GameChoiceChange) other).getChange() == effect;

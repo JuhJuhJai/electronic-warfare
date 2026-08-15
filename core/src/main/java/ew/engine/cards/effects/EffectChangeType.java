@@ -25,13 +25,13 @@ public enum EffectChangeType {
     Discard, SendToDiscard, DiscardMaterial,
     Draw, DrawFromOpponentsDeck, ReturnToHand, ReturnMaterialToHand,
     Place, PlaceOnTarget, PlaceWithNoCost,
-        // PlaceUsing adds the targetInstance that defines the cards that can be used to the card.
-        PlaceUsingHand, PlaceUsingField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingDeck,
-        PlaceUsingDecisivePile, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField, PlaceUsingTarget, PlaceUsingOrWithEffect,
         PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
         PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
         PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
         PlaceTargetNameToken,
+        // PlaceUsing adds the targetInstance that defines the cards that can be used to the card.
+        PlaceUsingHand, PlaceUsingField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingDeck,
+        PlaceUsingDecisivePile, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField, PlaceUsingTarget, PlaceUsingOrWithEffect,
     Search,
     Excavate,
     // For displace, strength is the number of cards. Displace material's strength is the number of material.
@@ -40,7 +40,7 @@ public enum EffectChangeType {
     Undisplace,
     RideAdjacent, /* the following ride effects make the choice ride the target */
         RideByEffect, RideWithoutCost, RideWithoutCostHeedingRestrictions,
-    SwapWithTarget, SecretlySwapWithTarget, Swap2Choices, SecretlySwap2Choices,
+    SwapWithTarget, SecretlySwapWithTarget, Swap2Choices, SecretlySwap2Choices, // Swap can also be used on cards not on the field, if not specified
     Warp,
     MoveForwards, MoveBackwards, MoveLeftOrRight, MoveForwardsOrBackwards, MoveAnyDirection, // orthogonal
     GainMaterial, LoseMaterial,
@@ -91,6 +91,7 @@ public enum EffectChangeType {
     // The following are Optional Continuous effects (That are chosen at effect resolution)
     IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle,
     IfYouExcavateCanExcavateMore,
+    IfAttackCanAddDamage,
 
     // The following effects are System Effect Changes
     MatchStart, MatchEnd, Surrender, Disconnect,

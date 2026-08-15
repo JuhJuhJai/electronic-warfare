@@ -1,5 +1,6 @@
 package ew.server;
 
+import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.resolver.GameChoice;
 import ew.engine.resolver.GameChoiceChange;
 import ew.playerData.Commander;
@@ -11,7 +12,7 @@ import java.util.List;
 public class ControllerInstance {
     List<Integer> nextNumber;
     List<GameChoice> nextChoice;
-    List<List<GameChoiceChange>> nextChangeChoice; // Some choices require sequential choices, which aren't related to previous choices.
+    List<List<GameChoiceChange>> nextChangeChoice; // Some individual changes require multiple choices, which aren't related to previous choices.
     volatile List<Integer> choice;
     double time = 0;
     final Commander commander;
@@ -32,7 +33,7 @@ public class ControllerInstance {
         this.room = room;
     }
 
-    /** Adds available choices to this NextChoice list, then waits for the Server to check its nextChoice and set its choice integer. May only choose 1 choice. */
+    /** Returns 1 GameChoice from a list of GameChoice, which is chosen by the commander associated with this controller. */
     public GameChoice addChoice(List<GameChoice> availableChoices) {
         this.nextChoice = availableChoices;
         while (choice == null) {
@@ -44,22 +45,45 @@ public class ControllerInstance {
         return chosen;
     }
 
-    /** Adds available choiceChange to this NextChoice list, then waits for the Server to check its nextChangeChoice and set its choice integer. */
+    /** From a given List(List(GameChoiceChange)), where the first list is
+     * the number of choices to be made, and the second list is the different
+     * available choices, returns a List of every choice made.
+     */
     public List<GameChoiceChange> addEffectChoice(List<List<GameChoiceChange>> availableChoices) {
-        this.nextChangeChoice = availableChoices;
+        GameChoiceChange[] changes = new GameChoiceChange[availableChoices.size()];
+        // Add choices that don't need to be selected.
+        for (int i = 0; i < availableChoices.size(); i++) {
+            if (availableChoices.get(i).size() == 1
+                && availableChoices.get(i).get(0).getChange().getType() != EffectChangeType.Target) changes[i] = availableChoices.get(i).get(0);
+        }
+
+        // Get choices that need to be selected
+        List<List<GameChoiceChange>> neededChoices = new ArrayList<>();
+        for (int i = 0; i < changes.length; i++) {
+            if (changes[i] == null) neededChoices.add(availableChoices.get(i));
+        }
+
+        // Wait for server to set the choice from neededChoices.
+        this.nextChangeChoice = neededChoices;
         while (choice == null) {
             Thread.onSpinWait();
         }
-        final List<GameChoiceChange> chosen = new ArrayList<>();
-        for (int i = 0; i < availableChoices.size(); i++) {
-            chosen.add(nextChangeChoice.get(i).get(choice.get(i)));
+
+        // With the selected choices, add them back to changes
+        int nextChange = 0;
+        for (int i = 0; i < changes.length; i++) {
+            if (changes[i] == null) {
+                changes[i] = neededChoices.get(nextChange).get(choice.get(nextChange));
+                ++nextChange;
+            }
         }
+
         nextChangeChoice = null;
         choice = null;
-        return chosen;
+        return List.of(changes);
     }
 
-    /** Adds available Integer to this nextNumber list, then waits for the Server to check its nextNumber and set its choice integer. May only choose 1 number. */
+    /** Returns 1 number from a list of number, which is chosen by the commander associated with this controller. */
     public int addNumChoice(List<Integer> numbers) {
         this.nextNumber = numbers;
         while (choice == null) {
