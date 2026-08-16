@@ -463,8 +463,6 @@ public class Engine {
                                          PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
                                          PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
                                          PlaceTargetNameToken -> {
-                                        // Make the token to be placed
-                                        final CardInstance token = new CardInstance(state.getCommander(user.getUser()), change.getChoiceInfo().get(1), state.getLivingID(), state.getEffectID());
 
                                     }
 
@@ -887,24 +885,27 @@ public class Engine {
                  PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
                  PlaceTargetNameToken -> {
                 // For each Token to be placed (strength)
-
-                // Make the token to be placed
-                final CardInstance token = new CardInstance(state.getCommander(user.getUser()), CardDefinition.getTokenID(currentType), state.getLivingID(), state.getEffectID());
-                // Make a gameChoice for each unique available position to add the token
-                List<GameChoiceChange> choices = new ArrayList<>();
-                for (Position position : availableTargets.stream().map(LivingObject::getPosition).distinct().toList()) {
-                    if (position.getBoardLocation() == BoardLocation.FIELD) {
-                        if (state.getField().getZoneAt(position).isOccupied()) continue;
+                for (int i = 0; i < strength; i++) {
+                    // Make the token to be placed
+                    final CardInstance token = new CardInstance(state.getCommander(user.getUser()), CardDefinition.getTokenID(currentType), state.getLivingID(), state.getEffectID());
+                    // Make a gameChoice for each unique available position to add the token
+                    List<GameChoiceChange> choices = new ArrayList<>();
+                    for (Position position : availableTargets.stream().map(LivingObject::getPosition).distinct().toList()) {
+                        boolean isField = position.getBoardLocation() == BoardLocation.FIELD;
+                        if (isField) {
+                            if (state.getField().getZoneAt(position).isOccupied()) continue;
+                        }
+                        choices.add(new GameChoiceChange(
+                            change,
+                            List.of(token),
+                            List.of(
+                                position.getBoardLocation().ordinal(), // Ordinal of board location
+                                isField ? state.getField().getZoneAt(position).getInstanceID() : 0 // ID of zone, 0 if it doesn't exist
+                            )
+                        ));
                     }
-                    choices.add(new GameChoiceChange(
-                        change,
-                        (List<LivingObject>) null,
-                        List.of(
-
-                        )
-                    ))
+                    choiceList.add(choices);
                 }
-                choiceList.add(choices);
             }
 
             // For gameChoiceChange whose strength determines the number of targets it can select from all of its choices
