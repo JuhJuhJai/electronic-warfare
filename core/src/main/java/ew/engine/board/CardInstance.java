@@ -104,6 +104,37 @@ public final class CardInstance implements LivingObject {
         for (Effect effect : effects) instancedEffects.add(new EffectInstance(effect, this, nextEffectIDs));
     }
 
+    /** Used for cards that are made during the duration of the game, usually tokens. Their modifier is always NORMAL. */
+    public CardInstance(CommanderInstance owner, int cardDefinitionID, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
+        CardDefinition reference = new CardDefinition(cardDefinitionID);
+        this.cardID = reference.cardID;
+        this.rarity = reference.rarity;
+        this.cardArt = reference.cardArt;
+        this.name = reference.name;
+        this.type = reference.type;
+        this.attribute = reference.attribute;
+        this.health = reference.health;
+        this.isToken = reference.isToken;
+        this.isDecisive = reference.isDecisive;
+        this.placeCost = reference.placeCost;
+        this.effects = reference.effects;
+
+        this.typeInstance = type;
+        this.healthInstance = health;
+        this.attributeInstance = attribute;
+        this.nameInstance = name;
+        this.isTokenInstance = isToken;
+        this.isDecisiveInstance = isDecisive;
+
+        this.owner = owner;
+        this.user = owner.getSide();
+        this.position = owner.getSide() == SideID.ONE ? new Position(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().size()) : new Position(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().size());
+        this.modifier = CardModifier.NORMAL;
+        this.cardInstanceId = this.cardPriority = nextCardIDs.getAndIncrement();
+        this.instancedPlaceCost = new EffectInstance(placeCost, this, nextEffectIDs);
+        for (Effect effect : effects) instancedEffects.add(new EffectInstance(effect, this, nextEffectIDs));
+    }
+
     public LivingObject getSelf() { return this; }
     // Getters and setters for resolution purposes.
     public CardType getCardType()       { return type; }

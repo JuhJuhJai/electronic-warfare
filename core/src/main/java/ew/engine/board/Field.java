@@ -59,9 +59,9 @@ public final class Field {
     /** Returns every zone on the field */
     public List<ZoneInstance> getZones() { return Arrays.stream(zoneInstances).flatMap(Arrays::stream).toList(); }
     /** Returns the zone of a given position */
-    public ZoneInstance zoneAt(Position p) { return zoneInstances[p.getLane()][p.getFile()]; }
+    public ZoneInstance getZoneAt(Position p) { return zoneInstances[p.getLane()][p.getFile()]; }
     /** Returns the zone from a given lane and file */
-    public ZoneInstance zoneAt(int lane, int file) { return zoneInstances[lane][file]; }
+    public ZoneInstance getZoneAt(int lane, int file) { return zoneInstances[lane][file]; }
 
     /** Returns a List of zones in a lane */
     public List<ZoneInstance> getLane(int lane) {
@@ -101,12 +101,12 @@ public final class Field {
             throw new IllegalArgumentException("Invalid zone for field position.");
 
         boolean wasRemoved = true;
-        try { zoneAt(card.getPosition()).removeCard(card.getInstanceID()); }
+        try { getZoneAt(card.getPosition()).removeCard(card.getInstanceID()); }
         catch (IllegalStateException e) {
             return false;
         }
 
-        zoneAt(newPosition).addCard(card);
+        getZoneAt(newPosition).addCard(card);
         card.setPosition(newPosition);
         return wasRemoved;
     }

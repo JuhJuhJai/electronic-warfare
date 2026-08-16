@@ -17,8 +17,8 @@ package ew.engine.cards.effects;
 public enum EffectChangeType {
     // The following are effects referenced in the Simultaneous Resolution Order
     PayMaterial, PayHealth,
-    Target,
-    DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection, Choose, ChooseRandomly, // Strength determines reference. There are too many options.
+    Target, RandomTarget,
+    DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection, Choose, RandomChoose, // Strength determines reference. There are too many options.
     Reveal,
     Unshroud,
     Shuffle, ShuffleMaterial,
@@ -30,8 +30,9 @@ public enum EffectChangeType {
         PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
         PlaceTargetNameToken,
         // PlaceUsing adds the targetInstance that defines the cards that can be used to the card.
-        PlaceUsingHand, PlaceUsingField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingDeck,
+        PlaceUsingHand, PlaceUsingYourCardsOnField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingDeck,
         PlaceUsingDecisivePile, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField, PlaceUsingTarget, PlaceUsingOrWithEffect,
+        PlaceUsingZonesYouControl,
     Search,
     Excavate,
     // For displace, strength is the number of cards. Displace material's strength is the number of material.
@@ -109,12 +110,11 @@ public enum EffectChangeType {
     AftermathDiscard,
 
     RemoveFromGame;
-
     /**
      * Returns the simultaneity number of an effect, as it is in the simultaneous resolution order.
      * As there some have several types of effect per reference, many ordinal are assigned to the same value.
      */
-    public int simultNum() {
+    public int getSimultNum() {
         final int n = this.ordinal();
         if (n <= 1) return 1;
         if (n == 2) return 2;
@@ -125,7 +125,7 @@ public enum EffectChangeType {
         if (n <= 13) return 7;
         if (n <= 15) return 8;
         if (n <= 19) return 9;
-        if (n <= 43) return 10;
+        if (n <= 53) return 10;
         // etc
 
         return 0;

@@ -5,6 +5,7 @@ import ew.engine.cards.effects.EffectChangeType;
 import ew.server.ControllerInstance;
 
 import java.util.ArrayList;import java.util.List;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public class VariableGameNum {

@@ -1,6 +1,7 @@
 package ew.engine.resolver;
 
 import ew.engine.cards.CardAttribute;
+import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.playerData.Commander;
 import ew.playerData.Deck;
@@ -13,8 +14,6 @@ import java.util.*;
 import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
-import static ew.engine.cards.effects.TargetType.WithFrozenCounters;
-
 /**
  * Creates a gamestate and returns the winning commander after starting.
  * Rule authority partly split with VariableGameNum.
@@ -25,6 +24,7 @@ public class Engine {
     final long matchID;
     final SecureRandom random;
     final MatchFormat format = MatchFormat.STANDARD; // Eventually change to be set in the constructor.
+    private GameState ;
 
     private ControllerInstance sideIDtoController(SideID side) {
         if (side == null || side == SideID.NEUTRAL) return null;
@@ -218,7 +218,7 @@ public class Engine {
      */
     private void resolveGameChange(List<List<GameChoiceChange>> choice, List<EffectChangeInstance> activeContinuous) {
         // The first change in every effect has the base effectChangeType
-        choice.sort(Comparator.comparing(effect -> effect.get(0).getChange().getType().simultNum()));
+        choice.sort(Comparator.comparing(effect -> effect.get(0).getChange().getType().getSimultNum()));
 
         List<GameEvent> eventList = new ArrayList<>();
 
@@ -456,6 +456,15 @@ public class Engine {
                                             cardsUsed.add(state.getCard(change.getChoiceInfo().get(i)));
                                         }
                                         final int numCardsUsed = cardsUsed.size();
+
+                                    }
+
+                                    case PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
+                                         PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
+                                         PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
+                                         PlaceTargetNameToken -> {
+                                        // Make the token to be placed
+                                        final CardInstance token = new CardInstance(state.getCommander(user.getUser()), change.getChoiceInfo().get(1), state.getLivingID(), state.getEffectID());
 
                                     }
 
@@ -768,15 +777,17 @@ public class Engine {
 
         switch (change.getType()) {
 
-            // Strength is ignored for place effects, unless it's 0.
-            case Place, PlaceUsingField, PlaceUsingHand, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced,
-                 PlaceUsingDeck, PlaceUsingDecisivePile, PlaceUsingTarget, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField -> {
+            // Strength is ignored for place effects, unless it's 0. Asks the client for the cards it uses first, then gives a list of zones to place.
+            case Place, PlaceUsingYourCardsOnField, PlaceUsingHand, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced,
+                 PlaceUsingDeck, PlaceUsingDecisivePile, PlaceUsingTarget, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField,
+                 PlaceUsingZonesYouControl -> {
                 if (strength == 0) return List.of(List.of());
 
-                final List<CardInstance> usedCards = switch(currentType) {
+                //noinspection unchecked
+                final List<LivingObject> usedThings = (List<LivingObject>) switch(currentType) {
                     case Place -> new ArrayList<>(0);
-                    case PlaceUsingField -> state.getField().getCards().stream()
-                        .filter(c -> c.getUser() == user.getUser()).toList();
+                    case PlaceUsingYourCardsOnField -> state.getField().getCards().stream()
+                        .filter(c -> c.getController() == user.getUser()).toList();
                     case PlaceUsingHand -> state.getCommander(user.getUser()).getHand();
                     case PlaceUsingDestroyed -> state.getCommander(user.getUser()).getDestroyedPile();
                     case PlaceUsingDiscard ->  state.getCommander(user.getUser()).getDiscardPile();
@@ -792,12 +803,14 @@ public class Engine {
                     case PlaceUsingCardsOnField -> state.getField().getCards();
                     case PlaceUsingOpponentsCardsOnField -> state.getField().getCards().stream()
                         .filter(c -> c.getUser() == user.getUser().opponent()).toList();
+                    case PlaceUsingZonesYouControl -> state.getField().getZones().stream()
+                        .filter(z -> z.getController() == user.getUser());
                     default -> throw new IllegalArgumentException("How did we get here?");
                 };
 
                 // Set "Being Used By" for each usedCard, first.
                 // This is unset by resolveAfterEffect.
-                for (LivingObject beingUsed : usedCards) {
+                for (LivingObject beingUsed : usedThings) {
                     final List<Integer> alreadyBeingUsedBy = new ArrayList<>(beingUsed.getUsedByEffectID());
                     alreadyBeingUsedBy.add(change.getEffectID());
                     beingUsed.setUsedByEffectID(alreadyBeingUsedBy);
@@ -809,14 +822,26 @@ public class Engine {
                 for (LivingObject card : availableTargets.stream()
                         .filter(card -> card instanceof CardInstance && checkEffectConditions(card.getInstancedPlaceCost(), activeContinuous))
                         .toList()) {
-                    // For every available combination of used cards that the target can use
-                    for (List<LivingObject> usableThings : function(usedCards)) {
+                    // For every combination of used cards that matches the card's material cost
+                    for (List<LivingObject> usableThings : combinations(usedThings).stream()
+                        .filter(c -> c.stream()
+                            .mapToInt(material -> getMaterialPlaceCost(material, activeContinuous)
+                                .getValue(state, sideIDtoController(material.getUser()), getMaterialChange(material, activeContinuous), material, activeContinuous))
+                            .sum()
+                            == getMaterialPlaceCost(card, activeContinuous)
+                            .getValue(state, sideIDtoController(card.getUser()), getMaterialChange(card, activeContinuous), card, activeContinuous))
+                        .toList()) {
+                        // If the number of used card's doesn't cost too much material to let the card be placed
+
                         // Create a choice for the cards that are used
                         choices1.add(new GameChoiceChange(
                             change,
                             usableThings,
                             List.of(
                                 card.getInstanceID() // Placed card's instanceID
+                                 // Card's base material cost
+                                 // Number of cards used
+                                 // Material cost increase based on cards used
                             )
                         ));
                     }
@@ -846,6 +871,40 @@ public class Engine {
                 }
                 choiceList.add(choices1); // Cards that are used to place the card
                 choiceList.add(choices2); // Zone the card is placed on
+            }
+
+            case PlaceOnTarget -> {
+
+            }
+
+            case PlaceWithNoCost -> {
+
+            }
+
+            // Make the chooser choose for each token.
+            case PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
+                 PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
+                 PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
+                 PlaceTargetNameToken -> {
+                // For each Token to be placed (strength)
+
+                // Make the token to be placed
+                final CardInstance token = new CardInstance(state.getCommander(user.getUser()), CardDefinition.getTokenID(currentType), state.getLivingID(), state.getEffectID());
+                // Make a gameChoice for each unique available position to add the token
+                List<GameChoiceChange> choices = new ArrayList<>();
+                for (Position position : availableTargets.stream().map(LivingObject::getPosition).distinct().toList()) {
+                    if (position.getBoardLocation() == BoardLocation.FIELD) {
+                        if (state.getField().getZoneAt(position).isOccupied()) continue;
+                    }
+                    choices.add(new GameChoiceChange(
+                        change,
+                        (List<LivingObject>) null,
+                        List.of(
+
+                        )
+                    ))
+                }
+                choiceList.add(choices);
             }
 
             // For gameChoiceChange whose strength determines the number of targets it can select from all of its choices
@@ -980,7 +1039,7 @@ public class Engine {
         if (!user.isFaceUp() && !user.isShrouded()) return false; // If the user isn't faceUp, and it's NOT because its shrouded
         if (user.isShrouded() && !effect.getEffectFrom().isUsableWhileShrouded()) return false;
 
-        if (type == EffectType.Placed && !justHappenedOnObject(EffectChangeType.Place, user)) return false;
+        if (type == EffectType.Placed && !justHappenedOnObject(9, user)) return false;
         if (type == EffectType.Activatable && state.getOpportunityHolder() != user.getUser()) return false;
         if (type == EffectType.Action && (justHappenedThisPhase(effect))) return false; // Cannot have used an action this phase. Combat resolution only allows actions within the selected lane already.
         if (type == EffectType.Unshroud && (!justHappenedOnObject(EffectChangeType.Unshroud, user) || !effect.getEffectFrom().isUsableWhileShrouded())) return false;
@@ -1160,6 +1219,25 @@ public class Engine {
         return !state.getJustHappened().stream()
             .flatMap(List::stream)
             .filter(e -> e.getChange().getType() == typeCheck && e.getTarget() == check.getInstanceID())
+            .toList()
+            .isEmpty();
+    }
+
+
+    /** Checks GameState's JustHappened for the given EffectChangeType. */
+    private boolean justHappened(int typeSimultNum) {
+        return !state.getJustHappened().stream()
+            .flatMap(List::stream)
+            .filter(e -> e.getChange().getType().getSimultNum() == typeSimultNum)
+            .toList()
+            .isEmpty();
+    }
+
+    /** Checks GameState's JustHappened for the given EffectChangeType happening on check. */
+    private boolean justHappenedOnObject(int typeSimultNum, LivingObject check) {
+        return !state.getJustHappened().stream()
+            .flatMap(List::stream)
+            .filter(e -> e.getChange().getType().getSimultNum() == typeSimultNum && e.getTarget() == check.getInstanceID())
             .toList()
             .isEmpty();
     }
@@ -1736,18 +1814,23 @@ public class Engine {
 
     /** Returns the VariableGameNum which denotes a card's written / modified material cost, heeding activeContinuous. */
     private static VariableGameNum getMaterialPlaceCost(LivingObject check, List<EffectChangeInstance> activeContinuous) {
+        return getMaterialChange(check, activeContinuous).getStrengthInstance();
+    }
+
+
+    /** Returns the EffectChangeInstance which denotes a card's written / modified material cost, heeding active Continuous. */
+    private static EffectChangeInstance getMaterialChange(LivingObject check, List<EffectChangeInstance> activeContinuous) {
         for (EffectChangeInstance change : check.getInstancedPlaceCost().getInstanceEffectChanges()) {
             switch (change.getType()) {
                 case PayMaterial, DisplaceMaterial,
                      DiscardMaterial, DestroyMaterial,
                      ReturnMaterialToHand, ShuffleMaterial,
-                     SendMaterialToDecisiveDeck, AddRageCountersToMaterial
-                     -> {
-                    return change.getStrengthInstance();
+                     SendMaterialToDecisiveDeck, AddRageCountersToMaterial -> {
+                    return change;
                 }
             }
         }
-        return VariableGameNum.Num(0);
+        throw new IllegalArgumentException("No valid material cost for " + check);
     }
 
     /** Return true if some subset of values sums exactly to target, without any duplicate of values. */
@@ -1768,5 +1851,34 @@ public class Engine {
     /** If the type given doesn't match with the livingObject, returns an empty list. Otherwise, returns a list of size 1 with obj. */
     private static <T extends LivingObject> List<T> ensureMatches(Class<T> type, LivingObject obj) {
         return type.isInstance(obj) ? List.of(type.cast(obj)) : List.of();
+    }
+
+    // Switch to backtracking later
+    /**
+     * Returns a List of every combination that can be made of the given List, without separate permutations.
+     */
+    private static <T> List<List<T>> combinations(List<T> list) {
+        List<List<T>> result = new ArrayList<>();
+        subsetBacktrack(list, 0, new ArrayList<>(), result);
+        return result;
+    }
+
+    private static <T> void subsetBacktrack(
+        List<T> list,
+        int start,
+        List<T> current,
+        List<List<T>> result) {
+
+        for (int i = start; i < list.size(); i++) {
+            current.add(list.get(i));
+
+            // Every non-empty current is a valid subset.
+            result.add(List.copyOf(current));
+
+            subsetBacktrack(list, i + 1, current, result);
+
+            // Backtrack.
+            current.remove(current.size() - 1);
+        }
     }
 }
