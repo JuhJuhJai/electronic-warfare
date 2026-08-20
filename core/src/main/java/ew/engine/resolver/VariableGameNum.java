@@ -123,6 +123,13 @@ public class VariableGameNum {
     public int getValue(GameState state,
                         ControllerInstance chooser,
                         EffectStipulationObject effectUsing,
+                        List<EffectChangeInstance> activeContinuous) {
+        return getValue(state, chooser, effectUsing, (List<LivingObject>) null, activeContinuous);
+    }
+
+    public int getValue(GameState state,
+                        ControllerInstance chooser,
+                        EffectStipulationObject effectUsing,
                         LivingObject target,
                         List<EffectChangeInstance> activeContinuous) {
         return getValue(state, chooser, effectUsing, List.of(target), activeContinuous);

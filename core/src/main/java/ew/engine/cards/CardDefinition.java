@@ -325,7 +325,7 @@ public class CardDefinition {
                             "place a shrouded Conspiracy Token, then you can secretly swap the positions of " +
                             "two shrouded cards you own in attack zones.",
                         new ArrayList<Condition>(List.of(
-                            Condition.of(ConditionType.MinThings, List.of(TargetType.FieldZones, TargetType.ShroudedCards), 1),
+                            Condition.of(ConditionType.MinThings, List.of(TargetType.FieldZones, TargetType.ShroudedCards, TargetType.CardsYouControl), 1),
                             Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, 3)
                         )),
                         new ArrayList<EffectChange>(List.of(
@@ -480,11 +480,11 @@ public class CardDefinition {
                             )
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.conditional(List.of(
+                            EffectChange.conditional(
                                 Condition.of(
                                     ConditionType.MinHealth,
                                     TargetType.Target,
-                                    VariableGameNum.Variable(VariableNumType.ThisTargetsOriginalHealth, 1))),
+                                    VariableGameNum.Variable(VariableNumType.ThisTargetsOriginalHealth, 1)),
                                 EffectChangeType.HalveHealthRoundedUp,
                                 TargetType.Target,
                                 1),

@@ -52,7 +52,7 @@ public enum EffectChangeType {
         AddVirtueCounters, AddSinCounters, AddDreamCounters, AddInjectionCounters, AddVeilCounters,
         AddOverchargeCounters, AddFortificationCounters, AddFrozenCounters, AddFlameCounters, AddInfectionCounters,
         AddEtherealCounters, AddMomentumCounters,
-        AddDamageEcho, AddRestoreEcho,
+        AddDamageEcho, AddRestoreEcho, CopyEcho,
         AddRageCountersToMaterial, // there's a card that does this
     RemoveCounters, RemoveEnergyCounters, RemoveBountyCounters, RemoveScrapCounters, RemoveTideCounters,
         RemoveRageCounters, RemoveSturdyCounters, RemoveSiGNLCounters, RemoveTravelCounters, RemoveFervorCounters,
@@ -104,10 +104,9 @@ public enum EffectChangeType {
     BeginDrawPhase, GainCollectionMaterial, DrawPhaseDraw, EndDrawPhase,
     BeginBuildPhase, CommanderOpportunity, Pass, EndBuildPhase,
     BeginCombatPhase, CommanderLaneSelection, CommanderActionListSelection, DoNextAction, EndCombatPhase,
-    BeginAftermathPhase, CheckForWin, EndAftermathPhase,
+    BeginAftermathPhase, CheckForWin, EndAftermathPhase, AftermathDiscard,
 
-    CommanderAftermathMovement, FrozenRemoval, FlameRemoval, FlameDamage, EtherealDouble, EtherealDisplace,
-    AftermathDiscard,
+    CommanderAftermathMovement, FrozenRemoval, FlameRemoval, EtherealDouble, EtherealDisplace,
 
     RemoveFromGame;
     /**

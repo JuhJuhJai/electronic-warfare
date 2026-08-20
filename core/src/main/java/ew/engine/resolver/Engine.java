@@ -24,7 +24,6 @@ public class Engine {
     final long matchID;
     final SecureRandom random;
     final MatchFormat format = MatchFormat.STANDARD; // Eventually change to be set in the constructor.
-    private GameState ;
 
     private ControllerInstance sideIDtoController(SideID side) {
         if (side == null || side == SideID.NEUTRAL) return null;
@@ -59,7 +58,7 @@ public class Engine {
                         // If another draw phase already occurred, then don't increase the turn count
                         if (!justHappenedOnTurn(EffectChangeType.BeginDrawPhase, state.getTurn())) state.setTurn(state.getTurn() + 1);
 
-                        systemChange(EffectChangeType.DrawPhaseDraw);
+                        systemChange(EffectChangeType.DrawPhaseDraw); // Doesn't occur on the first turn
                         systemChange(EffectChangeType.GainCollectionMaterial);
                         systemChange(EffectChangeType.BeginDrawPhase);
 
@@ -126,6 +125,16 @@ public class Engine {
             getActiveOptionalContinuous(effectChange, getActiveConstantContinuous()));
     }
 
+    private void systemChange(EffectChangeType changeType, LivingObject target) {
+        final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getEffectID(), null);
+        resolveGameChange(List.of(List.of(
+                new GameChoiceChange(
+                    effectChange,
+                    List.of(target),
+                    null))),
+            getActiveOptionalContinuous(effectChange, getActiveConstantContinuous()));
+    }
+
     private void systemChange(EffectChangeType changeType, List<LivingObject> targets) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getEffectID(), null);
         resolveGameChange(List.of(List.of(
@@ -150,18 +159,13 @@ public class Engine {
      * Returns true unless the last two opportunities to play have been passed. Sets the state's firstToPass when it returns false.
      */
     private boolean noConsecutivePasses() {
-        final List<EffectChangeInstance> passesAndUses = room.getLog().getLog(state.getTurn()).stream()
+        final List<EffectChangeType> passesAndUses = room.getLog().getLog(state.getTurn()).stream()
             .flatMap(List::stream)
-            .map(GameEvent::getChange)
-            .filter(type -> type.getType() == EffectChangeType.CommanderOpportunity || type.getType() == EffectChangeType.Pass)
+            .map(c -> c.getChange().getType())
+            .filter(type -> type == EffectChangeType.CommanderOpportunity || type == EffectChangeType.Pass)
             .toList();
-        EffectChangeInstance lastChoice = null;
-        for (EffectChangeInstance choice : passesAndUses) {
-            if (choice.getType() == EffectChangeType.Pass && lastChoice != null && lastChoice.getType() == EffectChangeType.Pass) {
-                state.setFirstToPass(lastChoice.getUser().getUser());
-                return false;
-            }
-            lastChoice = choice;
+        for (int i = 1; i < passesAndUses.size(); i++) {
+            if (passesAndUses.get(i) == EffectChangeType.Pass && passesAndUses.get(i - 1) == EffectChangeType.Pass) return false;
         }
         return true;
     }
@@ -188,7 +192,7 @@ public class Engine {
     }
 
     /**
-     * Given a list of ActiveContinuous, resolves effects that occur after each effect via systemChange.
+     * Given a list of ActiveContinuous, resolves effects on the gamestate that occur after each effect via systemChange.
      * a) Sending destroyed cards on the field to the Destroyed Pile of its owner;
      * b) Undoing effects with duration;
      * c) Removing "Used by" from cards;
@@ -199,7 +203,7 @@ public class Engine {
     }
 
     /**
-     * Given a list of ActiveContinuous, resolves effects that occur after each effectChange via systemChange.
+     * Given a list of ActiveContinuous, resolves effects on the gamestate that occur after each effectChange via systemChange.
      * a) Moving the position fieldState of rode cards who no longer have a rider to ZONE rather than RODE;
      * b) Setting CommanderVis per cardInstance;
      * c) Resetting defined / declared values on living objects;
@@ -213,8 +217,9 @@ public class Engine {
     }
 
     /**
-     * Given a gameChoiceChange (several if simultaneous) in priority order, resolves that change's effect on the gamestate.
-     * ActiveContinuous may include an optional continuous whose effect has been chosen to be used.
+     * Given a gameChoiceChange (several if simultaneous) in priority order, resolves that change's effect on the gamestate
+     * and adds events to the log which include information from that event. <n>This information is comprehensive, that is,
+     * given the information in the log, a game can be fully reconstructed.</n>
      */
     private void resolveGameChange(List<List<GameChoiceChange>> choice, List<EffectChangeInstance> activeContinuous) {
         // The first change in every effect has the base effectChangeType
@@ -239,7 +244,7 @@ public class Engine {
                         }
 
                         case GainCollectionMaterial -> {
-                            // loop for every commander
+                            // Both commanders gain material
                         }
 
                         case BeginDrawPhase -> {
@@ -406,7 +411,7 @@ public class Engine {
                             List<GameChoiceChange> discards = new ArrayList<>();
                             for (CommanderInstance commander : state.getCommanders()) {
                                 final int maxHandSize = 6 + activeContinuous.stream()
-                                    .filter(candidate -> candidate.getTypeInstance() == EffectChangeType.IncreaseHandSize)
+                                    .filter(candidate -> candidate.getTypeInstance() == EffectChangeType.IncreaseHandSize && candidate.getUser().getUser() == commander.getUser())
                                     .mapToInt(candidate -> candidate.getStrength().getValue(state, sideIDtoController(commander.getSide()), candidate, (List<LivingObject>) null, activeContinuous))
                                     .sum();
                                 final int currentSize = commander.getHand().size();
@@ -418,12 +423,18 @@ public class Engine {
                                         ).get(0));
                                 }
                             }
-                            resolveGameChange(discards, activeContinuous);
+                            resolveGameChange(List.of(discards), activeContinuous);
 
                             resolveTriggerChains();
                         }
 
-                        default -> throw new IllegalArgumentException("EffectChangeType not usable on Gamestate.");
+                        // Only called when there's a card that needs to be discarded.
+                        // Same effect as "Discard", but cards that check for "Discard" don't check for AftermathDiscard
+                        case AftermathDiscard -> {
+
+                        }
+
+                        default -> throw new IllegalArgumentException("EffectChangeType not usable by Gamestate.");
                     }
                 }
 
@@ -440,7 +451,12 @@ public class Engine {
                                         if (boardLocation == BoardLocation.FIELD
                                             || boardLocation == BoardLocation.COMMANDER_ONE
                                             || boardLocation == BoardLocation.COMMANDER_TWO) {
-                                            // resolves to on field target
+                                            // resolves to onFieldTarget
+
+                                        }
+                                        else {
+                                            // resolves to an offFieldTarget
+
                                         }
                                     }
 
@@ -466,7 +482,7 @@ public class Engine {
 
                                     }
 
-                                    case Damage, FlameDamage -> {
+                                    case Damage -> {
                                         if (boardLocation != BoardLocation.FIELD)
                                             throw new IllegalStateException(target + " isn't on the field to be dealt damage.");
                                         int damage = change.getChoiceInfo().get(0);
@@ -474,7 +490,7 @@ public class Engine {
 
                                         // Fortification Counters
                                         int damageReduced = 0;
-                                        if (currentType == EffectChangeType.Damage && effectChange.getEffectFrom().getType() == EffectType.Action) {
+                                        if (effectChange.getEffectFrom().getType() == EffectType.Action) {
                                             while (damage > 1 && target.getCounters().contains(CounterType.Fortification)) {
                                                 target.removeCounter(CounterType.Fortification, 1);
                                                 damage--;
@@ -531,7 +547,7 @@ public class Engine {
                                         ));
                                     }
 
-                                    case Discard, AftermathDiscard -> {
+                                    case Discard -> {
 
                                     }
 
@@ -802,7 +818,8 @@ public class Engine {
                     case PlaceUsingOpponentsCardsOnField -> state.getField().getCards().stream()
                         .filter(c -> c.getUser() == user.getUser().opponent()).toList();
                     case PlaceUsingZonesYouControl -> state.getField().getZones().stream()
-                        .filter(z -> z.getController() == user.getUser());
+                        .filter(z -> z.getController() == user.getUser())
+                        .toList();
                     default -> throw new IllegalArgumentException("How did we get here?");
                 };
 
@@ -821,27 +838,25 @@ public class Engine {
                         .filter(card -> card instanceof CardInstance && checkEffectConditions(card.getInstancedPlaceCost(), activeContinuous))
                         .toList()) {
                     // For every combination of used cards that matches the card's material cost
-                    for (List<LivingObject> usableThings : combinations(usedThings).stream()
-                        .filter(c -> c.stream()
-                            .mapToInt(material -> getMaterialPlaceCost(material, activeContinuous)
-                                .getValue(state, sideIDtoController(material.getUser()), getMaterialChange(material, activeContinuous), material, activeContinuous))
-                            .sum()
-                            == getMaterialPlaceCost(card, activeContinuous)
-                            .getValue(state, sideIDtoController(card.getUser()), getMaterialChange(card, activeContinuous), card, activeContinuous))
-                        .toList()) {
+                    for (List<LivingObject> usableThings : usedMaterialCombinations(change, usedThings, card, activeContinuous)) {
+                        final VariableGameNum materialPerCard = getMaterialPerCard(card, activeContinuous);
+                        final int materialMult = materialPerCard == null ?
+                            1
+                            : materialPerCard.getValue(state, sideIDtoController(card.getUser()), change, activeContinuous);
+                        final int materialIncrease = usableThings.size() * materialMult;
                         // If the number of used card's doesn't cost too much material to let the card be placed
-
-                        // Create a choice for the cards that are used
-                        choices1.add(new GameChoiceChange(
-                            change,
-                            usableThings,
-                            List.of(
-                                card.getInstanceID() // Placed card's instanceID
-                                 // Card's base material cost
-                                 // Number of cards used
-                                 // Material cost increase based on cards used
-                            )
-                        ));
+                        if (materialIncrease <= state.getCommander(card.getUser()).getMaterial()) {
+                            // create a choice for the cards that are used
+                            choices1.add(new GameChoiceChange(
+                                change,
+                                usableThings, // targets cards to be used
+                                List.of(
+                                    card.getInstanceID(), // Placed card's instanceID
+                                    usableThings.size(), // Number of cards used
+                                    materialIncrease // Material cost increase based on cards used
+                                )
+                            ));
+                        }
                     }
                     // For every zone that card can be placed
                     for (ZoneInstance zone : state.getField().getZones().stream()
@@ -859,15 +874,16 @@ public class Engine {
                         // Create a choice for the card to be placed on that zone
                         choices2.add(new GameChoiceChange(
                             change,
-                            card,
+                            card, // targets card to be placed
                             List.of(
-                                card.getInstanceID(), // Placed card's instanceID
-                                zone.getInstanceID() // id of zone to place on
+                                zone.getInstanceID(), // id of zone to place the card on
+                                getMaterialPlaceCost(card, activeContinuous) // Base material cost of the card
+                                    .getValue(state, sideIDtoController(card.getController()), change, activeContinuous)
                             )
                         ));
                     }
                 }
-                choiceList.add(choices1); // Cards that are used to place the card
+                choiceList.add(choices1); // Cards that are used to place the card. May be empty if no cards are used to place the card.
                 choiceList.add(choices2); // Zone the card is placed on
             }
 
@@ -888,7 +904,7 @@ public class Engine {
                 for (int i = 0; i < strength; i++) {
                     // Make the token to be placed
                     final CardInstance token = new CardInstance(state.getCommander(user.getUser()), CardDefinition.getTokenID(currentType), state.getLivingID(), state.getEffectID());
-                    // Make a gameChoice for each unique available position to add the token
+                    // Make a gameChoice for each unique available position to add the token (The targetType of a token placing effect denotes where it can be placed)
                     List<GameChoiceChange> choices = new ArrayList<>();
                     for (Position position : availableTargets.stream().map(LivingObject::getPosition).distinct().toList()) {
                         boolean isField = position.getBoardLocation() == BoardLocation.FIELD;
@@ -908,21 +924,41 @@ public class Engine {
                 }
             }
 
-            // For gameChoiceChange whose strength determines the number of targets it can select from all of its choices
+            // Asks the client for its choice each time, then provides a singular choice of all the choices that were made.
             case Target, Reveal, Unshroud, Shuffle -> {
-                for (LivingObject obj : availableTargets) {
-                    // Bro I have no clue how to fucking create a modular system for "After the number on the list of Integers, that's the different targets"
-                    // Make a list, then fill it recursively. A new list is made each time.
+                List<GameChoiceChange> choices = new ArrayList<>();
+                if (strength == 1) {
+                    for (LivingObject choice : availableTargets) {
+                        choices.add(new GameChoiceChange(
+                            change,
+                            List.of(choice),
+                            List.of() // No other information needed, until continuous are used.
+                        ));
+                    }
+                    choiceList.add(choices);
+                }
+                else {
+                    throw new RuntimeException("I don't think any of these should have a strength of more than 1, and if they do, then I'll kill myself I guess.");
                 }
             }
 
-            case AddEnergyCounters, AddBountyCounters -> { // etc...
+            case AddEnergyCounters, AddBountyCounters, AddScrapCounters, AddTideCounters, AddRageCounters, AddSturdyCounters,
+                 AddSiGNLCounters, AddTravelCounters, AddFervorCounters, AddStorageCounters, AddUndeadCounters,
+                 AddVirtueCounters, AddSinCounters, AddDreamCounters, AddInjectionCounters, AddVeilCounters,
+                 AddOverchargeCounters, AddFortificationCounters, AddFrozenCounters, AddFlameCounters, AddInfectionCounters,
+                 AddEtherealCounters, AddMomentumCounters,
+                 AddDamageEcho, AddRestoreEcho -> { // etc...
                 CounterType counterToAdd = CounterType.convertCounter(currentType);
 
             }
 
             // Asks the client for its choice each time, then provides a singular choice of all the choices that were made.
-            case RemoveEnergyCounters, RemoveBountyCounters -> { // etc...
+            case RemoveEnergyCounters, RemoveBountyCounters, RemoveScrapCounters, RemoveTideCounters,
+                 RemoveRageCounters, RemoveSturdyCounters, RemoveSiGNLCounters, RemoveTravelCounters, RemoveFervorCounters,
+                 RemoveStorageCounters, RemoveUndeadCounters, RemoveVirtueCounters, RemoveSinCounters, RemoveDreamCounters,
+                 RemoveInjectionCounters, RemoveVeilCounters, RemoveOverchargeCounters, RemoveFortificationCounters,
+                 RemoveFrozenCounters, RemoveFlameCounters, RemoveInfectionCounters, RemoveEtherealCounters,
+                 RemoveMomentumCounters -> { // etc...
                 CounterType counterToRemove = CounterType.convertCounter(currentType);
 
                 // For each counter to remove
@@ -1814,14 +1850,13 @@ public class Engine {
     }
 
     /** Returns the VariableGameNum which denotes a card's written / modified material cost, heeding activeContinuous. */
-    private static VariableGameNum getMaterialPlaceCost(LivingObject check, List<EffectChangeInstance> activeContinuous) {
+    private VariableGameNum getMaterialPlaceCost(LivingObject check, List<EffectChangeInstance> activeContinuous) {
         return getMaterialChange(check, activeContinuous).getStrengthInstance();
     }
 
-
     /** Returns the EffectChangeInstance which denotes a card's written / modified material cost, heeding active Continuous. */
-    private static EffectChangeInstance getMaterialChange(LivingObject check, List<EffectChangeInstance> activeContinuous) {
-        for (EffectChangeInstance change : check.getInstancedPlaceCost().getInstanceEffectChanges()) {
+    private EffectChangeInstance getMaterialChange(LivingObject check, List<EffectChangeInstance> activeContinuous) {
+        for (EffectChangeInstance change : check.getInstancedPlaceCost().getInstanceCost()) {
             switch (change.getType()) {
                 case PayMaterial, DisplaceMaterial,
                      DiscardMaterial, DestroyMaterial,
@@ -1832,6 +1867,21 @@ public class Engine {
             }
         }
         throw new IllegalArgumentException("No valid material cost for " + check);
+    }
+
+    private VariableGameNum getMaterialPerCard(LivingObject check, List<EffectChangeInstance> activeContinuous) {
+        final EffectChangeInstance materialEffect = getMaterialChangePerCard(check, activeContinuous);
+        if (materialEffect == null) return null;
+        return materialEffect.getStrengthInstance();
+    }
+
+    private EffectChangeInstance getMaterialChangePerCard(LivingObject check, List<EffectChangeInstance> activeContinuous) {
+        for (EffectChangeInstance change : check.getInstancedPlaceCost().getInstanceCost()) {
+            if (change.getType() == EffectChangeType.PayMaterial) {
+                return change;
+            }
+        }
+        return null;
     }
 
     /** Return true if some subset of values sums exactly to target, without any duplicate of values. */
@@ -1854,32 +1904,50 @@ public class Engine {
         return type.isInstance(obj) ? List.of(type.cast(obj)) : List.of();
     }
 
-    // Switch to backtracking later
-    /**
-     * Returns a List of every combination that can be made of the given List, without separate permutations.
-     */
-    private static <T> List<List<T>> combinations(List<T> list) {
-        List<List<T>> result = new ArrayList<>();
-        subsetBacktrack(list, 0, new ArrayList<>(), result);
+    /** Returns a list of every unique combination that can be made of the given list of LivingObject whose material adds to the material cost of the cardToPlace. */
+    private List<List<LivingObject>> usedMaterialCombinations(EffectStipulationObject effectUsing, List<LivingObject> usable, LivingObject cardToPlace, List<EffectChangeInstance> activeContinuous) {
+        List<List<LivingObject>> result = new ArrayList<>();
+        final int n = usable.size();
+        if (n == 0) return result;
+
+        final int materialNeeded = getMaterialPlaceCost(cardToPlace, activeContinuous).getValue(state, sideIDtoController(cardToPlace.getUser()), effectUsing, cardToPlace, activeContinuous);
+        int firstMaterial = 0;
+        for (LivingObject used : usable) {
+            firstMaterial += getMaterialPlaceCost(used, activeContinuous).getValue(state, sideIDtoController(used.getUser()), effectUsing, effectUsing.getUser(), activeContinuous);
+        }
+        if (firstMaterial == materialNeeded) return List.of(usable);
+
+        int[] c = new int[n];
+        int k = 0;
+
+        while (k < n) {
+            if (c[k] < k) {
+                int swapIndex = k % 2 == 0 ? 0 : c[k];
+
+                swap(usable, swapIndex, k);
+
+                // check if the
+                int totalMaterial = 0;
+                for (LivingObject used : usable) {
+                    totalMaterial += getMaterialPlaceCost(used, activeContinuous).getValue(state, sideIDtoController(used.getUser()), effectUsing, effectUsing.getUser(), activeContinuous);
+                }
+                if (totalMaterial == materialNeeded) result.add(usable);
+
+                c[k]++;
+                k = 0; // Reset k to generate new permutations
+            } else {
+                // Reset counter and move to next index
+                c[k] = 0;
+                k++;
+            }
+        }
+
         return result;
     }
 
-    private static <T> void subsetBacktrack(
-        List<T> list,
-        int start,
-        List<T> current,
-        List<List<T>> result) {
-
-        for (int i = start; i < list.size(); i++) {
-            current.add(list.get(i));
-
-            // Every non-empty current is a valid subset.
-            result.add(List.copyOf(current));
-
-            subsetBacktrack(list, i + 1, current, result);
-
-            // Backtrack.
-            current.remove(current.size() - 1);
-        }
+    private static <T> void swap(List<T> list, int i, int j) {
+        T temp = list.get(i);
+        list.set(i, list.get(j));
+        list.set(j, temp);
     }
 }

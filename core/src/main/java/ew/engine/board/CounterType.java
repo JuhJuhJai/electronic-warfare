@@ -96,7 +96,7 @@ public enum CounterType {
             case WithInjectionCounters -> CounterType.Injection;
             case WithVeilCounters -> CounterType.Veil;
             case WithOverchargeCounters -> CounterType.Overcharge;
-            default -> throw new IllegalArgumentException("TargetType for convertCounter " + counterCheck + " invalid.");
+            default -> throw new IllegalArgumentException("CounterChecker for convertCounter " + counterCheck + " is invalid.");
         };
     }
 
@@ -130,8 +130,7 @@ public enum CounterType {
             case AddMomentumCounters, RemoveMomentumCounters -> CounterType.Momentum;
             case AddDamageEcho, RemoveDamageEcho -> CounterType.DamageEcho;
             case AddRestoreEcho, RemoveRestoreEcho -> CounterType.RestoreEcho;
-
-            default -> throw new IllegalArgumentException("TargetType for convertCounter " + counterSetter + " invalid.");
+            default -> throw new IllegalArgumentException("CounterSetter for convertCounter " + counterSetter + " is invalid.");
         };
     }
 

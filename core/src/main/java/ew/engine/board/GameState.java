@@ -15,7 +15,7 @@ import java.util.stream.Stream;
  * The complete, authoritative state of one match: the shared board, both commanders, and the
  * global turn bookkeeping. This object holds GROUND TRUTH.
  * There are NO legality checks in this class, or any object this class uses, just getters and setters.
- * From any gamestate, the
+ * From any gamestate, the resolver should be able to determine the next action that needs to be taken.
  */
 public final class GameState {
 
