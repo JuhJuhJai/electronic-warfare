@@ -22,7 +22,7 @@ public class RandomControllerInstance extends ControllerInstance {
     }
 
     /** Adds available choiceChange to this NextChoice list, then waits for the Server to check its nextChangeChoice and set its choice integer. */
-    public List<GameChoiceChange> addEffectChoice(List<List<GameChoiceChange>> availableChoices) {
+    public List<GameChoiceChange> addChangeChoice(List<List<GameChoiceChange>> availableChoices) {
         List<GameChoiceChange> choices = new ArrayList<>();
         for (List<GameChoiceChange> availableChoice : availableChoices) {
             choices.add(availableChoice.get(random.nextInt(0, availableChoice.size() - 1)));

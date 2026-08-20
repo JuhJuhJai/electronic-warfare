@@ -49,7 +49,7 @@ public class ControllerInstance {
      * the number of choices to be made, and the second list is the different
      * available choices, returns a List of every choice made.
      */
-    public List<GameChoiceChange> addEffectChoice(List<List<GameChoiceChange>> availableChoices) {
+    public List<GameChoiceChange> addChangeChoice(List<List<GameChoiceChange>> availableChoices) {
         GameChoiceChange[] changes = new GameChoiceChange[availableChoices.size()];
         // Add choices that don't need to be selected.
         for (int i = 0; i < availableChoices.size(); i++) {

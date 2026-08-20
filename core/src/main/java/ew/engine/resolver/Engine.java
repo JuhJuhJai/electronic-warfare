@@ -1,13 +1,19 @@
 package ew.engine.resolver;
 
+import ew.engine.board.*;
 import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
+import ew.engine.cards.effects.EffectChange;
+import ew.engine.cards.effects.EffectChangeType;
+import ew.engine.cards.effects.EffectType;
+import ew.engine.cards.effects.TargetType;
 import ew.playerData.Commander;
 import ew.playerData.Deck;
-import ew.engine.board.*;
-import ew.engine.cards.effects.*;
-import ew.server.*;
+import ew.server.ControllerInstance;
+import ew.server.GameResult;
+import ew.server.GameResultType;
+import ew.server.Room;
 
 import java.security.SecureRandom;
 import java.util.*;
@@ -693,7 +699,7 @@ public class Engine {
         if (legalChoices.size() == 1
             && legalChoices.get(0).size() == 1
             && legalChoices.get(0).get(0).getChange().getType() != EffectChangeType.Target) return legalChoices.get(0);
-        return controller.addEffectChoice(legalChoices);
+        return controller.addChangeChoice(legalChoices);
     }
 
     /**
@@ -913,7 +919,7 @@ public class Engine {
                         }
                         choices.add(new GameChoiceChange(
                             change,
-                            List.of(token),
+                            token, // Targets the token to be placed
                             List.of(
                                 position.getBoardLocation().ordinal(), // Ordinal of board location
                                 isField ? state.getField().getZoneAt(position).getInstanceID() : 0 // ID of zone, 0 if it doesn't exist
@@ -931,7 +937,7 @@ public class Engine {
                     for (LivingObject choice : availableTargets) {
                         choices.add(new GameChoiceChange(
                             change,
-                            List.of(choice),
+                            choice,
                             List.of() // No other information needed, until continuous are used.
                         ));
                     }
@@ -942,14 +948,25 @@ public class Engine {
                 }
             }
 
+            // These effects can only add [strength] counters to one choice
             case AddEnergyCounters, AddBountyCounters, AddScrapCounters, AddTideCounters, AddRageCounters, AddSturdyCounters,
                  AddSiGNLCounters, AddTravelCounters, AddFervorCounters, AddStorageCounters, AddUndeadCounters,
                  AddVirtueCounters, AddSinCounters, AddDreamCounters, AddInjectionCounters, AddVeilCounters,
                  AddOverchargeCounters, AddFortificationCounters, AddFrozenCounters, AddFlameCounters, AddInfectionCounters,
                  AddEtherealCounters, AddMomentumCounters,
-                 AddDamageEcho, AddRestoreEcho -> { // etc...
+                 AddDamageEcho, AddRestoreEcho -> {
                 CounterType counterToAdd = CounterType.convertCounter(currentType);
-
+                List<GameChoiceChange> choices = new ArrayList<>();
+                for (LivingObject choice : availableTargets) {
+                    choices.add(new GameChoiceChange(
+                        change,
+                        choice,
+                        List.of(
+                            strength
+                        )
+                    ));
+                }
+                choiceList.add(choices); 
             }
 
             // Asks the client for its choice each time, then provides a singular choice of all the choices that were made.
@@ -959,18 +976,22 @@ public class Engine {
                  RemoveInjectionCounters, RemoveVeilCounters, RemoveOverchargeCounters, RemoveFortificationCounters,
                  RemoveFrozenCounters, RemoveFlameCounters, RemoveInfectionCounters, RemoveEtherealCounters,
                  RemoveMomentumCounters -> { // etc...
-                CounterType counterToRemove = CounterType.convertCounter(currentType);
+                final CounterType counterToRemove = CounterType.convertCounter(currentType);
 
                 // For each counter to remove
                 List<GameChoiceChange> choices = new ArrayList<>();
                 for (int i = 0; i < strength; i++) {
-                    // Make a list of cards that can be selected for removal
+                    // Make a list of cards that can be selected for removal (Can't select choices that would remove more counters than 0)
                     List<GameChoiceChange> oneRemoval = new ArrayList<>();
                     for (LivingObject object : getLivingChoices(change, activeContinuous).stream()
-                        .filter(o -> o.hasCounter(counterToRemove)).toList()) {
+                        .filter(o -> o.hasCounter(counterToRemove)
+                            && o.getCounters().stream().filter(type -> type == counterToRemove).count()
+                            - choices.stream().filter(choice -> choice.getTarget().get(0) == o).count()
+                            > 0)
+                        .toList()) {
                         oneRemoval.add(new GameChoiceChange(change, object, List.of()));
                     }
-                    GameChoiceChange choice = getPlayerChangeChoice(controller, List.of(oneRemoval)).get(0);
+                    GameChoiceChange choice = getPlayerChangeChoice(controller, List.of(oneRemoval)).get(0); // May be
                     choices.add(choice);
                 }
                 choiceList.add(choices);
