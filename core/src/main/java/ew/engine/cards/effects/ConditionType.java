@@ -26,9 +26,9 @@ public enum ConditionType {
     MinOverchargeCounters,
 
     MaxEffectPerTurn,
+    IfLastEffectResolved,
     Exclusive,
 
-    PlacementCostMet,
     AbleToRideCard,
 
     // Trigger Conditions, checks the "Just Happened".

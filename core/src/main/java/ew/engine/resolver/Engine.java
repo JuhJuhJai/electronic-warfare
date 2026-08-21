@@ -1085,13 +1085,17 @@ public class Engine {
         return allContinuous;
     }
 
+    /** Abbreviation for checkEffectConditions that sets the usedByEffectID to 0. */
+    private boolean checkEffectConditions(EffectObject effect, List<EffectChangeInstance> activeConstantContinuous) {
+        return checkEffectConditions(effect, activeConstantContinuous, 0);
+    }
+
     /**
      * Given an effectObject (EffectInstance, EffectChangeInstance, or ConditionInstance),
-     * find whether the effect can be used by checking its conditions.
-     * This is the ONLY way that effects are checked. They are only not performed after getting a true from this
-     * function if the effectChange has no target.
+     * returns whether the effect can be used by checking its stated conditions (and some preconditions).
+     * This is the ONLY way that effects are checked.
      */
-    private boolean checkEffectConditions(EffectObject effect, List<EffectChangeInstance> activeConstantContinuous) {
+    private boolean checkEffectConditions(EffectObject effect, List<EffectChangeInstance> activeConstantContinuous, int usedByEffectID) {
         if (!state.gameGoing) return false;
 
         final EffectType type = effect.getEffectFrom().getType();
@@ -1119,7 +1123,7 @@ public class Engine {
         // Conditions based on the effect's actual written conditions
         for (ConditionInstance condition : effect.getInstanceConditions()) {
             int checkVal = condition.getCheck().getValue(state, controller, condition, user, activeConstantContinuous);
-            if (falseCondition(condition, checkVal, activeConstantContinuous)) return false;
+            if (falseCondition(condition, checkVal, activeConstantContinuous, usedByEffectID)) return false;
         }
         return true;
     }
