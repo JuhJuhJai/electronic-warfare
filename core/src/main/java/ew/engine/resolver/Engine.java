@@ -1184,37 +1184,90 @@ public class Engine {
             // Below check "Just Happened"
             case CardDestroyed -> {
                 for (CardInstance check : getCardChoices(condition, activeContinuous)) {
-                    if (justHappenedOnObject(EffectChangeType.Destroy, check)) checkVal--;
+                    if (justHappenedOnObject(24, check)) checkVal--;
                 }
                 if (checkVal <= 0) return false;
             }
 
             case CardDiscarded -> {
                 for (CardInstance check : getCardChoices(condition, activeContinuous)) {
-                    if (justHappenedOnObject(EffectChangeType.Discard, check)) checkVal--;
+                    if (justHappenedOnObject(7, check)) checkVal--;
                 }
                 if (checkVal <= 0) return false;
             }
 
             case CardDisplaced -> {
                 for (CardInstance check : getCardChoices(condition, activeContinuous)) {
-                    if (justHappenedOnObject(EffectChangeType.Displace, check)) checkVal--;
+                    if (justHappenedOnObject(12, check)) checkVal--;
                 }
                 if (checkVal <= 0) return false;
             }
 
             case CardDestroyedOrDiscarded -> {
                 for (CardInstance check : getCardChoices(condition, activeContinuous)) {
-                    if (justHappenedOnObject(EffectChangeType.Destroy, check)
-                    || justHappenedOnObject(EffectChangeType.Discard, check)) checkVal--;
+                    if (justHappenedOnObject(24, check) // Destroy
+                    || justHappenedOnObject(7, check)) checkVal--; // Discard
                 }
                 if (checkVal <= 0) return false;
             }
 
             case CardDestroyedExceptByAttack -> {
                 for (CardInstance check : getCardChoices(condition, activeContinuous)) {
-
+                    if (state.getJustHappened().stream()
+                        .flatMap(List::stream)
+                        .anyMatch(e -> e.getTarget() == check.getInstanceID()
+                            && e.getChange().getType().getSimultNum() == 24
+                            && !isAttack(e.getChange(), activeContinuous))) {
+                        checkVal--;
+                    }
                 }
+                if (checkVal <= 0) return false;
+            }
+
+            case CardDestroyedExceptByAttackOrDiscarded -> {
+                for (CardInstance check : getCardChoices(condition, activeContinuous)) {
+                    if (state.getJustHappened().stream()
+                        .flatMap(List::stream)
+                        .anyMatch(e -> e.getTarget() == check.getInstanceID()
+                            && ((e.getChange().getType().getSimultNum() == 24 && !isAttack(e.getChange(), activeContinuous)) // Destory
+                            || e.getChange().getType().getSimultNum() == 7))) { // Discard
+                        checkVal--;
+                    }
+                }
+                if (checkVal <= 0) return false;
+            }
+
+            case CardPlaced -> {
+                for (CardInstance check : getCardChoices(condition, activeContinuous)) {
+                    if (justHappenedOnObject(9, check)) {
+                        checkVal--;
+                    }
+                }
+                if (checkVal <= 0) return false;
+            }
+
+            case CardUnshrouded -> {
+
+            }
+
+            case CardActivated -> {
+
+            }
+
+            case CardTriggered -> {
+
+            }
+
+            case CardActed -> {
+
+            }
+
+            case CardRestored -> {
+
+            }
+
+            case CardDamaged -> {
+
             }
 
             // GameState conditions
@@ -1909,11 +1962,22 @@ public class Engine {
                 && !(candidate.isNegated() || candidate.getUser().isNegated()));
     }
 
+    /** Returns whether a card's placement condition includes MaterialAvailable, CountersAvailable, or HealthAvailable. */
     private boolean isPlacedUsingCards(LivingObject check, List<EffectChangeInstance> activeContinuous) {
         return check.getInstancedPlaceCost().getInstanceConditions().stream()
             .anyMatch(effect -> (effect.getType() == ConditionType.MaterialAvailable
             || effect.getType() == ConditionType.CountersAvailable
             || effect.getType() == ConditionType.HealthAvailable));
+    }
+
+    /** An attack is an action which deals damage and/or adds counters. */
+    private boolean isAttack(EffectObject check, List<EffectChangeInstance> activeContinuous) {
+        return check.getEffectFrom().getType() == EffectType.Action
+            && check.getEffectFrom().getInstanceEffectChanges().stream()
+            .anyMatch(e -> {
+                final int effectType = e.getTypeInstance().getSimultNum();
+                return effectType == 19 || effectType == 20 || effectType == 21 || effectType == 22;
+            });
     }
 
     /** Returns the VariableGameNum which denotes a card's written / modified material cost, heeding activeContinuous. */

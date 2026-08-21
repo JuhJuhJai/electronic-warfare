@@ -115,16 +115,30 @@ public enum EffectChangeType {
      */
     public int getSimultNum() {
         final int n = this.ordinal();
-        if (n <= 1) return 1;
-        if (n == 2) return 2;
-        if (n <= 7) return 3;
-        if (n == 8) return 4;
-        if (n == 9) return 5;
-        if (n == 10) return 6;
-        if (n <= 13) return 7;
-        if (n <= 15) return 8;
-        if (n <= 19) return 9;
-        if (n <= 53) return 10;
+        if (n <= 1) return 1; // Pay
+        if (n <= 3) return 2; // Target
+        if (n <= 10) return 3; // Declare / choose
+        if (n == 11) return 4; // Reveal
+        if (n == 12) return 5; // Unshroud
+        if (n <= 14) return 6; // Shuffle
+        if (n <= 17) return 7; // Discard
+        if (n <= 21) return 8; // Draw / return to hand
+        if (n <= 55) return 9; // Place
+        if (n == 56) return 10; // Search
+        if (n == 57) return 11; // Excavate
+        if (n <= 59) return 12; // Displace
+        if (n == 60) return 13; // Undisplace
+        if (n <= 64) return 14; // Ride
+        if (n <= 68) return 15; // Swap
+        if (n == 69) return 16; // Warp
+        if (n <= 74) return 17; // Move
+        if (n <= 76) return 18; // Gain / lose material
+        if (n <= 103) return 19; // Add counters
+        if (n <= 130) return 20; // Remove counters
+        if (n <= 132) return 21; // Restore
+        if (n <= 135) return 22; // Damage
+        if (n <= 137) return 23; // Send to Decisive
+        if (n <= 140) return 24; // Destroy
         // etc
 
         return 0;
