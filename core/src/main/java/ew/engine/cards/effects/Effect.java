@@ -13,7 +13,7 @@ public class Effect {
     final List<Condition> conditions;
     final List<EffectChange> cost;
     final List<EffectChange> effect;
-    final EffectType type;
+    public final EffectType type;
     final String effectText;
     final boolean usableWhileShrouded;
 

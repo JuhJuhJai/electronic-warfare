@@ -4,10 +4,7 @@ import ew.engine.board.*;
 import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
-import ew.engine.cards.effects.EffectChange;
-import ew.engine.cards.effects.EffectChangeType;
-import ew.engine.cards.effects.EffectType;
-import ew.engine.cards.effects.TargetType;
+import ew.engine.cards.effects.*;
 import ew.playerData.Commander;
 import ew.playerData.Deck;
 import ew.server.ControllerInstance;
@@ -195,31 +192,6 @@ public class Engine {
     /** Returns true unless there's no more actions in either commander's action list */
     private boolean hasAvailableActions() {
         return (state.getPlayerOneActionList().isEmpty() && state.getPlayerTwoActionList().isEmpty()); // Resolution deletes already used actions.
-    }
-
-    /**
-     * Given a list of ActiveContinuous, resolves effects on the gamestate that occur after each effect via systemChange.
-     * a) Sending destroyed cards on the field to the Destroyed Pile of its owner;
-     * b) Undoing effects with duration;
-     * c) Removing "Used by" from cards;
-     * d) Shuffling decks that have been searched / excavated;
-     */
-    private void resolveAfterEffect(List<EffectChangeInstance> activeConstantContinuous) {
-
-    }
-
-    /**
-     * Given a list of ActiveContinuous, resolves effects on the gamestate that occur after each effectChange via systemChange.
-     * a) Moving the position fieldState of rode cards who no longer have a rider to ZONE rather than RODE;
-     * b) Setting CommanderVis per cardInstance;
-     * c) Resetting defined / declared values on living objects;
-     * d) Updating the user of living objects back to controller / owner;
-     * e) Resetting searched / excavated / used state;
-     * f) Ending duration which have their conditions changed false;
-     * g) Displacing cards who have more Ethereal Counters than health;
-     */
-    private void resolveAfterChange(List<EffectChangeInstance> activeContinuous) {
-
     }
 
     /**
@@ -489,7 +461,7 @@ public class Engine {
                                     }
 
                                     case Damage -> {
-                                        if (boardLocation != BoardLocation.FIELD)
+                                        if (boardLocation != BoardLocation.FIELD) // Damage cannot be done on things not on the field.
                                             throw new IllegalStateException(target + " isn't on the field to be dealt damage.");
                                         int damage = change.getChoiceInfo().get(0);
                                         final int startingDamage = damage;
@@ -503,6 +475,7 @@ public class Engine {
                                                 damageReduced++;
                                             }
                                         }
+                                        final int newFortification = Math.toIntExact(target.getCounters().stream().filter(c -> c == CounterType.Fortification).count());
 
                                         final int newHealth = target.getHealthInstance() - damage;
                                         target.setHealthInstance(newHealth);
@@ -514,7 +487,8 @@ public class Engine {
                                                 startingDamage, // original damage
                                                 damage, // actual damage
                                                 newHealth, // new health of the thing
-                                                damageReduced // damage reduced by fortification
+                                                damageReduced, // damage reduced by fortification
+                                                newFortification // new fortification counters of the thing
                                             ),
                                             target.getCommanderOneVis(),
                                             target.getCommanderTwoVis()
@@ -522,7 +496,7 @@ public class Engine {
                                     }
 
                                     case Restore -> {
-                                        if (boardLocation != BoardLocation.FIELD)
+                                        if (boardLocation != BoardLocation.FIELD) // Restoration cannot be done to things nots on the field.
                                             throw new IllegalStateException(target + " isn't on the field to be restored.");
                                         int restoration = change.getChoiceInfo().get(0);
                                         final int startingRestoration = restoration;
@@ -612,7 +586,7 @@ public class Engine {
                                 System.out.println(e + "\n" + Arrays.toString(e.getStackTrace()));
                             }
                         }
-                    } else { // The effect's conditions weren't met.
+                    } else { // The effect's resolution conditions weren't met.
                         eventList.add(new GameEvent(state,
                             change.getChange(),
                             null,
@@ -623,7 +597,6 @@ public class Engine {
                     }
                 }
             }
-            resolveAfterChange(activeContinuous);
         }
         state.addJustHappened(eventList);
     }
@@ -642,10 +615,13 @@ public class Engine {
      */
     private void resolveTriggerChains() {
         List<EffectChangeInstance> c = getActiveConstantContinuous();
-        List<EffectInstance> metEffects = getAvailableEffects(c);
 
-        while (!metEffects.isEmpty()) {
+        while (true) {
+            c = getActiveConstantContinuous();
             resolveAfterChange(c);
+            c = getActiveConstantContinuous(); // Continuous must be updated again after resolution.
+            List<EffectInstance> metEffects = getAvailableEffects(c);
+            if (metEffects.isEmpty()) break;
 
             state.setBetweenEffects(true);
 
@@ -654,6 +630,31 @@ public class Engine {
         }
 
         state.clearJustHappened();
+    }
+
+    /**
+     * Given a list of ActiveContinuous, resolves effects on the gamestate that occur after each effect via systemChange.
+     * a) Sending destroyed cards on the field to the Destroyed Pile of its owner;
+     * b) Undoing effects with duration;
+     * c) Removing "Used by" from cards;
+     * d) Shuffling decks that have been searched / excavated;
+     */
+    private void resolveAfterEffect(List<EffectChangeInstance> activeConstantContinuous) {
+
+    }
+
+    /**
+     * Given a list of ActiveContinuous, resolves effects on the gamestate that occur after each effectChange via systemChange.
+     * a) Moving the position fieldState of rode cards who no longer have a rider to ZONE rather than RODE;
+     * b) Setting CommanderVis per cardInstance;
+     * c) Resetting defined / declared values on living objects;
+     * d) Updating the user of living objects back to controller / owner;
+     * e) Resetting searched / excavated / used state;
+     * f) Ending duration which have their conditions changed false;
+     * g) Displacing cards who have more Ethereal Counters than health;
+     */
+    private void resolveAfterChange(List<EffectChangeInstance> activeContinuous) {
+
     }
 
     /** EffectChanges that are resolving are checked for legality here. */
@@ -785,6 +786,7 @@ public class Engine {
     /**
      * Given an EffectChangeInstance, converts that change into a list of list of GameChoiceChange
      * that represents every possible change for that effect in the order that they're done.
+     * Does not convert any effectChangeType that is used by the system.
      */
     private List<List<GameChoiceChange>> getChoices(EffectChangeInstance change, List<EffectChangeInstance> activeContinuous) {
         final List<List<GameChoiceChange>> choiceList = new ArrayList<>();
@@ -865,18 +867,7 @@ public class Engine {
                         }
                     }
                     // For every zone that card can be placed
-                    for (ZoneInstance zone : state.getField().getZones().stream()
-                        .filter(zone ->
-                            switch (card.getCardType()) {
-                                case ATTACK, DECISIVEATTACK, TOKENATTACK ->
-                                    (zone.getType() == ZoneType.FRONTLINE || zone.getType() == ZoneType.BACKLINE || zone.getType() == ZoneType.OPEN_FIELD);
-                                case PRODUCTION, DECISIVEPRODUCTION, TOKENPRODUCTION ->
-                                    (zone.getType() == ZoneType.CLOSE_PRODUCTION || zone.getType() == ZoneType.FAR_PRODUCTION);
-                                default -> false;
-                            }
-                                && zone.getSide() == card.getUser()
-                                && !zone.isOccupied())
-                        .toList()) {
+                    for (ZoneInstance zone : getPlaceableZones(card, state.getField().getZones(), activeContinuous)) {
                         // Create a choice for the card to be placed on that zone
                         choices2.add(new GameChoiceChange(
                             change,
@@ -894,11 +885,44 @@ public class Engine {
             }
 
             case PlaceOnTarget -> {
-
+                List<GameChoiceChange> choices = new ArrayList<>();
+                List<ZoneInstance> zonesToPlace = getZoneChoices(change, activeContinuous);
+                // For cards that may be placed
+                for (LivingObject choice : availableTargets) {
+                    if (checkEffectConditions(choice.getInstancedPlaceCost(), activeContinuous)) {
+                        // In targeted zones that it can be placed
+                        for (ZoneInstance zone : getPlaceableZones(choice, zonesToPlace, activeContinuous)) {
+                            choices.add(new GameChoiceChange(
+                                change,
+                                choice,
+                                List.of(
+                                    zone.getInstanceID(), // ID of the targeted zone, 0 if empty.
+                                    getMaterialPlaceCost(choice, activeContinuous) // Base material cost of the card
+                                        .getValue(state, sideIDtoController(choice.getController()), change, activeContinuous)
+                                )
+                            ));
+                        }
+                    }
+                }
+                choiceList.add(choices);
             }
 
             case PlaceWithNoCost -> {
-
+                List<GameChoiceChange> choices = new ArrayList<>();
+                // For cards that may be placed
+                for (LivingObject choice : availableTargets) {
+                    // In zones that it can be placed
+                    for (ZoneInstance zone : getPlaceableZones(choice, state.getField().getZones(), activeContinuous)) {
+                        choices.add(new GameChoiceChange(
+                            change,
+                            choice,
+                            List.of(
+                                zone.getInstanceID() // ID of the zone to place on
+                            ) // No material cost
+                        ));
+                    }
+                }
+                choiceList.add(choices);
             }
 
             // Make the chooser choose for each token.
@@ -948,34 +972,13 @@ public class Engine {
                 }
             }
 
-            // These effects can only add [strength] counters to one choice
-            case AddEnergyCounters, AddBountyCounters, AddScrapCounters, AddTideCounters, AddRageCounters, AddSturdyCounters,
-                 AddSiGNLCounters, AddTravelCounters, AddFervorCounters, AddStorageCounters, AddUndeadCounters,
-                 AddVirtueCounters, AddSinCounters, AddDreamCounters, AddInjectionCounters, AddVeilCounters,
-                 AddOverchargeCounters, AddFortificationCounters, AddFrozenCounters, AddFlameCounters, AddInfectionCounters,
-                 AddEtherealCounters, AddMomentumCounters,
-                 AddDamageEcho, AddRestoreEcho -> {
-                CounterType counterToAdd = CounterType.convertCounter(currentType);
-                List<GameChoiceChange> choices = new ArrayList<>();
-                for (LivingObject choice : availableTargets) {
-                    choices.add(new GameChoiceChange(
-                        change,
-                        choice,
-                        List.of(
-                            strength
-                        )
-                    ));
-                }
-                choiceList.add(choices); 
-            }
-
             // Asks the client for its choice each time, then provides a singular choice of all the choices that were made.
             case RemoveEnergyCounters, RemoveBountyCounters, RemoveScrapCounters, RemoveTideCounters,
                  RemoveRageCounters, RemoveSturdyCounters, RemoveSiGNLCounters, RemoveTravelCounters, RemoveFervorCounters,
                  RemoveStorageCounters, RemoveUndeadCounters, RemoveVirtueCounters, RemoveSinCounters, RemoveDreamCounters,
                  RemoveInjectionCounters, RemoveVeilCounters, RemoveOverchargeCounters, RemoveFortificationCounters,
                  RemoveFrozenCounters, RemoveFlameCounters, RemoveInfectionCounters, RemoveEtherealCounters,
-                 RemoveMomentumCounters -> { // etc...
+                 RemoveMomentumCounters -> {
                 final CounterType counterToRemove = CounterType.convertCounter(currentType);
 
                 // For each counter to remove
@@ -1009,8 +1012,13 @@ public class Engine {
                 ));
                 choiceList.add(choices);
             }
-            // If a GameChoiceChange's type doesn't need anything other than strength to resolve on its one choice.
-            default -> {
+
+            case AddEnergyCounters, AddBountyCounters, AddScrapCounters, AddTideCounters, AddRageCounters, AddSturdyCounters,
+                AddSiGNLCounters, AddTravelCounters, AddFervorCounters, AddStorageCounters, AddUndeadCounters,
+                AddVirtueCounters, AddSinCounters, AddDreamCounters, AddInjectionCounters, AddVeilCounters,
+                AddOverchargeCounters, AddFortificationCounters, AddFrozenCounters, AddFlameCounters, AddInfectionCounters,
+                AddEtherealCounters, AddMomentumCounters,
+                AddDamageEcho, AddRestoreEcho -> {
                 List<GameChoiceChange> choices = new ArrayList<>();
                 for (LivingObject choice : getLivingChoices(change, activeContinuous)) {
                     choices.add(new GameChoiceChange(
@@ -1023,6 +1031,7 @@ public class Engine {
                 }
                 choiceList.add(choices);
             }
+            default -> throw new IllegalArgumentException("Choice resolution for " + currentType + " doesn't exist.");
         }
         return choiceList;
     }
@@ -1060,7 +1069,7 @@ public class Engine {
         return usableEffects;
     }
 
-    /** Returns the current list of active ConstantContinuous EffectChangeInstance. */
+    /** Returns the current list of active EffectChangeInstance that are Continuous, except OptionalContinuous. */
     private List<EffectChangeInstance> getActiveConstantContinuous() {
         final List<EffectChangeInstance> allContinuous = new ArrayList<>();
         for (LivingObject user : state.getLivingObjects()) { // returns LivingObjects in decreasing priority
@@ -1072,7 +1081,7 @@ public class Engine {
                 }
             }
         }
-        allContinuous.addAll(state.getEffectsWithDuration());
+        allContinuous.addAll(state.getEffectsWithDuration()); // Effects with a duration are considered continuous.
         return allContinuous;
     }
 
@@ -1103,7 +1112,8 @@ public class Engine {
         if (type == EffectType.Unshroud && (!justHappenedOnObject(EffectChangeType.Unshroud, user) || !effect.getEffectFrom().isUsableWhileShrouded())) return false;
 
         // Conditions based on continuous effects
-        if (type != EffectType.ConstantContinuous && type != EffectType.OptionalContinuous
+        if (type != EffectType.ConstantContinuous
+            && type != EffectType.OptionalContinuous
             && user.getCounters().contains(CounterType.Frozen)) return false;
 
         // Conditions based on the effect's actual written conditions
@@ -1189,6 +1199,20 @@ public class Engine {
                 if (checkVal <= 0) return false;
             }
 
+            case CardDestroyedOrDiscarded -> {
+                for (CardInstance check : getCardChoices(condition, activeContinuous)) {
+                    if (justHappenedOnObject(EffectChangeType.Destroy, check)
+                    || justHappenedOnObject(EffectChangeType.Discard, check)) checkVal--;
+                }
+                if (checkVal <= 0) return false;
+            }
+
+            case CardDestroyedExceptByAttack -> {
+                for (CardInstance check : getCardChoices(condition, activeContinuous)) {
+
+                }
+            }
+
             // GameState conditions
             case DrawPhaseBegins, DrawPhaseEnds,
                  BuildPhaseBegins, BuildPhaseEnds,
@@ -1234,7 +1258,7 @@ public class Engine {
             // Cards that Use cards conditions
             case MaterialAvailable -> {
                 if (!canMakeExactSum(
-                    getLivingChoices(condition, activeContinuous).stream()
+                    getLivingChoices(condition, activeContinuous).stream() // Used object must be used by the checked usedByEffectID AND it cannot be the card that is being placed
                         .filter(o ->  o.getUsedByEffectID().contains(usedByEffectID) && o.getInstanceID() != condition.getUser().getInstanceID())
                         .map(c -> getMaterialPlaceCost(c, activeContinuous).getValue(state, sideIDtoController(condition.getUser().getUser()), condition, condition.getUser(), activeContinuous))
                         .toList(),
@@ -1446,7 +1470,10 @@ public class Engine {
         return findChoicesFromList(LivingObject.class, state.getLivingObjects(), usingEffect, activeConstantContinuous);
     }
 
-    /** Finds every available living thing (card, commander, or zone) that fits the described target for an effectStipulation in the given list */
+    /**
+     * Finds every available living thing (card, commander, or zone) that fits the described target for an effectStipulation in the given list.
+     * May return null.
+     */
     private <T extends LivingObject> List<T> findChoicesFromList(Class<T> type,
                                                                  List<T> list,
                                                                 EffectStipulationObject usingEffect,
@@ -1863,11 +1890,26 @@ public class Engine {
         return new Position(lane, file, CardRideState.NORMAL);
     }
 
+    private List<ZoneInstance> getPlaceableZones(LivingObject card, List<ZoneInstance> zones, List<EffectChangeInstance> activeContinuous) {
+        return zones.stream()
+            .filter(zone -> ZoneType.cardTypeForPlacement(card.getCardType(), zone)
+                && zone.getSide() == card.getUser()
+                && !zone.isOccupied())
+            .toList();
+    }
+
     /** Returns whether a card has an "Unshroud" effect, heeding activeContinuous. */
-    private static boolean isShroudable(CardInstance check, List<EffectChangeInstance> activeContinuous) {
+    private boolean isShroudable(CardInstance check, List<EffectChangeInstance> activeContinuous) {
         return check.getInstancedEffects().stream()
             .anyMatch(candidate -> candidate.getType() == EffectType.Unshroud
                 && !(candidate.isNegated() || candidate.getUser().isNegated()));
+    }
+
+    private boolean isPlacedUsingCards(LivingObject check, List<EffectChangeInstance> activeContinuous) {
+        return check.getInstancedPlaceCost().getInstanceConditions().stream()
+            .anyMatch(effect -> (effect.getType() == ConditionType.MaterialAvailable
+            || effect.getType() == ConditionType.CountersAvailable
+            || effect.getType() == ConditionType.HealthAvailable));
     }
 
     /** Returns the VariableGameNum which denotes a card's written / modified material cost, heeding activeContinuous. */
@@ -1964,6 +2006,14 @@ public class Engine {
         }
 
         return result;
+    }
+
+    /** Returns every ConstantContinuous from the given list that applies on the given LivingObject. */
+    private List<EffectChangeInstance> continuousThatApplyOnObject(LivingObject check, List<EffectChangeInstance> constantContinuous) {
+        return constantContinuous.stream().filter(o -> {
+            List<LivingObject> isAvailable = findChoicesFromList(LivingObject.class, List.of(check), o, constantContinuous);
+            return isAvailable != null && !isAvailable.isEmpty();
+        }).toList();
     }
 
     private static <T> void swap(List<T> list, int i, int j) {

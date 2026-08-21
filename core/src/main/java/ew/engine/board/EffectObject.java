@@ -7,6 +7,7 @@ import java.util.List;
 
 public interface EffectObject {
     boolean equals(Object other);
+    boolean typeEquals(EffectObject other);
     int hashCode();
     String toString();
 

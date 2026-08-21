@@ -203,8 +203,8 @@ public final class GameState {
         for (LivingObject check : getLivingObjects()) if (check.getInstanceID() == instanceID) return check;
         throw new IllegalArgumentException("No LivingObject exist with an id of " + instanceID);
     }
-    /** Use for effects that check across originalID (e.g. exclusive) */
-    public List<LivingObject> getOriginalObject(int originalID) {
+    /** Returns a List of LivingObject whose originalID is the same. Use for "Exclusive" which checks across all cards with the same type. */
+    public List<LivingObject> getOriginalLiving(int originalID) {
         if (originalID == 0) return null;
         List<LivingObject> originals = new ArrayList<>();
         for (LivingObject check : getLivingObjects()) if (check.getOriginalID() == originalID) originals.add(check);
@@ -213,7 +213,7 @@ public final class GameState {
     }
     public CardInstance getCard(int cardID) {
         for (CardInstance card : getCards()) if (card.getInstanceID() == cardID) return card;
-        throw new IllegalArgumentException("Out of bounds cardID: " + cardID);
+        throw new IllegalArgumentException("CardID not found: " + cardID);
     }
 
     public GameStateView getSpectatorView() { return new GameStateView(this, SideID.NEUTRAL); }

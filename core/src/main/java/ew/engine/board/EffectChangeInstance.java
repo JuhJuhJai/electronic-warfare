@@ -31,6 +31,11 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
         return ((EffectChangeInstance) other).getEffectID() == effectInstanceID;
     }
 
+    public boolean typeEquals(EffectObject other) {
+        if (!(other instanceof EffectChangeInstance)) return false;
+        return ((EffectChangeInstance) other).getTypeInstance() == typeInstance;
+    }
+
     public boolean equalsType(EffectChangeInstance other) {
         return typeInstance == other.typeInstance;
     }

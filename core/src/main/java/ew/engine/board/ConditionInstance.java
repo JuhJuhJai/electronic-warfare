@@ -38,6 +38,11 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
         return ((ConditionInstance) other).getEffectID() == effectInstanceID;
     }
 
+    public boolean typeEquals(EffectObject other) {
+        if (!(other instanceof ConditionInstance)) return false;
+        return ((ConditionInstance) other).getTypeInstance() == typeInstance;
+    }
+
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectInstance getEffectFrom() { return changeFrom; }
     public ConditionType getTypeInstance() { return typeInstance; }

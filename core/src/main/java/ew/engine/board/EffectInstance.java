@@ -30,10 +30,16 @@ public class EffectInstance extends Effect implements EffectObject {
     int timesUsed = 0;
     boolean isNegated = false;
 
+    /** An effectInstance's equals checks for the same InstanceID. */
     @Override
     public boolean equals(Object other) {
         if (!(other instanceof EffectInstance)) return false;
         return ((EffectInstance) other).getEffectID() == effectInstanceID;
+    }
+
+    public boolean typeEquals(EffectObject other) {
+        if (!(other instanceof EffectInstance)) return false;
+        return ((EffectInstance) other).getType() == type;
     }
 
     @Override
