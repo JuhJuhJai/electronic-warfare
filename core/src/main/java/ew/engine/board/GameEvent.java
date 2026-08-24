@@ -31,7 +31,7 @@ public class GameEvent {
             this.targetID = target.getInstanceID();
         }
         else {
-            this.targetID = 0;
+            this.targetID = -1;
         }
     }
 
@@ -60,10 +60,10 @@ public class GameEvent {
     // If the owner of the effectChangeInstance is null, then the gamestate did the change.
     /** Returns the formatted information from this change to a player that has full information from the change. */
     public String toVisibleString() {
-
+        return "";
     }
     /** Returns the formatter information from this change to a player that has the minimal information from the change. May be empty. */
     public String toHiddenString() {
-
+        return "";
     }
 }

@@ -59,7 +59,7 @@ public class Condition {
 
     /** Use only for effectChange condition. */
     public static Condition andIfYouDo() {
-        return new Condition(List.of(), ConditionType.IfLastChangeResolved, List.of(TargetType.Self), VariableGameNum.ZERO());
+        return new Condition(List.of(), ConditionType.IfLastChangeResolved, List.of(TargetType.Self), VariableGameNum.ONE());
     }
 
     public static Condition Timing(ConditionType timingPoint) {

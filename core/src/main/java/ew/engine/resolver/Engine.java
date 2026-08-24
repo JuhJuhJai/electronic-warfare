@@ -1151,6 +1151,13 @@ public class Engine {
                 return checkVal <= 0;
             }
 
+            case MinPrecision -> {
+                for (CommanderInstance check : getCommanderChoices(condition, activeContinuous)) {
+                    if (check.getPrecision() < checkVal) return false;
+                }
+                return true;
+            }
+
             case AvailableAttackPlacementSpace -> {
                 for (CommanderInstance check : getCommanderChoices(condition, activeContinuous)) {
                     for (ZoneInstance zoneInstance : state.getField().playerAttackZones(check.getSide())) {
@@ -1199,11 +1206,12 @@ public class Engine {
             }
 
             case IfLastChangeResolved -> {
-                // An effect has properly resolved if it is in the list of log events with a non-null list of targets.
-                // Doesn't care about strength.
+                final EffectChangeInstance previous = getPreviousChange(condition);
                 for (LivingObject check : getLivingChoices(condition, activeContinuous)) {
-
+                    // The previous effect will be in the "Just happened" list.
+                    checkVal -= numJustHappened(e -> e.getChange() == previous && e.getTarget() != -1); // If the targetID is -1, then nothing happened.
                 }
+                return checkVal >= 0;
             }
 
             case MinCounters -> {
@@ -1426,6 +1434,54 @@ public class Engine {
         return false;
     }
 
+    /** Returns the effectChange associated with the given EffectStipulationObject, returns null if it cannot find it. */
+    private EffectChangeInstance getAssociatedChange(EffectStipulationObject currentChange) {
+        final List<EffectChangeInstance> changes = state.getEffectChanges();
+        int checkID = currentChange.getEffectID();
+        int i = changes.size() - 1;
+        while (i > 0) {
+            if (changes.get(i).getEffectID() <= checkID) return changes.get(i);
+            i--;
+        }
+        return null;
+    }
+
+    /** Returns the effectChange before the given change. Returns null if the current change is the first change. */
+    private EffectChangeInstance getPreviousChange(EffectStipulationObject currentChange) {
+        final List<EffectChangeInstance> changes = state.getEffectChanges();
+        int checkID = currentChange.getEffectID();
+        int i = changes.size() - 1;
+        while (i > 0) {
+            if (changes.get(i).getEffectID() <= checkID) {
+                final EffectChangeInstance previous = changes.get(i - 1);
+                if (previous.getEffectFrom() == currentChange.getEffectFrom() && (isCost(previous) == isCost(currentChange))) return previous;
+            }
+            i--;
+        }
+        return null;
+    }
+
+    /** Returns true if the currentChange is in the cost of its effect from, returns false otherwise. */
+    private static boolean isCost(EffectStipulationObject change) {
+        if (change instanceof EffectChangeInstance) {
+            return change.getEffectFrom().getInstanceCost().contains(change);
+        }
+        if (change instanceof ConditionInstance) {
+            return change.getEffectFrom().getInstanceCost().stream()
+                .map(EffectChangeInstance::getInstanceConditions)
+                .flatMap(List::stream)
+                .toList()
+                .contains(change);
+        }
+        if (change instanceof EffectDurationInstance) {
+            return change.getEffectFrom().getInstanceCost().stream()
+                .map(EffectChangeInstance::getDurationInstance)
+                .toList()
+                .contains(change);
+        }
+        throw new IllegalArgumentException("How did we get here?");
+    }
+
     /** Returns true if the effectChangeType(s) associated with typeSimultNum are in the state's justHappened. */
     private boolean justHappened(int typeSimultNum) {
         return justHappened(e -> e.getChange().getType().getSimultNum() == typeSimultNum);
@@ -1449,6 +1505,10 @@ public class Engine {
     /** Returns true if condition is met for any GameEvent in the state's JustHappened. */
     private boolean justHappened(Predicate<? super GameEvent> condition) {
         return occursInList(state.getJustHappened().stream().flatMap(List::stream).toList(), condition);
+    }
+
+    private int numJustHappened(Predicate<? super GameEvent> condition) {
+        return numOccursInList(state.getJustHappened().stream().flatMap(List::stream).toList(), condition);
     }
 
     private boolean justHappenedThisPhase(Predicate<? super GameEvent> condition) {
@@ -2059,6 +2119,11 @@ public class Engine {
     /** Returns true the given predicate of T is met by any T in the given list. */
     private static <T> boolean occursInList(List<T> events, Predicate<? super T> condition) {
         return events.stream().anyMatch(condition);
+    }
+
+    /** Returns true the given predicate of T is met by any T in the given list. */
+    private static <T> int numOccursInList(List<T> events, Predicate<? super T> condition) {
+        return Math.toIntExact(events.stream().filter(condition).count());
     }
 
     /** Returns a list of all GameEvent in the given log's most recent phase. */

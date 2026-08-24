@@ -164,7 +164,23 @@ public final class GameState {
         }
     }
 
-    public EffectObject getInstancedEffect(int effectID) {
+    /** Returns null if the effectID isn't found. */
+    public EffectChangeInstance getChange(int effectID) {
+        try {
+            return getEffectChanges().stream()
+                .filter(c -> c.getEffectID() == effectID)
+                .findAny().orElseThrow();
+        } catch (NoSuchElementException e) {
+            return null;
+        }
+    }
+    public List<EffectChangeInstance> getEffectChanges() {
+        return getLivingObjects().stream()
+            .flatMap(obj -> obj.getInstancedEffects().stream().map(EffectInstance::getInstanceEffectChanges))
+            .flatMap(List::stream)
+            .toList();
+    }
+    public EffectInstance getInstancedEffect(int effectID) {
         for (EffectInstance effect : getInstancedEffects()) {
             if (effect.getEffectID() == effectID) return effect;
         }
