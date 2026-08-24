@@ -86,6 +86,7 @@ public enum EffectChangeType {
     IfCardYouControlWouldBeNegatedDestroyThisCard,
     IfYouWouldNegateACardAddThisCardToHand,
     IncreaseHandSize,
+    CannotBeUsed,
 
     RideablePayMaterial,
 
@@ -139,8 +140,21 @@ public enum EffectChangeType {
         if (n <= 135) return 22; // Damage
         if (n <= 137) return 23; // Send to Decisive
         if (n <= 140) return 24; // Destroy
+        if (n == 141) return 25; // Gain control
+        if (n <= 143) return 26; // Change name
+        if (n == 144) return 27; // Add Effect
+        if (n == 145) return 28; // Unreveal
+        if (n == 146) return 29; // Shroud
         // etc
 
         return 0;
+    }
+
+    /** Returns whether the effectChangeType is a "Beginning" of a phase / the game. */
+    public static boolean isBeginning(EffectChangeType typeCheck) {
+        return switch(typeCheck) {
+            case BeginDrawPhase, BeginBuildPhase, BeginAftermathPhase, BeginCombatPhase, MatchStart -> true;
+            default -> false;
+        };
     }
 }

@@ -26,7 +26,7 @@ public enum ConditionType {
     MinOverchargeCounters,
 
     MaxEffectPerTurn,
-    IfLastEffectResolved,
+    IfLastChangeResolved,
     Exclusive,
 
     AbleToRideCard,
@@ -65,7 +65,6 @@ public enum ConditionType {
 
     // Below are conditions which are used by cards that must be placed by an effect
     // Checks for a combination of material available that equals the strength.
-    // also sets the card's Qvariable to the minimum cards required from the usedCards to place the card.
     MaterialAvailable,
     CountersAvailable,
     HealthAvailable,
@@ -76,5 +75,13 @@ public enum ConditionType {
     /** Only use optional for effectChange Conditions. */
     Optional,
     // Below checks the declared choice of the card (Choosing is an effectChange)
-    Choice // The strength determines which value of choice is needed.
+    Choice; // The strength determines which value of choice is needed.
+
+    /** Returns true if the condition is used for cards that must use cards to place. */
+    public static boolean isConditionForUse(ConditionType check) {
+        return switch(check) {
+            case MaterialAvailable, CountersAvailable, HealthAvailable -> true;
+            default -> false;
+        };
+    }
 }

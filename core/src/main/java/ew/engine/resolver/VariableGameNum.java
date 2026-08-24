@@ -73,9 +73,25 @@ public class VariableGameNum {
         return new VariableGameNum(0, VariableNumType.XNum, null, null, null, false);
     }
 
+    public static VariableGameNum XRoundedDown() {
+        return new VariableGameNum(0, VariableNumType.XHalvedDown, null, null, null, false);
+    }
+
+    public static VariableGameNum XRoundedUp() {
+        return new VariableGameNum(0, VariableNumType.XHalvedUp, null, null, null, false);
+    }
+
     /** When ? has been defined before in the same effect, use this instead of defining X again. */
     public static VariableGameNum PreviousQ() {
         return new VariableGameNum(0, VariableNumType.QNum, null, null, null, false);
+    }
+
+    public static VariableGameNum QRoundedUp() {
+        return new VariableGameNum(0, VariableNumType.QHalvedUp, null, null, null, false);
+    }
+
+    public static VariableGameNum QRoundedDown() {
+        return new VariableGameNum(0, VariableNumType.QHalvedDown, null, null, null, false);
     }
 
     public static VariableGameNum DefineX(VariableGameNum min, VariableGameNum max) {
@@ -186,6 +202,15 @@ public class VariableGameNum {
                 return choice;
             }
 
+            case XHalvedUp -> {
+                final int x = user.getX();
+                return x % 2 == 0? x / 2 : x / 2 + 1;
+            }
+
+            case XHalvedDown -> {
+                return user.getX() / 2;
+            }
+
             // ?. Also sets the user's ?.
             case QNum -> {
                 if (isSet) {
@@ -194,6 +219,15 @@ public class VariableGameNum {
                     return gameValue;
                 }
                 else return user.getQ();
+            }
+
+            case QHalvedUp -> {
+                final int q = user.getQ();
+                return q % 2 == 0? q / 2 : q / 2 + 1;
+            }
+
+            case QHalvedDown -> {
+                return user.getQ() / 2;
             }
 
             // *Declaring* is an effect change type that must be used beforehand.

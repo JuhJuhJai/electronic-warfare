@@ -6,8 +6,12 @@ public enum VariableNumType {
     XNum, // x or the previously chosen x
     EvenXNum, // set x, but the user must choose an even number
     OddXNum, // set x, but the user must choose an odd number
+    XHalvedUp, // previous x halved rounded up
+    XHalvedDown, // previous x halved rounded down
 
     QNum, // ?
+    QHalvedUp, // previous ? halved rounded up
+    QHalvedDown, // previous ? halved rounded down
 
     // Below are declared values which are saved in the card until being received by its respective type.
     DeclaredNum,

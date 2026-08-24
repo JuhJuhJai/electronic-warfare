@@ -39,12 +39,12 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsed() { return timesUsed; }
+    public int getTimesUsedThisTurn() { return timesUsed; }
     public boolean isNegated() { return isNegated; }
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
     public void tickTimesUsed() { ++timesUsed; }
-    public void setTimesUsed(int timesUsed) { this.timesUsed = timesUsed; }
+    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsed = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
     public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
@@ -74,7 +74,7 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
         this.user = copyInstance.getUser();
         this.instanceConditions = copyInstance.getInstanceConditions();
         this.effectInstanceID = copyInstance.getEffectID();
-        this.timesUsed = copyInstance.getTimesUsed();
+        this.timesUsed = copyInstance.getTimesUsedThisTurn();
         this.isNegated = copyInstance.isNegated();
     }
 }

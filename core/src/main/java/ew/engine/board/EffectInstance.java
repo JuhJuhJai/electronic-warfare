@@ -27,7 +27,7 @@ public class EffectInstance extends Effect implements EffectObject {
     final LivingObject owner;
     LivingObject user;
     final int effectInstanceID;
-    int timesUsed = 0;
+    int timesUsedThisTurn = 0;
     boolean isNegated = false;
 
     /** An effectInstance's equals checks for the same InstanceID. */
@@ -54,14 +54,14 @@ public class EffectInstance extends Effect implements EffectObject {
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsed() { return timesUsed; }
+    public int getTimesUsedThisTurn() { return timesUsedThisTurn; }
     public boolean isNegated() { return isNegated; }
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = (ArrayList<ConditionInstance>) conditions; }
     public void setInstanceCost(List<EffectChangeInstance> costs) { this.instanceCost = (ArrayList<EffectChangeInstance>) costs; }
     public void setInstanceEffects(List<EffectChangeInstance> effectChanges) { this.instanceEffectChanges = (ArrayList<EffectChangeInstance>) effectChanges; }
-    public void tickTimesUsed() { ++timesUsed; }
-    public void setTimesUsed(int timesUsed) { this.timesUsed = timesUsed; }
+    public void tickTimesUsed() { ++timesUsedThisTurn; }
+    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsedThisTurn = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
 

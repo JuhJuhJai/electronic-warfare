@@ -49,6 +49,19 @@ public class Condition {
         return new Condition(List.of(), ConditionType.MaxEffectPerTurn, List.of(TargetType.Self), VariableGameNum.Num(perTurn));
     }
 
+    public static Condition Exclusive() {
+        return new Condition(List.of(), ConditionType.Exclusive, List.of(TargetType.Self), VariableGameNum.ONE());
+    }
+
+    public static Condition Exclusive(int perTurn) {
+        return new Condition(List.of(), ConditionType.Exclusive, List.of(TargetType.Self), VariableGameNum.Num(perTurn));
+    }
+
+    /** Use only for effectChange condition. */
+    public static Condition andIfYouDo() {
+        return new Condition(List.of(), ConditionType.IfLastChangeResolved, List.of(TargetType.Self), VariableGameNum.ZERO());
+    }
+
     public static Condition Timing(ConditionType timingPoint) {
         return new Condition(List.of(), timingPoint, List.of(TargetType.Gamestate), VariableGameNum.ZERO());
     }

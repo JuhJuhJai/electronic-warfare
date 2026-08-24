@@ -1,5 +1,6 @@
 package ew.engine.board;
 
+import ew.engine.cards.effects.ConditionType;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.cards.effects.TargetType;
 
@@ -134,6 +135,35 @@ public enum CounterType {
         };
     }
 
+    public static CounterType convertCounter(ConditionType counterChecker) {
+        return switch (counterChecker) {
+            case MinFortificationCounters -> CounterType.Fortification;
+            case MinFrozenCounters -> CounterType.Frozen;
+            case MinFlameCounters -> CounterType.Flame;
+            case MinInfectionCounters -> CounterType.Infection;
+            case MinEtherealCounters -> CounterType.Ethereal;
+            case MinMomentumCounters, MaxMomentumCounters -> CounterType.Momentum;
+            case MinEnergyCounters -> CounterType.Energy;
+            case MinBountyCounters -> CounterType.Bounty;
+            case MinScrapCounters -> CounterType.Scrap;
+            case MinTideCounters ->	CounterType.Tide;
+            case MinRageCounters ->	CounterType.Rage;
+            case MinSturdyCounters -> CounterType.Sturdy;
+            case MinSiGNLCounters -> CounterType.SiGNL;
+            case MinTravelCounters -> CounterType.Travel;
+            case MinFervorCounters -> CounterType.Fervor;
+            case MinStorageCounters -> CounterType.Storage;
+            case MinUndeadCounters -> CounterType.Undead;
+            case MinVirtueCounters -> CounterType.Virtue;
+            case MinSinCounters -> CounterType.Sin;
+            case MinDreamCounters -> CounterType.Dream;
+            case MinInjectionCounters -> CounterType.Injection;
+            case MinVeilCounters ->	CounterType.Veil;
+            case MinOverchargeCounters -> CounterType.Overcharge;
+            default -> throw new IllegalArgumentException("CounterChecker for convertCounter " + counterChecker + " is invalid.");
+        };
+    }
+
     public static List<CounterType> getEchoCounters() {
         return Arrays.asList(RevealEcho,
             UnshroudEcho,
@@ -161,5 +191,9 @@ public enum CounterType {
             EffectRemoveEcho,
             NegateEcho,
             EmptyEcho);
+    }
+
+    public static boolean isEchoCounter(CounterType counter) {
+        return getEchoCounters().contains(counter);
     }
 }

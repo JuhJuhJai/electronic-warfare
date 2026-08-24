@@ -16,12 +16,12 @@ public interface EffectObject {
     LivingObject getUser();
     List<ConditionInstance> getInstanceConditions();
     int getEffectID();
-    int getTimesUsed();
+    int getTimesUsedThisTurn();
     boolean isNegated();
 
     void setInstanceConditions(List<ConditionInstance> conditions);
     void tickTimesUsed();
-    void setTimesUsed(int timesUsed);
+    void setTimesUsedThisTurn(int timesUsedThisTurn);
     void setNegation(boolean negated);
     void setUser(LivingObject user);
 }

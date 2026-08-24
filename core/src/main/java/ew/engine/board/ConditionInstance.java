@@ -50,7 +50,7 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
     public VariableGameNum getStrengthInstance() { return checkInstance; }
     public LivingObject getOwner() { return owner; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsed() { return timesUsed; }
+    public int getTimesUsedThisTurn() { return timesUsed; }
     public boolean isNegated() { return isNegated; }
     public LivingObject getUser() { return user; }
     public EffectChangeInstance getEffectChangeFrom() { return effectChangeFron; }
@@ -60,7 +60,7 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
     public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetInstance = (ArrayList<TargetType>) newTargetReqs; }
     public void setStrengthInstance(VariableGameNum newStrength) { this.checkInstance = newStrength; }
     public void tickTimesUsed() { ++timesUsed; }
-    public void setTimesUsed(int timesUsed) { this.timesUsed = timesUsed; }
+    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsed = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
 

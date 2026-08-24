@@ -49,7 +49,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsed() { return timesUsed; }
+    public int getTimesUsedThisTurn() { return timesUsed; }
     public boolean isNegated() { return isNegated; }
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
@@ -58,7 +58,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     public void setStrengthInstance(VariableGameNum newStrength) { this.strengthInstance = newStrength; }
     public void setDurationInstance(EffectDurationInstance newDuration) { this.durationInstance = newDuration; }
     public void tickTimesUsed() { ++timesUsed; }
-    public void setTimesUsed(int timesUsed) { this.timesUsed = timesUsed; }
+    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsed = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
 
@@ -92,7 +92,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
         this.targetRequirementsInstance = copyInstance.getTargetInstance();
         this.strengthInstance = copyInstance.getStrengthInstance();
         this.durationInstance = new EffectDurationInstance(copyInstance.getDurationInstance());
-        this.timesUsed = copyInstance.getTimesUsed();
+        this.timesUsed = copyInstance.getTimesUsedThisTurn();
         this.isNegated = copyInstance.isNegated();
     }
 }

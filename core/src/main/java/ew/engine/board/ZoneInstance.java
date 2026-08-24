@@ -105,7 +105,7 @@ public final class ZoneInstance implements LivingObject {
     public SideID getController() { if (cards.isEmpty()) return SideID.NEUTRAL; SideID x = SideID.NEUTRAL;
         for (CardInstance card : cards) if (card.getController() != x && x == SideID.NEUTRAL) x = card.getController(); else return SideID.NEUTRAL; return x; }
     public SideID getUser()             { return getController(); }
-    public int getOriginalID()          { return instanceID; }
+    public int getOriginalID()          { return instanceID * -1; }
     public int getInstanceID()          { return instanceID; }
     public List<TargetInstance> getTarget() { return target; }
     public Position getPosition()      { return position; }

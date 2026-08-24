@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public interface LivingObject {
+    Class<? extends Object> getClass();
     LivingObject getSelf();
     boolean equals(Object other);
     int hashCode();
