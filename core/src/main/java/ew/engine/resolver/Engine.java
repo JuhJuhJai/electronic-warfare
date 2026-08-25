@@ -19,10 +19,9 @@ import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
 /**
- * Creates a gamestate and returns the winning commander after starting.
- * Rule authority partly split with VariableGameNum.
+ * Creates a GameState and returns the winning commander of the game.
  */
-public class Engine {
+public class Engine { // Engine, along with VariableGameNum, should be the only thing that enact rules from https://docs.google.com/document/d/1SiZaZUJU2aiVstrVPI6lUHv41mXre5qFFRzWFt9wrsY/edit?tab=t.0 on the GameState.
     final Room room;
     final GameState state;
     final long matchID;
@@ -615,7 +614,7 @@ public class Engine {
      * Also - if a card is destroyed because of its own cost (explicitly destroyed, not by damage), then the rest of its changes still resolve.
      */
     private void resolveTriggerChains() {
-        List<EffectChangeInstance> c = getActiveConstantContinuous();
+        List<EffectChangeInstance> c;
 
         while (true) {
             c = getActiveConstantContinuous();
@@ -737,14 +736,7 @@ public class Engine {
                 && checkOptionalContinuous(e, effect, activeConstantContinuous)).toList()) {
 
             // If the commander chose to use the continuous effect
-            if (!Objects.equals(
-                Objects.requireNonNull(sideIDtoController(chosenContinuous.getUser().getUser())).addChoice(
-                    List.of(
-                        GameChoice.NOT_USED(),
-                        new GameChoice(chosenContinuous, List.of()))
-                    ),
-                GameChoice.NOT_USED())
-            ) {
+            if (getPlayerOptionalChoice(new GameChoice(chosenContinuous, List.of()))) {
                 // Pay the cost of the continuous and add it to active continuous
                 chosenContinuous.getInstanceCost().forEach(cost ->
                     resolveGameChange(getChoices(cost, activeContinuous), activeContinuous));
@@ -1139,7 +1131,14 @@ public class Engine {
         final ConditionType currentType = condition.getType();
         final LivingObject user = condition.getUser();
         switch (condition.getTypeInstance()) {
-            case NONE -> {}
+            case NONE -> {
+                return true;
+            }
+
+            case Strategic -> {
+                // Ignores strength.
+                return getPlayerOptionalChange(new GameChoiceChange(getAssociatedChange(condition), (List<LivingObject>) null, null));
+            }
 
             case MinHealth -> {
                 for (LivingObject check : getLivingChoices(condition, activeContinuous)) checkVal -= check.getHealthInstance();
@@ -1432,6 +1431,32 @@ public class Engine {
             default -> throw new IllegalArgumentException("Condition type (" + condition.getType() + ") is not implemented.");
         }
         return false;
+    }
+
+    /** Returns whether the player chose to use the choice. */
+    private boolean getPlayerOptionalChoice(GameChoice yesChoice) {
+        return !Objects.equals(
+            Objects.requireNonNull(sideIDtoController(yesChoice.getEffect().getUser().getUser())).addChoice(
+                List.of(
+                    yesChoice,
+                    GameChoice.NOT_USED()
+                )
+            ),
+            GameChoice.NOT_USED()
+        );
+    }
+
+    /** Returns whether the player chose to use the choiceChange. */
+    private boolean getPlayerOptionalChange(GameChoiceChange yesChoice) {
+        return !Objects.equals(
+            Objects.requireNonNull(sideIDtoController(yesChoice.getChange().getUser().getUser())).addChangeChoice(
+                List.of(List.of(
+                    yesChoice,
+                    GameChoiceChange.NOT_USED()
+                ))
+            ).get(0),
+            GameChoiceChange.NOT_USED()
+        );
     }
 
     /** Returns the effectChange associated with the given EffectStipulationObject, returns null if it cannot find it. */
@@ -1782,7 +1807,7 @@ public class Engine {
                             case ShroudedCards -> !candidate.isShrouded();
                             case CardsShroudedThisTurn ->
                                 justHappenedThisTurn(e -> e.getTarget() == candidate.getInstanceID()
-                                    && e.getChange().getType().getSimultNum() == 29); // 29 is shroud effects
+                                    && e.getChange().getType().getSimultNum() == 29); // Shroud
                             case RevealedCards -> !candidate.isRevealed();
                             case UnrevealedCards -> candidate.isRevealed();
                             case DestroyedCards -> !candidate.isDestroyed();
@@ -2014,7 +2039,7 @@ public class Engine {
 
     /** Returns if check is usable for placement, only based on activeContinuous. */
     private boolean isUsable(LivingObject check, List<EffectChangeInstance> activeContinuous) {
-        return getContinuousTypeOnObject(check, EffectChangeType.CannotBeUsed, activeContinuous).isEmpty();
+        return isContinuousTypeOnObject(check, EffectChangeType.CannotBeUsed, activeContinuous);
     }
 
     /** Returns the VariableGameNum which denotes a card's written / modified material cost, heeding activeContinuous. */
@@ -2098,17 +2123,19 @@ public class Engine {
         return result;
     }
 
-    /** Returns every ConstantContinuous from the given list that applies on the given LivingObject wih the same type as the given type. */
-    private List<EffectChangeInstance> getContinuousTypeOnObject(LivingObject check, EffectChangeType type, List<EffectChangeInstance> activeContinuous) {
-        return getContinuousThatApplyOnObject(check, activeContinuous.stream().filter(e -> e.getType() == type).toList());
+    private boolean isContinuousTypeOnObject(LivingObject check, EffectChangeType type, List<EffectChangeInstance> activeContinuous) {
+        return getContinuousThatApplyOnObject(check, activeContinuous).stream().anyMatch(e -> e.getType() == type);
     }
 
     /** Returns every ConstantContinuous from the given list that applies on the given LivingObject with the same type as any given type. */
-    private List<EffectChangeInstance> getContinuousTypeOnObject(LivingObject check, List<EffectChangeType> types, List<EffectChangeInstance> activeContinuous) {
+    private List<EffectChangeInstance> getContinuousTypesOnObject(LivingObject check, List<EffectChangeType> types, List<EffectChangeInstance> activeContinuous) {
         return getContinuousThatApplyOnObject(check, activeContinuous.stream().filter(e -> types.contains(e.getType())).toList());
     }
 
-    /** Returns every ConstantContinuous from the given list that applies on the given LivingObject. */
+    /**
+     * Returns every ConstantContinuous from the given list that applies on the given LivingObject.
+     * Does not check the conditions of the continuous in the list - checks if the livingObject fits the targetType(s) of the continuous.
+     */
     private List<EffectChangeInstance> getContinuousThatApplyOnObject(LivingObject check, List<EffectChangeInstance> constantContinuous) {
         return constantContinuous.stream().filter(o -> {
             List<LivingObject> isAvailable = findChoicesFromList(LivingObject.class, List.of(check), o, constantContinuous);
@@ -2121,12 +2148,12 @@ public class Engine {
         return events.stream().anyMatch(condition);
     }
 
-    /** Returns true the given predicate of T is met by any T in the given list. */
+    /** Returns the number of times a given predicate of T is met by elements of T in the list. */
     private static <T> int numOccursInList(List<T> events, Predicate<? super T> condition) {
         return Math.toIntExact(events.stream().filter(condition).count());
     }
 
-    /** Returns a list of all GameEvent in the given log's most recent phase. */
+    /** Returns all GameEvent in the given log's most recent phase. */
     private static List<List<GameEvent>> currentPhase(Log log) {
         List<List<GameEvent>> logInfo = log.getLog();
         int i = logInfo.size() - 1;

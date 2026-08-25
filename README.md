@@ -4,6 +4,12 @@ A [libGDX](https://libgdx.com/) project generated with [gdx-liftoff](https://git
 
 This project was generated with a template including simple application launchers and a main class extending `Game` that sets the first screen.
 
+
+## Documents
+This game was made using rules from this [document](https://docs.google.com/document/d/1SiZaZUJU2aiVstrVPI6lUHv41mXre5qFFRzWFt9wrsY/edit?tab=t.0/).
+- [Reference Sheet](https://docs.google.com/document/d/19DS2LbG061Gx649yVb4Ibzd81kmOYZEYzPr1OzUAi7c/edit?tab=t.0), for use during play. 
+- Video tutorial (Incomplete)
+
 ## Platforms
 
 - `core`: Main module with the application logic shared by all platforms.

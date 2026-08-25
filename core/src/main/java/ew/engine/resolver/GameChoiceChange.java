@@ -2,11 +2,8 @@ package ew.engine.resolver;
 
 import ew.engine.board.EffectChangeInstance;
 import ew.engine.board.LivingObject;
-import ew.engine.cards.effects.EffectChange;
-import ew.engine.cards.effects.EffectChangeType;
 
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /** Class used to communicate the available options for the GameChoice they made */
 public class GameChoiceChange {
@@ -37,7 +34,7 @@ public class GameChoiceChange {
     public static GameChoiceChange NO_INFO(EffectChangeInstance effect) { return new GameChoiceChange(effect, List.of(), List.of()); }
 
     public boolean equals(Object other) {
-        if (!(other instanceof GameChoiceChange)) return false;
-        return ((GameChoiceChange) other).getChange() == effect;
+        if (!(other instanceof GameChoiceChange o)) return false;
+        return o.getChange() == effect && o.getTarget() == target && o.getChoiceInfo() == choiceInfo;
     }
 }

@@ -1,7 +1,6 @@
 package ew.engine.resolver;
 
 import ew.engine.board.EffectInstance;
-import ew.engine.board.EffectObject;
 import ew.engine.board.LivingObject;
 
 import java.util.List;
@@ -24,7 +23,7 @@ public class GameChoice {
     }
 
     public boolean equals(Object other) {
-        if (!(other instanceof GameChoice)) return false;
-        return ((GameChoice) other).getEffect() == effect;
+        if (!(other instanceof GameChoice o)) return false;
+        return o.getEffect() == effect && o.getInitialOptions() == initialOptions;
     }
 }

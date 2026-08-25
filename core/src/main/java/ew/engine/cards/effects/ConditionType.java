@@ -40,6 +40,8 @@ public enum ConditionType {
     CombatPhaseEnds,
     AftermathPhaseBegins,
     AftermathPhaseEnds,
+    /** Must be the last condition for any effect. */
+    Strategic, // The player chose to use it.
 
     PhaseBegins,
     PhaseEnds,
@@ -72,10 +74,9 @@ public enum ConditionType {
     // Only for EffectDuration.
     NONE,
 
+    Choice, // The strength determines which value of choice is needed.
     /** Only use optional for effectChange Conditions. */
-    Optional,
-    // Below checks the declared choice of the card (Choosing is an effectChange)
-    Choice; // The strength determines which value of choice is needed.
+    Optional;
 
     /** Returns true if the condition is used for cards that must use cards to place. */
     public static boolean isConditionForUse(ConditionType check) {
