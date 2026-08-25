@@ -135,6 +135,10 @@ public final class GameState {
     public void setBetweenEffects(boolean isBetweenEffects) { this.isBetweenEffects = isBetweenEffects; }
     public void setGameResult(List<GameResult> result) { this.gameResult = result; }
 
+    public List<CardInstance> getCardsFromTopOfDeck(SideID deckSide, int numOfCards) {
+        return getCommander(deckSide).getCardsFromTopOfDeck(numOfCards);
+    }
+
     /**
      * Removes a card from its old position,
      * adds the card to the given position,

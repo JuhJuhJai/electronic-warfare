@@ -150,6 +150,11 @@ public final class CommanderInstance implements LivingObject {
             .toList();
     }
 
+    public List<CardInstance> getCardsFromTopOfDeck(int numOfCards) {
+        if (numOfCards < 0) throw new IllegalArgumentException("Must get 0 or more cards from the top of the deck.");
+        return drawPile.subList(0, numOfCards - 1);
+    }
+
     // Low level state setters. Exceptions may be thrown for LivingObject cases that do not apply to Commanders.
     public void setHealthInstance(int v)         { this.health = v; }
     public void setOpportunities(List<EffectInstance> newOpportunities) { this.instancedEffects = newOpportunities; }

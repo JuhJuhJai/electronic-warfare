@@ -54,7 +54,7 @@ public class ControllerInstance {
         // Add choices that don't need to be selected.
         for (int i = 0; i < availableChoices.size(); i++) {
             if (availableChoices.get(i).size() == 1
-                && availableChoices.get(i).get(0).getChange().getType() != EffectChangeType.Target) changes[i] = availableChoices.get(i).get(0);
+                && availableChoices.get(i).get(0).getChange().getType() != EffectChangeType.UniqueTarget) changes[i] = availableChoices.get(i).get(0);
         }
 
         // Get choices that need to be selected

@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 public final class Target extends EffectChange {
 
     private Target(List<Condition> targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets, EffectDuration targetDuration) {
-        super (targetCondition, EffectChangeType.Target, stipulations, numOfTargets, targetDuration);
+        super (targetCondition, EffectChangeType.UniqueTarget, stipulations, numOfTargets, targetDuration);
     }
 
     public static Target of(List<TargetType> stipulations, VariableGameNum numOfTargets) {
