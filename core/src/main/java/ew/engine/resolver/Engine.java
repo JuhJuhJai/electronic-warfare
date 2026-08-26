@@ -418,14 +418,14 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
                 // For LivingObject effects. Echo Counters not implemented.
                 else {
-                    if (checkChangeConditions(change, activeContinuous)) {
+                    if (checkChangeConditions(change, activeContinuous, change.getChange().getEffectID())) {
                         final LivingObject user = effectChange.getUser();
                         final EffectChangeType currentType = effectChange.getType();
                         for (LivingObject target : changeTargets) {
                             final BoardLocation boardLocation = target.getPosition().getBoardLocation();
                             try {
                                 switch (currentType) {
-                                    case UniqueTarget -> {
+                                    case UniqueTarget, MultiTarget, RandomTarget -> {
                                         if (boardLocation == BoardLocation.FIELD
                                             || boardLocation == BoardLocation.COMMANDER_ONE
                                             || boardLocation == BoardLocation.COMMANDER_TWO) {
@@ -658,7 +658,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     }
 
     /** EffectChanges that are resolving are checked for legality here. */
-    private boolean checkChangeConditions(GameChoiceChange gameChange, List<EffectChangeInstance> activeContinuous) {
+    private boolean checkChangeConditions(GameChoiceChange gameChange, List<EffectChangeInstance> activeContinuous, int usedByEffectID) {
         final EffectChangeType type = gameChange.getChange().getTypeInstance();
         final EffectChangeInstance change = gameChange.getChange();
         final List<LivingObject> changeTargets = gameChange.getTarget();
@@ -673,17 +673,17 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
         final LivingObject user = change.getUser();
         final ControllerInstance controller = sideIDtoController(user.getUser());
-        // Most change don't need more conditions than the above. If other conditions are stated, then they're here.
+        // Conditions that are stated in the change itself are checked for here. Doesn't use the
         for (ConditionInstance condition : change.getInstanceConditions()) {
             if (changeTargets != null) {
                 for (LivingObject target : changeTargets) {
                     int checkVal = condition.getCheck().getValue(state, controller, condition, target, activeContinuous);
-                    if (!checkCondition(condition, checkVal, activeContinuous)) return false;
+                    if (!checkCondition(condition, checkVal, activeContinuous, usedByEffectID)) return false;
                 }
             }
             else {
-                int checkVal = condition.getCheck().getValue(state, controller, condition, (LivingObject) null, activeContinuous);
-                if (!checkCondition(condition, checkVal, activeContinuous)) return false;
+                int checkVal = condition.getCheck().getValue(state, controller, condition, (List<LivingObject>) null, activeContinuous);
+                if (!checkCondition(condition, checkVal, activeContinuous, usedByEffectID)) return false;
             }
         }
 
@@ -692,21 +692,19 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
     /**
      * Returns the choice a commander chooses from a list of list of gameChoiceChanges,
-     * where the first list is the number of choices to be made that don't depend on the
-     * previous choice, and the second list is each option for that choice.
-     * Automatically returns the first option if there's only one option for a legalChoice.
+     * where the first list contains each choice, and the second list contains each
+     * GameChoiceChange involved in that choice.
      */
     private List<GameChoiceChange> getPlayerChangeChoice(ControllerInstance controller, List<List<GameChoiceChange>> legalChoices) {
-        if (legalChoices.size() == 1
-            && legalChoices.get(0).size() == 1
-            && legalChoices.get(0).get(0).getChange().getType() != EffectChangeType.UniqueTarget) return legalChoices.get(0);
+        if (legalChoices.isEmpty()) { return List.of(); }
+        if (legalChoices.size() == 1) { return legalChoices.get(0); }
         return controller.addChangeChoice(legalChoices);
     }
 
     /**
      * Given a GameChoice (Effect), returns a list of list of list of list of gameChoiceChange,
      * where the first list denotes if it's the cost or effect of the gameChoice,
-     * the second list is one choice,
+     * the second list is each choice for the cost or effect,
      * the third list is each change for that choice,
      * and the fourth list is every possible choice for that change.
      * Effects are resolved through GameChoiceChange.
@@ -791,7 +789,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
         switch (change.getType()) {
 
-            // Strength is ignored for place effects, unless it's 0. Asks the client for the cards it uses first, then gives a list of zones to place.
+            // Strength is ignored for place effects, unless it's 0.
             case Place, PlaceUsingYourCardsOnField, PlaceUsingHand, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced,
                  PlaceUsingDeck, PlaceUsingDecisivePile, PlaceUsingTarget, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField,
                  PlaceUsingZonesYouControl -> {
