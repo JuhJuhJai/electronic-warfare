@@ -71,7 +71,7 @@ public enum ConditionType {
     CountersAvailable,
     HealthAvailable,
 
-    // Only for EffectDuration.
+    // Only for EffectDuration. Always returns false.
     NONE,
 
     Choice, // The strength determines which value of choice is needed.

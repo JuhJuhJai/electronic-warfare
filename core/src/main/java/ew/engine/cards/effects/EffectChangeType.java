@@ -18,7 +18,7 @@ public enum EffectChangeType {
     // The following are effects referenced in the Simultaneous Resolution Order
     PayMaterial, PayHealth,
     UniqueTarget, MultiTarget, RandomTarget, RandomMultiTarget, // "multi" may target the same card twice in instances of more than one target
-    DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection, Choose, RandomChoose, // Strength determines reference. There are too many options.
+    DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection, DeclareRandomDirection, Choose, RandomChoose, // Strength determines reference. There are too many options.
     Reveal,
     Unshroud,
     Shuffle, ShuffleMaterial,
@@ -29,7 +29,6 @@ public enum EffectChangeType {
         PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
         PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
         PlaceTargetNameToken,
-        // PlaceUsing adds the targetInstance that defines the cards that can be used to the card.
         PlaceUsingHand, PlaceUsingYourCardsOnField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingDeck,
         PlaceUsingDecisivePile, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField, PlaceUsingTarget, PlaceUsingOrWithEffect,
         PlaceUsingZonesYouControl,
@@ -116,35 +115,36 @@ public enum EffectChangeType {
      */
     public int getSimultNum() {
         final int n = this.ordinal();
+        if (n >= 166) return 0; // Effects not mentioned in simultaneous resolution order go first.
         if (n <= 1) return 1; // Pay
         if (n <= 5) return 2; // Target
-        if (n <= 12) return 3; // Declare / choose
-        if (n == 13) return 4; // Reveal
-        if (n == 14) return 5; // Unshroud
-        if (n <= 16) return 6; // Shuffle
-        if (n <= 19) return 7; // Discard
-        if (n <= 24) return 8; // Draw / return to hand
-        if (n <= 57) return 9; // Place
-        if (n == 58) return 10; // Search
-        if (n == 59) return 11; // Excavate
-        if (n <= 61) return 12; // Displace
-        if (n == 62) return 13; // Undisplace
-        if (n <= 66) return 14; // Ride
-        if (n <= 70) return 15; // Swap
-        if (n == 71) return 16; // Warp
-        if (n <= 76) return 17; // Move
-        if (n <= 78) return 18; // Gain / lose material
-        if (n <= 105) return 19; // Add counters
-        if (n <= 132) return 20; // Remove counters
-        if (n <= 134) return 21; // Restore
-        if (n <= 137) return 22; // Damage
-        if (n <= 139) return 23; // Send to Decisive
-        if (n <= 142) return 24; // Destroy
-        if (n == 143) return 25; // Gain control
-        if (n <= 145) return 26; // Change name
-        if (n == 146) return 27; // Add Effect
-        if (n == 147) return 28; // Unreveal
-        if (n == 148) return 29; // Shroud
+        if (n <= 13) return 3; // Declare / choose
+        if (n == 14) return 4; // Reveal
+        if (n == 15) return 5; // Unshroud
+        if (n <= 17) return 6; // Shuffle
+        if (n <= 20) return 7; // Discard
+        if (n <= 25) return 8; // Draw / return to hand
+        if (n <= 58) return 9; // Place
+        if (n == 59) return 10; // Search
+        if (n == 60) return 11; // Excavate
+        if (n <= 62) return 12; // Displace
+        if (n == 63) return 13; // Undisplace
+        if (n <= 67) return 14; // Ride
+        if (n <= 71) return 15; // Swap
+        if (n == 72) return 16; // Warp
+        if (n <= 77) return 17; // Move
+        if (n <= 79) return 18; // Gain / lose material
+        if (n <= 106) return 19; // Add counters
+        if (n <= 133) return 20; // Remove counters
+        if (n <= 135) return 21; // Restore
+        if (n <= 138) return 22; // Damage
+        if (n <= 140) return 23; // Send to Decisive
+        if (n <= 143) return 24; // Destroy
+        if (n == 144) return 25; // Gain control
+        if (n <= 146) return 26; // Change name
+        if (n == 147) return 27; // Add Effect
+        if (n == 148) return 28; // Unreveal
+        if (n == 149) return 29; // Shroud
         // etc
 
         return 0;
