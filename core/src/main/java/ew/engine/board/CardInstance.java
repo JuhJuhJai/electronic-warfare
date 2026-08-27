@@ -186,6 +186,7 @@ public final class CardInstance implements LivingObject {
     public boolean isDecisive()         { return isDecisive; }
     public boolean isTokenInstance()    { return isTokenInstance; }
     public boolean isDecisiveInstance() { return isDecisiveInstance; }
+    public boolean isOccupying()        { return occupiesZone; }
     public List<Integer> getUsedByEffectID() { return usedByEffectID; }
 
     public void setTypeInstance(CardType newType) { this.typeInstance = newType; }

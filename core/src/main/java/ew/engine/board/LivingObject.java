@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public interface LivingObject {
-    Class<? extends Object> getClass();
     LivingObject getSelf();
     boolean equals(Object other);
     int hashCode();
@@ -64,6 +63,7 @@ public interface LivingObject {
     boolean isDecisive();
     boolean isTokenInstance();
     boolean isDecisiveInstance();
+    boolean isOccupying();
     public List<Integer> getUsedByEffectID();
 
     void setTypeInstance(CardType newType);

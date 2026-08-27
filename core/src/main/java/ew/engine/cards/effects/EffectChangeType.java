@@ -17,7 +17,7 @@ package ew.engine.cards.effects;
 public enum EffectChangeType {
     // The following are effects referenced in the Simultaneous Resolution Order
     PayMaterial, PayHealth,
-    UniqueTarget, MultiTarget, RandomTarget, // RandomTarget may choose the same card multiple times.
+    UniqueTarget, MultiTarget, RandomTarget, RandomMultiTarget, // "multi" may target the same card twice in instances of more than one target
     DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection, Choose, RandomChoose, // Strength determines reference. There are too many options.
     Reveal,
     Unshroud,
@@ -117,34 +117,34 @@ public enum EffectChangeType {
     public int getSimultNum() {
         final int n = this.ordinal();
         if (n <= 1) return 1; // Pay
-        if (n <= 4) return 2; // Target
-        if (n <= 11) return 3; // Declare / choose
-        if (n == 12) return 4; // Reveal
-        if (n == 13) return 5; // Unshroud
-        if (n <= 15) return 6; // Shuffle
-        if (n <= 18) return 7; // Discard
-        if (n <= 23) return 8; // Draw / return to hand
-        if (n <= 56) return 9; // Place
-        if (n == 57) return 10; // Search
-        if (n == 58) return 11; // Excavate
-        if (n <= 60) return 12; // Displace
-        if (n == 61) return 13; // Undisplace
-        if (n <= 65) return 14; // Ride
-        if (n <= 69) return 15; // Swap
-        if (n == 70) return 16; // Warp
-        if (n <= 75) return 17; // Move
-        if (n <= 77) return 18; // Gain / lose material
-        if (n <= 104) return 19; // Add counters
-        if (n <= 131) return 20; // Remove counters
-        if (n <= 133) return 21; // Restore
-        if (n <= 136) return 22; // Damage
-        if (n <= 138) return 23; // Send to Decisive
-        if (n <= 141) return 24; // Destroy
-        if (n == 142) return 25; // Gain control
-        if (n <= 144) return 26; // Change name
-        if (n == 145) return 27; // Add Effect
-        if (n == 146) return 28; // Unreveal
-        if (n == 147) return 29; // Shroud
+        if (n <= 5) return 2; // Target
+        if (n <= 12) return 3; // Declare / choose
+        if (n == 13) return 4; // Reveal
+        if (n == 14) return 5; // Unshroud
+        if (n <= 16) return 6; // Shuffle
+        if (n <= 19) return 7; // Discard
+        if (n <= 24) return 8; // Draw / return to hand
+        if (n <= 57) return 9; // Place
+        if (n == 58) return 10; // Search
+        if (n == 59) return 11; // Excavate
+        if (n <= 61) return 12; // Displace
+        if (n == 62) return 13; // Undisplace
+        if (n <= 66) return 14; // Ride
+        if (n <= 70) return 15; // Swap
+        if (n == 71) return 16; // Warp
+        if (n <= 76) return 17; // Move
+        if (n <= 78) return 18; // Gain / lose material
+        if (n <= 105) return 19; // Add counters
+        if (n <= 132) return 20; // Remove counters
+        if (n <= 134) return 21; // Restore
+        if (n <= 137) return 22; // Damage
+        if (n <= 139) return 23; // Send to Decisive
+        if (n <= 142) return 24; // Destroy
+        if (n == 143) return 25; // Gain control
+        if (n <= 145) return 26; // Change name
+        if (n == 146) return 27; // Add Effect
+        if (n == 147) return 28; // Unreveal
+        if (n == 148) return 29; // Shroud
         // etc
 
         return 0;

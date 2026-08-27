@@ -121,33 +121,10 @@ public class CardDefinition {
                 effects = new ArrayList<Effect>(List.of(
                     Effect.ACTION(
                         "Bombard - Cannot Target Production Zones. Multiattack 3. 1 Damage.",
-                        new ArrayList<EffectChange>(Arrays.asList(
-                            Target.pattern(
+                        new ArrayList<EffectChange>(List.of(
+                            Target.pattern(EffectChangeType.MultiTarget,
                                 TargetType.AttackZones,
-                                new Boolean[][] {
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, true,  false, true,  false, false},
-                                    {false, false, true,  false, true,  false, false},
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, false, false, false, false, false}
-                                }
-                            ),
-                            Target.pattern(
-                                TargetType.AttackZones,
-                                new Boolean[][] {
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, true,  false, true,  false, false},
-                                    {false, false, true,  false, true,  false, false},
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, false, false, false, false, false}
-                                }
-                            ),
-                            Target.pattern(
-                                TargetType.AttackZones,
+                                3,
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
                                     {false, false, true,  false, true,  false, false},
@@ -273,19 +250,7 @@ public class CardDefinition {
                     Effect.ACTION(
                         "Nip - Multiattack: 2 different zones. 1 Damage. This card gains 1 Tide Counter for each unique card this attack damages.",
                         new ArrayList<EffectChange>(List.of(
-                            Target.pattern(
-                                new Boolean[][] {
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, true,  false, true,  false, false},
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, true,  false, true,  false, false},
-                                    {false, false, false, false, false, false, false},
-                                    {false, false, false, false, false, false, false}
-                                }
-                            ),
-                            Target.pattern(
-                                TargetType.ExceptUsersTargets,
+                            Target.pattern(EffectChangeType.UniqueTarget, 2,
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},

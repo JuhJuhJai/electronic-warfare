@@ -13,69 +13,142 @@ import java.util.stream.Stream;
  */
 public final class Target extends EffectChange {
 
-    private Target(List<Condition> targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets, EffectDuration targetDuration) {
-        super (targetCondition, EffectChangeType.UniqueTarget, stipulations, numOfTargets, targetDuration);
+    private Target(EffectChangeType targetType, List<Condition> targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets, EffectDuration targetDuration) {
+        super (targetCondition, targetType, stipulations, numOfTargets, targetDuration);
     }
 
-    public static Target of(List<TargetType> stipulations, VariableGameNum numOfTargets) {
-        return new Target(List.of(), stipulations, numOfTargets, EffectDuration.EFFECT_END());
+    /** TargetType must be EffectChangeType UniqueTarget, MultiTarget, RandomTarget, or RandomMultiTarget. */
+    public static Target of(EffectChangeType targetType, List<TargetType> stipulations, VariableGameNum numOfTargets) {
+        switch (targetType) {
+            case UniqueTarget, MultiTarget, RandomTarget, RandomMultiTarget -> {}
+            default -> throw new IllegalArgumentException("Invalid targetType for target constructor (" + targetType + ")");
+        }
+        return new Target(EffectChangeType.UniqueTarget, List.of(), stipulations, numOfTargets, EffectDuration.EFFECT_END());
+    }
+
+    public static Target of(EffectChangeType targetType, TargetType stipulations, VariableGameNum numOfTargets) {
+        return Target.of(targetType, List.of(stipulations), numOfTargets);
+    }
+
+    public static Target of(EffectChangeType targetType, List<TargetType> stipulations, int numOfTargets) {
+        return Target.of(targetType, stipulations, VariableGameNum.Num(numOfTargets));
+    }
+
+    public static Target of(EffectChangeType targetType, TargetType stipulations, int numOfTargets) {
+        return Target.of(targetType, List.of(stipulations), VariableGameNum.Num(numOfTargets));
+    }
+
+    // Targeting explicitly one card is a MultiTarget as effects could theoretically raise the number of targets, which wouldn't hold them to targeting different things.
+    public static Target of(List<TargetType> stipulations) {
+        return Target.of(EffectChangeType.MultiTarget, stipulations, VariableGameNum.ONE());
     }
 
     public static Target of(TargetType stipulations) {
-        return Target.of(List.of(stipulations), VariableGameNum.ONE());
+        return Target.of(List.of(stipulations));
     }
 
-    public static Target of(List<TargetType> stipulations) {
-        return Target.of(stipulations, VariableGameNum.ONE());
+    /** If you want a random target with multiple targets, or conditions, use "of" or "conditional" instead. */
+    public static Target random(List<TargetType> stipulations) {
+        return Target.of(EffectChangeType.RandomMultiTarget, stipulations, VariableGameNum.ONE());
     }
 
-    public static Target of(TargetType stipulations, int numOfTargets) {
-        return Target.of(List.of(stipulations), VariableGameNum.Num(numOfTargets));
+    /** If you want a random target with multiple targets, or conditions, use "of" or "conditional" instead. */
+    public static Target random(TargetType stipulations) {
+        return Target.random(List.of(stipulations));
     }
 
-    public static Target of(List<TargetType> stipulations, int numOfTargets) {
-        return Target.of(stipulations, VariableGameNum.Num(numOfTargets));
+    /** TargetType must be EffectChangeType UniqueTarget, MultiTarget, RandomTarget, or RandomMultiTarget. */
+    public static Target conditional(EffectChangeType targetType, List<Condition> targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets) {
+        switch (targetType) {
+            case UniqueTarget, MultiTarget, RandomTarget, RandomMultiTarget -> {}
+            default -> throw new IllegalArgumentException("Invalid targetType for target constructor (" + targetType + ")");
+        }
+        return new Target(targetType, targetCondition, stipulations, numOfTargets, EffectDuration.EFFECT_END());
     }
 
-    public static Target of(TargetType stipulations, VariableGameNum numOfTargets) {
-        return Target.of(List.of(stipulations), numOfTargets);
+    public static Target conditional(EffectChangeType targetType, Condition targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets) {
+        return Target.conditional(targetType, List.of(targetCondition), stipulations, numOfTargets);
     }
 
-    public static Target conditional(List<Condition> targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets) {
-        return new Target(targetCondition, stipulations, numOfTargets, EffectDuration.EFFECT_END());
+    public static Target conditional(EffectChangeType targetType, Condition targetCondition, List<TargetType> stipulations, int numOfTargets) {
+        return Target.conditional(targetType, List.of(targetCondition), stipulations, VariableGameNum.Num(numOfTargets));
     }
 
-    public static Target conditional(Condition targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets) {
-        return new Target(List.of(targetCondition), stipulations, numOfTargets, EffectDuration.EFFECT_END());
+    public static Target conditional(EffectChangeType targetType, Condition targetCondition, TargetType stipulations, VariableGameNum numOfTargets) {
+        return Target.conditional(targetType, List.of(targetCondition), List.of(stipulations), numOfTargets);
     }
 
-    public static Target conditional(Condition targetCondition, List<TargetType> stipulations, int numOfTargets) {
-        return new Target(List.of(targetCondition), stipulations, VariableGameNum.Num(numOfTargets), EffectDuration.EFFECT_END());
+    public static Target conditional(EffectChangeType targetType, Condition targetCondition, TargetType stipulations, int numOfTargets) {
+        return Target.conditional(targetType, List.of(targetCondition), List.of(stipulations), VariableGameNum.Num(numOfTargets));
     }
 
-    public static Target conditional(Condition targetCondition, TargetType stipulations, VariableGameNum numOfTargets) {
-        return new Target(List.of(targetCondition), List.of(stipulations), numOfTargets, EffectDuration.EFFECT_END());
+    public static Target conditional(EffectChangeType targetType, List<Condition> targetCondition, List<TargetType> stipulations) {
+        return Target.conditional(targetType, targetCondition, stipulations, VariableGameNum.ONE());
     }
 
-    public static Target conditional(Condition targetCondition, TargetType stipulations, int numOfTargets) {
-        return new Target(List.of(targetCondition), List.of(stipulations), VariableGameNum.Num(numOfTargets), EffectDuration.EFFECT_END());
+    public static Target conditional(EffectChangeType targetType, Condition targetCondition, List<TargetType> stipulations) {
+        return Target.conditional(targetType, List.of(targetCondition), stipulations);
     }
 
-    public static Target pattern(List<TargetType> stipulations, Boolean[][] pattern, VariableGameNum numOfTargets) {
-        return new Target(List.of(), Stream.of(patternToStipulation(pattern), stipulations).flatMap(List::stream).toList(),
-            numOfTargets, EffectDuration.EFFECT_END());
+    public static Target conditional(EffectChangeType targetType, List<Condition> targetCondition, TargetType stipulations) {
+        return Target.conditional(targetType, targetCondition, List.of(stipulations));
     }
 
-    public static Target pattern(Boolean[][] pattern) {
-        return Target.pattern(List.of(), pattern, VariableGameNum.Num(1));
+    public static Target conditional(EffectChangeType targetType, Condition targetCondition, TargetType stipulations) {
+        return Target.conditional(targetType, List.of(targetCondition), List.of(stipulations));
     }
 
-    public static Target pattern(TargetType stipulations, Boolean[][] pattern) {
-        return Target.pattern(List.of(stipulations), pattern, VariableGameNum.Num(1));
+    /** TargetType must be EffectChangeType UniqueTarget, MultiTarget, RandomTarget, or RandomMultiTarget. */
+    public static Target pattern(EffectChangeType targetType, List<Condition> condition, List<TargetType> stipulations, Boolean[][] pattern, VariableGameNum numOfTargets) {
+        switch (targetType) {
+            case UniqueTarget, MultiTarget, RandomTarget, RandomMultiTarget -> {}
+            default -> throw new IllegalArgumentException("Invalid targetType for target constructor (" + targetType + ")");
+        }
+        return new Target(targetType,
+            condition,
+            Stream.of(patternToStipulation(pattern), stipulations).flatMap(List::stream).toList(),
+            numOfTargets,
+            EffectDuration.EFFECT_END());
+    }
+
+    public static Target pattern(EffectChangeType targetType, Condition condition, List<TargetType> stipulations, VariableGameNum numOfTargets, Boolean[][] pattern) {
+        return Target.pattern(targetType, List.of(condition), stipulations, pattern, numOfTargets);
+    }
+
+    public static Target pattern(EffectChangeType targetType, List<TargetType> stipulations, VariableGameNum numOfTargets, Boolean[][] pattern) {
+        return Target.pattern(targetType, List.of(), stipulations, pattern, numOfTargets);
+    }
+
+    public static Target pattern(EffectChangeType targetType, TargetType stipulations,  VariableGameNum numOfTargets, Boolean[][] pattern) {
+        return Target.pattern(targetType, List.of(stipulations), numOfTargets, pattern);
+    }
+
+    public static Target pattern(EffectChangeType targetType, List<TargetType> stipulations, int numOfTargets, Boolean[][] pattern) {
+        return Target.pattern(targetType, List.of(), stipulations, pattern, VariableGameNum.Num(numOfTargets));
+    }
+
+    public static Target pattern(EffectChangeType targetType, TargetType stipulations, int numOfTargets, Boolean[][] pattern) {
+        return Target.pattern(targetType, List.of(stipulations), VariableGameNum.Num(numOfTargets), pattern);
+    }
+
+    public static Target pattern(EffectChangeType targetType, VariableGameNum numOfTargets, Boolean[][] pattern) {
+        return Target.pattern(targetType, List.of(), List.of(), pattern, numOfTargets);
+    }
+
+    public static Target pattern(EffectChangeType targetType, int numOfTargets, Boolean[][] pattern) {
+        return Target.pattern(targetType, List.of(), VariableGameNum.Num(numOfTargets), pattern);
     }
 
     public static Target pattern(List<TargetType> stipulations, Boolean[][] pattern) {
-        return Target.pattern(stipulations, pattern, VariableGameNum.Num(1));
+        return Target.pattern(EffectChangeType.MultiTarget, stipulations, VariableGameNum.Num(1), pattern);
+    }
+
+    public static Target pattern(TargetType stipulations, Boolean[][] pattern) {
+        return Target.pattern(List.of(stipulations), pattern);
+    }
+
+    public static Target pattern(Boolean[][] pattern) {
+        return Target.pattern(List.of(), pattern);
     }
 
     /**

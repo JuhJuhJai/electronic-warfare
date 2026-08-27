@@ -136,6 +136,10 @@ public class VariableGameNum {
         return DefineQ(0, modifier, 0, 99);
     }
 
+    public int getBaseValue() {
+        return baseValue;
+    }
+
     public int getValue(GameState state,
                         ControllerInstance chooser,
                         EffectStipulationObject effectUsing,

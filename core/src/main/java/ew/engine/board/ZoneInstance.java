@@ -127,6 +127,7 @@ public final class ZoneInstance implements LivingObject {
     public boolean isDecisive()         { return false; }
     public boolean isTokenInstance()    { return false; }
     public boolean isDecisiveInstance() { return false; }
+    public boolean isOccupying()        { return false; }
     public Effect getPlaceCost() { return null; }
     public EffectInstance getInstancedPlaceCost() { return null; }
     public List<Integer> getUsedByEffectID() { return usedByEffectID; }
