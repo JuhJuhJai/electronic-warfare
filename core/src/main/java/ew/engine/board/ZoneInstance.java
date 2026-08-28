@@ -70,11 +70,12 @@ public final class ZoneInstance implements LivingObject {
     public SideID getSide() { return side; }
     public List<CardInstance> getCards() { return cards; }
     public boolean isEmpty() { return cards.isEmpty(); }
+    /** Returns True if the zone is occupied, only checking cards on the zone for its "isOccupying" state. */
     public boolean isOccupied() {
         for (CardInstance card : cards) {
-            if (card.occupiesZone) return false;
+            if (card.occupiesZone) return true;
         }
-        return true;
+        return false;
     }
     public void addCard(CardInstance card) { cards.add(card); }
     public void removeCard(int cardID) { for (int i = 0; i < cards.size(); i++) if (cards.get(i).getInstanceID() == cardID) { cards.remove(i); break; }

@@ -24,14 +24,14 @@ public enum EffectChangeType {
     Shuffle, ShuffleMaterial,
     Discard, SendToDiscard, DiscardMaterial,
     Draw, DrawFromOpponentsDeck, ReturnToHand, ReturnMaterialToHand,
-    Place, PlaceOnTarget, PlaceWithNoCost,
+    Place, PlaceOnTarget, PlaceWithNoCost, PlaceWithNoCostOnTarget,
         PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
         PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
         PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
         PlaceTargetNameToken,
         PlaceUsingHand, PlaceUsingYourCardsOnField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingDeck,
-        PlaceUsingDecisivePile, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField, PlaceUsingTarget, PlaceUsingOrWithEffect,
-        PlaceUsingZonesYouControl,
+        PlaceUsingDecisivePile, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField, PlaceUsingTarget, PlaceUsingZonesYouControl,
+        PlaceUsingOrWithEffect,
     Search,
     Excavate,
     // For displace, strength is the number of cards. Displace material's strength is the number of material.
@@ -125,26 +125,26 @@ public enum EffectChangeType {
         if (n <= 20) return 7; // Discard
         if (n <= 25) return 8; // Draw / return to hand
         if (n <= 58) return 9; // Place
-        if (n == 59) return 10; // Search
-        if (n == 60) return 11; // Excavate
-        if (n <= 62) return 12; // Displace
-        if (n == 63) return 13; // Undisplace
-        if (n <= 67) return 14; // Ride
-        if (n <= 71) return 15; // Swap
-        if (n == 72) return 16; // Warp
-        if (n <= 77) return 17; // Move
-        if (n <= 79) return 18; // Gain / lose material
-        if (n <= 106) return 19; // Add counters
-        if (n <= 133) return 20; // Remove counters
-        if (n <= 135) return 21; // Restore
-        if (n <= 138) return 22; // Damage
-        if (n <= 140) return 23; // Send to Decisive
-        if (n <= 143) return 24; // Destroy
-        if (n == 144) return 25; // Gain control
-        if (n <= 146) return 26; // Change name
-        if (n == 147) return 27; // Add Effect
-        if (n == 148) return 28; // Unreveal
-        if (n == 149) return 29; // Shroud
+        if (n == 60) return 10; // Search
+        if (n == 61) return 11; // Excavate
+        if (n <= 63) return 12; // Displace
+        if (n == 64) return 13; // Undisplace
+        if (n <= 68) return 14; // Ride
+        if (n <= 72) return 15; // Swap
+        if (n == 73) return 16; // Warp
+        if (n <= 78) return 17; // Move
+        if (n <= 80) return 18; // Gain / lose material
+        if (n <= 107) return 19; // Add counters
+        if (n <= 134) return 20; // Remove counters
+        if (n <= 136) return 21; // Restore
+        if (n <= 139) return 22; // Damage
+        if (n <= 141) return 23; // Send to Decisive
+        if (n <= 144) return 24; // Destroy
+        if (n == 145) return 25; // Gain control
+        if (n <= 147) return 26; // Change name
+        if (n == 148) return 27; // Add Effect
+        if (n == 149) return 28; // Unreveal
+        if (n == 150) return 29; // Shroud
         // etc
 
         return 0;

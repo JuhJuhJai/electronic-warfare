@@ -783,38 +783,37 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         final EffectChangeType currentType = change.getType();
 
         switch (change.getType()) {
+            case Place -> {
+                choiceList.add(getPlacementChoice(availableTargets, change, activeContinuous, true,
+                    z -> true)
+                );
+            }
+
+            case PlaceOnTarget -> {
+                choiceList.add(getPlacementChoice(availableTargets, change, activeContinuous, true,
+                    z -> user.getTarget().stream().anyMatch(t -> t.isOnFieldTarget(z))) // Filters for targeted zones
+                );
+            }
+
+            case PlaceWithNoCost -> {
+                choiceList.add(getPlacementChoice(availableTargets, change, activeContinuous, false,
+                    z -> true)
+                );
+            }
+
+            case PlaceWithNoCostOnTarget -> {
+                choiceList.add(getPlacementChoice(availableTargets, change, activeContinuous, false,
+                    z -> user.getTarget().stream().anyMatch(t -> t.isOnFieldTarget(z)))  // Filters for targeted zones
+                );
+            }
 
             // Strength is ignored for place effects, unless it's 0.
-            case Place, PlaceUsingYourCardsOnField, PlaceUsingHand, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced,
+            case PlaceUsingYourCardsOnField, PlaceUsingHand, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced,
                  PlaceUsingDeck, PlaceUsingDecisivePile, PlaceUsingTarget, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField,
                  PlaceUsingZonesYouControl -> {
                 if (strength == 0) return List.of(List.of());
 
-                //noinspection unchecked
-                final List<LivingObject> usedThings = (List<LivingObject>) switch(currentType) {
-                    case Place -> new ArrayList<>(0);
-                    case PlaceUsingYourCardsOnField -> state.getField().getCards().stream()
-                        .filter(c -> c.getController() == user.getUser()).toList();
-                    case PlaceUsingHand -> state.getCommander(user.getUser()).getHand();
-                    case PlaceUsingDestroyed -> state.getCommander(user.getUser()).getDestroyedPile();
-                    case PlaceUsingDiscard ->  state.getCommander(user.getUser()).getDiscardPile();
-                    case PlaceUsingDisplaced ->  state.getCommander(user.getUser()).getDisplacedPile();
-                    case PlaceUsingDeck -> state.getCommander(user.getUser()).getDeck();
-                    case PlaceUsingDecisivePile -> state.getCommander(user.getUser()).getDecisivePile();
-                    case PlaceUsingTarget -> state.getCards().stream()
-                            .filter(card -> {
-                                if (card.getPosition().getBoardLocation() == BoardLocation.FIELD)
-                                    return user.getTarget().stream().anyMatch(t -> t.isOnFieldTarget(card));
-                                else return user.getTarget().stream().anyMatch(t -> t.isOffFieldTarget(card));
-                            }).toList();
-                    case PlaceUsingCardsOnField -> state.getField().getCards();
-                    case PlaceUsingOpponentsCardsOnField -> state.getField().getCards().stream()
-                        .filter(c -> c.getUser() == user.getUser().opponent()).toList();
-                    case PlaceUsingZonesYouControl -> state.getField().getZones().stream()
-                        .filter(z -> z.getController() == user.getUser())
-                        .toList();
-                    default -> throw new IllegalArgumentException("How did we get here?");
-                };
+                final List<LivingObject> usedThings = getUsableList(currentType, user);
 
                 // Set "Being Used By" for each usedCard, first.
                 // This is unset by resolveAfterEffect.
@@ -859,47 +858,6 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     }
                 }
                 choiceList.add(choices); // Cards that are used to place the card. May be empty if no cards are used to place the card.
-            }
-
-            case PlaceOnTarget -> {
-                List<GameChoiceChange> choices = new ArrayList<>();
-                List<ZoneInstance> zonesToPlace = getZoneChoices(change, activeContinuous);
-                // For cards that may be placed
-                for (LivingObject choice : availableTargets) {
-                    if (checkEffectConditions(choice.getInstancedPlaceCost(), activeContinuous)) {
-                        // In targeted zones that it can be placed
-                        for (ZoneInstance zone : getPlaceableZones(choice, zonesToPlace, activeContinuous)) {
-                            choices.add(new GameChoiceChange(
-                                change,
-                                choice,
-                                List.of(
-                                    zone.getInstanceID(), // ID of the targeted zone, 0 if empty.
-                                    getMaterialPlaceCost(choice, activeContinuous) // Base material cost of the card
-                                        .getValue(state, sideIDtoController(choice.getController()), change, activeContinuous)
-                                )
-                            ));
-                        }
-                    }
-                }
-                choiceList.add(choices);
-            }
-
-            case PlaceWithNoCost -> {
-                List<GameChoiceChange> choices = new ArrayList<>();
-                // For cards that may be placed
-                for (LivingObject choice : availableTargets) {
-                    // In zones that it can be placed
-                    for (ZoneInstance zone : getPlaceableZones(choice, activeContinuous)) {
-                        choices.add(new GameChoiceChange(
-                            change,
-                            choice,
-                            List.of(
-                                zone.getInstanceID() // ID of the zone to place on
-                            ) // No material cost
-                        ));
-                    }
-                }
-                choiceList.add(choices);
             }
 
             // Make the chooser choose for each token.
@@ -1015,8 +973,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 );
             }
 
-            // Effects which have no option for user input once used. Targets the available commander targets.
-            case Excavate, Draw -> {
+            // Effects which have no option for user input once used (only targets commander). Targets the available commander targets.
+            case Excavate, Draw, GainMaterial, LoseMaterial -> {
                 for (CommanderInstance commander : getCommanderChoices(change, activeContinuous))
                     choiceList.add(
                     List.of(new GameChoiceChange(
@@ -1029,12 +987,97 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 );
             }
 
+            // Effects which have no option for user input once used and that don't target anything (target the state).
+            case AddDrawPhase, AddBuildPhase, AddCombatPhase, AddAftermathPhase, SkipPhase,
+                 RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase -> {
+                choiceList.add(List.of(new GameChoiceChange(
+                    change,
+                    (List<LivingObject>) null,
+                    List.of(
+                        strength
+                    )
+                )));
+            }
+
+            case MoveForwards -> choiceList.add(getMovementChoice(availableTargets, change, activeContinuous, strength,
+                Direction.FORWARD));
+            case MoveBackwards -> choiceList.add(getMovementChoice(availableTargets, change, activeContinuous, strength,
+                Direction.BACKWARD));
+            case MoveLeftOrRight -> choiceList.add(getMovementChoice(availableTargets, change, activeContinuous, strength,
+                List.of(Direction.LEFT, Direction.RIGHT)));
+            case MoveForwardsOrBackwards -> choiceList.add(getMovementChoice(availableTargets, change, activeContinuous, strength,
+                List.of(Direction.FORWARD, Direction.BACKWARD)));
+            case MoveAnyDirection -> choiceList.add(getMovementChoice(availableTargets, change, activeContinuous, strength,
+                List.of(Direction.LEFT, Direction.RIGHT, Direction.FORWARD, Direction.BACKWARD)));
+
             default -> throw new IllegalArgumentException("Choice resolution for " + currentType + " doesn't exist.");
         }
         return choiceList;
     }
 
-    /** Abbreviation for getPlayerChoiceOfChoices that doesn't return multiple of the same choice. */
+    /** Abbreviation for getMovementChoice that takes a single direction instead of a list. */
+    private List<GameChoiceChange> getMovementChoice(List<LivingObject> availableTargets,
+                                                     EffectChangeInstance change,
+                                                     List<EffectChangeInstance> activeContinuous,
+                                                     int strength,
+                                                     Direction direction) {
+        return getMovementChoice(availableTargets, change, activeContinuous, strength, List.of(direction));
+    }
+
+    private List<GameChoiceChange> getMovementChoice(List<LivingObject> availableTargets,
+                                                     EffectChangeInstance change,
+                                                     List<EffectChangeInstance> activeContinuous,
+                                                     int strength,
+                                                     List<Direction> directions) {
+        List<GameChoiceChange> choices = new ArrayList<>();
+        for (LivingObject choice : availableTargets) {
+            if (canMoveAnyDirection(choice, directions, activeContinuous)) {
+                choices.add(new GameChoiceChange(
+                    change,
+                    choice,
+                    List.of(
+                        strength
+                    )
+                ));
+            }
+        }
+        return choices;
+    }
+
+    private boolean canMoveAnyDirection(LivingObject choice, List<Direction> directions, List<EffectChangeInstance> activeContinuous) {
+        for (Direction direction : directions) {
+            Position movesTo = Position.resolveFieldPosition(Field.step(choice.getUser(), choice.getPosition(), direction));
+            if (!state.getField().getZoneAt(movesTo).isOccupied()) return true;
+            // Below also check for continuous.
+        }
+        return false;
+    }
+
+    private List<GameChoiceChange> getPlacementChoice(List<LivingObject> availableTargets, EffectChangeInstance change, List<EffectChangeInstance> activeContinuous, boolean payingCost, Predicate<ZoneInstance> zoneFilter) {
+        List<GameChoiceChange> choices = new ArrayList<>();
+        List<ZoneInstance> zonesToPlace = getZoneChoices(change, activeContinuous); // Ensures that zones are being targeted.
+        // For cards that may be placed
+        for (LivingObject choice : availableTargets) {
+            final VariableGameNum baseMaterial = getMaterialPaymentNum(choice, activeContinuous);
+            if (!payingCost || checkEffectConditions(choice.getInstancedPlaceCost(), activeContinuous)) {
+                // In zones it can be placed
+                for (ZoneInstance zone : getPlaceableZones(choice, zonesToPlace, activeContinuous).stream().filter(zoneFilter).toList()) {
+                    choices.add(new GameChoiceChange(
+                        change,
+                        choice, // Targets card to be placed
+                        List.of(
+                            zone.getInstanceID(), // ID of the zone to place on
+                            baseMaterial == null ? 0 : baseMaterial // Base material cost of the card, 0 if the card doesn't have a base material cost.
+                                .getValue(state, sideIDtoController(choice.getController()), change, activeContinuous)
+                        )
+                    ));
+                }
+            }
+        }
+        return choices;
+    }
+
+    /** Abbreviation for getPlayerChoiceOfChoices that doesn't allow multiple of the same target to be selected. */
     private List<GameChoiceChange> getPlayerChoiceOfUniqueChoices(ControllerInstance controller, EffectChangeInstance change, int strength, List<LivingObject> targets) {
         List<GameChoiceChange> choices = new ArrayList<>();
         getPlayerChoiceOfChoices(controller, choices, strength, change, targets, o -> choices.stream().noneMatch(c -> c.getTarget().contains(o)));
@@ -1048,7 +1091,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         return choices;
     }
 
-    /** For individual changes that require multiple choices, this function makes oneChange , which follow the provided filter. */
+    /** For individual changes that require multiple choices, this function adds to oneChange the sequential choices the controller, which follow the provided filter. */
     private void getPlayerChoiceOfChoices(ControllerInstance controller, List<GameChoiceChange> oneChange, int strength, EffectChangeInstance change, List<LivingObject> targets, Predicate<LivingObject> filter) {
         for (int i = 0; i < strength; i++) {
             List<GameChoiceChange> oneRemoval = new ArrayList<>();
@@ -1153,11 +1196,6 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             if (!checkCondition(condition, checkVal, activeConstantContinuous, usedByEffectID)) return false;
         }
         return true;
-    }
-
-    /** Abbreviation for false condition that stets UsedByEffectID to 0. */ // An effect can never have an ID of 0.
-    private boolean checkCondition(ConditionInstance condition, int checkVal, List<EffectChangeInstance> activeContinuous) {
-        return checkCondition(condition, checkVal, activeContinuous, 0);
     }
 
     /** Returns true if the given condition is not met with the given checkValue. */
@@ -1710,6 +1748,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                         default -> throw new IllegalArgumentException("How did we get here?");
                     }));
 
+                case Commanders -> {
+                    availableChoices.removeIf(c -> !(c instanceof CommanderInstance));
+                }
+
                 case NotSelf ->
                     availableChoices.removeIf(candidate -> candidate.getInstanceID() == user.getInstanceID());
 
@@ -1921,27 +1963,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                      PlacementCostCanBeMetByUsersDecisivePileCards, PlacementCostCanBeMetByTargets,
                      PlacementCostCanBeMetByAnyFieldCards, PlacementCostCanBeMetByOpponentsFieldCards -> {
 
-                    final List<CardInstance> cardsToBeUsed = switch(currentType) {
-                        case PlacementCostCanBeMetByUsersFieldCards -> state.getField().getCards().stream()
-                            .filter(c -> c.getUser() == user.getUser()).toList();
-                        case PlacementCostCanBeMetByUsersCardsInHand -> state.getCommander(user.getUser()).getHand();
-                        case PlacementCostCanBeMetByUsersDestroyedCards -> state.getCommander(user.getUser()).getDestroyedPile();
-                        case PlacementCostCanBeMetByUsersDiscardedCards ->  state.getCommander(user.getUser()).getDiscardPile();
-                        case PlacementCostCanBeMetByUsersDisplacedCards ->  state.getCommander(user.getUser()).getDisplacedPile();
-                        case PlacementCostCanBeMetByUsersDeck -> state.getCommander(user.getUser()).getDeck();
-                        case PlacementCostCanBeMetByUsersDecisivePileCards -> state.getCommander(user.getUser()).getDecisivePile();
-                        case PlacementCostCanBeMetByTargets ->
-                            state.getCards().stream()
-                                .filter(card -> {
-                                    if (card.getPosition().getBoardLocation() == BoardLocation.FIELD)
-                                        return user.getTarget().stream().anyMatch(t -> t.isOnFieldTarget(card));
-                                    else return user.getTarget().stream().anyMatch(t -> t.isOffFieldTarget(card));
-                                }).toList();
-                        case PlacementCostCanBeMetByAnyFieldCards -> state.getField().getCards();
-                        case PlacementCostCanBeMetByOpponentsFieldCards -> state.getField().getCards().stream()
-                            .filter(c -> c.getUser() == user.getUser().opponent()).toList();
-                        default -> throw new IllegalArgumentException("How did we get here?");
-                    };
+                    final List<CardInstance> cardsToBeUsed = getUsableList(currentType, user);
 
                     availableChoices.removeIf(candidate -> {
                         switch (candidate.getInstancedPlaceCost().getConditions().get(0).getType()) {
@@ -2027,13 +2049,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     }
 
     private List<ZoneInstance> getPlaceableZones(LivingObject card, List<EffectChangeInstance> activeContinuous) {
-        return state.getZones().stream()
-            .filter(zone -> ZoneType.cardTypeForPlacement(card.getCardType(), zone)
-                && zone.getSide() == card.getUser()
-                && !zone.isOccupied())
-            .toList();
+        return getPlaceableZones(card, state.getZones(), activeContinuous);
     }
 
+    /** Returns the zones from the given list in which a card can be placed. */
     private List<ZoneInstance> getPlaceableZones(LivingObject card, List<ZoneInstance> zones, List<EffectChangeInstance> activeContinuous) {
         return zones.stream()
             .filter(zone -> ZoneType.cardTypeForPlacement(card.getCardType(), zone)
@@ -2073,6 +2092,57 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     /** Returns if check is usable for placement, only based on activeContinuous. */
     private boolean isUsable(LivingObject check, List<EffectChangeInstance> activeContinuous) {
         return isContinuousTypeOnObject(check, EffectChangeType.CannotBeUsed, activeContinuous);
+    }
+
+    private List<LivingObject> getUsableList(EffectChangeType used, LivingObject user) {
+        //noinspection unchecked
+        return (List<LivingObject>) switch(used) { // Unchecked Cast. It must be able to return zones / commanders as well.
+            case PlaceUsingZonesYouControl -> state.getField().getZones().stream()
+                .filter(z -> z.getController() == user.getUser())
+                .toList();
+            case PlaceUsingYourCardsOnField -> state.getField().getCards().stream()
+                .filter(c -> c.getController() == user.getUser()).toList();
+            case PlaceUsingHand -> state.getCommander(user.getUser()).getHand();
+            case PlaceUsingDestroyed -> state.getCommander(user.getUser()).getDestroyedPile();
+            case PlaceUsingDiscard ->  state.getCommander(user.getUser()).getDiscardPile();
+            case PlaceUsingDisplaced ->  state.getCommander(user.getUser()).getDisplacedPile();
+            case PlaceUsingDeck -> state.getCommander(user.getUser()).getDeck();
+            case PlaceUsingDecisivePile -> state.getCommander(user.getUser()).getDecisivePile();
+            case PlaceUsingTarget -> state.getCards().stream()
+                .filter(card -> {
+                    if (card.getPosition().getBoardLocation() == BoardLocation.FIELD)
+                        return user.getTarget().stream().anyMatch(t -> t.isOnFieldTarget(card));
+                    else return user.getTarget().stream().anyMatch(t -> t.isOffFieldTarget(card));
+                }).toList();
+            case PlaceUsingCardsOnField -> state.getField().getCards();
+            case PlaceUsingOpponentsCardsOnField -> state.getField().getCards().stream()
+                .filter(c -> c.getUser() == user.getUser().opponent()).toList();
+            default -> throw new IllegalArgumentException("How did we get here?");
+        };
+    }
+
+    private List<CardInstance> getUsableList(TargetType used, LivingObject user) {
+        return switch(used) {
+            case PlacementCostCanBeMetByUsersFieldCards -> state.getField().getCards().stream()
+                .filter(c -> c.getUser() == user.getUser()).toList();
+            case PlacementCostCanBeMetByUsersCardsInHand -> state.getCommander(user.getUser()).getHand();
+            case PlacementCostCanBeMetByUsersDestroyedCards -> state.getCommander(user.getUser()).getDestroyedPile();
+            case PlacementCostCanBeMetByUsersDiscardedCards ->  state.getCommander(user.getUser()).getDiscardPile();
+            case PlacementCostCanBeMetByUsersDisplacedCards ->  state.getCommander(user.getUser()).getDisplacedPile();
+            case PlacementCostCanBeMetByUsersDeck -> state.getCommander(user.getUser()).getDeck();
+            case PlacementCostCanBeMetByUsersDecisivePileCards -> state.getCommander(user.getUser()).getDecisivePile();
+            case PlacementCostCanBeMetByTargets ->
+                state.getCards().stream()
+                    .filter(card -> {
+                        if (card.getPosition().getBoardLocation() == BoardLocation.FIELD)
+                            return user.getTarget().stream().anyMatch(t -> t.isOnFieldTarget(card));
+                        else return user.getTarget().stream().anyMatch(t -> t.isOffFieldTarget(card));
+                    }).toList();
+            case PlacementCostCanBeMetByAnyFieldCards -> state.getField().getCards();
+            case PlacementCostCanBeMetByOpponentsFieldCards -> state.getField().getCards().stream()
+                .filter(c -> c.getUser() == user.getUser().opponent()).toList();
+            default -> throw new IllegalArgumentException("How did we get here?");
+        };
     }
 
     /** Returns the VariableGameNum which denotes a card's written / modified material cost, heeding activeContinuous. */

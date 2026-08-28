@@ -30,6 +30,8 @@ public enum TargetType {
     // Targets used when target isn't explicitly stated
     Self,
     NotSelf,
+
+    Commanders,
     OwningCommander,
     ControllingCommander,
     UsingCommander, // The Commander that pays the cost when the card isn't on the field (before being placed, activated in hand, etc.)

@@ -217,7 +217,6 @@ public final class Field {
         }
         int lane = from.getLane() + dLane;
         int file = from.getFile() + dFile;
-        if (lane < 1 || lane > 5 || file < 1 || file > 5 || (lane == 1 && file == 3) || (lane == 5 && file == 3)) return new Position(lane, file, CardRideState.NORMAL);
-        return new Position(lane, file, CardRideState.NORMAL);
+        return Position.resolveFieldPosition(lane, file, CardRideState.NORMAL);
     }
 }

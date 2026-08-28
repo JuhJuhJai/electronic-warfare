@@ -59,42 +59,13 @@ public class Position {
         );
     }
 
-    /** Use for on field positions. Lane and Files that are out of bounds are set to the proper FieldState. */
+    /** Use for on field positions. Lanes and Files that are out of bounds are set to the proper FieldState. */
     public Position(int lane, int file, CardRideState cardRideState) {
-        if (lane < 1) {
-            this.lane = 0;
-            this.file = 0;
-            this.fieldState = CardRideState.NORMAL;
-            if (file < 3) this.location = BoardLocation.COMMANDER_ONE;
-            else if (file > 3) this.location = BoardLocation.COMMANDER_TWO;
-            else this.location = BoardLocation.BOARD;
-        }
-        else if (lane > 5) {
-            this.lane = 0;
-            this.file = 0;
-            this.fieldState = CardRideState.NORMAL;
-            if (file < 3) this.location = BoardLocation.COMMANDER_ONE;
-            else if (file > 3) this.location = BoardLocation.COMMANDER_TWO;
-            else this.location = BoardLocation.BOARD;
-        }
-        else if (file < 1) {
-            this.lane = 0;
-            this.file = 0;
-            this.fieldState = CardRideState.NORMAL;
-            this.location = BoardLocation.COMMANDER_ONE;
-        }
-        else if (file > 5) {
-            this.lane = 0;
-            this.file = 0;
-            this.fieldState = CardRideState.NORMAL;
-            this.location = BoardLocation.COMMANDER_TWO;
-        }
-        else {
-            this.lane = lane;
-            this.file = file;
-            this.location = BoardLocation.FIELD;
-            this.fieldState = cardRideState;
-        }
+        Position p = resolveFieldPosition(lane, file, cardRideState);
+        this.lane = p.lane;
+        this.file = p.file;
+        this.location = p.location;
+        this.fieldState = p.fieldState;
     }
 
     /** Use for off field positions. */
@@ -103,6 +74,59 @@ public class Position {
         this.fieldState = state;
         this.lane = pilePosition;
         this.file = 0;
+    }
+
+    public static Position resolveFieldPosition(Position startPos) {
+        return resolveFieldPosition(startPos.lane, startPos.file, startPos.getRideState());
+    }
+
+    public static Position resolveFieldPosition(int tryLane, int tryFile, CardRideState cardRideState) {
+        final int lane;
+        final int file;
+        final CardRideState fieldState;
+        final BoardLocation location;
+        if (tryLane < 1) {
+            lane = 0;
+            file = 0;
+            fieldState = CardRideState.NORMAL;
+            if (tryFile < 3) location = BoardLocation.COMMANDER_ONE;
+            else if (tryFile > 3) location = BoardLocation.COMMANDER_TWO;
+            else location = BoardLocation.BOARD;
+        }
+        else if (tryLane > 5) {
+            lane = 0;
+            file = 0;
+            fieldState = CardRideState.NORMAL;
+            if (tryFile < 3) location = BoardLocation.COMMANDER_ONE;
+            else if (tryFile > 3) location = BoardLocation.COMMANDER_TWO;
+            else location = BoardLocation.BOARD;
+        }
+        else if (tryFile < 1) {
+            lane = 0;
+            file = 0;
+            fieldState = CardRideState.NORMAL;
+            location = BoardLocation.COMMANDER_ONE;
+        }
+        else if (tryFile > 5) {
+            lane = 0;
+            file = 0;
+            fieldState = CardRideState.NORMAL;
+            location = BoardLocation.COMMANDER_TWO;
+        }
+        else {
+            lane = tryLane;
+            file = tryFile;
+            location = BoardLocation.FIELD;
+            fieldState = cardRideState;
+        }
+        return new Position(lane, file, fieldState, location);
+    }
+
+    private Position(int lane, int file, CardRideState rideState, BoardLocation location) {
+        this.lane = lane;
+        this.file = file;
+        this.fieldState = rideState;
+        this.location = location;
     }
 
     public static Position COMMANDER_ONE() {
