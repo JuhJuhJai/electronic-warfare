@@ -61,15 +61,15 @@ public enum EffectChangeType {
         RemoveMomentumCounters,
         RemoveEcho, RemoveDamageEcho, RemoveRestoreEcho,
 
-    Restore, DoubleHealth,
-    Damage, HalveHealthRoundedUp, HalveHealthRoundedDown,
+    Restore, DoubleHealth, RestoreAll,
+    Damage, HalveHealthRoundedUp, HalveHealthRoundedDown, DamageAll,
     SendToDecisiveDeck, SendMaterialToDecisiveDeck,
     Destroy, SendToDestroyed, DestroyMaterial,
     GainControl,
     CopyName, AddNameDoomed,
     AddEffect,
     Unreveal,
-    Shroud,
+    Shroud, ShroudAll,
     AddDrawPhase, AddBuildPhase, AddCombatPhase, AddAftermathPhase,
     SkipPhase,
     RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase,
@@ -115,7 +115,7 @@ public enum EffectChangeType {
      */
     public int getSimultNum() {
         final int n = this.ordinal();
-        if (n >= 166) return 0; // Effects not mentioned in simultaneous resolution order go first.
+        if (n >= 170) return 0; // Effects not mentioned in simultaneous resolution order go first.
         if (n <= 1) return 1; // Pay
         if (n <= 5) return 2; // Target
         if (n <= 13) return 3; // Declare / choose
@@ -136,15 +136,15 @@ public enum EffectChangeType {
         if (n <= 80) return 18; // Gain / lose material
         if (n <= 107) return 19; // Add counters
         if (n <= 134) return 20; // Remove counters
-        if (n <= 136) return 21; // Restore
-        if (n <= 139) return 22; // Damage
-        if (n <= 141) return 23; // Send to Decisive
-        if (n <= 144) return 24; // Destroy
-        if (n == 145) return 25; // Gain control
-        if (n <= 147) return 26; // Change name
-        if (n == 148) return 27; // Add Effect
-        if (n == 149) return 28; // Unreveal
-        if (n == 150) return 29; // Shroud
+        if (n <= 137) return 21; // Restore
+        if (n <= 141) return 22; // Damage
+        if (n <= 143) return 23; // Send to Decisive
+        if (n <= 146) return 24; // Destroy
+        if (n == 147) return 25; // Gain control
+        if (n <= 149) return 26; // Change name
+        if (n == 150) return 27; // Add Effect
+        if (n == 151) return 28; // Unreveal
+        if (n == 153) return 29; // Shroud
         // etc
 
         return 0;
