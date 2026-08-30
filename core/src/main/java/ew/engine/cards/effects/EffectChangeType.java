@@ -31,7 +31,7 @@ public enum EffectChangeType {
         PlaceTargetNameToken,
         PlaceUsingHand, PlaceUsingYourCardsOnField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingDeck,
         PlaceUsingDecisivePile, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField, PlaceUsingTarget, PlaceUsingZonesYouControl,
-        PlaceUsingOrWithEffect,
+        PlaceUsingHandOrWithEffect,
     Search,
     Excavate,
     // For displace, strength is the number of cards. Displace material's strength is the number of material.

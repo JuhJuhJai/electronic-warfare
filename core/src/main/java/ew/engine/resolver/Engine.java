@@ -854,39 +854,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             }
 
             // Effects which are done on a number of available targets, as determined by strength.
-            // These are effects whose strength isn't used for resolution.
-            case Choose, DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection -> {
-                choiceList.add(List.of(
-                    new GameChoiceChange(
-                        change,
-                        availableTargets, // Should only target the object that is choosing
-                        List.of(
-                            change.getStrength() // Selected Choice
-                                .getValue(state, controller, change, activeContinuous)
-                        )
-                    )
-                ));
-            }
 
-            case RandomChoose, DeclareRandomDirection -> {
-                choiceList.add(List.of(
-                    new GameChoiceChange(
-                        change,
-                        availableTargets,
-                        List.of(
-                            change.getStrength() // Selected random choice
-                                .getValue(state, toRandom(controller), change, activeContinuous)
-                        )
-                    ))
-                );
-            }
-
-            // Effects that can do their effect on multiple things in one choice, including multiple times on the same target.
-            case MultiTarget -> {
-                choiceList.add(getPlayerChoiceOfChoices(controller, change, strength, availableTargets));
-            }
-
-            // Effects that can do their effect on multiple things in one choice, but not on the same target.
+            // Multiple things in one choice, but not on the same target.
             // Strength determines how long the single added list is - information for these choices is an empty list.
             case UniqueTarget, Search, Reveal, Unshroud, Shuffle, SendToDiscard, SendToDestroyed, SendToDecisiveDeck -> {
                 choiceList.add(getPlayerChoiceOfUniqueChoices(controller, change, strength, availableTargets));
@@ -896,6 +865,11 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 choiceList.add(
                     getPlayerChoiceOfUniqueChoices(toRandom(controller), change, strength, availableTargets)
                 );
+            }
+
+            // Multiple things in one choice, including multiple times on the same target.
+            case MultiTarget -> {
+                choiceList.add(getPlayerChoiceOfChoices(controller, change, strength, availableTargets));
             }
 
             case RandomMultiTarget -> {
@@ -919,7 +893,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
             case PlaceAdjacentToThisCard -> {
                 choiceList.add(getPlacementChoice(controller, availableTargets, change, strength, true, activeContinuous,
-                    z -> z.getPosition().isAdjacent(change.getUser().getPosition()), // Filters for adjacent zones
+                    z -> z.getPosition().isAdjacent(user.getPosition()), // Filters for adjacent zones
                     c -> true)
                 );
             }
@@ -950,13 +924,15 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                  PlaceUsingZonesYouControl -> {
                 choiceList.add(getUsedPlacementChoice(controller, availableTargets, change, strength, activeContinuous,
                     z -> true,
-                    c -> true));
+                    c -> true,
+                    u -> true));
             }
 
-            case PlaceUsingOrWithEffect -> {
+            case PlaceUsingHandOrWithEffect -> {
                 choiceList.add(getUsedOrWithMaterialPlacementChoice(controller, availableTargets, change, strength, activeContinuous,
                     z -> true,
-                    c -> true));
+                    c -> true,
+                    u -> true));
             }
 
             case PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
@@ -966,7 +942,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 final List<ZoneInstance> zoneTargets = ensureMatches(ZoneInstance.class, availableTargets);
                 choiceList.add(getTokenPlacementChoice(controller, change, strength, activeContinuous,
                     zoneTargets::contains, // The zones to place on must be in the target of the placement effect.
-                    c -> true));
+                    c -> true,
+                    u -> true));
             }
 
             case RemoveEnergyCounters, RemoveBountyCounters, RemoveScrapCounters, RemoveTideCounters,
@@ -1003,9 +980,35 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 choiceList.add(choices);
             }
 
-            // Effects which have no option for user input once used (only targets commander). Targets the available commander targets.
+            case Choose, DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection -> {
+                choiceList.add(List.of(
+                    new GameChoiceChange(
+                        change,
+                        availableTargets, // Should only target the object that is choosing
+                        List.of(
+                            change.getStrength() // Selected Choice
+                                .getValue(state, controller, change, activeContinuous)
+                        )
+                    )
+                ));
+            }
+
+            case RandomChoose, DeclareRandomDirection -> {
+                choiceList.add(List.of(
+                    new GameChoiceChange(
+                        change,
+                        availableTargets, // Should only target the object that is choosing
+                        List.of(
+                            change.getStrength() // Selected random choice
+                                .getValue(state, toRandom(controller), change, activeContinuous)
+                        )
+                    ))
+                );
+            }
+
+            // Effects which have no option for user input once used (only targets commander).
             case Excavate, Draw, GainMaterial, LoseMaterial -> {
-                for (CommanderInstance commander : getCommanderChoices(change, activeContinuous))
+                for (CommanderInstance commander : ensureMatches(CommanderInstance.class, availableTargets)) // Done on every commander target.
                     choiceList.add(
                     List.of(new GameChoiceChange(
                         change,
@@ -1064,28 +1067,32 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         return false;
     }
 
+    /** Returns the placement choice(s) a commander chooses that places Tokens, following other params. */
     private List<GameChoiceChange> getTokenPlacementChoice(ControllerInstance controller,
                                                            EffectChangeInstance change,
                                                            int strength,
                                                            List<EffectChangeInstance> activeContinuous,
                                                            Predicate<ZoneInstance> zoneFilter,
-                                                           Predicate<CardInstance> cardFilter) {
+                                                           Predicate<CardInstance> cardFilter,
+                                                           Predicate<LivingObject> usedFilter) {
         final List<CardInstance> tokens = new ArrayList<>();
         for (int i = 0; i < strength; i++) {
             tokens.add(CardInstance.TOKEN(state.getCommander(change.getUser().getUser()), CardDefinition.getTokenID(change.getType()), state.getLivingID(), state.getEffectID()));
         }
         final List<GameChoiceChange> choices = new ArrayList<>();
-        setSinglePlacementChoice(choices, controller, tokens, List.of(), change, strength, true, null, activeContinuous, zoneFilter, cardFilter);
+        setSinglePlacementChoice(choices, controller, tokens, List.of(), change, strength, true, null, activeContinuous, zoneFilter, cardFilter, usedFilter);
         return choices;
     }
 
+    /** Returns the placement choice(s) a commander chooses that can place cards without using OR uses cards from the given availableTargets, following other params. */
     private List<GameChoiceChange> getUsedOrWithMaterialPlacementChoice(ControllerInstance controller,
-                                                          List<LivingObject> availableTargets,
-                                                          EffectChangeInstance change,
-                                                          int strength,
-                                                          List<EffectChangeInstance> activeContinuous,
-                                                          Predicate<ZoneInstance> zoneFilter,
-                                                          Predicate<CardInstance> cardFilter) {
+                                                                        List<LivingObject> availableTargets,
+                                                                        EffectChangeInstance change,
+                                                                        int strength,
+                                                                        List<EffectChangeInstance> activeContinuous,
+                                                                        Predicate<ZoneInstance> zoneFilter,
+                                                                        Predicate<CardInstance> cardFilter,
+                                                                        Predicate<LivingObject> usedFilter) {
         final List<LivingObject> usedThings = getUsableList(change.getType(), change.getUser(), activeContinuous);
 
         // Sets "Being Used By" for each usedCard first
@@ -1097,17 +1104,19 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         }
 
         final List<GameChoiceChange> choices = new ArrayList<>();
-        setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets), usedThings, change, strength, true, null, activeContinuous, zoneFilter, cardFilter);
+        setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets), usedThings, change, strength, true, null, activeContinuous, zoneFilter, cardFilter, usedFilter);
         return choices;
     }
 
+    /** Returns the placement choice(s) a commander chooses that uses cards from the given availableTargets, following other params. */
     private List<GameChoiceChange> getUsedPlacementChoice(ControllerInstance controller,
                                                           List<LivingObject> availableTargets,
                                                           EffectChangeInstance change,
                                                           int strength,
                                                           List<EffectChangeInstance> activeContinuous,
                                                           Predicate<ZoneInstance> zoneFilter,
-                                                          Predicate<CardInstance> cardFilter) {
+                                                          Predicate<CardInstance> cardFilter,
+                                                          Predicate<LivingObject> usedFilter) {
         final List<LivingObject> usedThings = getUsableList(change.getType(), change.getUser(), activeContinuous);
 
         // Sets "Being Used By" for each usedCard first
@@ -1119,10 +1128,11 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         }
 
         final List<GameChoiceChange> choices = new ArrayList<>();
-        setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets), usedThings, change, strength, true, true, activeContinuous, zoneFilter, cardFilter);
+        setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets), usedThings, change, strength, true, true, activeContinuous, zoneFilter, cardFilter, usedFilter);
         return choices;
     }
 
+    /** Returns the placement choice(s) a commander chooses from the given availableTargets, following other params. */
     private List<GameChoiceChange> getPlacementChoice(ControllerInstance controller,
                                                       List<LivingObject> availableTargets,
                                                       EffectChangeInstance change,
@@ -1132,7 +1142,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                                       Predicate<ZoneInstance> zoneFilter,
                                                       Predicate<CardInstance> cardFilter) {
         List<GameChoiceChange> choices = new ArrayList<>();
-        setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets), List.of(), change, strength, payingCost, false, activeContinuous, zoneFilter, cardFilter);
+        setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets), List.of(), change, strength, payingCost, false, activeContinuous, zoneFilter, cardFilter, u -> true);
         return choices;
     }
 
@@ -1150,7 +1160,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                           Boolean usingPlacement,
                                           List<EffectChangeInstance> activeContinuous,
                                           Predicate<ZoneInstance> zoneFilter,
-                                          Predicate<CardInstance> cardFilter) {
+                                          Predicate<CardInstance> cardFilter,
+                                          Predicate<LivingObject> usedFilter) {
         final List<ZoneInstance> zonesToPlace = getZoneChoices(change, activeContinuous).stream().filter(zoneFilter).toList(); // Ensures that zones are being targeted
         // For the number of things to be placed
         for (int i = 0; i < strength; i++) {
@@ -1165,8 +1176,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 for (ZoneInstance zone : getPlaceableZones(card, zonesToPlace, activeContinuous)) {
                     // If cards are used to place the card
                     if (usingPlacement == null ? isPlacedUsingCards(card, activeContinuous) : usingPlacement) {
-                        // For every combination of used cards that matches the card's material cost
-                        for (List<LivingObject> usableThings : getUsedMaterialCombinations(change, usedThings, card, zone.getPosition(), activeContinuous)) {
+                        // For every combination of used cards that match the filter and match the card's material cost
+                        for (List<LivingObject> usableThings : getUsedMaterialCombinations(change, usedThings.stream().filter(usedFilter).toList(), card, zone.getPosition(), activeContinuous)) {
                             final VariableGameNum materialPerUsed = getMaterialPaymentNum(card, activeContinuous);
                             final int materialMult = materialPerUsed == null ?
                                 0
@@ -2246,7 +2257,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 .toList();
             case PlaceUsingYourCardsOnField -> state.getField().getCards().stream()
                 .filter(c -> c.getController() == user.getUser()).toList();
-            case PlaceUsingHand -> state.getCommander(user.getUser()).getHand();
+            case PlaceUsingHand, PlaceUsingHandOrWithEffect -> state.getCommander(user.getUser()).getHand();
             case PlaceUsingDestroyed -> state.getCommander(user.getUser()).getDestroyedPile();
             case PlaceUsingDiscard ->  state.getCommander(user.getUser()).getDiscardPile();
             case PlaceUsingDisplaced ->  state.getCommander(user.getUser()).getDisplacedPile();
