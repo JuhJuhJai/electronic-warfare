@@ -70,12 +70,12 @@ public class EffectChange {
         return of(type, List.of(target), VariableGameNum.Num(strength));
     }
 
-    /** Abbreviation that sets strength to 1. Still normally specify a strength of 1 unless the type is clear. (e.g. destroy) */
+    /** Abbreviation that sets strength to 1. */
     public static EffectChange of(EffectChangeType type, List<TargetType> targets) {
         return of(type, targets, VariableGameNum.Num(1));
     }
 
-    /** Abbreviation that sets strength to 1. Still normally specify a strength of 1 unless the type is clear. (e.g. destroy) */
+    /** Abbreviation that sets strength to 1. */
     public static EffectChange of(EffectChangeType type, TargetType target) {
         return of(type, List.of(target), 1);
     }

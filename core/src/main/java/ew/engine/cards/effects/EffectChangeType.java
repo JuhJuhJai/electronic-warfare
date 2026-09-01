@@ -17,7 +17,15 @@ package ew.engine.cards.effects;
 public enum EffectChangeType {
     // The following are effects referenced in the Simultaneous Resolution Order
     PayMaterial, PayHealth,
-    UniqueTarget, MultiTarget, RandomTarget, RandomMultiTarget, // "multi" may target the same card twice in instances of more than one target
+    MultiTarget, RandomMultiTarget, // "multi" may target the same thing twice in cases of more than one target.
+        UniqueTarget, RandomUniqueTarget, // May not target the same thing twice.
+        TargetAll,
+    // The following targets also cannot target the same thing twice.
+        AdjacentTarget, // For 2+ targets, the new targets must be adjacent to a previous target
+            AdjacentToOriginalTarget, // For 2+ targets, the new targets must be adjacent to the first target
+        NonAdjacentTarget, // For 2+ targets, the new targets cannot be adjacent to a previous target
+        SameLaneTarget, // For 2+ targets, the new targets must be in the same lane.
+        SameFileTarget, // For 2+ targets, the new targets must be in the same file.
     DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection, DeclareRandomDirection, Choose, RandomChoose, // Strength determines reference. There are too many options.
     Reveal,
     Unshroud,
@@ -25,6 +33,7 @@ public enum EffectChangeType {
     Discard, SendToDiscard, DiscardMaterial,
     Draw, DrawFromOpponentsDeck, ReturnToHand, ReturnMaterialToHand,
     Place, PlaceAdjacentToThisCard, PlaceOnTarget, PlaceWithNoCost, PlaceWithNoCostOnTarget,
+    PlaceAnyAmount, // Other place effects may only place up to strength, this can place any number possible that match the target, paying place cost.
         PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
         PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
         PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
@@ -42,7 +51,9 @@ public enum EffectChangeType {
         RideByEffect, RideWithoutCost, RideWithoutCostHeedingRestrictions,
     SwapWithTarget, SecretlySwapWithTarget, Swap2Choices, SecretlySwap2Choices, // Swap can also be used on cards not on the field, if not specified
     Warp,
-    MoveForwards, MoveBackwards, MoveLeftOrRight, MoveForwardsOrBackwards, MoveAnyDirection, // orthogonal
+    MoveForwards, MoveBackwards, MoveLeftOrRight, MoveLeft, MoveRight,
+        MoveDeclaredDirection, MoveForwardsOrBackwards, MoveAnyDirection, // orthogonal
+        MoveAllForwards, MoveAllDeclared,
     GainMaterial, LoseMaterial,
 
     // Card readability prioritized over adding a type variable
@@ -67,7 +78,7 @@ public enum EffectChangeType {
     Destroy, SendToDestroyed, DestroyMaterial,
     GainControl,
     CopyName, AddNameDoomed,
-    AddEffect,
+    AddEffect, // Will need to be a different effectChange for every added effect.
     Unreveal,
     Shroud, ShroudAll,
     AddDrawPhase, AddBuildPhase, AddCombatPhase, AddAftermathPhase,
@@ -86,6 +97,8 @@ public enum EffectChangeType {
     IfYouWouldNegateACardAddThisCardToHand,
     IncreaseHandSize,
     CannotBeUsed,
+    NotTargetable,
+    NotPlaceable,
 
     RideablePayMaterial,
 
@@ -117,34 +130,34 @@ public enum EffectChangeType {
         final int n = this.ordinal();
         if (n >= 170) return 0; // Effects not mentioned in simultaneous resolution order go first.
         if (n <= 1) return 1; // Pay
-        if (n <= 5) return 2; // Target
-        if (n <= 13) return 3; // Declare / choose
-        if (n <= 14) return 4; // Reveal
-        if (n <= 15) return 5; // Unshroud
-        if (n <= 17) return 6; // Shuffle
-        if (n <= 20) return 7; // Discard
-        if (n <= 24) return 8; // Draw / return to hand
-        if (n <= 60) return 9; // Place
-        if (n <= 61) return 10; // Search
-        if (n <= 62) return 11; // Excavate
-        if (n <= 64) return 12; // Displace
-        if (n <= 65) return 13; // Undisplace
-        if (n <= 69) return 14; // Ride
-        if (n <= 73) return 15; // Swap
-        if (n <= 74) return 16; // Warp
-        if (n <= 79) return 17; // Move
-        if (n <= 81) return 18; // Gain / lose material
-        if (n <= 108) return 19; // Add counters
-        if (n <= 135) return 20; // Remove counters
-        if (n <= 138) return 21; // Restore
-        if (n <= 142) return 22; // Damage
-        if (n <= 144) return 23; // Send to Decisive
-        if (n <= 147) return 24; // Destroy
-        if (n <= 148) return 25; // Gain control
-        if (n <= 150) return 26; // Change name
-        if (n <= 151) return 27; // Add Effect
-        if (n <= 152) return 28; // Unreveal
-        if (n <= 154) return 29; // Shroud
+        if (n <= 11) return 2; // Target
+        if (n <= 19) return 3; // Declare / choose
+        if (n <= 20) return 4; // Reveal
+        if (n <= 21) return 5; // Unshroud
+        if (n <= 23) return 6; // Shuffle
+        if (n <= 26) return 7; // Discard
+        if (n <= 30) return 8; // Draw / return to hand
+        if (n <= 67) return 9; // Place
+        if (n <= 68) return 10; // Search
+        if (n <= 69) return 11; // Excavate
+        if (n <= 71) return 12; // Displace
+        if (n <= 72) return 13; // Undisplace
+        if (n <= 78) return 14; // Ride
+        if (n <= 80) return 15; // Swap
+        if (n <= 81) return 16; // Warp
+        if (n <= 91) return 17; // Move
+        if (n <= 93) return 18; // Gain / lose material
+        if (n <= 120) return 19; // Add counters
+        if (n <= 147) return 20; // Remove counters
+        if (n <= 150) return 21; // Restore
+        if (n <= 154) return 22; // Damage
+        if (n <= 156) return 23; // Send to Decisive
+        if (n <= 159) return 24; // Destroy
+        if (n <= 160) return 25; // Gain control
+        if (n <= 162) return 26; // Change name
+        if (n <= 163) return 27; // Add Effect
+        if (n <= 164) return 28; // Unreveal
+        if (n <= 166) return 29; // Shroud
         // etc
 
         return 0;
