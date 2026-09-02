@@ -53,14 +53,37 @@ public class EffectChange {
                 );
             }
 
+            case PayHealth, Damage -> {
+                return List.of(
+                    Condition.of(ConditionType.MinHealth, targets, strength)
+                );
+            }
+
+            case MultiTarget, RandomMultiTarget, UniqueTarget, RandomUniqueTarget,
+                 TargetAll, AdjacentTarget, AdjacentToOriginalTarget, NonAdjacentTarget,
+                 SameLaneTarget, SameFileTarget -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, targets, strength)
+                );
+            }
+
+            case DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection,
+                 DeclareRandomDirection -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, List.of(TargetType.Self, TargetType.canDeclare), 1)
+                );
+            }
+
+            case Choose, RandomChoose -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, List.of(TargetType.Self, TargetType.canChoose), 1)
+                );
+            }
+
             case MoveForwards -> {
                 return List.of(
                     Condition.of(ConditionType.MinThings, List.of(TargetType.Zone1f, TargetType.ZonesOnly, TargetType.UnoccupiedZones), 1)
                 );
-            }
-
-            case Damage -> {
-
             }
         }
         throw new IllegalArgumentException("EffectChangeType (" + type + ") conditions not implemented.");

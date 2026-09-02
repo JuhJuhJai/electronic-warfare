@@ -159,7 +159,10 @@ public enum TargetType {
     PlacementCostCanBeMetByOpponentsFieldCards,
 
     // Continuous checks, all automatically placed on changes.
+    // First letter being
     isTargetable,
     isPlaceable,
     isShroudable,
+    canDeclare,
+    canChoose,
 }
