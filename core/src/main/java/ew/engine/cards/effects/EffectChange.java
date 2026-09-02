@@ -42,6 +42,30 @@ public class EffectChange {
         this.duration = duration;
     }
 
+    /** Returns a List of base condition that an effect must meet to resolve.
+     * Assumes the effect is being used as a cost, thus, it must have something to resolve on.
+     */
+    private static List<Condition> getChangeCondition(EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
+        switch(type) {
+            case PayMaterial -> {
+                return List.of(
+                    Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, strength)
+                );
+            }
+
+            case MoveForwards -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, List.of(TargetType.Zone1f, TargetType.ZonesOnly, TargetType.UnoccupiedZones), 1)
+                );
+            }
+
+            case Damage -> {
+
+            }
+        }
+        throw new IllegalArgumentException("EffectChangeType (" + type + ") conditions not implemented.");
+    }
+
     public static EffectChange system(EffectChangeType type) {
         return new EffectChange(List.of(), type, List.of(TargetType.Gamestate), VariableGameNum.ZERO(), EffectDuration.INSTANT());
     }
@@ -79,7 +103,6 @@ public class EffectChange {
     public static EffectChange of(EffectChangeType type, TargetType target) {
         return of(type, List.of(target), 1);
     }
-
 
     public static EffectChange duration(EffectChangeType type, List<TargetType> targets, VariableGameNum strength, EffectDuration duration) {
         return new EffectChange(List.of(), type, targets, strength, duration);

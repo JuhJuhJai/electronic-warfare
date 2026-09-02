@@ -1576,7 +1576,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         final LivingObject user = condition.getUser();
         switch (condition.getTypeInstance()) {
             case NONE -> {
-                return false;
+                return true;
             }
 
             case Strategic -> {
@@ -1914,17 +1914,34 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         return null;
     }
 
-    /** Returns the effectChange before the given change. Returns null if the current change is the first change. */
+    /** Returns the effectChange before the given change, assuming that the user has their previous change.
+     * Returns null if the current change is the first change. */
     private EffectChangeInstance getPreviousChange(EffectStipulationObject currentChange) {
-        final List<EffectChangeInstance> changes = state.getEffectChanges();
-        int checkID = currentChange.getEffectID();
-        int i = changes.size() - 1;
-        while (i > 0) {
-            if (changes.get(i).getEffectID() <= checkID) {
-                final EffectChangeInstance previous = changes.get(i - 1);
-                if (previous.getEffectFrom() == currentChange.getEffectFrom() && (isCost(previous) == isCost(currentChange))) return previous;
+        final LivingObject user = currentChange.getUser();
+        final int checkID = currentChange.getEffectID();
+        // Checking the user's instancedPlaceCost
+        for (int i = 1; i < user.getInstancedPlaceCost().getInstanceCost().size(); i++) {
+            if (checkID == user.getInstancedPlaceCost().getInstanceCost().get(i).getEffectID()) {
+                return user.getInstancedPlaceCost().getInstanceCost().get(i - 1);
             }
-            i--;
+        }
+        for (int i = 1; i < user.getInstancedPlaceCost().getInstanceEffectChanges().size(); i++) {
+            if (checkID == user.getInstancedPlaceCost().getInstanceEffectChanges().get(i).getEffectID()) {
+                return user.getInstancedPlaceCost().getInstanceEffectChanges().get(i - 1);
+            }
+        }
+        // Checking the user's EffectInstance
+        for (EffectInstance effect : user.getInstancedEffects()) {
+            for (int i = 1; i < effect.getInstanceCost().size(); i++) {
+                if (checkID == effect.getInstanceCost().get(i).getEffectID()) {
+                    return effect.getInstanceCost().get(i - 1);
+                }
+            }
+            for (int i = 1; i < effect.getInstanceEffectChanges().size(); i++) {
+                if (checkID == effect.getInstanceEffectChanges().get(i).getEffectID()) {
+                    return effect.getInstanceEffectChanges().get(i - 1);
+                }
+            }
         }
         return null;
     }
@@ -2483,7 +2500,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
     private List<LivingObject> getUsableList(EffectChangeType used, LivingObject user, List<EffectChangeInstance> activeContinuous) {
         //noinspection unchecked
-        return (List<LivingObject>) ensureMatches(LivingObject.class, switch(used) { // Unchecked cast.
+        return (List<LivingObject>) switch(used) { // Unchecked cast.
             case PlaceUsingZonesYouControl -> state.getField().getZones().stream()
                 .filter(z -> z.getController() == user.getUser())
                 .toList();
@@ -2505,7 +2522,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             case PlaceUsingOpponentsCardsOnField -> state.getField().getCards().stream()
                 .filter(c -> c.getUser() == user.getUser().opponent()).toList();
             default -> throw new IllegalArgumentException("How did we get here?");
-        });
+        };
     }
 
     private List<CardInstance> getUsableList(TargetType used, LivingObject user, List<EffectChangeInstance> activeContinuous) {
