@@ -350,12 +350,12 @@ public class CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.chooseRandom(5),
-                            EffectChange.conditional(Condition.OPTION1(), EffectChangeType.GainMaterial, TargetType.UsingCommander, 1),
-                            EffectChange.conditional(Condition.OPTION2(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
-                            EffectChange.conditional(Condition.OPTION3(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
-                            EffectChange.conditional(Condition.OPTION4(), EffectChangeType.DrawFromOpponentsDeck, TargetType.Cards, 1), // The target type for a draw specifies which types of cards may be drawn. This usually doesn't matter.
-                            EffectChange.conditional(Condition.OPTION4(), EffectChangeType.Destroy, TargetType.Self, 1),
-                            EffectChange.conditional(Condition.OPTION5(), EffectChangeType.ReturnToHand, TargetType.Self, 1)
+                            EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.GainMaterial, TargetType.UsingCommander, 1),
+                            EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
+                            EffectChange.conditional(Condition.CHOICE3(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
+                            EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.DrawFromOpponentsDeck, TargetType.Cards, 1), // The target type for a draw specifies which types of cards may be drawn. This usually doesn't matter.
+                            EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.Destroy, TargetType.Self, 1),
+                            EffectChange.conditional(Condition.CHOICE5(), EffectChangeType.ReturnToHand, TargetType.Self, 1)
                         ))
                     )
                 ));
