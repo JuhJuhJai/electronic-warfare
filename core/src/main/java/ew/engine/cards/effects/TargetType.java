@@ -63,6 +63,9 @@ public enum TargetType {
     ZonesYouControl,
     ZonesYouDontControl,
 
+    ZonesAdjacentToThisLane, // Excludes the lane "this" is in
+    ZonesAdjacentToThisFile, // Excludes the file "this" is in
+
     // Card targets
     Cards,
     CardsExceptThisCard,
@@ -121,6 +124,15 @@ public enum TargetType {
     CardsNotDiscarded,
     CardsNotDisplaced,
 
+    CardsThatCanMoveForwards,
+    CardsThatCanMoveBackwards,
+    CardsThatCanMoveLeft,
+    CardsThatCanMoveRight,
+    CardsThatCanMoveForwardsOrBackwards,
+    CardsThatCanMoveLeftOrRight,
+
+    CardsWithSpaceToBePlaced,
+
     // Rideability checks
     RideableCards,
     RideableCardsWithoutARider,
@@ -159,14 +171,24 @@ public enum TargetType {
     PlacementCostCanBeMetByOpponentsFieldCards,
 
     // Continuous checks, all automatically placed on changes.
-    // First letter being uncapitalized is intentional.
+    // These all have individual functions that take active continuous in Engine.
     isTargetable,
     isPlaceable,
     isShroudable,
     canDeclare,
     canChoose,
     canRestore,
+    canGainCounters,
+    canLoseCounters,
+    canSwap,
+    canBeDestroyed,
+    canBeDiscarded,
+    canBeDisplaced,
+    canBePlaced,
+    canAddToHand,
+    lessThan7DreamCountersORcanGainMoreThan7DreamCounter,
 
     // Commander
     canGainMaterial,
+    canDraw, // Is true even with an empty deck. Draw effects instead deal damage.
 }

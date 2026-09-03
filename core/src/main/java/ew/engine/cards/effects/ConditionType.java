@@ -26,8 +26,9 @@ public enum ConditionType {
     MinOverchargeCounters,
 
     MaxEffectPerTurn,
-    IfLastChangeResolved, // Only use as a
+    MaxEffectPerPhase,
     Exclusive,
+    IfLastChangeResolved,
 
     AbleToRideCard,
 

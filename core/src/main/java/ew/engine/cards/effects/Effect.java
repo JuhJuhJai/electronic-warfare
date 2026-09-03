@@ -153,7 +153,7 @@ public class Effect {
     }
 
     public static Effect FIELD_TRIGGER(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return TRIGGER(effectText, usableWhileShrouded, Stream.of(List.of(Condition.inPosition(TargetType.CardsOnTheField)), conditions).flatMap(List::stream).toList(), cost, effect);
+        return TRIGGER(effectText, usableWhileShrouded, Stream.concat(Stream.of(Condition.inPosition(TargetType.CardsOnTheField)), conditions.stream()).toList(), cost, effect);
     }
 
     public static Effect FIELD_TRIGGER(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
@@ -178,7 +178,7 @@ public class Effect {
     }
 
     public static Effect FIELD_ACTIVATABLE(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return ACTIVATABLE(effectText, usableWhileShrouded, Stream.of(List.of(Condition.inPosition(TargetType.CardsOnTheField)), conditions).flatMap(List::stream).toList(), cost, effect);
+        return ACTIVATABLE(effectText, usableWhileShrouded, Stream.concat(Stream.of(Condition.inPosition(TargetType.CardsOnTheField)), conditions.stream()).toList(), cost, effect);
     }
 
     public static Effect FIELD_ACTIVATABLE(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
@@ -202,7 +202,7 @@ public class Effect {
         return Effect.ACTION(effectText, false, conditions, cost, effect);
     }
 
-    // Actions don't need conditions as the resolver already checks for the base condition of it being the combat phase and their lane being selected.
+    // Actions don't need conditions as the resolver already checks for the base condition of it being the combat phase and their lane being selected, while the card is on the field.
     public static Effect ACTION(String effectText, List<EffectChange> cost, List<EffectChange> effect) {
         return Effect.ACTION(effectText, List.of(), cost, effect);
     }

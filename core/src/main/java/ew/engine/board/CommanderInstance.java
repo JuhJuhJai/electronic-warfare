@@ -109,7 +109,7 @@ public final class CommanderInstance implements LivingObject {
     public SideID getOwner()            { return sideID; }
     public SideID getController()       { return sideID; }
     public SideID getUser()             { return sideID; }
-    public int getOriginalID()          { return instanceID * -1; }
+    public int getOriginalID()          { return -1; } // Commanders have the same originalID.
     public int getInstanceID()          { return instanceID; }
     public int getPriority()            { return priority; }
     public List<TargetInstance> getTarget() { return target; }

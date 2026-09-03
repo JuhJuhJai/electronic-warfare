@@ -49,6 +49,10 @@ public class Condition {
         return new Condition(List.of(), ConditionType.MaxEffectPerTurn, List.of(TargetType.Self), VariableGameNum.Num(perTurn));
     }
 
+    public static Condition UsesPerPhase(int perPhase) {
+        return new Condition(List.of(), ConditionType.MaxEffectPerPhase, List.of(TargetType.Self), VariableGameNum.Num(perPhase));
+    }
+
     public static Condition Exclusive() {
         return new Condition(List.of(), ConditionType.Exclusive, List.of(TargetType.Self), VariableGameNum.ONE());
     }
@@ -57,13 +61,13 @@ public class Condition {
         return new Condition(List.of(), ConditionType.Exclusive, List.of(TargetType.Self), VariableGameNum.Num(perTurn));
     }
 
-    /** Use only for effectChange condition. */
-    public static Condition andIfYouDo() {
+    /** Use only for effectChange condition. Checks whether the last change resolved. */
+    public static Condition AndIfYouDo() {
         return new Condition(List.of(), ConditionType.IfLastChangeResolved, List.of(TargetType.Self), VariableGameNum.ONE());
     }
 
     public static Condition Timing(ConditionType timingPoint) {
-        return new Condition(List.of(), timingPoint, List.of(TargetType.Gamestate), VariableGameNum.ZERO());
+        return new Condition(List.of(), timingPoint, List.of(TargetType.Gamestate), VariableGameNum.ONE());
     }
 
     public static Condition of(ConditionType type, List<TargetType> targetType, VariableGameNum check) {

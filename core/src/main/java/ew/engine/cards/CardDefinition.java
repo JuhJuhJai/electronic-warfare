@@ -197,14 +197,13 @@ public class CardDefinition {
                     Effect.ACTION(
                         "Collect - Remove x Energy Counters from cards you control and target a card → the target restores x (max 2).",
                         new ArrayList<Condition>(List.of(
-                            Condition.inPosition(TargetType.CardsOnTheField),
                             Condition.of(ConditionType.MinEnergyCounters, TargetType.CardsYouControl, 1)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.RemoveEnergyCounters, TargetType.CardsYouControl,
                                 VariableGameNum.DefineX(1, 2)
                             ),
-                            Target.of(List.of(TargetType.FieldZones, TargetType.Cards))
+                            Target.of(List.of(TargetType.CardsOnTheField))
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.Restore, TargetType.Target, VariableGameNum.PreviousX())

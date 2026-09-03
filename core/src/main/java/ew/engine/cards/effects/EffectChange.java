@@ -43,66 +43,6 @@ public class EffectChange {
         this.duration = duration;
     }
 
-    /** Returns a List of base condition that an effect must meet to resolve.
-     * Assumes the effect is being used as a cost, thus, it must have something to resolve on.
-     */
-    private static List<Condition> getChangeCondition(EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
-        switch(type) {
-            case PayMaterial -> {
-                return List.of(
-                    Condition.of(ConditionType.MinMaterial, targets, strength)
-                );
-            }
-
-            case PayHealth, Damage -> {
-                return List.of(
-                    Condition.of(ConditionType.MinHealth, targets, strength)
-                );
-            }
-
-            case GainMaterial -> {
-                return List.of(
-                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canGainMaterial)).toList(), 1)
-                );
-            }
-
-            // Add proper condition types for these
-            case MultiTarget, RandomMultiTarget, UniqueTarget, RandomUniqueTarget,
-                 TargetAll, AdjacentTarget, AdjacentToOriginalTarget, NonAdjacentTarget,
-                 SameLaneTarget, SameFileTarget -> {
-                return List.of(
-                    Condition.of(ConditionType.MinThings, targets, strength)
-                );
-            }
-
-            case DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection,
-                 DeclareRandomDirection -> {
-                return List.of(
-                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canDeclare)).toList(), 1)
-                );
-            }
-
-            case Choose, RandomChoose -> {
-                return List.of(
-                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canChoose)).toList(), 1)
-                );
-            }
-
-            case MoveForwards -> {
-                return List.of(
-                    Condition.of(ConditionType.MinThings, List.of(TargetType.Zone1f, TargetType.ZonesOnly, TargetType.UnoccupiedZones), 1)
-                );
-            }
-
-            case Restore -> {
-                return List.of(
-                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canRestore)).toList(), 1)
-                );
-            }
-        }
-        throw new IllegalArgumentException("EffectChangeType (" + type + ") conditions not implemented.");
-    }
-
     public static EffectChange system(EffectChangeType type) {
         return new EffectChange(List.of(), type, List.of(TargetType.Gamestate), VariableGameNum.ZERO(), EffectDuration.INSTANT());
     }
@@ -222,4 +162,184 @@ public class EffectChange {
         return conditional(condition, type, List.of(target), VariableGameNum.Num(strength), duration);
     }
 
+
+
+    /** Returns a List of base condition that an effect must meet to resolve.
+     * Assumes the effect is being used as a cost, thus, it must have something to resolve on.
+     */
+    private static List<Condition> getChangeCondition(EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
+        switch(type) {
+            case PayMaterial -> {
+                return List.of(
+                    Condition.of(ConditionType.MinMaterial, targets, strength)
+                );
+            }
+
+            case PayHealth, Damage -> {
+                return List.of(
+                    Condition.of(ConditionType.MinHealth, targets, strength)
+                );
+            }
+
+            case GainMaterial -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canGainMaterial)).toList(), 1)
+                );
+            }
+
+            // Add proper condition types for these
+            case MultiTarget, RandomMultiTarget, UniqueTarget, RandomUniqueTarget,
+                 TargetAll, AdjacentTarget, AdjacentToOriginalTarget, NonAdjacentTarget,
+                 SameLaneTarget, SameFileTarget -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, targets, strength)
+                );
+            }
+
+            case DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection,
+                 DeclareRandomDirection -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canDeclare)).toList(), 1)
+                );
+            }
+
+            case Choose, RandomChoose -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canChoose)).toList(), 1)
+                );
+            }
+
+            case MoveForwards -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.CardsThatCanMoveForwards)).toList(), 1)
+                );
+            }
+
+            case MoveBackwards -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.CardsThatCanMoveBackwards)).toList(), 1)
+                );
+            }
+
+            case MoveLeft -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.CardsThatCanMoveLeft)).toList(), 1)
+                );
+            }
+
+            case MoveRight -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.CardsThatCanMoveRight)).toList(), 1)
+                );
+            }
+
+            case MoveLeftOrRight -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.CardsThatCanMoveLeftOrRight)).toList(), 1)
+                );
+            }
+
+            case MoveForwardsOrBackwards -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.CardsThatCanMoveForwardsOrBackwards)).toList(), 1)
+                );
+            }
+
+            case Restore -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canRestore)).toList(), 1)
+                );
+            }
+
+            case AddEnergyCounters, AddBountyCounters, AddScrapCounters, AddTideCounters, AddRageCounters, AddSturdyCounters,
+                 AddSiGNLCounters, AddTravelCounters, AddFervorCounters, AddStorageCounters, AddUndeadCounters,
+                 AddVirtueCounters, AddSinCounters, AddInjectionCounters, AddVeilCounters,
+                 AddOverchargeCounters, AddFortificationCounters, AddFrozenCounters, AddFlameCounters, AddInfectionCounters,
+                 AddEtherealCounters, AddMomentumCounters,
+                 AddDamageEcho, AddRestoreEcho, CopyEcho,
+                 AddRageCountersToMaterial -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canGainCounters)).toList(), 1)
+                );
+            }
+
+            case AddDreamCounters -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canGainCounters,
+                        TargetType.lessThan7DreamCountersORcanGainMoreThan7DreamCounter)).toList(), 1)
+                );
+            }
+
+            case RemoveCounters, RemoveEnergyCounters, RemoveBountyCounters, RemoveScrapCounters, RemoveTideCounters,
+                 RemoveRageCounters, RemoveSturdyCounters, RemoveSiGNLCounters, RemoveTravelCounters, RemoveFervorCounters,
+                 RemoveStorageCounters, RemoveUndeadCounters, RemoveVirtueCounters, RemoveSinCounters, RemoveDreamCounters,
+                 RemoveInjectionCounters, RemoveVeilCounters, RemoveOverchargeCounters, RemoveFortificationCounters,
+                 RemoveFrozenCounters, RemoveFlameCounters, RemoveInfectionCounters, RemoveEtherealCounters,
+                 RemoveMomentumCounters,
+                 RemoveEcho, RemoveDamageEcho, RemoveRestoreEcho -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canLoseCounters)).toList(), 1)
+                );
+            }
+
+            case Place, PlaceAdjacentToThisCard, PlaceOnTarget, PlaceWithNoCost, PlaceWithNoCostOnTarget,
+                 PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
+                 PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
+                 PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
+                 PlaceTargetNameToken -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canBePlaced, TargetType.CardsWithSpaceToBePlaced)).toList(), strength)
+                );
+            }
+
+            case PlaceAnyAmount -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.CardsWithSpaceToBePlaced)).toList(), 1)
+                );
+            }
+
+            case SwapSelf, SecretlySwapSelf -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.NotSelf, TargetType.canSwap)).toList(), 1)
+                );
+            }
+
+            case Swap2Choices, SecretlySwap2Choices -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canSwap)).toList(), 2)
+                );
+            }
+
+            case Destroy -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canBeDestroyed)).toList(), strength)
+                );
+            }
+
+            case Discard -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canBeDiscarded)).toList(), strength)
+                );
+            }
+
+            case Displace -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canBeDisplaced)).toList(), strength)
+                );
+            }
+
+            case Draw, DrawFromOpponentsDeck -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canDraw)).toList(), 1)
+                );
+            }
+
+            case ReturnToHand -> {
+                return List.of(
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canAddToHand)).toList(), 1)
+                );
+            }
+        }
+        throw new IllegalArgumentException("EffectChangeType (" + type + ") conditions not implemented.");
+    }
 }

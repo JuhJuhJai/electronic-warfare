@@ -33,7 +33,7 @@ public enum EffectChangeType {
     Discard, SendToDiscard, DiscardMaterial,
     Draw, DrawFromOpponentsDeck, ReturnToHand, ReturnMaterialToHand,
     Place, PlaceAdjacentToThisCard, PlaceOnTarget, PlaceWithNoCost, PlaceWithNoCostOnTarget,
-    PlaceAnyAmount, // Other place effects may only place up to strength, this can place any number possible that match the target, paying place cost.
+        PlaceAnyAmount, // Other place effects may only place equal to strength, this can place any number possible that match the target, paying place cost. Ignores strength.
         PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
         PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
         PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
@@ -49,7 +49,7 @@ public enum EffectChangeType {
     Undisplace,
     RideAdjacent, /* the following ride effects make the choice ride the target */
         RideByEffect, RideWithoutCost, RideWithoutCostHeedingRestrictions,
-    SwapWithTarget, SecretlySwapWithTarget, Swap2Choices, SecretlySwap2Choices, // Swap can also be used on cards not on the field, if not specified
+    SwapSelf, SecretlySwapSelf, Swap2Choices, SecretlySwap2Choices, // Swap can also be used on cards not on the field, if not specified
     Warp,
     MoveForwards, MoveBackwards, MoveLeftOrRight, MoveLeft, MoveRight,
         MoveDeclaredDirection, MoveForwardsOrBackwards, MoveAnyDirection, // orthogonal
