@@ -159,10 +159,14 @@ public enum TargetType {
     PlacementCostCanBeMetByOpponentsFieldCards,
 
     // Continuous checks, all automatically placed on changes.
-    // First letter being
+    // First letter being uncapitalized is intentional.
     isTargetable,
     isPlaceable,
     isShroudable,
     canDeclare,
     canChoose,
+    canRestore,
+
+    // Commander
+    canGainMaterial,
 }

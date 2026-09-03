@@ -114,27 +114,27 @@ public class Condition {
         return conditional(checkCondition, type, List.of(targetType), VariableGameNum.Num(check));
     }
 
-    public static Condition OPTION1() {
+    public static Condition CHOICE1() {
         return of(ConditionType.Choice, TargetType.Self, 1);
     }
 
-    public static Condition OPTION2() {
+    public static Condition CHOICE2() {
         return of(ConditionType.Choice, TargetType.Self, 2);
     }
 
-    public static Condition OPTION3() {
+    public static Condition CHOICE3() {
         return of(ConditionType.Choice, TargetType.Self, 3);
     }
 
-    public static Condition OPTION4() {
+    public static Condition CHOICE4() {
         return of(ConditionType.Choice, TargetType.Self, 4);
     }
 
-    public static Condition OPTION5() {
+    public static Condition CHOICE5() {
         return of(ConditionType.Choice, TargetType.Self, 5);
     }
 
-    public static Condition OPTION6() {
+    public static Condition CHOICE6() {
         return of(ConditionType.Choice, TargetType.Self, 6);
     }
 }

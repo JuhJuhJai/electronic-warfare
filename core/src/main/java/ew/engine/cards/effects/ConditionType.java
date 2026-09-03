@@ -55,6 +55,7 @@ public enum ConditionType {
     CardDestroyedOrDiscarded,
     CardDestroyedExceptByAttack,
     CardDestroyedExceptByAttackOrDiscarded,
+    CardDestroyedExceptByOpponent,
 
     CardPlaced,
     CardUnshrouded,
