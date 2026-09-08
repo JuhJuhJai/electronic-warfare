@@ -810,8 +810,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         final EffectChangeType currentType = change.getType();
 
         switch (change.getType()) {
-            // Effects which can only be done on one of the available targets.
-            case Damage, HalveHealthRoundedUp, HalveHealthRoundedDown, Restore -> {
+            // Effects which can only be done on one of the available targets, and don't need additional information.
+            case Damage, Restore -> {
                 for (LivingObject l : availableTargets) {
                     choiceList.add(List.of(
                         new GameChoiceChange(
@@ -878,7 +878,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 choiceList.add(List.of(
                     new GameChoiceChange(
                         change,
-                        availableTargets.stream().filter(c -> canMoveSomeDirection(c, List.of(Direction.FORWARD), activeContinuous)).toList(),
+                        availableTargets.stream().filter(c -> canMoveSomeDirection(c, Direction.FORWARD, activeContinuous)).toList(),
                         List.of(
                             strength
                         )
@@ -890,7 +890,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 choiceList.add(List.of(
                     new GameChoiceChange(
                         change,
-                        availableTargets.stream().filter(c -> canMoveSomeDirection(c, List.of(Direction.toDirection(user.getDeclaredDirection())), activeContinuous)).toList(),
+                        availableTargets.stream().filter(c -> canMoveSomeDirection(c, Direction.toDirection(user.getDeclaredDirection()), activeContinuous)).toList(),
                         List.of(
                             strength
                         )
@@ -914,12 +914,27 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
             // Multiple things in one choice, but not on the same target.
             // Strength determines how long the single added list is - information for these choices is an empty list.
-            case UniqueTarget, Search, Reveal, Unshroud, Shuffle, SendToDiscard, SendToDestroyed, SendToDecisiveDeck -> {
-                choiceList.add(getPlayerChoiceOfUniqueChoices(controller, change, strength, activeContinuous, availableTargets));
+            case UniqueTarget, Reveal, Shuffle, SendToDiscard, SendToDestroyed, SendToDecisiveDeck -> {
+                choiceList.add(getPlayerChoiceOfUniqueChoices(controller, change, strength, availableTargets, activeContinuous));
+            }
+
+            case HalveHealthRoundedUp, HalveHealthRoundedDown -> {
+                choiceList.add(getPlayerChoiceOfUniqueChoices(controller, change, strength, availableTargets, activeContinuous,
+                l -> l.getPosition().getBoardLocation() == BoardLocation.FIELD));
+            }
+
+            case Search -> {
+                choiceList.add(getPlayerChoiceOfUniqueChoices(controller, change, strength, availableTargets, activeContinuous,
+                    l -> l.getPosition().getBoardLocation() == BoardLocation.DECK_ONE || l.getPosition().getBoardLocation() == BoardLocation.DECK_TWO));
+            }
+
+            case Unshroud -> {
+                choiceList.add(getPlayerChoiceOfUniqueChoices(controller, change, strength, availableTargets, activeContinuous,
+                    l -> l.isShrouded() && l.getPosition().getBoardLocation() == BoardLocation.FIELD));
             }
 
             case RandomUniqueTarget -> {
-                choiceList.add(getPlayerChoiceOfUniqueChoices(toRandom(controller), change, strength, activeContinuous, availableTargets));
+                choiceList.add(getPlayerChoiceOfUniqueChoices(toRandom(controller), change, strength, availableTargets, activeContinuous));
             }
 
             case AdjacentTarget -> {
@@ -929,17 +944,17 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 choiceList.add(choices);
             }
 
+            case NonAdjacentTarget -> {
+                List<GameChoiceChange> choices = new ArrayList<>();
+                setSingleTargetChoice(controller, choices, strength, change, availableTargets, activeContinuous,
+                    l -> choices.stream().noneMatch(t -> t.getTarget().get(0).getPosition().isAdjacent(l.getPosition())));
+                choiceList.add(choices);
+            }
+
             case AdjacentToOriginalTarget -> {
                 List<GameChoiceChange> choices = new ArrayList<>();
                 setSingleTargetChoice(controller, choices, strength, change, availableTargets, activeContinuous,
                     l -> choices.get(0).getTarget().get(0).getPosition().isAdjacent(l.getPosition()));
-                choiceList.add(choices);
-            }
-
-            case NonAdjacentTarget -> {
-                List<GameChoiceChange> choices = new ArrayList<>();
-                setSingleTargetChoice(controller, choices, strength, change, availableTargets, activeContinuous,
-                    l -> !choices.get(0).getTarget().get(0).getPosition().isAdjacent(l.getPosition()));
                 choiceList.add(choices);
             }
 
@@ -1164,28 +1179,28 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                                      List<Direction> directions) {
         List<GameChoiceChange> choices = new ArrayList<>();
         for (LivingObject choice : availableTargets) {
-            if (canMoveSomeDirection(choice, directions, activeContinuous)) {
-                choices.add(new GameChoiceChange(
-                    change,
-                    choice,
-                    List.of(
-                        strength
-                    )
-                ));
+            for (Direction direction : directions) {
+                if (canMoveSomeDirection(choice, direction, activeContinuous)) {
+                    choices.add(new GameChoiceChange(
+                        change,
+                        choice,
+                        List.of(
+                            strength,
+                            direction.toDeclared()
+                        )
+                    ));
+                }
             }
         }
         return choices;
     }
 
     /** True if the card can move at least 1 zone in any of the given Direction. */
-    private boolean canMoveSomeDirection(LivingObject choice, List<Direction> directions, List<EffectChangeInstance> activeContinuous) {
-        for (Direction direction : directions) {
-            final Position movesFrom = choice.getPosition();
-            if (movesFrom.getBoardLocation() != BoardLocation.FIELD) return false;
-            Position movesTo = Position.resolveFieldPosition(Field.step(choice.getUser(), movesFrom, direction));
-            if (!state.getField().getZoneAt(movesTo).isOccupied()) return true;
-        }
-        return false;
+    private boolean canMoveSomeDirection(LivingObject choice, Direction direction, List<EffectChangeInstance> activeContinuous) {
+        final Position movesFrom = choice.getPosition();
+        if (movesFrom.getBoardLocation() != BoardLocation.FIELD) return false;
+        Position movesTo = Position.resolveFieldPosition(Field.step(choice.getUser(), movesFrom, direction));
+        return !state.getField().getZoneAt(movesTo).isOccupied();
     }
 
     /** Returns the placement choice(s) a commander chooses that places Tokens, following other params. */
@@ -1399,8 +1414,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     private List<GameChoiceChange> getPlayerChoiceOfUniqueChoices(ControllerInstance controller,
                                                                   EffectChangeInstance change,
                                                                   int strength,
-                                                                  List<EffectChangeInstance> activeContinuous,
-                                                                  List<LivingObject> targets) {
+                                                                  List<LivingObject> targets,
+                                                                  List<EffectChangeInstance> activeContinuous) {
         List<GameChoiceChange> choice = new ArrayList<>();
         setSinglePlayerChoice(controller, choice, strength, change, targets, activeContinuous, o -> choice.stream().noneMatch(c -> c.getTarget().contains(o)));
         return choice;
@@ -1535,7 +1550,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     /**
      * Given an effectObject (EffectInstance, EffectChangeInstance, or ConditionInstance),
      * returns whether the effect can be used by checking its stated conditions (and some preconditions).
-     * This is the ONLY way that effects are checked.
+     * This is the ONLY way that effects are checked for legality.
      */
     private boolean checkEffectConditions(EffectStipulationObject effect, List<EffectChangeInstance> activeConstantContinuous, int usedByEffectID) {
         if (!state.gameGoing) return false;
@@ -1598,6 +1613,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     if (check.getPrecision() < checkVal) return false;
                 }
                 return true;
+            }
+
+            case HigherThan0Strength -> {
+                return checkVal > 0;
             }
 
             case AvailableAttackPlacementSpace -> {
@@ -2201,15 +2220,14 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
                     // then resolve
                     final List<ZoneInstance> zones = new ArrayList<>(state.getZones());
-                    zones.removeIf(candidate -> switch(currentType) {
-                        case ZonesAdjacentToTarget -> zoneTargets.stream()
-                            .noneMatch(z -> z.getPosition().isAdjacent(candidate.getPosition()));
-                        case ZonesInTargetsLane -> zoneTargets.stream()
-                            .noneMatch(z -> z.getPosition().getLane() == candidate.getPosition().getLane());
-                        case ZonesInTargetsFile -> zoneTargets.stream()
-                            .noneMatch(z -> z.getPosition().getFile() == candidate.getPosition().getFile());
-                        default -> false;
-                    });
+                    switch(currentType) {
+                        case ZonesAdjacentToTarget -> zones.removeIf(candidate -> zoneTargets.stream()
+                            .noneMatch(z -> z.getPosition().isAdjacent(candidate.getPosition())));
+                        case ZonesInTargetsLane -> zones.removeIf(candidate -> zoneTargets.stream()
+                            .noneMatch(z -> z.getPosition().getLane() == candidate.getPosition().getLane()));
+                        case ZonesInTargetsFile -> zones.removeIf(candidate -> zoneTargets.stream()
+                            .noneMatch(z -> z.getPosition().getFile() == candidate.getPosition().getFile()));
+                    }
 
                     availableChoices.removeIf(candidate -> zones.stream()
                         .map(ZoneInstance::getPosition)
@@ -2409,7 +2427,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                     .getValue(state, sideIDtoController(usingEffect.getUser().getUser()), usingEffect, candidate, activeConstantContinuous);
                                 return neededHealth > availableHealth;
                             }
-                            default -> { return true; } // the card doesn't have a "uses cards" condition first, so it doesn't use cards to place.
+                            default -> { return true; } // the card doesn't have a "uses cards" condition first, so it doesn't use cards to place, thus it needs to be removed.
                         }
                     });
                 }

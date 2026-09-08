@@ -20,6 +20,7 @@ public enum TargetType {
     // A Target that mentions Target is used when a TargetField or TargetOffField is explicitly stated before
     Target,
     ExceptUsersTargets,
+    OccupyingTargetsZone,
 
     // Declared types also are used when a Declaration is made beforehand.
     DeclaredName,
@@ -43,6 +44,7 @@ public enum TargetType {
     // For effects other than the above, zone targets include the cards in the zones.
     FieldZones,
     OccupiedZones,
+    OccupyingThisZone, // Targets every card with the same onField position as this card
     UnoccupiedZones,
     ZonesOnYourSide,
     ZonesOnYourOpponentsSide,
@@ -132,6 +134,11 @@ public enum TargetType {
     CardsThatCanMoveLeftOrRight,
 
     CardsWithSpaceToBePlaced,
+    CardsWithSpaceToBePlacedAfterUse,
+
+    // Things that could potentially apply to cards as well as zones
+    Revealed,
+    NotRevealed,
 
     // Rideability checks
     RideableCards,
@@ -160,7 +167,7 @@ public enum TargetType {
 
     // PlacementCostCanBeMet excludes the card that would be placed from using itself.
     PlacementCostCanBeMetByUsersFieldCards,
-    PlacementCostCanBeMetByUsersCardsInHand,
+    PlacementCostCanBeMetByUsersCardsInHand, PlacementCostCanBeMetByUsersCardsInHandOrNormally,
     PlacementCostCanBeMetByUsersDestroyedCards,
     PlacementCostCanBeMetByUsersDiscardedCards,
     PlacementCostCanBeMetByUsersDisplacedCards,
@@ -169,22 +176,25 @@ public enum TargetType {
     PlacementCostCanBeMetByTargets,
     PlacementCostCanBeMetByAnyFieldCards,
     PlacementCostCanBeMetByOpponentsFieldCards,
+    PlacementCostCanBeMetByUsersZones,
 
     // Continuous checks, all automatically placed on changes.
     // These all have individual functions that take active continuous in Engine.
     isTargetable,
     isPlaceable,
     isShroudable,
+    isRevealable,
+    isUnrevealable,
+    isSwappable,
+    isMoveable, // has immobile
     canDeclare,
     canChoose,
     canRestore,
     canGainCounters,
     canLoseCounters,
-    canSwap,
     canBeDestroyed,
     canBeDiscarded,
     canBeDisplaced,
-    canBePlaced,
     canAddToHand,
     lessThan7DreamCountersORcanGainMoreThan7DreamCounter,
 

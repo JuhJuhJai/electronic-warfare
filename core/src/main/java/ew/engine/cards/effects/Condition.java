@@ -66,6 +66,10 @@ public class Condition {
         return new Condition(List.of(), ConditionType.IfLastChangeResolved, List.of(TargetType.Self), VariableGameNum.ONE());
     }
 
+    public static Condition OPTIONAL() {
+        return new Condition(List.of(), ConditionType.Optional, List.of(), VariableGameNum.ONE());
+    }
+
     public static Condition Timing(ConditionType timingPoint) {
         return new Condition(List.of(), timingPoint, List.of(TargetType.Gamestate), VariableGameNum.ONE());
     }

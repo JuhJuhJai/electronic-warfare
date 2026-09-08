@@ -37,15 +37,9 @@ public class CardDefinition {
                 // This placeholder card doesn't use any abbreviation.
                 placeCost = Effect.PLACE_COST(
                     "1 Material.",
-                    false,
-                    new ArrayList<Condition>(Arrays.asList(
-                        Condition.conditional(List.of(), ConditionType.MinMaterial, TargetType.UsingCommander, VariableGameNum.Num(1)),
-                        Condition.conditional(List.of(), ConditionType.AvailableAttackPlacementSpace, TargetType.UsingCommander, VariableGameNum.Num(1))
-                    )),
                     new ArrayList<EffectChange>(List.of(
                         EffectChange.conditional(List.of(), EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Num(1))
-                    )),
-                    new ArrayList<EffectChange>()
+                    ))
                 );
 
                 effects = new ArrayList<Effect>(List.of(
@@ -196,9 +190,6 @@ public class CardDefinition {
                     ),
                     Effect.ACTION(
                         "Collect - Remove x Energy Counters from cards you control and target a card → the target restores x (max 2).",
-                        new ArrayList<Condition>(List.of(
-                            Condition.of(ConditionType.MinEnergyCounters, TargetType.CardsYouControl, 1)
-                        )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.RemoveEnergyCounters, TargetType.CardsYouControl,
                                 VariableGameNum.DefineX(1, 2)
@@ -231,13 +222,10 @@ public class CardDefinition {
                             EffectChange.of(EffectChangeType.MoveAnyDirection, TargetType.Self, 1)
                         ))
                     ),
-                    Effect.TRIGGER(
+                    Effect.FIELD_TRIGGER(
                         "If the combat phase begins, remove 1 Tide Counter from this card → move this card forwards or backwards 1 zone.",
                         new ArrayList<Condition>(List.of(
-                            Condition.inPosition(TargetType.CardsOnTheField),
-                            Condition.Timing(ConditionType.CombatPhaseBegins),
-                            Condition.of(ConditionType.MinTideCounters, TargetType.Self, 1),
-                            Condition.of(ConditionType.MinThings, List.of(TargetType.ZonesAdjacentToThis, TargetType.ZonesInThisLane, TargetType.UnoccupiedZones), 1)
+                            Condition.Timing(ConditionType.CombatPhaseBegins)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.RemoveTideCounters, TargetType.Self, 1)
@@ -289,15 +277,14 @@ public class CardDefinition {
                             "place a shrouded Conspiracy Token, then you can secretly swap the positions of " +
                             "two shrouded cards you own in attack zones.",
                         new ArrayList<Condition>(List.of(
-                            Condition.of(ConditionType.MinThings, List.of(TargetType.FieldZones, TargetType.ShroudedCards, TargetType.CardsYouControl), 1),
-                            Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, 3)
+                            Condition.of(ConditionType.MinThings, List.of(TargetType.FieldZones, TargetType.ShroudedCards, TargetType.CardsYouControl), 1)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, 3)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.PlaceConspiracyToken, List.of(TargetType.ZonesOnly, TargetType.AttackZones), 1),
-                            EffectChange.of(EffectChangeType.SecretlySwap2Choices, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
+                            EffectChange.conditional(Condition.OPTIONAL(), EffectChangeType.SecretlySwap2Choices, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
                         ))
                     )
                 ));
@@ -313,7 +300,7 @@ public class CardDefinition {
                 attribute = CardAttribute.Human;
                 health = 1;
 
-                placeCost = Effect.TOKEN_MATERIAL(CardType.TOKENATTACK);
+                placeCost = Effect.TOKEN_COST(); // which is nothing
 
                 effects = new ArrayList<Effect>(List.of(
                     Effect.UNSHROUD(
@@ -340,7 +327,8 @@ public class CardDefinition {
                         "Once per turn → " +
                             "randomly choose 1: (1) Gain 1 Material. (2) Move a machine card you control backwards 1 zone. " +
                             "(3) Move a machine card you control forwards 1 zone. (4) Draw 1 card from your opponent's deck, " +
-                            "then destroy this card. (5) Return this card to the hand.",
+                            "then destroy this card. (5) Return this card to the hand, and if you do, place a machine card " +
+                            "from your hand except this card, paying its place cost minus 2.",
                         new ArrayList<Condition>(List.of(
                             Condition.UsesPerTurn(1)
                         )),
@@ -352,9 +340,11 @@ public class CardDefinition {
                             EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.GainMaterial, TargetType.UsingCommander, 1),
                             EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
                             EffectChange.conditional(Condition.CHOICE3(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
-                            EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.DrawFromOpponentsDeck, TargetType.Cards, 1), // The target type for a draw specifies which types of cards may be drawn. This usually doesn't matter.
+                            EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.DrawFromOpponentsDeck, TargetType.UsingCommander, 1),
                             EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.Destroy, TargetType.Self, 1),
-                            EffectChange.conditional(Condition.CHOICE5(), EffectChangeType.ReturnToHand, TargetType.Self, 1)
+                            EffectChange.conditional(Condition.CHOICE5(), EffectChangeType.ReturnToHand, TargetType.Self, 1),
+                            EffectChange.conditional(List.of(Condition.AndIfYouDo(), Condition.CHOICE5()), EffectChangeType.PlaceSubtractingMaterial,
+                                List.of(TargetType.CardsInHand, TargetType.CardsYouOwn, TargetType.CardsExceptThisCard), 2)
                         ))
                     )
                 ));
@@ -417,14 +407,13 @@ public class CardDefinition {
                         "While this card is in your hand, reveal this card → " +
                             "place a ritual card from your hand using card(s) from your hand.",
                         new ArrayList<Condition>(List.of(
-                            Condition.inPosition(List.of(TargetType.CardsInHand, TargetType.UnrevealedCards)),
-                            Condition.of(ConditionType.MinThings, List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.RitualCards, TargetType.PlacementCostCanBeMetByUsersCardsInHand), 1)
+                            Condition.inPosition(List.of(TargetType.CardsInHand))
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.duration(EffectChangeType.Reveal, TargetType.Self, 1, new EffectDuration(ConditionType.AftermathPhaseEnds, 1))
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.PlaceUsingHand, List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.RitualCards, TargetType.PlacementCostCanBeMetByUsersCardsInHand), 1)
+                            EffectChange.of(EffectChangeType.PlaceUsingHand, List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.RitualCards), 1)
                         ))
                     ),
                     Effect.ACTION(

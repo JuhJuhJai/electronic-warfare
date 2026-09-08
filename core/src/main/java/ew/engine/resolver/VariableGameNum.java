@@ -30,6 +30,15 @@ public class VariableGameNum {
         return new VariableGameNum(copyNum.baseValue, copyNum.type, copyNum.modifier, copyNum.min, copyNum.max, copyNum.isSet);
     }
 
+    public static VariableGameNum CopyDifferentType(VariableGameNum copyNum, VariableNumType newType) {
+        return new VariableGameNum(copyNum.baseValue, newType, copyNum.modifier, copyNum.min, copyNum.max, copyNum.isSet);
+    }
+
+    public static VariableGameNum MinCopy(VariableGameNum copyNum) {
+        if (copyNum.min != null) return copyNum.min;
+        return copyNum;
+    }
+
     public static VariableGameNum ZERO() {
         return VariableGameNum.Num(0);
     }
@@ -73,11 +82,11 @@ public class VariableGameNum {
         return new VariableGameNum(0, VariableNumType.XNum, null, null, null, false);
     }
 
-    public static VariableGameNum XRoundedDown() {
+    public static VariableGameNum PreviousXRoundedDown() {
         return new VariableGameNum(0, VariableNumType.XHalvedDown, null, null, null, false);
     }
 
-    public static VariableGameNum XRoundedUp() {
+    public static VariableGameNum PreviousXRoundedUp() {
         return new VariableGameNum(0, VariableNumType.XHalvedUp, null, null, null, false);
     }
 
@@ -86,11 +95,11 @@ public class VariableGameNum {
         return new VariableGameNum(0, VariableNumType.QNum, null, null, null, false);
     }
 
-    public static VariableGameNum QRoundedUp() {
+    public static VariableGameNum PreviousQRoundedUp() {
         return new VariableGameNum(0, VariableNumType.QHalvedUp, null, null, null, false);
     }
 
-    public static VariableGameNum QRoundedDown() {
+    public static VariableGameNum PreviousQRoundedDown() {
         return new VariableGameNum(0, VariableNumType.QHalvedDown, null, null, null, false);
     }
 
@@ -134,10 +143,6 @@ public class VariableGameNum {
     /** Abbreviation for defining Q that sets the base value to 0, the minimum to 0, and the maximum to 99 */
     public static VariableGameNum DefineQ(VariableGameNum modifier) {
         return DefineQ(0, modifier, 0, 99);
-    }
-
-    public int getBaseValue() {
-        return baseValue;
     }
 
     public int getValue(GameState state,

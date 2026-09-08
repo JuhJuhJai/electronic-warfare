@@ -1,171 +1,190 @@
+
 package ew.engine.cards.effects;
 
 /**
- * <p>Every possible effect type that can occur in the game.
- * <p>This requires every effect (including type) because there are many possible types for each
- * effect change, past strength, which *could* be made into something like an index system for
- * each type in the Effect Change (1 = EnergyCounter, 2 = BountyCounter, etc. with AddCounter
- * being the one type) but then the cards wouldn't be human-readable from just their descriptions.
+ * <p>Every possible effect change that can affect the GameState.
  *
- * <p>Includes all effects in the Simultaneous Resolution Order:
- * Pay → Target → Declare → Reveal → Unshroud → Shuffle → Discard → Draw → Place → Search →
- * Excavate → Displace → Undisplace → Ride → Swap → Warp → Move → Gain/Lose Material →
- * Add Counters → Remove Counters → Restore → Damage → Destroy → Send to Decisive Deck →
- * Change Control → Add Name → Add Effect → Unreveal → Shroud → Add Phase → Skip Phase →
- * Remove Phase → Change Target → Change/Remove Name → Change/Remove Effect → Negate
+ * <p>Resolution order (CR13.5.3, as extended for this engine):
+ * 1 Pay, 2 Target, 3 Declare/Choose, 4 Reveal, 5 Unshroud, 6 Shuffle, 7 Discard,
+ * 8 Draw/Return, 9 Place, 10 Search, 11 Excavate, 12 Displace, 13 Undisplace, 14 Ride,
+ * 15 Swap, 16 Warp, 17 Move, 18 Gain/Lose Material, 19 Add Counters, 20 Remove Counters,
+ * 21 Restore, 22 Damage, 23 Send to Decisive, 24 Destroy, 25 Change Control, 26 Add Name,
+ * 27 Add Effect, 28 Unreveal, 29 Shroud, 30 Add Phase, 31 Skip Phase, 32 Remove Phase,
+ * 33 Change Target, 34 Change/Remove Name, 35 Change/Remove Effect, 36 Negate.
  */
 public enum EffectChangeType {
-    // The following are effects referenced in the Simultaneous Resolution Order
-    PayMaterial, PayHealth,
-    MultiTarget, RandomMultiTarget, // "multi" may target the same thing twice in cases of more than one target.
-        UniqueTarget, RandomUniqueTarget, // May not target the same thing twice.
-        TargetAll,
-    // The following targets also cannot target the same thing twice.
-        AdjacentTarget, // For 2+ targets, the new targets must be adjacent to a previous target
-            AdjacentToOriginalTarget, // For 2+ targets, the new targets must be adjacent to the first target
-        NonAdjacentTarget, // For 2+ targets, the new targets cannot be adjacent to a previous target
-        SameLaneTarget, // For 2+ targets, the new targets must be in the same lane.
-        SameFileTarget, // For 2+ targets, the new targets must be in the same file.
-    DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection, DeclareRandomDirection, Choose, RandomChoose, // Strength determines reference. There are too many options.
-    Reveal,
-    Unshroud,
-    Shuffle, ShuffleMaterial,
-    Discard, SendToDiscard, DiscardMaterial,
-    Draw, DrawFromOpponentsDeck, ReturnToHand, ReturnMaterialToHand,
-    Place, PlaceAdjacentToThisCard, PlaceOnTarget, PlaceWithNoCost, PlaceWithNoCostOnTarget,
-        PlaceAnyAmount, // Other place effects may only place equal to strength, this can place any number possible that match the target, paying place cost. Ignores strength.
-        PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
-        PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
-        PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
-        PlaceTargetNameToken,
-        PlaceUsingHand, PlaceUsingYourCardsOnField, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingDeck,
-        PlaceUsingDecisivePile, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField, PlaceUsingTarget, PlaceUsingZonesYouControl,
-        PlaceUsingHandOrWithEffect,
-    Search,
-    Excavate,
-    // For displace, strength is the number of cards. Displace material's strength is the number of material.
-    // Displace material also stores the number of cards displaced in the card's Qvariable.
-    Displace, DisplaceMaterial,
-    Undisplace,
-    RideAdjacent, /* the following ride effects make the choice ride the target */
-        RideByEffect, RideWithoutCost, RideWithoutCostHeedingRestrictions,
-    SwapSelf, SecretlySwapSelf, Swap2Choices, SecretlySwap2Choices, // Swap can also be used on cards not on the field, if not specified
-    Warp,
-    MoveForwards, MoveBackwards, MoveLeftOrRight, MoveLeft, MoveRight,
-        MoveDeclaredDirection, MoveForwardsOrBackwards, MoveAnyDirection, // orthogonal
-        MoveAllForwards, MoveAllDeclared,
-    GainMaterial, LoseMaterial,
+    // --- 1 Pay ---
+    PayMaterial(1),
+    PayMaterialPer(1), // The same as PayMaterial, but gains the condition of MinCardThisCardUses, rather than MinMaterial.
+    PayHealth(1),
 
-    // Card readability prioritized over adding a type variable
-    AddEnergyCounters, AddBountyCounters, AddScrapCounters, AddTideCounters, AddRageCounters, AddSturdyCounters,
-        AddSiGNLCounters, AddTravelCounters, AddFervorCounters, AddStorageCounters, AddUndeadCounters,
-        AddVirtueCounters, AddSinCounters, AddDreamCounters, AddInjectionCounters, AddVeilCounters,
-        AddOverchargeCounters, AddFortificationCounters, AddFrozenCounters, AddFlameCounters, AddInfectionCounters,
-        AddEtherealCounters, AddMomentumCounters,
-        AddDamageEcho, AddRestoreEcho, CopyEcho,
-        AddRageCountersToMaterial, // there's a card that does this
-    RemoveCounters, RemoveEnergyCounters, RemoveBountyCounters, RemoveScrapCounters, RemoveTideCounters,
-        RemoveRageCounters, RemoveSturdyCounters, RemoveSiGNLCounters, RemoveTravelCounters, RemoveFervorCounters,
-        RemoveStorageCounters, RemoveUndeadCounters, RemoveVirtueCounters, RemoveSinCounters, RemoveDreamCounters,
-        RemoveInjectionCounters, RemoveVeilCounters, RemoveOverchargeCounters, RemoveFortificationCounters,
-        RemoveFrozenCounters, RemoveFlameCounters, RemoveInfectionCounters, RemoveEtherealCounters,
-        RemoveMomentumCounters,
-        RemoveEcho, RemoveDamageEcho, RemoveRestoreEcho,
+    // --- 2 Target --- ("multi" may target the same thing twice with 2+ targets)
+    MultiTarget(2), RandomMultiTarget(2),
+    UniqueTarget(2), RandomUniqueTarget(2), // may not target the same thing twice
+    TargetAll(2),
+    AdjacentTarget(2),           // 2+ targets: each adjacent to a previous target
+    AdjacentToOriginalTarget(2), // 2+ targets: each adjacent to the first target
+    NonAdjacentTarget(2),        // 2+ targets: not adjacent to a previous target
+    SameLaneTarget(2),           // 2+ targets: each in the same lane as the first target
+    SameFileTarget(2),           // 2+ targets: each in the same file as the first target
 
-    Restore, DoubleHealth, RestoreAll,
-    Damage, HalveHealthRoundedUp, HalveHealthRoundedDown, DamageAll,
-    SendToDecisiveDeck, SendMaterialToDecisiveDeck,
-    Destroy, SendToDestroyed, DestroyMaterial,
-    GainControl,
-    CopyName, AddNameDoomed,
-    AddEffect, // Will need to be a different effectChange for every added effect.
-    Unreveal,
-    Shroud, ShroudAll,
-    AddDrawPhase, AddBuildPhase, AddCombatPhase, AddAftermathPhase,
-    SkipPhase,
-    RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase,
-    ChangeName, RemoveName,
-    ChangeEffect, RemoveEffect, ChangeType,
-    ChangeTarget,
-    Negate,
+    // --- 3 Declare / Choose ---
+    DeclareNum(3), DeclareName(3), DeclareAttribute(3), DeclarePile(3), DeclareDirection(3),
+    DeclareRandomDirection(3), Choose(3), RandomChoose(3),
 
-    // Continuous effects will be verbose and specific. They can't be modular.
-    // The following are Constant Continuous effects
-    Production,
-    IncreaseAttackDamage,
-    IfCardYouControlWouldBeNegatedDestroyThisCard,
-    IfYouWouldNegateACardAddThisCardToHand,
-    IncreaseHandSize,
-    CannotBeUsed,
-    NotTargetable,
-    NotPlaceable,
+    // --- 4 Reveal ---
+    Reveal(4),
+    // --- 5 Unshroud ---
+    Unshroud(5),
+    // --- 6 Shuffle ---
+    Shuffle(6), ShuffleMaterial(6),
+    // --- 7 Discard ---
+    Discard(7), SendToDiscard(7), DiscardMaterial(7),
+    // --- 8 Draw / return to hand ---
+    Draw(8), DrawFromOpponentsDeck(8), ReturnToHand(8), ReturnMaterialToHand(8),
 
-    RideablePayMaterial,
+    // --- 9 Place ---
+    Place(9), PlaceAdjacentToThisCard(9), PlaceOnTarget(9), PlaceWithNoCost(9), PlaceWithNoCostOnTarget(9),
+    PlaceSubtractingMaterial(9), // Places 1 card, subtracting material from its placement cost
+    PlaceAnyAmount(9),
 
-    // The following are Optional Continuous effects (That are chosen at effect resolution)
-    IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle,
-    IfYouExcavateCanExcavateMore,
-    IfAttackCanAddDamage,
+    PlaceConspiracyToken(9), PlaceTreeToken(9), PlaceAirToken(9), PlaceScrapToken(9), PlaceSporeToken(9),
+    PlaceShrubToken(9), PlaceSpiritToken(9), PlacePilotFishToken(9), PlaceHillToken(9), PlaceEchoToken(9),
+    PlaceRatToken(9), PlaceDemonToken(9), PlaceImitationToken(9), PlaceLabSubject00Token(9), PlaceSoulToken(9),
+    PlaceOpenMindToken(9), PlacePureEnergyToken(9), PlaceTravestyToken(9), PlaceTargetNameToken(9),
 
-    // The following effects are System Effect Changes
-    MatchStart, MatchEnd, Surrender, Disconnect,
+    PlaceUsingHand(9), PlaceUsingYourCardsOnField(9), PlaceUsingDestroyed(9), PlaceUsingDiscard(9),
+    PlaceUsingDisplaced(9), PlaceUsingDeck(9), PlaceUsingDecisivePile(9), PlaceUsingCardsOnField(9),
+    PlaceUsingOpponentsCardsOnField(9), PlaceUsingTarget(9), PlaceUsingZonesYouControl(9),
+    PlaceUsingHandOrWithEffect(9),
 
-    ShuffleDeck, ShuffleHand,
+    // --- 10 Search ---
+    Search(10),
+    // --- 11 Excavate ---
+    Excavate(11),
+    // --- 12 Displace ---
+    Displace(12), DisplaceMaterial(12),
+    // --- 13 Undisplace ---
+    Undisplace(13),
+    // --- 14 Ride ---
+    RideAdjacent(14), RideByEffect(14), RideWithoutCost(14), RideWithoutCostHeedingRestrictions(14),
+    // --- 15 Swap ---
+    SwapSelf(15), SecretlySwapSelf(15), Swap2Choices(15), SecretlySwap2Choices(15),
+    // --- 16 Warp ---
+    Warp(16),
+    // --- 17 Move ---
+    MoveForwards(17), MoveBackwards(17), MoveLeftOrRight(17), MoveLeft(17), MoveRight(17),
+    MoveDeclaredDirection(17), MoveForwardsOrBackwards(17), MoveAnyDirection(17),
+    MoveAllForwards(17), MoveAllDeclared(17),
+    // --- 18 Gain / lose material ---
+    GainMaterial(18), LoseMaterial(18),
 
-    SetupAddOrDraw, Draw4OrRetry, ClearJustHappened,
+    // --- 19 Add counters ---
+    AddEnergyCounters(19), AddBountyCounters(19), AddScrapCounters(19), AddTideCounters(19), AddRageCounters(19),
+    AddSturdyCounters(19), AddSiGNLCounters(19), AddTravelCounters(19), AddFervorCounters(19),
+    AddStorageCounters(19), AddUndeadCounters(19), AddVirtueCounters(19), AddSinCounters(19),
+    AddDreamCounters(19), AddInjectionCounters(19), AddVeilCounters(19), AddOverchargeCounters(19),
 
-    BeginDrawPhase, GainCollectionMaterial, DrawPhaseDraw, EndDrawPhase,
-    BeginBuildPhase, CommanderOpportunity, Pass, EndBuildPhase,
-    BeginCombatPhase, CommanderLaneSelection, CommanderActionListSelection, DoNextAction, EndCombatPhase,
-    BeginAftermathPhase, CheckForWin, EndAftermathPhase, AftermathDiscard,
+    AddFortificationCounters(19), AddFrozenCounters(19), AddFlameCounters(19), AddInfectionCounters(19),
+    AddEtherealCounters(19), AddMomentumCounters(19),
+    AddDamageEcho(19), AddRestoreEcho(19), CopyEcho(19),
 
-    CommanderAftermathMovement, FrozenRemoval, FlameRemoval, EtherealDouble, EtherealDisplace,
+    AddRageCountersToMaterial(19),
 
-    RemoveFromGame;
+    // --- 20 Remove counters ---
+    RemoveCounters(20), RemoveEnergyCounters(20), RemoveBountyCounters(20), RemoveScrapCounters(20),
+    RemoveTideCounters(20), RemoveRageCounters(20), RemoveSturdyCounters(20), RemoveSiGNLCounters(20),
+    RemoveTravelCounters(20), RemoveFervorCounters(20), RemoveStorageCounters(20), RemoveUndeadCounters(20),
+    RemoveVirtueCounters(20), RemoveSinCounters(20), RemoveDreamCounters(20), RemoveInjectionCounters(20),
+    RemoveVeilCounters(20), RemoveOverchargeCounters(20),
+
+    RemoveFortificationCounters(20), RemoveFrozenCounters(20), RemoveFlameCounters(20), RemoveInfectionCounters(20),
+    RemoveEtherealCounters(20), RemoveMomentumCounters(20),
+    RemoveEcho(20), RemoveDamageEcho(20), RemoveRestoreEcho(20),
+
+    // --- 21 Restore ---
+    Restore(21), DoubleHealth(21), RestoreAll(21),
+    // --- 22 Damage ---
+    Damage(22), HalveHealthRoundedUp(22), HalveHealthRoundedDown(22), DamageAll(22),
+    // --- 23 Send to Decisive ---
+    SendToDecisiveDeck(23), SendMaterialToDecisiveDeck(23),
+    // --- 24 Destroy ---
+    Destroy(24), SendToDestroyed(24), DestroyMaterial(24),
+    // --- 25 Change Control ---
+    GainControl(25),
+    // --- 26 Add Name ---
+    CopyName(26), AddNameDoomed(26),
+    // --- 27 Add Effect ---
+    AddEffect(27), // Will need to be a different effectChange for every added effect.
+    // --- 28 Unreveal ---
+    Unreveal(28),
+    // --- 29 Shroud ---
+    Shroud(29), ShroudAll(29),
+    // --- 30 Add Phase ---
+    AddDrawPhase(30), AddBuildPhase(30), AddCombatPhase(30), AddAftermathPhase(30),
+    // --- 31 Skip Phase ---
+    SkipPhase(31),
+    // --- 32 Remove Phase ---
+    RemoveDrawPhase(32), RemoveBuildPhase(32), RemoveCombatPhase(32), RemoveAftermathPhase(32),
+    // --- 33 Change Target ---
+    ChangeTarget(33),
+    // --- 34 Change / Remove Name --- (declared here; number, not position, sets resolution order)
+    ChangeName(34), RemoveName(34),
+    // --- 35 Change / Remove Effect ---
+    ChangeEffect(35), RemoveEffect(35), ChangeType(35),
+    // --- 36 Negate ---
+    Negate(36),
+
+    // --- Constant Continuous effects (No particular order) ---
+    Production(0),
+    IncreaseAttackDamage(0),
+    IfCardYouControlWouldBeNegatedDestroyThisCard(0),
+    IfYouWouldNegateACardAddThisCardToHand(0),
+    IncreaseHandSize(0),
+    CannotBeUsed(0),
+    NotTargetable(0),
+    NotPlaceable(0),
+
+    RideablePayMaterial(0),
+
+    // --- Optional Continuous effects (chosen at effect resolution) ---
+    IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle(0),
+    IfYouExcavateCanExcavateMore(0),
+    IfAttackCanAddDamage(0),
+
+    // --- System Effect Changes ---
+    MatchStart(0), MatchEnd(0), Surrender(0), Disconnect(0),
+
+    ShuffleDeck(0), ShuffleHand(0),
+
+    SetupAddOrDraw(0), Draw4OrRetry(0), ClearJustHappened(0),
+
+    BeginDrawPhase(0), GainCollectionMaterial(0), DrawPhaseDraw(0), EndDrawPhase(0),
+    BeginBuildPhase(0), CommanderOpportunity(0), Pass(0), EndBuildPhase(0),
+    BeginCombatPhase(0), CommanderLaneSelection(0), CommanderActionListSelection(0), DoNextAction(0), EndCombatPhase(0),
+    BeginAftermathPhase(0), CheckForWin(0), EndAftermathPhase(0), AftermathDiscard(0),
+
+    CommanderAftermathMovement(0), FrozenRemoval(0), FlameRemoval(0), EtherealDouble(0), EtherealDisplace(0),
+
+    RemoveFromGame(0);
+
+    private final int simultNum;
+
+    EffectChangeType(int s) {
+        this.simultNum = s;
+    }
+
     /**
-     * Returns the simultaneity number of an effect, as it is in the simultaneous resolution order.
-     * As there some have several types of effect per reference, many ordinal are assigned to the same value.
+     * The simultaneity number of this change in the Simultaneous Resolution Order (CR13.5.3).
+     * 0 means the change is not part of the ordered resolution (continuous / system changes).
      */
     public int getSimultNum() {
-        final int n = this.ordinal();
-        if (n >= 170) return 0; // Effects not mentioned in simultaneous resolution order go first.
-        if (n <= 1) return 1; // Pay
-        if (n <= 11) return 2; // Target
-        if (n <= 19) return 3; // Declare / choose
-        if (n <= 20) return 4; // Reveal
-        if (n <= 21) return 5; // Unshroud
-        if (n <= 23) return 6; // Shuffle
-        if (n <= 26) return 7; // Discard
-        if (n <= 30) return 8; // Draw / return to hand
-        if (n <= 67) return 9; // Place
-        if (n <= 68) return 10; // Search
-        if (n <= 69) return 11; // Excavate
-        if (n <= 71) return 12; // Displace
-        if (n <= 72) return 13; // Undisplace
-        if (n <= 78) return 14; // Ride
-        if (n <= 80) return 15; // Swap
-        if (n <= 81) return 16; // Warp
-        if (n <= 91) return 17; // Move
-        if (n <= 93) return 18; // Gain / lose material
-        if (n <= 120) return 19; // Add counters
-        if (n <= 147) return 20; // Remove counters
-        if (n <= 150) return 21; // Restore
-        if (n <= 154) return 22; // Damage
-        if (n <= 156) return 23; // Send to Decisive
-        if (n <= 159) return 24; // Destroy
-        if (n <= 160) return 25; // Gain control
-        if (n <= 162) return 26; // Change name
-        if (n <= 163) return 27; // Add Effect
-        if (n <= 164) return 28; // Unreveal
-        if (n <= 166) return 29; // Shroud
-        // etc
-
-        return 0;
+        return simultNum;
     }
 
     /** Returns whether the effectChangeType is a "Beginning" of a phase / the game. */
     public static boolean isBeginning(EffectChangeType typeCheck) {
-        return switch(typeCheck) {
+        return switch (typeCheck) {
             case BeginDrawPhase, BeginBuildPhase, BeginAftermathPhase, BeginCombatPhase, MatchStart -> true;
             default -> false;
         };
