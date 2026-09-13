@@ -20,14 +20,14 @@ import java.util.stream.Stream;
  */
 public final class GameState {
 
-    public final AtomicInteger livingID = new AtomicInteger(1); // gamestate is 0, commander 1 is 1, commander 2 is 2
-    public final AtomicInteger effectID = new AtomicInteger(1);
+    public final AtomicInteger nextLivingID = new AtomicInteger(1); // gamestate is 0, commander 1 is 1, commander 2 is 2
+    public final AtomicInteger nextEffectID = new AtomicInteger(1);
     public final AtomicInteger nextPriority = new AtomicInteger(1);
     public final MatchFormat format;
     public boolean gameGoing = false;
     List<GameResult> gameResult;
 
-    final Field field = new Field(livingID);
+    final Field field = new Field(nextLivingID);
     final CommanderInstance playerOne;
     final CommanderInstance playerTwo;
 
@@ -37,23 +37,24 @@ public final class GameState {
     final List<Phase> phaseOrder = new ArrayList<>(List.of(Phase.DRAW, Phase.BUILD, Phase.COMBAT, Phase.AFTERMATH));
     List<Phase> phaseOrderInstance = new ArrayList<>(phaseOrder); // phases can be added, so this is instanced
 
+    // There's a world where these are split.
+    /** Base collection for commander 1 */
+    int baseCollection1 = 10;
+    /** Base collection for commander 2. */
+    int baseCollection2 = 10;
+
     /** Who currently holds the Opportunity to Play during Build (CR8). */
     SideID opportunityHolder = SideID.NEUTRAL;
     /** Who receives the FIRST Opportunity to Play this turn; alternates each turn (CR6.2.1). */
     SideID firstOpportunity = SideID.ONE;
-    /**
-     * The current commander with a choice to do something in a Trigger Chain. Changes with each selection.
-     */
+    /** The current commander with a choice to do something in a Trigger Chain. Changes with each selection. */
     SideID triggerOpportunity = SideID.ONE; // Resets to the player who has the first opportunity
-
     /** Who passed first in the final consecutive passes; picks the first lane in Combat (CR10.1.1). */
     SideID firstToPass = SideID.NEUTRAL;
     SideID winner = SideID.NEUTRAL;
-    /**
-     * What's JUST HAPPENED in the gamestate, as a list of effect changes. Applies for Triggers.
-     * Simultaneous Effects are put into the same list.
-     */
-    List<List<GameEvent>> justHappened = new ArrayList<>();
+    /** What's JUST HAPPENED in the gamestate, as a list of effect changes. Applies for Triggers.
+     * Simultaneous Effects are put into the same list. */
+    List<List<GameEvent>> justHappened;
     /** Stores effectChange that last for an amount of time */
     List<EffectChangeInstance> effectsWithDuration = new ArrayList<>();
     /** Stores effects that have been used for OncePerTurn and Exclusive effects. */
@@ -71,17 +72,17 @@ public final class GameState {
     /** Also initializes commander decks. */
     public GameState(MatchFormat format, Commander goingFirst, Deck goingFirstDeck, Commander goingSecond, Deck goingSecondDeck) {
         this.format = format;
-        this.playerOne = new CommanderInstance(goingFirst, livingID, effectID);
+        this.playerOne = new CommanderInstance(goingFirst, nextLivingID, nextEffectID);
         for (Map.Entry<CardStored, Integer> entry : goingFirstDeck.getCards().entrySet()) {
             for (int i = entry.getValue(); i >= 0; i--) {
-                playerOne.getDeck().add(new CardInstance(playerOne, entry.getKey(), livingID, effectID));
+                playerOne.getDeck().add(new CardInstance(playerOne, entry.getKey(), nextLivingID, nextEffectID));
             }
         }
 
-        this.playerTwo = new CommanderInstance(goingSecond, livingID, effectID);
+        this.playerTwo = new CommanderInstance(goingSecond, nextLivingID, nextEffectID);
         for (Map.Entry<CardStored, Integer> entry : goingSecondDeck.getCards().entrySet()) {
             for (int i = entry.getValue(); i >= 0; i--) {
-                playerTwo.getDeck().add(new CardInstance(playerTwo, entry.getKey(), livingID, effectID));
+                playerTwo.getDeck().add(new CardInstance(playerTwo, entry.getKey(), nextLivingID, nextEffectID));
             }
         }
     }
@@ -91,6 +92,8 @@ public final class GameState {
     public CommanderInstance getCommander(SideID id) { return id == SideID.ONE ? playerOne : playerTwo; }
     public CommanderInstance getOpponentOf(SideID id) { return getCommander(id.opponent()); }
     public int getTurn()                 { return turn; }
+    public int getBaseCollection1()      { return baseCollection1; }
+    public int getBaseCollection2()      { return baseCollection2; }
     public Phase getPhase()              { return phase; }
     public SideID getWinner()            { return winner; }
     public SideID getOpportunityHolder() { return opportunityHolder; }
@@ -107,13 +110,17 @@ public final class GameState {
     public List<List<GameEvent>> getJustHappened() { return justHappened; }
     public List<EffectChangeInstance> getEffectsWithDuration() { return effectsWithDuration; }
     public List<EffectInstance> getEffectsUsedThisTurn() { return effectsUsedThisTurn; }
+
     public boolean getIsBetweenEffects() { return isBetweenEffects; }
-    public AtomicInteger getLivingID() { return livingID; }
-    public AtomicInteger getEffectID() { return effectID; }
+    public AtomicInteger getNextLivingID() { return nextLivingID; }
+    public AtomicInteger getNextEffectID() { return nextEffectID; }
+    public AtomicInteger getPriority() { return nextPriority; }
     public TimingPoint getTimingPoint() { return currentTimingPoint; }
     public List<GameResult> getGameResult() { return gameResult; }
 
     public void setTurn(int v)                  { this.turn = v; }
+    public void setBaseCollection1(int c)       { this.baseCollection1 = c; }
+    public void setBaseCollection2(int c)       { this.baseCollection2 = c; }
     public void setPhase(Phase v)               { this.phase = v; }
     public void setTimingPoint(TimingPoint t)   { this.currentTimingPoint = t; }
     public void setWinner(SideID winner)        { this.winner = winner; }

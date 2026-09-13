@@ -157,9 +157,10 @@ public enum EffectChangeType {
 
     ShuffleDeck(0), ShuffleHand(0),
 
-    SetupAddOrDraw(0), Draw4OrRetry(0), ClearJustHappened(0),
+    SetupAddOrDraw(0), Draw4AndRetry(0), ClearJustHappened(0),
 
-    BeginDrawPhase(0), GainCollectionMaterial(0), DrawPhaseDraw(0), EndDrawPhase(0),
+    GainCollectionMaterial(0), DrawPhaseDraw(0), BothCommandersDrawPhaseDraw(0),
+        SetProperOpportunity(0), BeginDrawPhase(0), EndDrawPhase(0),
     BeginBuildPhase(0), CommanderOpportunity(0), Pass(0), EndBuildPhase(0),
     BeginCombatPhase(0), CommanderLaneSelection(0), CommanderActionListSelection(0), DoNextAction(0), EndCombatPhase(0),
     BeginAftermathPhase(0), CheckForWin(0), EndAftermathPhase(0), AftermathDiscard(0),
