@@ -9,8 +9,9 @@ public class GameEvent {
     final TimingPoint timingPoint;
     final boolean player1Vis;
     final boolean player2Vis;
-    // Variables defined by the livingObject target given
+    // Variables defined by the livingObject target given. Does not copy the living object each time, that would
     final int targetID;
+    final int originalTargetID;
     final String targetName;
 
     public EffectChangeInstance getChange() { return change; }
@@ -30,10 +31,12 @@ public class GameEvent {
         this.timingPoint = timingCheck.getTimingPoint();
         if (target != null) {
             this.targetID = target.getInstanceID();
+            this.originalTargetID = target.getOriginalID();
             this.targetName = target.getNameInstance();
         }
         else {
             this.targetID = -1;
+            this.originalTargetID = -1;
             this.targetName = "";
         }
     }
@@ -47,6 +50,7 @@ public class GameEvent {
         this.turn = timingCheck.getTurn();
         this.timingPoint = timingCheck.getTimingPoint();
         this.targetID = 0;
+        this.originalTargetID = 0;
         this.targetName = "";
     }
 
@@ -59,6 +63,7 @@ public class GameEvent {
         this.turn = timingCheck.getTurn();
         this.timingPoint = timingCheck.getTimingPoint();
         this.targetID = 0;
+        this.originalTargetID = 0;
         this.targetName = "";
     }
 

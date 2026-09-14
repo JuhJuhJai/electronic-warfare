@@ -6,7 +6,7 @@ public enum SideID {
     TWO,
     NEUTRAL;
 
-    public SideID opponent() {
+    public SideID opponentOf() {
         return switch(this) {
             case ONE -> SideID.TWO;
             case TWO -> SideID.ONE;

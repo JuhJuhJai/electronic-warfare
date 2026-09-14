@@ -5,8 +5,6 @@ import ew.engine.cards.effects.EffectChangeType;
 import ew.server.ControllerInstance;
 
 import java.util.ArrayList;import java.util.List;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 public class VariableGameNum {
     final int baseValue;
@@ -262,7 +260,7 @@ public class VariableGameNum {
 
             // Specific case
             case BonusOnOpponentsSide -> {
-                for (ZoneInstance zoneInstance : state.getField().getSide(user.getController().opponent())) {
+                for (ZoneInstance zoneInstance : state.getField().getSide(user.getController().opponentOf())) {
                     for (CardInstance card : zoneInstance.getCards()) {
                         if (user.getInstanceID() == card.getInstanceID()) return baseValue + modifier.getValue(state, chooser, effectUsing, target, activeContinuous);
                     }

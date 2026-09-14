@@ -169,6 +169,7 @@ public class EffectChange {
     /**
      * While every other effectChange factory automatically adds conditions to the given effect
      * that must be true for the change to resolve, this constructor does not.
+     * You can still get the base condition using the public getChangeCondition.
      */
     public static EffectChange noAutomaticCondition(List<Condition> conditions, EffectChangeType type, List<TargetType> targets, VariableGameNum strength, EffectDuration duration) {
         return new EffectChange(conditions, type, targets, strength, duration);

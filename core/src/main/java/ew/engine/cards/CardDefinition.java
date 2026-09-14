@@ -449,11 +449,13 @@ public class CardDefinition {
 
             default -> throw new IllegalArgumentException("Unexpected Card ID: " + cardID);
         }
+        // cardArt = name + ".jpg";
+
     }
 
     /** Returns a token's cardID based on its referenced EffectChangeType */
     public static int getTokenID(EffectChangeType tokenPlacement) {
-        if (!(tokenPlacement.ordinal() >= 28 && tokenPlacement.ordinal() <= 45))
+        if (!(tokenPlacement.ordinal() >= 39 && tokenPlacement.ordinal() <= 57))
             throw new IllegalArgumentException("Invalid EffectChangeType (" + tokenPlacement + ") for getTokenID.");
 
         return switch(tokenPlacement) {

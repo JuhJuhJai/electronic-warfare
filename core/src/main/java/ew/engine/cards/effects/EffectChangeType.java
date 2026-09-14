@@ -18,9 +18,9 @@ public enum EffectChangeType {
     PayMaterialPer(1), // The same as PayMaterial, but gains the condition of MinCardThisCardUses, rather than MinMaterial.
     PayHealth(1),
 
-    // --- 2 Target --- ("multi" may target the same thing twice with 2+ targets)
-    MultiTarget(2), RandomMultiTarget(2),
-    UniqueTarget(2), RandomUniqueTarget(2), // may not target the same thing twice
+    // --- 2 Target ---
+    MultiTarget(2), RandomMultiTarget(2), // May target the same thing twice with 2+ targets. Other targets cannot.
+    UniqueTarget(2), RandomUniqueTarget(2),
     TargetAll(2),
     AdjacentTarget(2),           // 2+ targets: each adjacent to a previous target
     AdjacentToOriginalTarget(2), // 2+ targets: each adjacent to the first target
@@ -167,7 +167,8 @@ public enum EffectChangeType {
 
     CommanderAftermathMovement(0), FrozenRemoval(0), FlameRemoval(0), EtherealDouble(0), EtherealDisplace(0),
 
-    RemoveFromGame(0);
+    // --- System Resolution Changes ---
+    RemoveFromGame(0), TargetUnshroud(0);
 
     private final int simultNum;
 

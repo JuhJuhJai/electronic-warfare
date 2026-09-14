@@ -8,14 +8,14 @@ import java.util.List;
 /** Class used to communicate the available options for the GameChoice they made */
 public class GameChoiceChange {
     final EffectChangeInstance effect;
-    final List<LivingObject> target; // May be null.
+    final List<? extends LivingObject> target; // May be null.
     final List<Integer> choiceInfo; // use changes based on the effect type of the EffectInstance. May be null.
 
     public EffectChangeInstance getChange() { return effect; }
-    public List<LivingObject> getTarget() { return target; }
+    public List<? extends LivingObject> getTarget() { return target; }
     public List<Integer> getChoiceInfo() { return choiceInfo; }
 
-    public GameChoiceChange(EffectChangeInstance effect, List<LivingObject> targets, List<Integer> choiceInfo) {
+    public GameChoiceChange(EffectChangeInstance effect, List<? extends LivingObject> targets, List<Integer> choiceInfo) {
         this.effect = effect;
         this.target = targets;
         this.choiceInfo = choiceInfo;

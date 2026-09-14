@@ -32,7 +32,7 @@ public final class GameState {
     final CommanderInstance playerTwo;
 
     int turn = 0;
-    Phase phase = Phase.SETUP;
+    public Phase phase = Phase.SETUP;
     TimingPoint currentTimingPoint = TimingPoint.D0;
     final List<Phase> phaseOrder = new ArrayList<>(List.of(Phase.DRAW, Phase.BUILD, Phase.COMBAT, Phase.AFTERMATH));
     List<Phase> phaseOrderInstance = new ArrayList<>(phaseOrder); // phases can be added, so this is instanced
@@ -44,14 +44,15 @@ public final class GameState {
     int baseCollection2 = 10;
 
     /** Who currently holds the Opportunity to Play during Build (CR8). */
-    SideID opportunityHolder = SideID.NEUTRAL;
+    public SideID opportunityHolder = SideID.NEUTRAL;
     /** Who receives the FIRST Opportunity to Play this turn; alternates each turn (CR6.2.1). */
-    SideID firstOpportunity = SideID.ONE;
+    public SideID firstOpportunity = SideID.ONE;
     /** The current commander with a choice to do something in a Trigger Chain. Changes with each selection. */
-    SideID triggerOpportunity = SideID.ONE; // Resets to the player who has the first opportunity
+    public SideID triggerOpportunity; // Resets to the player who has the first opportunity
+    public SideID firstTriggerOpportunity = SideID.ONE; // There's a world where this is different from firstOpportunity.
     /** Who passed first in the final consecutive passes; picks the first lane in Combat (CR10.1.1). */
-    SideID firstToPass = SideID.NEUTRAL;
-    SideID winner = SideID.NEUTRAL;
+    public SideID firstToPass = SideID.NEUTRAL;
+    public SideID winner = SideID.NEUTRAL;
     /** What's JUST HAPPENED in the gamestate, as a list of effect changes. Applies for Triggers.
      * Simultaneous Effects are put into the same list. */
     List<List<GameEvent>> justHappened;
@@ -90,16 +91,10 @@ public final class GameState {
     public MatchFormat getFormat() { return format; }
     public Field getField() { return field; }
     public CommanderInstance getCommander(SideID id) { return id == SideID.ONE ? playerOne : playerTwo; }
-    public CommanderInstance getOpponentOf(SideID id) { return getCommander(id.opponent()); }
+    public CommanderInstance getOpponentOf(SideID id) { return getCommander(id.opponentOf()); }
     public int getTurn()                 { return turn; }
     public int getBaseCollection1()      { return baseCollection1; }
     public int getBaseCollection2()      { return baseCollection2; }
-    public Phase getPhase()              { return phase; }
-    public SideID getWinner()            { return winner; }
-    public SideID getOpportunityHolder() { return opportunityHolder; }
-    public SideID getFirstOpportunity()  { return firstOpportunity; }
-    public SideID getTriggerOpportunity() { return triggerOpportunity; }
-    public SideID getFirstToPass()       { return firstToPass; }
     public int getSelectedLane()         { return selectedLane; }
     public List<Integer> getResolvedLanes() { return resolvedLanes; }
     public List<GameChoice> getPlayerOneActionList() { return playerOneActionList; }
@@ -133,6 +128,8 @@ public final class GameState {
     public void addResolvedLane(int lane) { this.resolvedLanes.add(lane); }
     public void setPlayerOneActionList(List<GameChoice> actionList) { this.playerOneActionList = actionList; }
     public void setPlayerTwoActionList(List<GameChoice> actionList) { this.playerTwoActionList = actionList; }
+    /** Removes the first action from both player's action lists. */
+    public void removeOneAction() { this.playerOneActionList.remove(0); this.playerTwoActionList.remove(0); }
 
     public void setPhaseOrder(ArrayList<Phase> phaseOrderInstance) { this.phaseOrderInstance = phaseOrderInstance; }
     public void addJustHappened(List<GameEvent> simultaneousEffects) { justHappened.add(simultaneousEffects); }
