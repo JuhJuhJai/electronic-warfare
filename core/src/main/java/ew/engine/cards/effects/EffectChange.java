@@ -175,8 +175,9 @@ public class EffectChange {
     }
 
     /**
-     * Returns a List of base condition that an effect must meet to resolve.
-     * Assumes the effect is being used as a cost, thus, it must have something to resolve on.
+     * Returns a List of base condition that an effectChangeType must meet to resolve.
+     * Allows card description to be much less verbose, and prevents mistakes in
+     * identifying effect conditions from its changes. That no longer needs to be done.
      */
     public static List<Condition> getChangeCondition(EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
         final VariableGameNum minStrength = VariableGameNum.MinCopy(strength);
@@ -339,7 +340,7 @@ public class EffectChange {
                 );
             }
 
-            case PlaceAnyAmount, PlaceSubtractingMaterial -> {
+            case PlaceAnyAmount, PlaceFromHandMinusStrengthMaterial -> {
                 return List.of(
                     Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlaced)).toList(), 1)
                 );

@@ -343,7 +343,7 @@ public class CardDefinition {
                             EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.DrawFromOpponentsDeck, TargetType.UsingCommander, 1),
                             EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.Destroy, TargetType.Self, 1),
                             EffectChange.conditional(Condition.CHOICE5(), EffectChangeType.ReturnToHand, TargetType.Self, 1),
-                            EffectChange.conditional(List.of(Condition.AndIfYouDo(), Condition.CHOICE5()), EffectChangeType.PlaceSubtractingMaterial,
+                            EffectChange.conditional(List.of(Condition.AndIfYouDo(), Condition.CHOICE5()), EffectChangeType.PlaceFromHandMinusStrengthMaterial,
                                 List.of(TargetType.CardsInHand, TargetType.CardsYouOwn, TargetType.CardsExceptThisCard), 2)
                         ))
                     )

@@ -705,14 +705,31 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * which is a List of all simultaneous effects from the result of getGameChoiceChanges,
      * resolves all simultaneous effects, walking through their proper simultaneous order.
      */
-    private void resolveGameChoiceChanges(ControllerInstance controller, List<List<List<List<List<GameChoiceChange>>>>> gameChoiceChangeInfo) {
-        List<EffectChangeInstance> c = getActiveConstantContinuous();
-        // for the cost and effect
-        for (int i = 0; i <= 1; i++) {
-            // get the simultaneous effects that need to resolve
-            for (List<List<List<List<GameChoiceChange>>>> effect : gameChoiceChangeInfo) {
+    private void resolveGameChoiceChanges(ControllerInstance controller, List<List<List<List<List<GameChoiceChange>>>>> gameChoiceChanges) {
+        record GameChoiceChangeEffect(int effectStart, List<List<List<List<GameChoiceChange>>>> gameChoiceChangeInfo) {}
 
+        List<EffectChangeInstance> c = getActiveConstantContinuous();
+        List<GameChoiceChangeEffect> gameChoiceChangeInfo = new ArrayList<>();
+        for (List<List<List<List<GameChoiceChange>>>> info : gameChoiceChanges) {
+            gameChoiceChangeInfo.add(new GameChoiceChangeEffect(0, info));
+        }
+        // For the cost and effect
+        for (int i = 0; i <= 1; i++) {
+            // For each effect to resolve in order
+            for (int n = 0; true; n++) {
+                // get the simultaneous effects that need to resolve
+                List<List<GameChoiceChange>> effectsToResolve = new ArrayList<>();
+                // for every effect
+                for (List<List<List<List<GameChoiceChange>>>> effect : gameChoiceChangeInfo) {
+                    // for the choice in the same
+                    List<GameChoiceChange> chosenEffect = new ArrayList<>();
+                    effectsToResolve.add(effect.get(n))
+                }
+                // Resolve those effects
+                if (effectsToResolve.size() == 0) break;
+                else resolveGameChange(effectsToResolve, );
             }
+            // If a card unshrouds, it needs to be converted to the change and added to the list of effects,
         }
     }
 
@@ -786,7 +803,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
     /**
      * Given a GameChoice (Effect), returns a List List List List gameChoiceChange,
-     * where the first list denotes if it's the cost or effect of the gameChoice,
+     * where the first list denotes if it's the cost or effect of the Effect,
      * the second list is each choice for the cost or effect,
      * the third list is each change for that choice,
      * and the fourth list is every possible choice for that change.
