@@ -32,9 +32,9 @@ public interface LivingObject {
     int getQ();
     int getDeclaredNum();
     int getDeclaredName();
-    int getDeclaredAttribute();
-    int getDeclaredPile();
-    int getDeclaredDirection();
+    CardAttribute getDeclaredAttribute();
+    PileType getDeclaredPile();
+    Direction getDeclaredDirection();
     List<Integer> getDeclaredChoices();
     SideID getController();
     SideID getUser();
@@ -64,7 +64,7 @@ public interface LivingObject {
     boolean isTokenInstance();
     boolean isDecisiveInstance();
     boolean isOccupying();
-    public List<Integer> getUsedByEffectID();
+    List<Integer> getUsedByEffectID();
 
     void setTypeInstance(CardType newType);
     void setName(String newName);
@@ -80,9 +80,9 @@ public interface LivingObject {
     void setQ(int q);
     void setDeclaredNum(int d);
     void setDeclaredName(int d);
-    void setDeclaredAttribute(int d);
-    void setDeclaredPile(int d);
-    void setDeclaredDirection(int d);
+    void setDeclaredAttribute(CardAttribute d);
+    void setDeclaredPile(PileType d);
+    void setDeclaredDirection(Direction d);
     void setDeclaredChoices(List<Integer> choices);
     void addEffect(EffectInstance effect);
     void removeEffect(int effectID);

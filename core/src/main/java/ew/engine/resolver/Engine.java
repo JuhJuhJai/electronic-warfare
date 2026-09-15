@@ -11,6 +11,7 @@ import ew.server.*;
 
 import java.security.SecureRandom;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
@@ -695,6 +696,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             else if (checkChangeConditions(change, activeContinuous, change.getChange().getEffectID())) {
                 final LivingObject user = effectChange.getUser();
                 final EffectChangeType currentType = effectChange.getType();
+                final List<Integer> info = change.getChoiceInfo();
                 for (LivingObject target : changeTargets) {
                     final BoardLocation boardLocation = target.getPosition().getBoardLocation();
                     try {
@@ -712,15 +714,18 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                             }
 
                             case Place -> {
-                                final CardInstance cardToPlace = state.getCard(change.getChoiceInfo().get(0));
+                                state.moveCard(ensureMatches(CardInstance.class, target).get(0), state.field.getZone(info.get(0)).getPosition()); // Zone placed on
+                                final CommanderInstance usingCommander = state.getCommander(change.getChange().getUser().getUser());
+                                final int originalMaterial = usingCommander.getMaterial();
+                                usingCommander.setMaterial(originalMaterial - info.get(2)); // Actual material paid
 
                             }
 
                             case PlaceUsingHand -> {
-                                final CardInstance cardToPlace = state.getCard(change.getChoiceInfo().get(0));
+                                final CardInstance cardToPlace = state.getCard(info.get(0));
                                 final List<CardInstance> cardsUsed = new ArrayList<>();
-                                for (int i = 1; i < change.getChoiceInfo().size(); i++) {
-                                    cardsUsed.add(state.getCard(change.getChoiceInfo().get(i)));
+                                for (int i = 1; i < info.size(); i++) {
+                                    cardsUsed.add(state.getCard(info.get(i)));
                                 }
                                 final int numCardsUsed = cardsUsed.size();
 
@@ -736,7 +741,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                             case Damage -> {
                                 if (boardLocation != BoardLocation.FIELD) // Damage cannot be done on things not on the field.
                                     throw new IllegalStateException(target + " isn't on the field to be dealt damage.");
-                                int damage = change.getChoiceInfo().get(0);
+                                int damage = info.get(0);
                                 final int startingDamage = damage;
 
                                 // Fortification Counters
@@ -771,7 +776,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                             case Restore -> {
                                 if (boardLocation != BoardLocation.FIELD) // Restoration cannot be done to things nots on the field.
                                     throw new IllegalStateException(target + " isn't on the field to be restored.");
-                                int restoration = change.getChoiceInfo().get(0);
+                                int restoration = info.get(0);
                                 final int startingRestoration = restoration;
 
                                 // Infection Counters
@@ -814,7 +819,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                 CounterType counterType = CounterType.convertCounter(currentType);
                                 final int originalCounters = Math.toIntExact(target.getCounters().stream()
                                     .filter(counter -> counter == counterType).count());
-                                target.addCounter(counterType, change.getChoiceInfo().get(0));
+                                target.addCounter(counterType, info.get(0));
                                 final int newCounters = Math.toIntExact(target.getCounters().stream().filter(counter -> counter == counterType).count());
 
                                 eventList.add(new GameEvent(state,
@@ -839,7 +844,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                 CounterType counterType = CounterType.convertCounter(currentType);
                                 final int originalCounters = Math.toIntExact(target.getCounters().stream()
                                     .filter(counter -> counter == counterType).count());
-                                target.removeCounter(counterType, change.getChoiceInfo().get(0));
+                                target.removeCounter(counterType, info.get(0));
                                 final int newCounters = Math.toIntExact(target.getCounters().stream().filter(counter -> counter == counterType).count());
 
                                 eventList.add(new GameEvent(state,
@@ -872,6 +877,41 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             }
         }
         state.addJustHappened(eventList);
+    }
+
+    /** Given a living object, updates it's commander 1 and commander 2 visibility to it's base according to it's state. */
+    private void setVisibility(LivingObject set) {
+        // Sets owner vis to true and opponent vis to false
+        Consumer<LivingObject> setOwnerVis = l -> {
+            if (l.getUser() == SideID.ONE) {
+                l.setCommanderOneVis(true);
+                l.setCommanderTwoVis(false);
+            }
+            else {
+                l.setCommanderOneVis(false);
+                l.setCommanderTwoVis(true);
+            }
+        };
+        if (set.isRevealed() || set.isExcavated() || set.isSearched()) {
+            set.setCommanderOneVis(true);
+            set.setCommanderTwoVis(true);
+        }
+        else if (set.getPosition().getBoardLocation().isPublicLocation()) {
+            if (set.isShrouded()) {
+                setOwnerVis.accept(set);
+            }
+            else {
+                set.setCommanderOneVis(true);
+                set.setCommanderTwoVis(true);
+            }
+        }
+        else { // Position is not a public location
+            if (BoardLocation.inDeck(set.getPosition().getBoardLocation())) {
+                set.setCommanderOneVis(false);
+                set.setCommanderTwoVis(false);
+            }
+            setOwnerVis.accept(set);
+        }
     }
 
     private int getMaxHandSize(CommanderInstance check, List<EffectChangeInstance> activeContinuous) {
@@ -1139,7 +1179,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     l -> BoardLocation.inHand(l.getPosition().getBoardLocation())));
             }
 
-            case Place -> {
+            case Place, PlaceShrouded -> {
                 choiceList.add(getPlacementChoice(controller, availableTargets, change, strength, true, activeContinuous,
                     z -> true,
                     c -> true)
@@ -1618,17 +1658,16 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                         // If the number of used cards doesn't cost too much material to let the card be placed
                         if (canPayMaterial(previousMaterialPaid + actualMaterialNum + materialIncrease, payingCommander, change, activeContinuous)) {
                             // Create a choice for the card to be placed.
-                            usableThings.add(0, card);
                             onePlacement.add(new GameChoiceChange(
                                 change,
-                                usableThings, // The first target is the card to be placed, after, it's the cards to be used.
-                                List.of(
+                                card,
+                                Stream.of(List.of(
                                     zone.getInstanceID(), // instanceID of zone to place on
                                     baseMaterialNum, // Base material cost of the card, 0 if the card doesn't have a base material cost
                                     actualMaterialNum, // Actual material cost paid
                                     usableThings.size(), // Number of cards used
                                     materialIncrease // Total material cost increase based on cards used
-                                )
+                                ), usableThings.stream().map(LivingObject::getInstanceID).toList()).flatMap(List::stream).toList() // Every used card is after.
                             ));
                         }
                     }

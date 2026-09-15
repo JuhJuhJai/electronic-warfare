@@ -1,9 +1,9 @@
 package ew.engine.board;
 
-import ew.engine.cards.CardType;
-import ew.playerData.Commander;
 import ew.engine.cards.CardAttribute;
+import ew.engine.cards.CardType;
 import ew.engine.cards.effects.*;
+import ew.playerData.Commander;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -39,9 +39,9 @@ public final class CommanderInstance implements LivingObject {
     int Qvariable = 0;
     int declaredNum = 0;
     int declaredName = 0;
-    int declaredAttribute = 0;
-    int declaredPile = 0;
-    int declaredDirection = 0;
+    byte declaredAttribute = 0;
+    byte declaredPile = 0;
+    byte declaredDirection = 0;
     List<Integer> declaredChoice = new ArrayList<>(2);
 
     // Piles. Index 0 is the top of the pile, which only mostly matters for the draw pile. Cards can gain a rider in every pile.
@@ -102,9 +102,9 @@ public final class CommanderInstance implements LivingObject {
     public int getQ()                   { return Qvariable; }
     public int getDeclaredNum()         { return declaredNum; }
     public int getDeclaredName()        { return declaredName; }
-    public int getDeclaredAttribute()   { return declaredAttribute; }
-    public int getDeclaredPile()        { return declaredPile; }
-    public int getDeclaredDirection()   { return declaredDirection; }
+    public byte getDeclaredAttribute()   { return declaredAttribute; }
+    public byte getDeclaredPile()        { return declaredPile; }
+    public byte getDeclaredDirection()   { return declaredDirection; }
     public List<Integer> getDeclaredChoices()      { return declaredChoice; }
     public SideID getOwner()            { return sideID; }
     public SideID getController()       { return sideID; }
@@ -192,9 +192,9 @@ public final class CommanderInstance implements LivingObject {
     public void setQ(int q)                 { Qvariable = q; }
     public void setDeclaredNum(int d)       { declaredNum = d; }
     public void setDeclaredName(int d)      { declaredName = d; }
-    public void setDeclaredAttribute(int d) { declaredAttribute = d; }
-    public void setDeclaredPile(int d)      { declaredPile = d; }
-    public void setDeclaredDirection(int d) { declaredDirection = d; }
+    public void setDeclaredAttribute(byte d) { declaredAttribute = d; }
+    public void setDeclaredPile(byte d)      { declaredPile = d; }
+    public void setDeclaredDirection(byte d) { declaredDirection = d; }
     public void setDeclaredChoices(List<Integer> choice) { declaredChoice = choice; }
     public void addEffect(EffectInstance effect) { this.instancedEffects.add(effect); }
     public void removeEffect(int effectID) { for (int i = 0; i < instancedEffects.size(); i++) if (instancedEffects.get(i).getEffectID() == effectID) { instancedEffects.remove(i); return; }

@@ -1,9 +1,12 @@
 package ew.engine.board;
 
-import ew.engine.cards.effects.*;
+import ew.engine.cards.CardAttribute;
+import ew.engine.cards.CardDefinition;
+import ew.engine.cards.CardRarity;
+import ew.engine.cards.CardType;
+import ew.engine.cards.effects.Effect;
 import ew.playerData.CardModifier;
 import ew.playerData.CardStored;
-import ew.engine.cards.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,9 +72,9 @@ public final class CardInstance implements LivingObject {
     int Qvariable = 0;
     int declaredNum = 0;
     int declaredName = 0; // x = cardID associated with declared name in CardDefinition
-    int declaredAttribute = 0; // x = ordinal of card attribute (1 = Human, 2 = Machine, etc.)
-    int declaredPile = 0; // x = ordinal of board location (1 = COMMANDER_ONE, 2 = DECK_ONE, etc.)
-    int declaredDirection = 0; // 1 = forwards, then clockwise.
+    byte declaredAttribute = 0; // x = ordinal of card attribute (1 = Human, 2 = Machine, etc.)
+    byte declaredPile = 0; // x = ordinal of board location (1 = COMMANDER_ONE, 2 = DECK_ONE, etc.)
+    byte declaredDirection = 0; // 1 = forwards, then clockwise.
     List<Integer> declaredChoice =  new ArrayList<>(2); // for "Choose x: ..." effects.
 
     public CardInstance(CommanderInstance owner, CardStored card, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
@@ -164,9 +167,9 @@ public final class CardInstance implements LivingObject {
     public int getQ()                   { return Qvariable; }
     public int getDeclaredNum()         { return declaredNum; }
     public int getDeclaredName()        { return declaredName; }
-    public int getDeclaredAttribute()   { return declaredAttribute; }
-    public int getDeclaredPile()        { return declaredPile; }
-    public int getDeclaredDirection()   { return declaredDirection; }
+    public byte getDeclaredAttribute()   { return declaredAttribute; }
+    public byte getDeclaredPile()        { return declaredPile; }
+    public byte getDeclaredDirection()   { return declaredDirection; }
     public List<Integer> getDeclaredChoices()      { return declaredChoice; }
     public boolean isNegated()          { return isNegated; }
     public List<CounterType> getCounters()  { return counters; }
@@ -205,9 +208,9 @@ public final class CardInstance implements LivingObject {
     public void setQ(int q)             { Qvariable = q; }
     public void setDeclaredNum(int d)   { declaredNum = d; }
     public void setDeclaredName(int d)  { declaredName = d; }
-    public void setDeclaredAttribute(int d)   { declaredAttribute = d; }
-    public void setDeclaredPile(int d)  { declaredPile = d; }
-    public void setDeclaredDirection(int d)   { declaredDirection = d; }
+    public void setDeclaredAttribute(byte d)   { declaredAttribute = d; }
+    public void setDeclaredPile(byte d)  { declaredPile = d; }
+    public void setDeclaredDirection(byte d)   { declaredDirection = d; }
     public void setDeclaredChoices(List<Integer> choice) { declaredChoice = choice; }
     public void addEffect(EffectInstance effect) { this.instancedEffects.add(effect); }
     public void removeEffect(int effectID) { for (int i = 0; i < instancedEffects.size(); i++) if (instancedEffects.get(i).getEffectID() == effectID) { instancedEffects.remove(i); return; }
