@@ -1,6 +1,9 @@
 
 package ew.engine.cards.effects;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * <p>Every possible effect change that can affect the GameState.
  *
@@ -142,15 +145,18 @@ public enum EffectChangeType {
 
     // --- Constant Continuous effects (No particular order) ---
     Production(0),
+
+    RideablePayMaterial(0),
+
     IncreaseAttackDamage(0),
     IfCardYouControlWouldBeNegatedDestroyThisCard(0),
     IfYouWouldNegateACardAddThisCardToHand(0),
     IncreaseHandSize(0),
-    CannotBeUsed(0),
+    /// To place other cards
+    NotUsable(0),
     NotTargetable(0),
     NotPlaceable(0),
-
-    RideablePayMaterial(0),
+    NotDamageable(0),
 
     // --- Optional Continuous effects (chosen at effect resolution) ---
     IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle(0),
@@ -195,5 +201,10 @@ public enum EffectChangeType {
             case BeginDrawPhase, BeginBuildPhase, BeginAftermathPhase, BeginCombatPhase, MatchStart -> true;
             default -> false;
         };
+    }
+
+    /** Returns every EffectChangeType whose SimultNum matches with the given simultNum. */
+    public static List<EffectChangeType> fromDeclaredSimult(int simultNum) {
+        return Arrays.stream(values()).filter(e -> e.getSimultNum() == simultNum).toList();
     }
 }

@@ -33,7 +33,7 @@ public interface LivingObject {
     int getDeclaredNum();
     int getDeclaredName();
     CardAttribute getDeclaredAttribute();
-    PileType getDeclaredPile();
+    Pile getDeclaredPile();
     Direction getDeclaredDirection();
     List<Integer> getDeclaredChoices();
     SideID getController();
@@ -81,7 +81,7 @@ public interface LivingObject {
     void setDeclaredNum(int d);
     void setDeclaredName(int d);
     void setDeclaredAttribute(CardAttribute d);
-    void setDeclaredPile(PileType d);
+    void setDeclaredPile(Pile d);
     void setDeclaredDirection(Direction d);
     void setDeclaredChoices(List<Integer> choices);
     void addEffect(EffectInstance effect);

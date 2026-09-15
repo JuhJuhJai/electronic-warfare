@@ -23,9 +23,16 @@ public enum BoardLocation {
     DISPLACED_PILE_TWO(true);
 
     private final boolean isPublic;
+
     BoardLocation(boolean isPublic) { this.isPublic = isPublic; }
+
     public boolean isPublicLocation() { return this.isPublic; }
-    public int toDeclared() { return this.ordinal(); }
+    public int toDeclared() {
+        return this.ordinal();
+    }
+    public static BoardLocation fromDeclared(int declared) {
+        return values()[declared];
+    }
 
     /** This position is used only for zones that are not usable in the game. */
     public static boolean inBoard(BoardLocation location) {

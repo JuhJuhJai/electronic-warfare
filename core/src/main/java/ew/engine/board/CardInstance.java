@@ -72,9 +72,9 @@ public final class CardInstance implements LivingObject {
     int Qvariable = 0;
     int declaredNum = 0;
     int declaredName = 0; // x = cardID associated with declared name in CardDefinition
-    byte declaredAttribute = 0; // x = ordinal of card attribute (1 = Human, 2 = Machine, etc.)
-    byte declaredPile = 0; // x = ordinal of board location (1 = COMMANDER_ONE, 2 = DECK_ONE, etc.)
-    byte declaredDirection = 0; // 1 = forwards, then clockwise.
+    CardAttribute declaredAttribute = null;
+    Pile declaredPile = null;
+    Direction declaredDirection = null;
     List<Integer> declaredChoice =  new ArrayList<>(2); // for "Choose x: ..." effects.
 
     public CardInstance(CommanderInstance owner, CardStored card, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
@@ -100,7 +100,7 @@ public final class CardInstance implements LivingObject {
 
         this.owner = owner;
         this.user = owner.getSide();
-        this.position = owner.getSide() == SideID.ONE ? new Position(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().size()) : new Position(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().size());
+        this.position = owner.getSide() == SideID.ONE ? new Position(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().contents.size()) : new Position(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().contents.size());
         this.modifier = card.modifier();
         this.cardInstanceId = this.cardPriority = nextCardIDs.getAndIncrement();
         this.instancedPlaceCost = new EffectInstance(placeCost, this, nextEffectIDs);
@@ -131,7 +131,9 @@ public final class CardInstance implements LivingObject {
 
         this.owner = owner;
         this.user = owner.getSide();
-        this.position = owner.getSide() == SideID.ONE ? new Position(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().size()) : new Position(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().size());
+        this.position = owner.getSide() == SideID.ONE ?
+            new Position(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().contents.size())
+            : new Position(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().contents.size());
         this.modifier = CardModifier.NORMAL;
         this.cardInstanceId = this.cardPriority = nextCardIDs.getAndIncrement();
         this.instancedPlaceCost = new EffectInstance(placeCost, this, nextEffectIDs);
@@ -167,9 +169,9 @@ public final class CardInstance implements LivingObject {
     public int getQ()                   { return Qvariable; }
     public int getDeclaredNum()         { return declaredNum; }
     public int getDeclaredName()        { return declaredName; }
-    public byte getDeclaredAttribute()   { return declaredAttribute; }
-    public byte getDeclaredPile()        { return declaredPile; }
-    public byte getDeclaredDirection()   { return declaredDirection; }
+    public CardAttribute getDeclaredAttribute()   { return declaredAttribute; }
+    public Pile getDeclaredPile()        { return declaredPile; }
+    public Direction getDeclaredDirection()   { return declaredDirection; }
     public List<Integer> getDeclaredChoices()      { return declaredChoice; }
     public boolean isNegated()          { return isNegated; }
     public List<CounterType> getCounters()  { return counters; }
@@ -208,9 +210,9 @@ public final class CardInstance implements LivingObject {
     public void setQ(int q)             { Qvariable = q; }
     public void setDeclaredNum(int d)   { declaredNum = d; }
     public void setDeclaredName(int d)  { declaredName = d; }
-    public void setDeclaredAttribute(byte d)   { declaredAttribute = d; }
-    public void setDeclaredPile(byte d)  { declaredPile = d; }
-    public void setDeclaredDirection(byte d)   { declaredDirection = d; }
+    public void setDeclaredAttribute(CardAttribute d)   { declaredAttribute = d; }
+    public void setDeclaredPile(Pile d)  { declaredPile = d; }
+    public void setDeclaredDirection(Direction d)   { declaredDirection = d; }
     public void setDeclaredChoices(List<Integer> choice) { declaredChoice = choice; }
     public void addEffect(EffectInstance effect) { this.instancedEffects.add(effect); }
     public void removeEffect(int effectID) { for (int i = 0; i < instancedEffects.size(); i++) if (instancedEffects.get(i).getEffectID() == effectID) { instancedEffects.remove(i); return; }

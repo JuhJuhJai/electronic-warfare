@@ -292,7 +292,7 @@ public class EffectChange {
             case Restore -> {
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), minStrength),
-                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canRestore)).toList(), 1)
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.isRestorable)).toList(), 1)
                 );
             }
 

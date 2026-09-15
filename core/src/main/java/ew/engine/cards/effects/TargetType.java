@@ -26,7 +26,7 @@ public enum TargetType {
     DeclaredName,
     DeclaredAttribute,
     DeclaredPile,
-    DeclaredDirection, // Keeps objects which are in the
+    InDeclaredDirectionFromSelf, // Keeps objects which are in the
 
     // Targets used when target isn't explicitly stated
     Self,
@@ -182,6 +182,8 @@ public enum TargetType {
     // These all have individual functions that take active continuous in Engine.
     isTargetable,
     isPlaceable,
+    isDamageable,
+    isRestorable,
     isShroudable,
     isRevealable,
     isUnrevealable,
@@ -189,7 +191,6 @@ public enum TargetType {
     isMoveable, // has immobile
     canDeclare,
     canChoose,
-    canRestore,
     canGainCounters,
     canLoseCounters,
     canBeDestroyed,
