@@ -31,7 +31,9 @@ public class GameChoiceChange {
         return new GameChoiceChange(null, (List<LivingObject>) null, null);
     }
 
-    public static GameChoiceChange NO_INFO(EffectChangeInstance effect) { return new GameChoiceChange(effect, List.of(), List.of()); }
+    public static GameChoiceChange OPTIONAL(EffectChangeInstance effect) { return new GameChoiceChange(effect, List.of(), List.of(-1)); }
+    public static GameChoiceChange USE_STRATEGIC() { return new GameChoiceChange(null, List.of(), List.of(-2)); }
+
 
     public boolean equals(Object other) {
         if (!(other instanceof GameChoiceChange o)) return false;

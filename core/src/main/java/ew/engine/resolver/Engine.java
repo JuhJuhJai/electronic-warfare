@@ -188,12 +188,33 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     /** Calls resolveTriggerChain on the first action in state's playerOneActionList and playerTwoActionList, then removes it. */
     private void resolveNextAction() {
         List<EffectChangeInstance> c = getActiveConstantContinuous();
-        resolveTriggerChains(List.of(
-            getGameChoiceChanges(state.getPlayerOneActionList().get(0), c),
-            getGameChoiceChanges(state.getPlayerTwoActionList().get(0), c)));
+        final GameChoice one = !state.getPlayerOneActionList().isEmpty() ? state.getPlayerOneActionList().get(0) : null;
+        final GameChoice two = !state.getPlayerTwoActionList().isEmpty() ? state.getPlayerTwoActionList().get(0) : null;
+        if (one == null && two == null) return;
+        if (one == null) {
+            resolveTriggerChains(
+                List.of(
+                    getGameChoiceChanges(two, c)
+                )
+            );
+        }
+        else if (two == null) {
+            resolveTriggerChains(
+                List.of(
+                    getGameChoiceChanges(one, c)
+                )
+            );
+        }
+        else {
+            resolveTriggerChains(List.of(
+                getGameChoiceChanges(one, c),
+                getGameChoiceChanges(two, c)
+            ));
+        }
         state.removeOneAction();
     }
 
+    /** A commander uses an available effect with a basic
     private void resolveCommanderOpportunity() {
         // A commander can do any met effect they have or their card has,
         // which should only be an activatable they have or their card has.
@@ -225,16 +246,29 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         if (!firstEffects.isEmpty()) resolveGameChoiceChanges(firstEffects);
         state.triggerOpportunity = state.firstTriggerOpportunity;
 
+        boolean lastEffectUsed = true;
         while (true) {
             List<EffectChangeInstance> c = getActiveConstantContinuous();
+            List<GameChoice> metEffects = getGameChoices(getAvailableEffects(c), c); // updated with each new trigger. Automatically removes old ones.
+            // If no effects are met
+            if (metEffects.isEmpty() || (metEffects.stream() // Or if only strategic remain,
+                .allMatch(e -> e.getEffect().getInstanceConditions().stream()
+                    .anyMatch(s -> s.getType() == ConditionType.Strategic))
+                // Then ask if they want to use the strategic, and if not
+                    && !getPlayerOption(GameChoiceChange.USE_STRATEGIC()))) {
+                if (lastEffectUsed) {
+                    lastEffectUsed = false;
+                }
+                else break;
+            }
+            else {
+                lastEffectUsed = true;
+                resolveGameChoiceChanges(List.of(getGameChoiceChanges(
+                    getPlayerChoice(sideIDtoController(state.triggerOpportunity), metEffects), c)
+                ));
 
-            List<GameChoice> metEffects = getGameChoices(getAvailableEffects(c), c);
-            if (metEffects.isEmpty()) continue; // This is the issue
-            resolveGameChoiceChanges(List.of(getGameChoiceChanges(
-                getPlayerChoice(sideIDtoController(state.triggerOpportunity), metEffects), c
-            )));
-
-            resolveAfterEffect();
+                resolveAfterEffect();
+            }
             state.triggerOpportunity = state.triggerOpportunity.opponentOf();
         }
 
@@ -1974,10 +2008,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
             // Use Optional only for effectChange conditions
             case Optional -> {
-                return Objects.equals(getPlayerChangeChoice(sideIDtoController(condition.getUser().getUser()), List.of(List.of(
-                    GameChoiceChange.NOT_USED(),
-                    GameChoiceChange.NO_INFO(condition.getEffectChangeFrom())))).get(0)
-                , GameChoiceChange.NOT_USED());
+                return getPlayerOption(GameChoiceChange.OPTIONAL(condition.getEffectChangeFrom()));
             }
 
             case Choice -> {
