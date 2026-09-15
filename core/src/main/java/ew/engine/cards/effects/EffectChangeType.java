@@ -45,7 +45,11 @@ public enum EffectChangeType {
 
     // --- 9 Place ---
     Place(9), PlaceAdjacentToThisCard(9), PlaceOnTarget(9), PlaceWithNoCost(9), PlaceWithNoCostOnTarget(9),
-    PlaceFromHandMinusStrengthMaterial(9), // Places 1 card, subtracting material from its placement cost
+    /** Places 1 card, subtracting material from its placement cost, min 0. */
+    PlaceMinusStrengthMaterialMin0(9),
+    /** Places 1 card, subtracting material from its placement cost, no min. */
+    PlaceMinusStrengthMaterialNoMin(9),
+    /** Subtracts strength from material cost paid per card, min 0. */
     PlaceAnyAmount(9),
 
     PlaceConspiracyToken(9), PlaceTreeToken(9), PlaceAirToken(9), PlaceScrapToken(9), PlaceSporeToken(9),

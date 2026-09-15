@@ -27,21 +27,21 @@ public final class GameState {
     public boolean gameGoing = false;
     List<GameResult> gameResult;
 
-    final Field field = new Field(nextLivingID);
-    final CommanderInstance playerOne;
-    final CommanderInstance playerTwo;
+    public final Field field = new Field(nextLivingID);
+    public final CommanderInstance playerOne;
+    public final CommanderInstance playerTwo;
 
-    int turn = 0;
+    public int turn = 0;
     public Phase phase = Phase.SETUP;
-    TimingPoint currentTimingPoint = TimingPoint.D0;
-    final List<Phase> phaseOrder = new ArrayList<>(List.of(Phase.DRAW, Phase.BUILD, Phase.COMBAT, Phase.AFTERMATH));
-    List<Phase> phaseOrderInstance = new ArrayList<>(phaseOrder); // phases can be added, so this is instanced
+    public TimingPoint timingPoint = TimingPoint.D0;
+    public final List<Phase> originalPhaseOrder = List.of(Phase.DRAW, Phase.BUILD, Phase.COMBAT, Phase.AFTERMATH);
+    List<Phase> phaseOrderInstance = new ArrayList<>(originalPhaseOrder); // phases can be added, so this is instanced
 
     // There's a world where these are split.
     /** Base collection for commander 1 */
-    int baseCollection1 = 10;
+    public int baseCollection1 = 10;
     /** Base collection for commander 2. */
-    int baseCollection2 = 10;
+    public int baseCollection2 = 10;
 
     /** Who currently holds the Opportunity to Play during Build (CR8). */
     public SideID opportunityHolder = SideID.NEUTRAL;
@@ -61,14 +61,15 @@ public final class GameState {
     /** Stores effects that have been used for OncePerTurn and Exclusive effects. */
     List<EffectInstance> effectsUsedThisTurn = new ArrayList<>();
 
-    // for Combat substate (selected/resolved lanes, action lists). Null while it's not the combat phase.
-    int selectedLane;
+    // For Combat substate (selected/resolved lanes, action lists). Null while it's not the combat phase.
+    public Integer selectedLane;
     List<Integer> resolvedLanes;
     List<GameChoice> playerOneActionList;
     List<GameChoice> playerTwoActionList;
 
-    // Most effects can't be used between the cost and effect of another effect, except triggers that unshroud and Continuous effects.
-    boolean isBetweenEffects = false;
+    /** Most effects can't be used between the cost and effect of another effect, except triggers that unshroud and Continuous effects.*/
+    public boolean isBetweenEffects = false;
+    public boolean isInTriggerChain = false;
 
     /** Also initializes commander decks. */
     public GameState(MatchFormat format, Commander goingFirst, Deck goingFirstDeck, Commander goingSecond, Deck goingSecondDeck) {
@@ -88,41 +89,22 @@ public final class GameState {
         }
     }
 
-    public MatchFormat getFormat() { return format; }
-    public Field getField() { return field; }
     public CommanderInstance getCommander(SideID id) { return id == SideID.ONE ? playerOne : playerTwo; }
-    public CommanderInstance getOpponentOf(SideID id) { return getCommander(id.opponentOf()); }
-    public int getTurn()                 { return turn; }
-    public int getBaseCollection1()      { return baseCollection1; }
-    public int getBaseCollection2()      { return baseCollection2; }
-    public int getSelectedLane()         { return selectedLane; }
     public List<Integer> getResolvedLanes() { return resolvedLanes; }
     public List<GameChoice> getPlayerOneActionList() { return playerOneActionList; }
     public List<GameChoice> getPlayerTwoActionList() { return playerTwoActionList; }
 
-    public List<Phase> getPhaseOrder() { return phaseOrder; }
     public List<Phase> getPhaseOrderInstance()   { return phaseOrderInstance; }
     public List<List<GameEvent>> getJustHappened() { return justHappened; }
     public List<EffectChangeInstance> getEffectsWithDuration() { return effectsWithDuration; }
     public List<EffectInstance> getEffectsUsedThisTurn() { return effectsUsedThisTurn; }
 
-    public boolean getIsBetweenEffects() { return isBetweenEffects; }
     public AtomicInteger getNextLivingID() { return nextLivingID; }
     public AtomicInteger getNextEffectID() { return nextEffectID; }
     public AtomicInteger getPriority() { return nextPriority; }
-    public TimingPoint getTimingPoint() { return currentTimingPoint; }
     public List<GameResult> getGameResult() { return gameResult; }
 
-    public void setTurn(int v)                  { this.turn = v; }
-    public void setBaseCollection1(int c)       { this.baseCollection1 = c; }
-    public void setBaseCollection2(int c)       { this.baseCollection2 = c; }
-    public void setPhase(Phase v)               { this.phase = v; }
-    public void setTimingPoint(TimingPoint t)   { this.currentTimingPoint = t; }
     public void setWinner(SideID winner)        { this.winner = winner; }
-    public void setOpportunityHolder(SideID v)  { this.opportunityHolder = v; }
-    public void setFirstOpportunity(SideID v)   { this.firstOpportunity = v; }
-    public void setTriggerOpportunity(SideID v) { this.triggerOpportunity = v; }
-    public void setFirstToPass(SideID v)        { this.firstToPass = v; }
     public void setSelectedLane(int laneSelection) { this.selectedLane = laneSelection; }
     public void setResolvedLanes(List<Integer> lanes) { this.resolvedLanes = lanes; }
     public void addResolvedLane(int lane) { this.resolvedLanes.add(lane); }
@@ -131,13 +113,15 @@ public final class GameState {
     /** Removes the first action from both player's action lists. */
     public void removeOneAction() { this.playerOneActionList.remove(0); this.playerTwoActionList.remove(0); }
 
-    public void setPhaseOrder(ArrayList<Phase> phaseOrderInstance) { this.phaseOrderInstance = phaseOrderInstance; }
+    public void setOriginalPhaseOrder(ArrayList<Phase> phaseOrderInstance) { this.phaseOrderInstance = phaseOrderInstance; }
     public void addJustHappened(List<GameEvent> simultaneousEffects) { justHappened.add(simultaneousEffects); }
     public void addJustHappened(GameEvent effect) { justHappened.add(List.of(effect)); }
     public void clearJustHappened() { this.justHappened = new ArrayList<>(); }
     public void setEffectsWithDuration(List<EffectChangeInstance> newEffects) { this.effectsWithDuration = newEffects; }
+    public void addEffectWithDuration(EffectChangeInstance effectWithDuration) { this.effectsWithDuration.add(effectWithDuration); }
     public void setEffectsUsedThisTurn(List<EffectInstance> newEffects) { this.effectsUsedThisTurn = newEffects; }
-    public void setBetweenEffects(boolean isBetweenEffects) { this.isBetweenEffects = isBetweenEffects; }
+    /** Sets selectedLane, resolvedLanes, playerOneActionList, and playerTwoActionList to null. */
+    public void resetCombatSubstate() { selectedLane = null; resolvedLanes = null; playerOneActionList = null; playerTwoActionList = null; }
     public void setGameResult(List<GameResult> result) { this.gameResult = result; }
 
     public List<CardInstance> getCardsFromTopOfDeck(SideID deckSide, int numOfCards) {

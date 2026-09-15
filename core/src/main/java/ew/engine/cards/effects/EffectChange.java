@@ -341,7 +341,7 @@ public class EffectChange {
                 );
             }
 
-            case PlaceAnyAmount, PlaceFromHandMinusStrengthMaterial -> {
+            case PlaceAnyAmount, PlaceMinusStrengthMaterialMin0 -> {
                 return List.of(
                     Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlaced)).toList(), 1)
                 );
