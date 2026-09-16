@@ -9,7 +9,6 @@ import ew.playerData.Commander;
 import ew.playerData.Deck;
 import ew.server.*;
 
-import java.security.SecureRandom;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -24,14 +23,14 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     final Room room;
     final GameState state;
     final long matchID;
-    final SecureRandom random;
+    final RandomGenerator random;
     final MatchFormat format = MatchFormat.STANDARD; // Eventually change to be set in the constructor.
 
     /** Standard Match. */
     public Engine(Room room, long matchID, RandomGenerator random, Commander player1, Deck player1Deck, Commander player2, Deck player2Deck) {
         this.room = room;
         this.matchID = matchID;
-        this.random = (SecureRandom) random;
+        this.random = random;
         state = new GameState(format, player1, player1Deck, player2, player2Deck);
     }
 
@@ -184,7 +183,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
     /** Returns true unless there's no more actions in either commander's action list */
     private boolean hasAvailableActions() {
-        return (state.getPlayerOneActionList().isEmpty() && state.getPlayerTwoActionList().isEmpty()); // Resolution deletes already used actions.
+        return !state.getPlayerOneActionList().isEmpty() || !state.getPlayerTwoActionList().isEmpty(); // Resolution deletes already used actions.
     }
 
     /** Calls resolveTriggerChain on the first action in state's playerOneActionList and playerTwoActionList, then removes it. */
