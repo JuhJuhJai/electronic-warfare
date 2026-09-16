@@ -27,8 +27,8 @@ public class GameEvent {
         this.eventInfo = eventInfo;
         this.player1Vis = player1Vis;
         this.player2Vis = player2Vis;
-        this.turn = timingCheck.getTurn();
-        this.timingPoint = timingCheck.getTimingPoint();
+        this.turn = timingCheck.turn;
+        this.timingPoint = timingCheck.timingPoint;
         if (target != null) {
             this.targetID = target.getInstanceID();
             this.originalTargetID = target.getOriginalID();
@@ -47,8 +47,8 @@ public class GameEvent {
         this.eventInfo = null;
         this.player1Vis = true;
         this.player2Vis = true;
-        this.turn = timingCheck.getTurn();
-        this.timingPoint = timingCheck.getTimingPoint();
+        this.turn = timingCheck.turn;
+        this.timingPoint = timingCheck.timingPoint;
         this.targetID = 0;
         this.originalTargetID = 0;
         this.targetName = "";
@@ -60,8 +60,8 @@ public class GameEvent {
         this.eventInfo = eventInfo;
         this.player1Vis = true;
         this.player2Vis = true;
-        this.turn = timingCheck.getTurn();
-        this.timingPoint = timingCheck.getTimingPoint();
+        this.turn = timingCheck.turn;
+        this.timingPoint = timingCheck.timingPoint;
         this.targetID = 0;
         this.originalTargetID = 0;
         this.targetName = "";

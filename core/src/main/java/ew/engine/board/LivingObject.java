@@ -7,6 +7,7 @@ import ew.engine.cards.effects.Effect;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/** Implemented by CardInstance, CommanderInstance, and ZoneInstance. */
 public interface LivingObject {
     LivingObject getSelf();
     boolean equals(Object other);

@@ -201,5 +201,9 @@ public enum TargetType {
 
     // Commander
     canGainMaterial,
-    canDraw, // Is true even with an empty deck. Draw effects instead deal damage.
+    canDraw; // Is true even with an empty deck. Draw effects instead deal damage.
+
+    public static boolean isPatternTarget(TargetType check) {
+        return check.ordinal() <= 48; // This is fine because nothing will ever go behind the 48 targetType.
+    }
 }

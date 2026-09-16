@@ -247,15 +247,15 @@ public class VariableGameNum {
             }
 
             case DeclaredAttribute -> {
-                return user.getDeclaredAttribute();
+                return user.getDeclaredAttribute().toDeclared();
             }
 
             case DeclaredPile -> {
-                return user.getDeclaredPile();
+                return user.getDeclaredPile().position.getBoardLocation().toDeclared();
             }
 
             case DeclaredDirection -> {
-                return user.getDeclaredDirection();
+                return user.getDeclaredDirection().toDeclared();
             }
 
             // Specific case

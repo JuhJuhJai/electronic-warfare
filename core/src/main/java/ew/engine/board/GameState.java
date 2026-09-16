@@ -27,7 +27,7 @@ public final class GameState {
     public boolean gameGoing = false;
     List<GameResult> gameResult;
 
-    public final Field field = new Field(nextLivingID);
+    public final Field field;
     public final CommanderInstance playerOne;
     public final CommanderInstance playerTwo;
 
@@ -76,17 +76,18 @@ public final class GameState {
         this.format = format;
         this.playerOne = new CommanderInstance(goingFirst, nextLivingID, nextEffectID);
         for (Map.Entry<CardStored, Integer> entry : goingFirstDeck.getCards().entrySet()) {
-            for (int i = entry.getValue(); i >= 0; i--) {
+            for (int i = entry.getValue(); i > 0; i--) {
                 playerOne.getDeck().contents.add(new CardInstance(playerOne, entry.getKey(), nextLivingID, nextEffectID));
             }
         }
 
         this.playerTwo = new CommanderInstance(goingSecond, nextLivingID, nextEffectID);
         for (Map.Entry<CardStored, Integer> entry : goingSecondDeck.getCards().entrySet()) {
-            for (int i = entry.getValue(); i >= 0; i--) {
+            for (int i = entry.getValue(); i > 0; i--) {
                 playerTwo.getDeck().contents.add(new CardInstance(playerTwo, entry.getKey(), nextLivingID, nextEffectID));
             }
         }
+        field = new Field(nextLivingID);
     }
 
     public CommanderInstance getCommander(SideID id) { return id == SideID.ONE ? playerOne : playerTwo; }
@@ -151,7 +152,7 @@ public final class GameState {
                 getCommander(card.getUser()).removeCard(card.getInstanceID(), card.getPosition().getBoardLocation());
                 field.moveCard(card, newPosition);
             }
-            if (!getCommander(card.getUser()).moveCard(card, newPosition)) {
+            else if (!getCommander(card.getUser()).moveCard(card, newPosition)) {
                 throw new IllegalStateException("Card not removed from original pile / hand position.");
             }
         }
@@ -211,10 +212,11 @@ public final class GameState {
         return getLivingObjects().stream().filter(filter).toList();
     }
 
+    /** May return null. */
     public LivingObject getLivingObject(int instanceID) {
         if (instanceID == 0) return null;
         for (LivingObject check : getLivingObjects()) if (check.getInstanceID() == instanceID) return check;
-        throw new IllegalArgumentException("No LivingObject exists with an id of " + instanceID);
+        return null;
     }
     /** Returns a List of LivingObject whose originalID is the same. Use for "Exclusive" which checks across all cards with the same type. */
     public List<LivingObject> getOriginalLiving(int originalID) {
@@ -241,7 +243,6 @@ public final class GameState {
      * 4. A card's attribute is "None"
      * 5. A card in a pile / the hand has a controller other than SideID.Neutral
      * 6. A card has the incorrect BoardPosition for where it is (e.g. a card's Position variable having HAND_ONE while its on the field.)
-     * 7. A commander has negative material
      */
     public void checkLegalGamestate() {
         // 1 & 2. the key is the instanceID, the value is the Priority
