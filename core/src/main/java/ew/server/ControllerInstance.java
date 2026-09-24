@@ -6,6 +6,7 @@ import ew.playerData.Commander;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -36,9 +37,24 @@ public class ControllerInstance {
     public Room getRoom() { return room; }
     public int getMaxTime() { return maxTime; }
     public WaitType getWaitType() { return waitType; }
+    /**
+     * The player is expected to respond in a List of Integer whose size is 1
+     * with the index of which number they intend.
+     */
     public List<Integer> getNextNumber() { return nextNumber; }
+    /**
+     * The player is expected to respond in a List of Integer whose size is 1
+     * with the index of which choice they intend to use.
+     */
     public List<GameChoice> getNextChoice() { return nextChoice; }
+    /** For getNextChange, the player is expected to respond in a List of Integer that correspond to:
+        List.of(
+            # // Index of GameChoiceChange to use
+            #... // Index of every choice for that gameChoiceChange
+        )
+    **/
     public List<List<GameChoiceChange>> getNextChange() { return nextChangeChoice; }
+
 
     public ControllerInstance(Room room, Commander controller) {
         this.commander = controller;
@@ -116,18 +132,23 @@ public class ControllerInstance {
     /** If a player times out, they choose "Pass", if available, and if not, then they choose a random choice. */
     private List<Integer> handleTimeout() {
         switch (this.waitType) {
-            case None -> throw new IllegalArgumentException("How did we get here?");
             case Number -> {
                 return List.of(Math.toIntExact((Math.round(Math.random() * (nextNumber.size()-1)))));
             }
             case Choice -> {
-                for (GameChoice choice : nextChoice) {
-
+                for (int i = 0; i < nextChoice.size(); i++) {
+                    if (Objects.equals(nextChoice.get(i), GameChoice.PASS())) return List.of(i);
                 }
+                return List.of(0); // The first index of every choice is NOT_USED
             }
+            // Changes cannot be passed.
             case ChangeChoice -> {
-
+                return List.of(
+                    0, // The first index of every choiceChange is FAILED_USE
+                    0  // FAILED_USE has one option.
+                );
             }
+            default -> throw new IllegalArgumentException("How did we get here?");
         }
     }
 }

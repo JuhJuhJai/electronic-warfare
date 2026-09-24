@@ -171,8 +171,8 @@ public final class CardInstance implements LivingObject {
     public int getDeclaredName()        { return declaredName; }
     public CardAttribute getDeclaredAttribute()   { return declaredAttribute; }
     public Pile getDeclaredPile()        { return declaredPile; }
-    public Direction getDeclaredDirection()   { return declaredDirection; }
-    public List<Integer> getDeclaredChoices()      { return declaredChoice; }
+    public Direction getDeclaredDirection() { return declaredDirection; }
+    public List<Integer> getDeclaredChoices() { return declaredChoice; }
     public boolean isNegated()          { return isNegated; }
     public List<CounterType> getCounters()  { return counters; }
     public boolean hasCounter(CounterType counter) { return counters.contains(counter); }

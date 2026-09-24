@@ -33,10 +33,11 @@ public enum TargetType {
     NotSelf,
 
     Commanders,
-    OwningCommander,
-    ControllingCommander,
-    UsingCommander, // The Commander that pays the cost when the card isn't on the field (before being placed, activated in hand, etc.)
     OpponentCommander,
+
+    OwningCommander, // Cards the owner put in their deck / tokens they created
+    ControllingCommander, // Cards that are on the field
+    UsingCommander, // The Commander that pays the cost when the card isn't on the field (before being placed, activated in hand, etc.)
 
     Gamestate, // Used singularly, for something not owned by anything except the match (the current phase, for example)
 
@@ -106,7 +107,7 @@ public enum TargetType {
     RevealedCards,
     UnrevealedCards,
     DestroyedCards, // refers to destroyed cards on the field, their isDestroyed state.
-    NonDestroyedCards, // This too
+    NotDestroyedCards, // refers to cards on the field that aren't destroyed
     RidingCards,
     RodeCards,
 
@@ -189,13 +190,14 @@ public enum TargetType {
     isUnrevealable,
     isSwappable,
     isMoveable, // has immobile
+    isDestroyable,
+    isDiscardable,
+    isDisplaceable,
+    isUnshroudable,
     canDeclare,
     canChoose,
     canGainCounters,
     canLoseCounters,
-    canBeDestroyed,
-    canBeDiscarded,
-    canBeDisplaced,
     canAddToHand,
     lessThan7DreamCountersORcanGainMoreThan7DreamCounter,
 

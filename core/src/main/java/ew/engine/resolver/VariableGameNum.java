@@ -32,9 +32,10 @@ public class VariableGameNum {
         return new VariableGameNum(copyNum.baseValue, newType, copyNum.modifier, copyNum.min, copyNum.max, copyNum.isSet);
     }
 
+    /** Returns the copyNum's min if it has one, VariableGameNum.ONE otherwise. */
     public static VariableGameNum MinCopy(VariableGameNum copyNum) {
         if (copyNum.min != null) return copyNum.min;
-        return copyNum;
+        return VariableGameNum.ONE();
     }
 
     public static VariableGameNum ZERO() {

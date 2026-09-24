@@ -390,12 +390,7 @@ public final class CommanderInstance implements LivingObject {
     public final List<Effect> effects = new ArrayList<Effect>(Arrays.asList(
         Effect.ACTIVATABLE(
             "Place a card from your hand.",
-            new ArrayList<Condition>(List.of(
-                Condition.of(
-                    ConditionType.MinThings,
-                    List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.PlacementCostIsMet),
-                    1)
-            )),
+            new ArrayList<Condition>(),
             new ArrayList<EffectChange>(List.of(
                 EffectChange.of(
                     EffectChangeType.Place,
@@ -405,12 +400,7 @@ public final class CommanderInstance implements LivingObject {
         ),
         Effect.ACTIVATABLE(
             "Place a face down decisive card from your decisive deck.",
-            new ArrayList<Condition>(List.of(
-                Condition.of(
-                    ConditionType.MinThings,
-                    List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.DecisiveCards, TargetType.FaceDownCards, TargetType.PlacementCostIsMet),
-                    1)
-            )),
+            new ArrayList<Condition>(),
             new ArrayList<EffectChange>(List.of(
                 EffectChange.of(
                     EffectChangeType.Place,
@@ -420,12 +410,7 @@ public final class CommanderInstance implements LivingObject {
         ),
         Effect.ACTIVATABLE(
             "Place a face up card from your decisive deck.",
-            new ArrayList<Condition>(List.of(
-                Condition.of(
-                    ConditionType.MinThings,
-                    List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.FaceUpCards, TargetType.PlacementCostIsMet),
-                    1)
-            )),
+            new ArrayList<Condition>(),
             new ArrayList<EffectChange>(List.of(
                 EffectChange.of(
                     EffectChangeType.Place,
@@ -435,12 +420,7 @@ public final class CommanderInstance implements LivingObject {
         ),
         Effect.ACTIVATABLE(
             "Unshroud a card you control that wasn't shrouded this turn.",
-            new ArrayList<Condition>(List.of(
-                Condition.of(
-                    ConditionType.MinThings,
-                    List.of(TargetType.CardsYouControl, TargetType.ShroudedCards, TargetType.CardsNotShroudedThisTurn),
-                    1)
-            )),
+            new ArrayList<Condition>(),
             new ArrayList<EffectChange>(List.of(
                 EffectChange.of(
                     EffectChangeType.Unshroud,
@@ -450,12 +430,7 @@ public final class CommanderInstance implements LivingObject {
         ),
         Effect.ACTIVATABLE(
             "Destroy a production card you control on a production zone.",
-            new ArrayList<Condition>(List.of(
-                Condition.of(
-                    ConditionType.MinThings,
-                    List.of(TargetType.CardsYouControl, TargetType.ProductionZones, TargetType.ProductionCards),
-                    1)
-            )),
+            new ArrayList<Condition>(),
             new ArrayList<EffectChange>(List.of(
                 EffectChange.of(
                     EffectChangeType.Destroy,

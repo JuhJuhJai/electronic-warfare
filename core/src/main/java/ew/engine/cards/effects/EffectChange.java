@@ -381,21 +381,21 @@ public class EffectChange {
             case Destroy -> {
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), minStrength),
-                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canBeDestroyed)).toList(), minStrength)
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.isDestroyable)).toList(), minStrength)
                 );
             }
 
             case Discard -> {
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), minStrength),
-                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canBeDiscarded)).toList(), minStrength)
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.isDiscardable)).toList(), minStrength)
                 );
             }
 
             case Displace -> {
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), minStrength),
-                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canBeDisplaced)).toList(), minStrength)
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.isDisplaceable)).toList(), minStrength)
                 );
             }
 
@@ -426,6 +426,22 @@ public class EffectChange {
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), minStrength),
                     Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(),
                         Stream.of(TargetType.Revealed, TargetType.isUnrevealable)).toList(), minStrength)
+                );
+            }
+
+            case Unshroud -> {
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), minStrength),
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(),
+                        Stream.of(TargetType.ShroudedCards, TargetType.isUnshroudable)).toList(), minStrength)
+                );
+            }
+
+            case RideAdjacent -> {
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), minStrength),
+                    Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(),
+                        Stream.of(TargetType.ShroudedCards, TargetType.isUnshroudable)).toList(), minStrength)
                 );
             }
         }
