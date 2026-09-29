@@ -4,12 +4,12 @@ import java.util.List;
 
 public class GameEvent {
     final ImmutableEffectChangeInstance change;
-    final List<Integer> eventInfo; // parsed in string conversion based on type.
+    final List<Integer> eventInfo; // parsed in string conversion based on EffectChangeType.
     final int turn;
     final TimingPoint timingPoint;
     final boolean player1Vis;
     final boolean player2Vis;
-    // Variables defined by the livingObject target given. Does not copy the living object each time.
+    /* Variables defined by the livingObject target given, as opposed to copying the living object every time. */
     final int targetID;
     final int originalTargetID;
     final String targetName;
@@ -49,6 +49,7 @@ public class GameEvent {
         this.player2Vis = true;
         this.turn = timingCheck.turn;
         this.timingPoint = timingCheck.timingPoint;
+        /* No living object target. */
         this.targetID = 0;
         this.originalTargetID = 0;
         this.targetName = "";
@@ -62,6 +63,7 @@ public class GameEvent {
         this.player2Vis = true;
         this.turn = timingCheck.turn;
         this.timingPoint = timingCheck.timingPoint;
+        /* No living object target. */
         this.targetID = 0;
         this.originalTargetID = 0;
         this.targetName = "";

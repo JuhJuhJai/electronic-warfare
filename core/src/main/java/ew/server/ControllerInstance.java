@@ -18,7 +18,7 @@ public class ControllerInstance {
     volatile List<GameChoice> nextChoice;
     volatile List<List<GameChoiceChange>> nextChangeChoice; // Some individual changes require multiple choices, which aren't related to previous choices.
     WaitType waitType = WaitType.None;
-    int maxTime = 0;
+    int maxTime = 0; // Set by the match for the length of specific actions
     final Commander commander;
     final Room room;
 
@@ -139,7 +139,9 @@ public class ControllerInstance {
                 for (int i = 0; i < nextChoice.size(); i++) {
                     if (Objects.equals(nextChoice.get(i), GameChoice.PASS())) return List.of(i);
                 }
-                return List.of(0); // The first index of every choice is NOT_USED
+                return List.of(
+                    0  // The first index of every choice is NOT_USED, which is considered passing during the build phase
+                );
             }
             // Changes cannot be passed.
             case ChangeChoice -> {
