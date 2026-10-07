@@ -18,11 +18,14 @@ public class ControllerInstance {
     volatile List<GameChoice> nextChoice;
     volatile List<List<GameChoiceChange>> nextChangeChoice; // Some individual changes require multiple choices, which aren't related to previous choices.
     WaitType waitType = WaitType.None;
-    int maxTime = 0; // Set by the match for the length of specific actions
+    int effectTime = 0; // Set by the match for the length the controller can take on one specific effect
+    int phaseTime = 0; // Set by the match for the length the controller can take during one entire phase
     final Commander commander;
     final Room room;
 
-    public void setMaxTime(int maxTime) { this.maxTime = maxTime; }
+    public void setMaxEffectTime(int effectTime) { this.effectTime = effectTime; }
+    public void setMaxPhaseTime(int phaseTime)   { this.phaseTime = phaseTime; }
+
     /** Server delivers the player's answer here. */
     public void setChoice(List<Integer> choice) {
         try {
@@ -35,8 +38,10 @@ public class ControllerInstance {
 
     public Commander getCommander() { return commander; }
     public Room getRoom() { return room; }
-    public int getMaxTime() { return maxTime; }
+    public int getEffectTime() { return effectTime; }
+    public int getPhaseTime() { return phaseTime; }
     public WaitType getWaitType() { return waitType; }
+
     /**
      * The player is expected to respond in a List of Integer whose size is 1
      * with the index of which number they intend.
@@ -121,7 +126,7 @@ public class ControllerInstance {
     /** Waits until server delivers a response. */
     private List<Integer> awaitResponse() {
         try {
-            List<Integer> r = responses.poll(maxTime * 1000L, TimeUnit.MILLISECONDS);
+            List<Integer> r = responses.poll(effectTime * 1000L, TimeUnit.MILLISECONDS);
             return (r != null) ? r : handleTimeout();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

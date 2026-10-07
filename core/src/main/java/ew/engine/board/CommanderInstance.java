@@ -136,7 +136,7 @@ public final class CommanderInstance implements LivingObject {
     public boolean isDestroyed()        { return isDestroyed; } // Winning the game checks isDestroyed.
     public boolean isExcavated()        { return false; }
     public boolean isSearched()         { return false; }
-    public boolean isToken()            { return false; }
+    public boolean isOriginallyToken()  { return false; }
     public boolean isDecisive()         { return false; }
     public boolean isTokenInstance()    { return false; }
     public boolean isDecisiveInstance() { return false; }
@@ -249,65 +249,27 @@ public final class CommanderInstance implements LivingObject {
      * Does not change face-up face-down status of the card.
      */
     public boolean moveCard(CardInstance card, Position newPosition) {
+        Consumer<Pile> move = p -> {
+            removeCard(card, card.getPosition().getBoardLocation());
+            p.contents.add(card);
+            card.setPosition(newPosition);
+        };
         boolean wasRemoved = true;
         switch (newPosition.getBoardLocation()) {
             case DECK_ONE, DECK_TWO -> { // It's the match's job to shuffle after adding a card to the deck.
-                try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException e) {
-                    wasRemoved = false;
-                }
-                drawPile.contents.add(card);
-                card.setPosition(newPosition);
-            }
+                move.accept(drawPile); }
 
-            case HAND_ONE, HAND_TWO -> {
-                try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException e) {
-                    wasRemoved = false;
-                }
-                hand.contents.add(card);
-                card.setPosition(newPosition);
-            }
+            case HAND_ONE, HAND_TWO -> move.accept(hand);
 
-            case DESTROYED_PILE_ONE, DESTROYED_PILE_TWO -> {
-                try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException e) {
-                    wasRemoved = false;
-                }
-                destroyedPile.contents.add(card);
-                card.setPosition(newPosition);
-            }
+            case DESTROYED_PILE_ONE, DESTROYED_PILE_TWO -> move.accept(destroyedPile);
 
-            case DISCARD_PILE_ONE , DISCARD_PILE_TWO -> {
-                try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException e) {
-                    wasRemoved = false;
-                }
-                discardPile.contents.add(card);
-                card.setPosition(newPosition);
-            }
+            case DISCARD_PILE_ONE , DISCARD_PILE_TWO -> move.accept(discardPile);
 
-            case DISPLACED_PILE_ONE, DISPLACED_PILE_TWO -> {
-                try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException e) {
-                    wasRemoved = false;
-                }
-                displacedPile.contents.add(card);
-                card.setPosition(newPosition);
-            }
 
-            case DECISIVE_PILE_ONE, DECISIVE_PILE_TWO -> {
-                try { removeCard(card.getInstanceID(), card.getPosition().getBoardLocation()); }
-                catch (IllegalStateException e) {
-                    wasRemoved = false;
-                }
-                decisivePile.contents.add(card);
-                card.setPosition(newPosition);
-            }
+            case DISPLACED_PILE_ONE, DISPLACED_PILE_TWO -> move.accept(displacedPile);
 
-            case FIELD -> {
-                throw new IllegalArgumentException("Invalid place for a commander to add a card. (A commander doesn't add to the field)");
-            }
+
+            case DECISIVE_PILE_ONE, DECISIVE_PILE_TWO -> move.accept(decisivePile);
 
             default -> throw new IllegalArgumentException(this + " cannot add a card to " + newPosition);
         }
@@ -315,15 +277,15 @@ public final class CommanderInstance implements LivingObject {
     }
 
     /** Removes a card from a commander's lists if it's in the location. */
-    public void removeCard(int cardID, BoardLocation location) throws IllegalStateException {
+    public void removeCard(CardInstance card, BoardLocation location) throws IllegalStateException {
         Consumer<Pile> remove = p -> {
             for (int i = 0; i < p.contents.size(); i++) {
-                if (p.contents.get(i).getInstanceID() == cardID) {
+                if (p.contents.get(i).equals(card)) {
                     p.contents.remove(i);
                     return;
                 }
             }
-            throw new IllegalArgumentException(cardID + " not fount at " + location + " for " + this);
+            throw new IllegalArgumentException(card + " not fount at " + location + " for " + this);
         };
         switch(location) {
             case DECK_ONE, DECK_TWO -> { remove.accept(drawPile); }

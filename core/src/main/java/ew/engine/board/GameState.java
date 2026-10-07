@@ -149,12 +149,22 @@ public final class GameState {
         }
         else {
             if (newPosition.getBoardLocation() == BoardLocation.FIELD) {
-                getCommander(card.getUser()).removeCard(card.getInstanceID(), card.getPosition().getBoardLocation());
+                getCommander(card.getUser()).removeCard(card, card.getPosition().getBoardLocation());
                 field.moveCard(card, newPosition);
             }
             else if (!getCommander(card.getUser()).moveCard(card, newPosition)) {
                 throw new IllegalStateException("Card not removed from original pile / hand position.");
             }
+        }
+    }
+
+    /** Removes the given card from the game. It just removes the card. */
+    public void removeFromGame(CardInstance card) {
+        if (card.getPosition().getBoardLocation() == BoardLocation.FIELD) {
+            field.removeCard(card.getInstanceID());
+        }
+        else {
+            getCommander(card.getUser()).removeCard(card, card.getPosition().getBoardLocation());
         }
     }
 

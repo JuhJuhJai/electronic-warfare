@@ -41,6 +41,20 @@ public class GameEvent {
         }
     }
 
+    /** Abbreviation for GameEvent with no living object target. */
+    public GameEvent(GameState timingCheck, EffectChangeInstance change, List<Integer> eventInfo, boolean player1Vis, boolean player2Vis) {
+        this.change = new ImmutableEffectChangeInstance(change);
+        this.eventInfo = eventInfo;
+        this.player1Vis = player1Vis;
+        this.player2Vis = player2Vis;
+        this.turn = timingCheck.turn;
+        this.timingPoint = timingCheck.timingPoint;
+        /* No living object target. */
+        this.targetID = 0;
+        this.originalTargetID = 0;
+        this.targetName = "";
+    }
+
     /** Abbreviation for system changes. */
     public GameEvent(GameState timingCheck, EffectChangeInstance systemChange) {
         this.change = new ImmutableEffectChangeInstance(systemChange);

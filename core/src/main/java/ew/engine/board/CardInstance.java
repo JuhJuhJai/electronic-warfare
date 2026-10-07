@@ -28,7 +28,7 @@ public final class CardInstance implements LivingObject {
     final CardType type;
     final CardAttribute attribute;
     final int health;
-    final boolean isToken;
+    final boolean isOriginallyToken;
     final boolean isDecisive;
     final Effect placeCost;
     final List<Effect> effects;
@@ -86,7 +86,7 @@ public final class CardInstance implements LivingObject {
         this.type = reference.type;
         this.attribute = reference.attribute;
         this.health = reference.health;
-        this.isToken = reference.isToken;
+        this.isOriginallyToken = reference.isToken;
         this.isDecisive = reference.isDecisive;
         this.placeCost = reference.placeCost;
         this.effects = reference.effects;
@@ -95,7 +95,7 @@ public final class CardInstance implements LivingObject {
         this.healthInstance = health;
         this.attributeInstance = attribute;
         this.nameInstance = name;
-        this.isTokenInstance = isToken;
+        this.isTokenInstance = isOriginallyToken;
         this.isDecisiveInstance = isDecisive;
 
         this.owner = owner;
@@ -117,7 +117,7 @@ public final class CardInstance implements LivingObject {
         this.type = reference.type;
         this.attribute = reference.attribute;
         this.health = reference.health;
-        this.isToken = reference.isToken;
+        this.isOriginallyToken = reference.isToken;
         this.isDecisive = reference.isDecisive;
         this.placeCost = reference.placeCost;
         this.effects = reference.effects;
@@ -126,7 +126,7 @@ public final class CardInstance implements LivingObject {
         this.healthInstance = health;
         this.attributeInstance = attribute;
         this.nameInstance = name;
-        this.isTokenInstance = isToken;
+        this.isTokenInstance = isOriginallyToken;
         this.isDecisiveInstance = isDecisive;
 
         this.owner = owner;
@@ -191,7 +191,7 @@ public final class CardInstance implements LivingObject {
     public boolean isDestroyed()        { return isDestroyed; }
     public boolean isExcavated()        { return isExcavated; }
     public boolean isSearched()         { return isSearched; }
-    public boolean isToken()            { return isToken; }
+    public boolean isOriginallyToken()  { return isOriginallyToken; }
     public boolean isDecisive()         { return isDecisive; }
     public boolean isTokenInstance()    { return isTokenInstance; }
     public boolean isDecisiveInstance() { return isDecisiveInstance; }

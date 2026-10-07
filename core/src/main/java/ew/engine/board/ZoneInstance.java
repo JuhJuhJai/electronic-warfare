@@ -124,7 +124,7 @@ public final class ZoneInstance implements LivingObject {
     public boolean isDestroyed()        { return false; }
     public boolean isExcavated()        { return false; }
     public boolean isSearched()         { return false; }
-    public boolean isToken()            { return false; }
+    public boolean isOriginallyToken()  { return false; }
     public boolean isDecisive()         { return false; }
     public boolean isTokenInstance()    { return false; }
     public boolean isDecisiveInstance() { return false; }

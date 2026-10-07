@@ -58,7 +58,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                         if (!justHappenedThisTurn(e -> e.getChange().getType() == EffectChangeType.BeginDrawPhase)) state.turn = state.turn + 1;
 
                         systemChange(EffectChangeType.SetProperOpportunity);
-                        systemChange(EffectChangeType.DrawPhaseDraw); // Doesn't occur on the first turn
+                        if (state.turn != 1) {
+                            systemChange(EffectChangeType.DrawPhaseDraw); // Doesn't occur on the first turn
+                        }
                         systemChange(EffectChangeType.GainCollectionMaterial);
                         systemChange(EffectChangeType.BeginDrawPhase);
                         resolveTriggerChains();
@@ -209,6 +211,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     effectChange,
                     (List<LivingObject>) null,
                     List.of()))));
+        resolveAfterChange();
     }
 
     private void systemChange(EffectChangeType changeType, LivingObject target) {
@@ -218,6 +221,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     effectChange,
                     List.of(target),
                     List.of()))));
+        resolveAfterChange();
     }
 
     private void systemChange(EffectChangeType changeType, List<? extends LivingObject> targets) {
@@ -227,6 +231,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     effectChange,
                     targets,
                     List.of()))));
+        resolveAfterChange();
     }
 
     private void systemChange(EffectChangeType changeType, List<? extends LivingObject> targets, List<Integer> choiceInfo) {
@@ -236,11 +241,13 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     effectChange,
                     targets,
                     choiceInfo))));
+        resolveAfterChange();
     }
 
     /** For systemChange that need to call other systemChange. */
     private void systemChange(GameChoiceChange change) {
         resolveGameChange(List.of(List.of(change)));
+        resolveAfterChange();
     }
 
     /** Abbreviation for resolveTriggerChains that doesn't have a first effect to resolve. */
@@ -389,40 +396,77 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     eventList.add(new GameEvent(state, effectChange));
                 }
 
+                case SetProperOpportunity -> {
+                    if (state.turn % 2 == 1) { // The turn counter starts at 1, so on add turns, commander 1 has opportunity
+                        state.opportunityHolder = SideID.ONE;
+                    }
+                    else state.opportunityHolder = SideID.TWO;
+
+                    eventList.add(new GameEvent(state, effectChange, List.of()));
+                }
+
+                // Repeats code from draw as this is a different draw than the effect draw
+                // "If this card is drawn" still refers to this, but something may refer to "If this card is drawn by an effect"
+                /*
+                 Len 0 = it's the first turn, so no draw occurred
+                 Len 1 = a token was drawn, so no draw occurred, and the event targets that drawn token
+                 Len 2 = {
+                    [0] = 0, a draw was successful, and the commander took damage
+                    [0] != 0, the commanders deck was empty, and they thus took [0] damage. [1] has no use.
+                 }
+                 */
                 case DrawPhaseDraw -> {
                     // Doesn't draw on the first turn
-                    if (state.turn != 1) {
-                        systemChange(EffectChangeType.BothCommandersDrawPhaseDraw);
+                    if (state.turn == 1) {
+                        eventList.add(new GameEvent(state, effectChange));
+                    }
+                    else {
+                        for (CommanderInstance commander : state.getCommanders()) {
+                            if (!commander.getDeck().contents.isEmpty()) {
+                                final CardInstance drawn = commander.getDeck().contents.get(0);
+                                if (!drawn.isTokenInstance()) {
+                                    state.moveCard(drawn, commander.getHand().position);
+                                    eventList.add(new GameEvent(state, effectChange, commander, List.of(
+                                        0,  // Damage dealt to commander from excess draws
+                                        drawn.getInstanceID() // Drawn card ID, as the target is the commander
+                                    ), commander.getCommanderOneVis(), commander.getCommanderTwoVis()));
+                                }
+                                else {
+                                    eventList.add(new GameEvent(state, effectChange, drawn, List.of(
+                                        0 // Card removed from game
+                                        // Further IDs would represent cardIDs, but the eventList now targets the drawn card.
+                                    ), commander.getCommanderOneVis(), commander.getCommanderTwoVis()));
+                                    systemChange(EffectChangeType.RemoveFromGame, drawn);
+                                }
+
+                            }
+                            else {
+                                final int drawMulti = 2; // Dealt 2 damage for each excess card drawn. May change from continuous.
+                                commander.setHealthInstance(commander.getHealth() - drawMulti);
+                                eventList.add(new GameEvent(state, effectChange, commander, List.of(
+                                    drawMulti, // Damage dealt to commander from excess draws
+                                    0 // Further IDs represent card IDs of those that were drawn, 0 as there are none
+                                ), commander.getCommanderOneVis(), commander.getCommanderTwoVis()));
+                            }
+                        }
                     }
                 }
 
-                case BothCommandersDrawPhaseDraw -> {
-
-                }
-
                 case GainCollectionMaterial -> {
-                    // Gives both commanders their collection material.
-                    final CommanderInstance com1 = state.getCommander(SideID.ONE);
-                    final CommanderInstance com2 = state.getCommander(SideID.TWO);
-                    final int commander1Gain = state.baseCollection1 + getCollectionMaterial(com1, activeContinuous);
-                    final int commander1Original = com1.getMaterial();
-                    final int commander1New = commander1Original + commander1Gain;
-                    com1.setMaterial(commander1New);
-                    final int commander2Gain = state.baseCollection2 + getCollectionMaterial(com2, activeContinuous);
-                    final int commander2Original = com2.getMaterial();
-                    final int commander2New = commander2Original + commander2Gain;
-                    com2.setMaterial(commander2New);
+                    for (CommanderInstance commander : state.getCommanders()) {
+                        final int commanderGain = state.baseCollection1 + getCollectionMaterial(commander, activeContinuous);
+                        final int commanderOriginal = commander.getMaterial();
+                        final int commanderNew = commanderOriginal + commanderGain;
+                        commander.setMaterial(commanderNew);
 
-                    eventList.add(new GameEvent(state, effectChange,
-                        List.of(
-                            commander1Original, // Commander 1's original Material
-                            commander1Gain,     // Commander 1's gained Material
-                            commander1New,      // Commander 1's new Material
-                            commander2Original, // Commander 2's original Material
-                            commander2Gain,     // Commander 2's gained material
-                            commander2New       // Commander 2's new Material
-                        ))
-                    );
+                        eventList.add(new GameEvent(state, effectChange, commander,
+                            List.of(
+                                commanderOriginal, // Commander's original Material
+                                commanderGain,     // Commander's gained Material
+                                commanderNew       // Commander's new Material
+                            ), commander.getCommanderOneVis(), commander.getCommanderTwoVis())
+                        );
+                    }
                 }
 
                 case BeginDrawPhase -> {
@@ -442,6 +486,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 case BeginBuildPhase -> {
                     state.phase = Phase.BUILD;
                     state.timingPoint = TimingPoint.B0;
+
                     eventList.add(new GameEvent(state, effectChange));
 
                     // Frozen Counter Removal
@@ -793,7 +838,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * c) Shuffling decks that have been searched / excavated;
      * d) Resetting searched / excavated / usedBy state;
      * e) Ticking / ending duration which have the "End of Effect" condition;
-     *
+
      * All of these happen "simultaneously"; that is - continuous are not updated inbetween.
      */
     private void resolveAfterEffect() {
@@ -810,7 +855,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * e) Ticking / ending duration which have their condition met;
      * f) Displacing cards who have more Ethereal Counters than health;
      * g) Setting card state based on activeContinuous (negating, adding effects, etc.);
-     *
+
      * All of these happen "simultaneously"; that is - continuous are not updated inbetween.
      */
     private void resolveAfterChange() {

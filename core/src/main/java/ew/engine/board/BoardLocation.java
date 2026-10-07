@@ -20,7 +20,9 @@ public enum BoardLocation {
     DECISIVE_PILE_TWO(false),
     DESTROYED_PILE_TWO(true),
     DISCARD_PILE_TWO(true),
-    DISPLACED_PILE_TWO(true);
+    DISPLACED_PILE_TWO(true),
+
+    REMOVED_FROM_GAME(true);
 
     private final boolean isPublic;
 

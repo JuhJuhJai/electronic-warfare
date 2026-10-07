@@ -60,7 +60,7 @@ public interface LivingObject {
     boolean isDestroyed(); // for being destroyed on field
     boolean isExcavated();
     boolean isSearched();
-    boolean isToken();
+    boolean isOriginallyToken();
     boolean isDecisive();
     boolean isTokenInstance();
     boolean isDecisiveInstance();

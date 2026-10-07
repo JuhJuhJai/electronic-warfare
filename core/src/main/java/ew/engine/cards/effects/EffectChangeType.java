@@ -165,18 +165,22 @@ public enum EffectChangeType {
 
     // --- System Effect Changes ---
     MatchStart(0), MatchEnd(0), Surrender(0), Disconnect(0),
-
-    ShuffleDeck(0), ShuffleHand(0),
-
+    // in turn order //
     SetupAddOrDraw(0), Draw4AndRetry(0), ClearJustHappened(0),
 
-    GainCollectionMaterial(0), DrawPhaseDraw(0), BothCommandersDrawPhaseDraw(0),
+    GainCollectionMaterial(0), DrawPhaseDraw(0),
         SetProperOpportunity(0), BeginDrawPhase(0), EndDrawPhase(0),
-    BeginBuildPhase(0), CommanderOpportunity(0), Pass(0), EndBuildPhase(0),
-    BeginCombatPhase(0), CommanderLaneSelection(0), CommanderActionListSelection(0), DoNextAction(0), EndCombatPhase(0),
-    BeginAftermathPhase(0), CheckForWin(0), EndAftermathPhase(0), AftermathDiscard(0),
 
-    CommanderAftermathMovement(0), FrozenRemoval(0), FlameRemoval(0), EtherealDouble(0), EtherealDisplace(0),
+    BeginBuildPhase(0), CommanderOpportunity(0), Pass(0), EndBuildPhase(0),
+
+    BeginCombatPhase(0), CommanderLaneSelection(0), CommanderActionListSelection(0),
+        DoNextAction(0), EndCombatPhase(0),
+
+    BeginAftermathPhase(0), CheckForWin(0), AftermathDiscard(0),
+        CommanderAftermathMovement(0), EndAftermathPhase(0), FrozenRemoval(0),
+        FlameRemoval(0), EtherealDouble(0),
+    // other //
+    ShuffleDeck(0), ShuffleHand(0), EtherealDisplace(0),
 
     // --- System Resolution Changes ---
     RemoveFromGame(0), TargetUnshroud(0);
