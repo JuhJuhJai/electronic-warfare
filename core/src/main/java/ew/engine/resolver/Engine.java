@@ -206,48 +206,81 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     /* --- Resolution Functions --- */
     private void systemChange(EffectChangeType changeType) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
+        final List<GameEvent> events = new ArrayList<>();
         resolveGameChange(List.of(List.of(
                 new GameChoiceChange(
                     effectChange,
                     (List<LivingObject>) null,
-                    List.of()))));
+                    List.of()))), events);
+        resolveLogAdding(events);
         resolveAfterChange();
     }
 
     private void systemChange(EffectChangeType changeType, LivingObject target) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
+        final List<GameEvent> events = new ArrayList<>();
         resolveGameChange(List.of(List.of(
                 new GameChoiceChange(
                     effectChange,
                     List.of(target),
-                    List.of()))));
+                    List.of()))), events);
+        resolveLogAdding(events);
         resolveAfterChange();
     }
 
     private void systemChange(EffectChangeType changeType, List<? extends LivingObject> targets) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
+        final List<GameEvent> events = new ArrayList<>();
         resolveGameChange(List.of(List.of(
                 new GameChoiceChange(
                     effectChange,
                     targets,
-                    List.of()))));
+                    List.of()))), events);
+        resolveLogAdding(events);
         resolveAfterChange();
     }
 
     private void systemChange(EffectChangeType changeType, List<? extends LivingObject> targets, List<Integer> choiceInfo) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
+        final List<GameEvent> events = new ArrayList<>();
         resolveGameChange(List.of(List.of(
                 new GameChoiceChange(
                     effectChange,
                     targets,
-                    choiceInfo))));
+                    choiceInfo))), events);
+        resolveLogAdding(events);
         resolveAfterChange();
     }
 
     /** For systemChange that need to call other systemChange. */
     private void systemChange(GameChoiceChange change) {
-        resolveGameChange(List.of(List.of(change)));
+        final List<GameEvent> events = new ArrayList<>();
+        resolveGameChange(List.of(List.of(change)), events);
+        resolveLogAdding(events);
         resolveAfterChange();
+    }
+
+    // systemChange below are used when other system change must call another effect. They do not resolveAfterChange. They only update Events. //
+    private void systemChange(GameChoiceChange change, List<GameEvent> prevLog) {
+        resolveGameChange(List.of(List.of(change)), prevLog);
+    }
+
+    private void systemChange(EffectChangeType changeType, List<? extends LivingObject> targets, List<Integer> choiceInfo, List<GameEvent> prevLog) {
+        final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
+        resolveGameChange(List.of(List.of(
+            new GameChoiceChange(
+                effectChange,
+                targets,
+                choiceInfo))), prevLog);
+    }
+
+    private void systemChange(EffectChangeType changeType, LivingObject target, List<Integer> choiceInfo, List<GameEvent> prevLog) {
+        final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
+        resolveGameChange(List.of(List.of(
+            new GameChoiceChange(
+                effectChange,
+                List.of(target),
+                choiceInfo))), prevLog);
     }
 
     /** Abbreviation for resolveTriggerChains that doesn't have a first effect to resolve. */
@@ -339,7 +372,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                         ));
                     }
                     // Resolve chosen effects
-                    resolveGameChange(effectsToResolve);
+                    ArrayList<GameEvent> eventList = new ArrayList<>();
+                    resolveGameChange(effectsToResolve, eventList);
+                    resolveLogAdding(eventList);
                     resolveAfterChange();
                     // Add unshrouded cards' unshroud effects to gameChoiceChanges
                     for (LivingObject unshrouded : getAllJustUnshrouded()) {
@@ -368,9 +403,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * and the second List holds a single change,
      * resolves that change's effect on the gamestate and adds events to the log which include information from that event.
      * This information is comprehensive, that is, given the information in the log, a game can be fully reconstructed.
+
+     * Adds the log events to the given List GameEvent. After calling this function, always call resolveLogAdding on the full eventList.
      */
-    private void resolveGameChange(List<List<GameChoiceChange>> choice) {
-        List<GameEvent> eventList = new ArrayList<>();
+    private void resolveGameChange(List<List<GameChoiceChange>> choice, List<GameEvent> eventList) {
         // Sort the list based off of simult num
         // The first change in every effect has the base effectChangeType, which is what's written on the card
         choice.sort(Comparator.comparing(effect -> effect.get(0).getChange().getType().getSimultNum()));
@@ -436,7 +472,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                         0 // Card removed from game
                                         // Further IDs would represent cardIDs, but the eventList now targets the drawn card.
                                     ), commander.getCommanderOneVis(), commander.getCommanderTwoVis()));
-                                    systemChange(EffectChangeType.RemoveFromGame, drawn);
+                                    systemChange(EffectChangeType.RemoveFromGame, drawn, List.of(), eventList);
                                 }
 
                             }
@@ -490,10 +526,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     eventList.add(new GameEvent(state, effectChange));
 
                     // Frozen Counter Removal
-                    systemChange(EffectChangeType.FrozenRemoval, state.getLivingObjects(l -> l.hasCounter(CounterType.Frozen)), List.of(1));
+                    systemChange(EffectChangeType.FrozenRemoval, state.getLivingObjects(l -> l.hasCounter(CounterType.Frozen)), List.of(1), eventList);
 
                     // Ethereal Doubling. Displacement is handled by ResolveAfterChange.
-                    systemChange(EffectChangeType.EtherealDouble, state.getLivingObjects(l -> l.hasCounter(CounterType.Ethereal)), List.of());
+                    systemChange(EffectChangeType.EtherealDouble, state.getLivingObjects(l -> l.hasCounter(CounterType.Ethereal)), List.of(), eventList);
                 }
 
                 case CommanderOpportunity -> {
@@ -567,7 +603,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     eventList.add(new GameEvent(state, effectChange));
 
                     // Flame Counters
-                    systemChange(EffectChangeType.FlameRemoval, state.getLivingObjects(l -> l.hasCounter(CounterType.Flame)));
+                    systemChange(EffectChangeType.FlameRemoval, state.getLivingObjects(l -> l.hasCounter(CounterType.Flame)), List.of(), eventList);
 
                 }
 
@@ -628,7 +664,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                             VariableGameNum.Num(currentSize - maxHandSize)
                                         ),
                                         activeContinuous)
-                                ).get(0)
+                                ).get(0),
+                                eventList
                             );
                         }
                     }
@@ -665,21 +702,24 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
                         case Place, PlaceUsingHand -> {
                             final ZoneInstance zonePlacedOn = state.field.getZone(info.get(0)); // Zone placed on
-                            state.moveCard(ensureMatches(CardInstance.class, target).get(0), zonePlacedOn.getPosition());
                             final CommanderInstance usingCommander = state.getCommander(change.getChange().getUser().getUser());
                             final int originalMaterial = usingCommander.getMaterial();
                             final int materialOriginallyPaid = info.get(1) + info.get(4); // Base material + material bonus from cards used
                             final int materialActuallyPaid = info.get(2) + info.get(4); // Base material with discount + material bonus from cards used
                             final int numCardsUsed = info.get(3);
+                            // Get what the target does to used cards
+                            Consumer<LivingObject> cardUse = l -> {
+                                resolveGameChange(getgetMaterialChange(target, activeContinuous);
+                            };
                             // Info after index 4 is all of the used cards.
                             for (int i = 5; i <= 4 + numCardsUsed; i++) {
-                                // Get what the target does to used cards
-
                                 // Do it to the used cards
-
+                                cardUse.accept(state.getCard(info.get(i)));
                             }
                             usingCommander.setMaterial(originalMaterial - materialActuallyPaid); // Doesn't check for going below 0. That should be checked for before.
                             final int remainingMaterial = usingCommander.getMaterial();
+
+                            state.moveCard(ensureMatches(CardInstance.class, target).get(0), zonePlacedOn.getPosition());
                         }
 
                         case PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken,
@@ -817,7 +857,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                             throw new IllegalArgumentException("EffectChangeType (" + currentType + ") not usable by LivingObject, or not implemented.");
                     }
                 }
-            } else { // The effect's resolution conditions weren't met.
+            } else { // The living object's effect resolution conditions weren't met.
                 eventList.add(new GameEvent(state,
                     change.getChange(),
                     null,
@@ -827,6 +867,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 ));
             }
         }
+    }
+
+    /** Given a list of every simultaneous event, adds that event to the room's eventlist and the state's justHappened. */
+    private void resolveLogAdding(List<GameEvent> eventList) {
         room.getLog().addEvent(eventList);
         state.addJustHappened(eventList);
     }
@@ -2930,9 +2974,11 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
             // If the commander chose to use the continuous effect
             if (getPlayerOption(sideIDtoController(chosenContinuous.getUser().getUser()), new GameChoice(chosenContinuous, List.of()))) {
+                List<GameEvent> eventList = new ArrayList<>();
                 // Pay the cost of the continuous and add it to active continuous
                 chosenContinuous.getInstanceCost().forEach(cost ->
-                    resolveGameChange(getChoices(cost, activeContinuous)));
+                    resolveGameChange(getChoices(cost, activeContinuous), eventList));
+                resolveLogAdding(eventList);
                 activeContinuous.addAll(chosenContinuous.getInstanceEffectChanges());
             }
         }

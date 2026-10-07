@@ -144,6 +144,10 @@ public class VariableGameNum {
         return DefineQ(0, modifier, 0, 99);
     }
 
+    public VariableNumType getType() { return type; }
+
+    public VariableGameNum getModifier() { return modifier; }
+
     public int getValue(GameState state,
                         ControllerInstance chooser,
                         EffectStipulationObject effectUsing,

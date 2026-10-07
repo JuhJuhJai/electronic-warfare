@@ -4,6 +4,7 @@ import ew.engine.cards.effects.*;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -325,10 +326,10 @@ public class CardDefinition {
                 effects = new ArrayList<Effect>(List.of(
                     Effect.FIELD_ACTIVATABLE(
                         "Once per turn → " +
-                            "randomly choose 1: (1) Gain 1 Material. (2) Move a machine card you control backwards 1 zone. " +
-                            "(3) Move a machine card you control forwards 1 zone. (4) Draw 1 card from your opponent's deck, " +
-                            "then destroy this card. (5) Return this card to the hand, and if you do, place a machine card " +
-                            "from your hand except this card, paying its place cost minus 2.",
+                            "randomly choose 1: (1) Move a machine card you control backwards 1 zone. (2) Move a machine card" +
+                            "you control forwards 1 zone. (3) Both players draw 1 card. (4) Draw 1 card from your opponent's deck." +
+                            "(5) Return this card to the hand, and if you do, place a machine card from your hand, except this card" +
+                            "paying its place cost minus 2.",
                         new ArrayList<Condition>(List.of(
                             Condition.UsesPerTurn(1)
                         )),
@@ -337,14 +338,13 @@ public class CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.chooseRandom(5),
-                            EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.GainMaterial, TargetType.UsingCommander, 1),
-                            EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
-                            EffectChange.conditional(Condition.CHOICE3(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
-                            EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.DrawFromOpponentsDeck, TargetType.UsingCommander, 1),
-                            EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.Destroy, TargetType.Self, 1),
+                            EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
+                            EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.MoveForwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
+                            EffectChange.conditional(Condition.CHOICE3(), EffectChangeType.Draw, TargetType.Commanders, 1),
+                            EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.DrawFromOpponentsDeck, TargetType.ControllingCommander, 1),
                             EffectChange.conditional(Condition.CHOICE5(), EffectChangeType.ReturnToHand, TargetType.Self, 1),
-                            EffectChange.conditional(List.of(Condition.AndIfYouDo(), Condition.CHOICE5()), EffectChangeType.PlaceMinusStrengthMaterialMin0,
-                                List.of(TargetType.CardsInHand, TargetType.CardsYouOwn, TargetType.CardsExceptThisCard), 2)
+                            EffectChange.conditional(Condition.AndIfYouDo(), EffectChangeType.PlaceMinusStrengthMaterialMin0,
+                                List.of(TargetType.CardsInHand, TargetType.MachineCards, TargetType.CardsExceptThisCard), 2)
                         ))
                     )
                 ));
@@ -365,13 +365,10 @@ public class CardDefinition {
                     "By an effect that uses cards, " +
                         "displace cards until the end of the next Aftermath Phase whose material cost totals 6 Material, " +
                         "then pay 2 material for each card used.",
-                    new ArrayList<Condition>(List.of(
-                        Condition.of(ConditionType.MaterialAvailable, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), 6),
-                        Condition.of(ConditionType.MinMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.MinCardThisCardUses, 2)),
-                        Condition.of(ConditionType.AvailableAttackPlacementSpace, TargetType.UsingCommander, 1)
-                    )),
+                    new ArrayList<Condition>(),
                     new ArrayList<EffectChange>(List.of(
-                        EffectChange.of(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), 6),
+                        EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced),
+                            6, new EffectDuration(ConditionType.AftermathPhaseEnds, 2)),
                         EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.PerCardThisCardUses, 2))
                     ))
                 );

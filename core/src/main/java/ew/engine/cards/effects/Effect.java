@@ -87,7 +87,8 @@ public class Effect {
             new ArrayList<Condition>(List.of(
             )),
             new ArrayList<EffectChange>(List.of(
-                EffectChange.of(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), materialCostTotal),
+                EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced),
+                    materialCostTotal, new EffectDuration(ConditionType.AftermathPhaseEnds, 2)),
                 EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.PerCardThisCardUses, paymentPerCard))
             ))
         );

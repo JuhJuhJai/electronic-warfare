@@ -178,13 +178,18 @@ public class EffectChange {
     /**
      * Returns a List of base condition that an effectChangeType must meet to resolve.
      * Allows card description to be much less verbose, and prevents mistakes in
-     * identifying effect conditions from its changes. That no longer needs to be done.
+     * identifying effect conditions from its changes, over and over.
      */
     public static List<Condition> getChangeCondition(EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
         final VariableGameNum minStrength = VariableGameNum.MinCopy(strength);
         // Checks min strength for XVar effects. If the min is null, MinCopy just returns strength.
         switch(type) {
             case PayMaterial -> {
+                if (strength.getType() == VariableNumType.PerCardThisCardUses)
+                    return List.of(
+                        Condition.of(ConditionType.MinMaterial, targets,
+                            VariableGameNum.Variable(VariableNumType.MinCardThisCardUses, strength.getModifier()))
+                    );
                 return List.of(
                     Condition.of(ConditionType.MinMaterial, targets, minStrength)
                 );

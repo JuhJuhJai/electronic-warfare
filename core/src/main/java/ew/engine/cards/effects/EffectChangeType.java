@@ -44,7 +44,8 @@ public enum EffectChangeType {
     // --- 7 Discard ---
     Discard(7), SendToDiscard(7), DiscardMaterial(7),
     // --- 8 Draw / return to hand ---
-    Draw(8), DrawFromOpponentsDeck(8), ReturnToHand(8), ReturnMaterialToHand(8),
+    Draw(8), DrawFromOpponentsDeck(8), // Every valid commander target draws strength
+    ReturnToHand(8), ReturnMaterialToHand(8),
 
     // --- 9 Place ---
     Place(9), PlaceAdjacentToThisCard(9), PlaceOnTarget(9), PlaceWithNoCost(9), PlaceWithNoCostOnTarget(9),
