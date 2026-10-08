@@ -162,9 +162,11 @@ public enum TargetType {
     // Placement cost checks
     PlacementCostIsMet, // by the user of the checked card
 
-    // For cards that are used by an effect that places cards.
-    // Cards that can be used are stored in the target of the card that places cards.
+    /// For cards that are used by an effect that places cards.
+    /// Cards that can be used are stored in the target of the card that places cards.
     CurrentlyUsable,
+    /// For cards that do something to a previous target, refers to a non-implicit target
+    LastSuccessfulTarget, // E.g. place a card, and if you do, this card rides that placed card
 
     // PlacementCostCanBeMet excludes the card that would be placed from using itself.
     PlacementCostCanBeMetByUsersFieldCards,

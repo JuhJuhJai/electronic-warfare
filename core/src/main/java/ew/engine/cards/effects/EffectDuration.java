@@ -7,8 +7,8 @@ import java.util.List;
 public class EffectDuration {
     final VariableGameNum tickNum;
     final ConditionType type;
-    // Condition that must be true during the duration of the effect - while false, the duration is also false, but doesn't end.
-    // E.g. "Until the end of the phase, while you control this card -> ..."
+    /// Condition that must be true during the duration of the effect - while false, the duration is also false, but doesn't end.
+    /// E.g. "Until the end of the phase, while you control this card -> ..."
     final List<Condition> durationCondition;
 
     public VariableGameNum getStrength() { return tickNum; }
@@ -54,4 +54,5 @@ public class EffectDuration {
         this.tickNum = tickNum;
         this.durationCondition = durationCondition;
     }
+
 }

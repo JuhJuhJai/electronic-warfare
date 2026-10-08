@@ -32,7 +32,7 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
     }
 
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
-    public EffectInstance getEffectFrom() { return null; }
+    public EffectInstance getEffectFrom() { return effectChangeFrom.getEffectFrom(); }
     public ConditionType getTicksOnInstance() { return ticksInstance; }
     public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
     public VariableGameNum getStrengthInstance() { return strengthInstance; }

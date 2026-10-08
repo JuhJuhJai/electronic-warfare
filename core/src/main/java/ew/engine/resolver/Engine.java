@@ -700,34 +700,75 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                             }
                         }
 
-                        case Place, PlaceUsingHand -> {
+                        case Place, PlaceAsToken, PlaceWith1Health,
+                             PlaceAdjacentToThisCard, PlaceOnTarget, PlaceWithNoCost, PlaceWithNoCostOnTarget,
+                             PlaceShrouded, PlaceMinusStrengthMaterialMin0, PlaceMinusStrengthMaterialNoMin,
+                             PlaceAnyAmount,
+
+                             PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken,
+                             PlaceShrubToken, PlaceSpiritToken, PlacePilotFishToken, PlaceHillToken, PlaceEchoToken,
+                             PlaceRatToken, PlaceDemonToken, PlaceImitationToken, PlaceLabSubject00Token, PlaceSoulToken,
+                             PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken, PlaceTargetNameToken,
+
+                             PlaceUsingHand, PlaceUsingYourCardsOnField, PlaceUsingDestroyed, PlaceUsingDiscard,
+                             PlaceUsingDisplaced, PlaceUsingDeck, PlaceUsingDecisivePile, PlaceUsingCardsOnField,
+                             PlaceUsingOpponentsCardsOnField, PlaceUsingTarget, PlaceUsingZonesYouControl,
+                             PlaceUsingHandOrWithEffect -> {
                             final ZoneInstance zonePlacedOn = state.field.getZone(info.get(0)); // Zone placed on
                             final CommanderInstance usingCommander = state.getCommander(change.getChange().getUser().getUser());
                             final int originalMaterial = usingCommander.getMaterial();
                             final int materialOriginallyPaid = info.get(1) + info.get(4); // Base material + material bonus from cards used
                             final int materialActuallyPaid = info.get(2) + info.get(4); // Base material with discount + material bonus from cards used
-                            final int numCardsUsed = info.get(3);
+                            final int numCardsUsed = info.get(3); // Number of cards used
+
                             // Get what the target does to used cards
-                            Consumer<LivingObject> cardUse = l -> {
-                                resolveGameChange(getgetMaterialChange(target, activeContinuous);
-                            };
+                            final List<EffectChangeInstance> usedChanges = getAllUsedChange(target, activeContinuous);
+
                             // Info after index 4 is all of the used cards.
                             for (int i = 5; i <= 4 + numCardsUsed; i++) {
                                 // Do it to the used cards
-                                cardUse.accept(state.getCard(info.get(i)));
+                                for (EffectChangeInstance usedChange : usedChanges) {
+                                    resolveGameChange(
+                                        Collections.singletonList(getPlayerChangeChoice(
+                                            sideIDtoController(user.getUser()),
+                                            getChoicesOfTarget(usedChange, state.getCard(info.get(i)), activeContinuous))),
+                                        eventList);
+                                }
                             }
                             usingCommander.setMaterial(originalMaterial - materialActuallyPaid); // Doesn't check for going below 0. That should be checked for before.
                             final int remainingMaterial = usingCommander.getMaterial();
 
                             state.moveCard(ensureMatches(CardInstance.class, target).get(0), zonePlacedOn.getPosition());
-                        }
 
-                        case PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken,
-                             PlaceShrubToken, PlaceSpiritToken, PlacePilotFishToken, PlaceHillToken, PlaceEchoToken,
-                             PlaceRatToken, PlaceDemonToken, PlaceImitationToken, PlaceLabSubject00Token,
-                             PlaceSoulToken,
-                             PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken, PlaceTargetNameToken -> {
+                            // Effects that occur after the placement, determined by the effectChangeType
+                            switch (currentType) {
+                                case PlaceShrouded -> {
+                                    target.setShrouded(true);
+                                }
+                                case PlaceAsToken -> {
+                                    target.setTokenState(true);
+                                }
+                                case PlaceWith1Health -> {
+                                    target.setHealthInstance(1);
+                                }
+                            }
+                            resolveVisibility(target);
 
+                            // This is just to place the card
+                            eventList.add(new GameEvent(state,
+                                effectChange,
+                                target, // Targets the card that is placed
+                                List.of(
+                                    zonePlacedOn.getInstanceID(), // ID of zone placed on
+                                    originalMaterial,             // Commander's original material
+                                    materialOriginallyPaid,       // The material that would be paid without discount
+                                    materialActuallyPaid,         // The material that was paid with discount
+                                    remainingMaterial,            // The material remaining after material removed from commander
+                                    numCardsUsed                  // Number of cards used (their events are added first)
+                                ),
+                                target.getCommanderOneVis(),
+                                target.getCommanderTwoVis()
+                            ));
                         }
 
                         case Damage -> {
@@ -1501,6 +1542,24 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     }
 
     /**
+     * Given an EffectChangeInstance and it's target, converts that change into a List List
+     * GameChoiceChange that represents every possible change for the effect and the order
+     * that they're done, that target the target.
+     */
+    private List<List<GameChoiceChange>> getChoicesOfTarget(EffectChangeInstance change, LivingObject target, List<EffectChangeInstance> activeContinuous) {
+        final List<List<GameChoiceChange>> choiceList = new ArrayList<>();
+
+        final ControllerInstance controller = sideIDtoController(change.getUser().getUser());
+        final LivingObject user = change.getUser();
+        final List<LivingObject> availableTargets = findChoicesFromList(LivingObject.class, List.of(target), change, activeContinuous);
+        final int strength = change.getStrengthInstance().getValue(state, sideIDtoController(user.getUser()), change, user, activeContinuous);
+
+        setChoices(choiceList, change, controller, user, availableTargets, strength, activeContinuous);
+
+        return choiceList;
+    }
+
+    /**
      * Given an EffectChangeInstance, converts that change into a List List GameChoiceChange
      * that represents every possible change for that effect in the order that they're done.
      * Does not convert any effectChangeType that is used by the system.
@@ -1512,9 +1571,22 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         final LivingObject user = change.getUser();
         final List<LivingObject> availableTargets = getLivingChoices(change, activeContinuous);
         final int strength = change.getStrengthInstance().getValue(state, sideIDtoController(user.getUser()), change, user, activeContinuous);
-        final EffectChangeType currentType = change.getType();
 
-        switch (change.getType()) {
+        setChoices(choiceList, change, controller, user, availableTargets, strength, activeContinuous);
+
+        return choiceList;
+    }
+
+    /// Helper function for getChoices.
+    private void setChoices(List<List<GameChoiceChange>> choiceList,
+                            EffectChangeInstance change,
+                            ControllerInstance controller,
+                            LivingObject user,
+                            List<LivingObject> availableTargets,
+                            int strength,
+                            List<EffectChangeInstance> activeContinuous) {
+        final EffectChangeType currentType = change.getType();
+        switch (currentType) {
             // Effects which can only be done on one of the available targets, and don't need additional information other than their strength.
             case Damage, Restore -> {
                 for (LivingObject l : availableTargets) {
@@ -1790,20 +1862,24 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 List<GameChoiceChange> placements = new ArrayList<>();
                 int totalMaterialPaid = 0;
 
-                // While things can still be placed, and the player wants to place
+                // While things can still be placed
                 while (isPlaceableCardInList(ensureMatches(CardInstance.class, availableTargets.stream()
+                       // Filters for cards not already placed
                     .filter(l -> placements.stream().noneMatch(g -> g.getTarget().contains(l))).toList()), activeContinuous)
+                    // And the player wants to place
                     && getPlayerOption(sideIDtoController(change.getUser().getUser()), new GameChoiceChange(
                     change,
                     placements.stream().map(GameChoiceChange::getTarget).flatMap(List::stream).toList(),
                     List.of()))) { // Option targets previous cards placed
+
+                    // Make a choice for where the player wants to place
                     GameChoiceChange choice = getPlayerChangeChoice(controller, List.of(addSinglePlacement(placements, controller,
                         ensureMatches(CardInstance.class, availableTargets), List.of(), change, true, false,
                         totalMaterialPaid, activeContinuous, zonesToPlace, placingCommander,
                         c -> true,
                         u -> true,
-                        m -> -strength, // Subtracts strength from material cost of each card
-                        l -> l < 0 ? 0 : l)) // Min 0
+                        m -> -1 * strength, // Subtracts strength from material cost of each card
+                        l -> l < 0 ? 0 : l)) // Always min 0
                     ).get(0);
                     placements.add(choice);
                     totalMaterialPaid += choice.choiceInfo.get(1) // Base material cost
@@ -1901,7 +1977,6 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             default -> throw new IllegalArgumentException("Choice resolution for " + currentType + " doesn't exist. " +
                 "It is either only used by other effects during resolution, or can only be called by the System.");
         }
-        return choiceList;
     }
 
     /** Given a list of active ConstantContinuous, returns a list of active EffectInstance. */
@@ -2904,22 +2979,37 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     /* --- Effect Information Functions --- */
     /** Returns the VariableGameNum which denotes a card's written / modified material cost, heeding activeContinuous. */
     private VariableGameNum getMaterialPlaceCost(LivingObject check, List<EffectChangeInstance> activeContinuous) {
-        return getMaterialChange(check, activeContinuous).getStrengthInstance();
+        return getAllMaterialChange(check, activeContinuous).get(1).getStrengthInstance(); // The first number mentioned is the material cost.
     }
 
-    /** Returns the EffectChangeInstance which denotes a card's written / modified material cost, heeding activeContinuous. */
-    private EffectChangeInstance getMaterialChange(LivingObject check, List<EffectChangeInstance> activeContinuous) {
+    /** Returns a list of every EffectChangeInstance which denotes a card's written / modified material cost,
+     * heeding activeContinuous. */
+    private List<EffectChangeInstance> getAllMaterialChange(LivingObject check, List<EffectChangeInstance> activeContinuous) {
+        List<EffectChangeInstance> materialChanges = new ArrayList<>();
         for (EffectChangeInstance change : check.getInstancedPlaceCost().getInstanceCost()) {
             switch (change.getType()) {
                 case PayMaterial, DisplaceMaterial,
                      DiscardMaterial, DestroyMaterial,
                      ReturnMaterialToHand, ShuffleMaterial,
-                     SendMaterialToDecisiveDeck, AddRageCountersToMaterial -> {
-                    return change;
-                }
+                     SendMaterialToDecisiveDeck, AddRageCountersToMaterial ->
+                    materialChanges.add(change);
             }
         }
-        throw new IllegalArgumentException("No valid material cost for " + check);
+        return materialChanges;
+    }
+
+    private List<EffectChangeInstance> getAllUsedChange(LivingObject check, List<EffectChangeInstance> activeContinuous) {
+        List<EffectChangeInstance> materialChanges = new ArrayList<>();
+        for (EffectChangeInstance change : check.getInstancedPlaceCost().getInstanceCost()) {
+            switch (change.getType()) {
+                case DisplaceMaterial,
+                     DiscardMaterial, DestroyMaterial,
+                     ReturnMaterialToHand, ShuffleMaterial,
+                     SendMaterialToDecisiveDeck, AddRageCountersToMaterial ->
+                    materialChanges.add(change);
+            }
+        }
+        return materialChanges;
     }
 
     /** Returns the VariableGameNum that is the base material cost of the check, heeding activeContinuous. May be null. */
