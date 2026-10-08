@@ -4,13 +4,14 @@ import ew.engine.cards.effects.*;
 import ew.engine.resolver.VariableGameNum;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** Class that saves the duration of effectChanges that have a duration. */
 public final class EffectDurationInstance extends EffectDuration implements EffectStipulationObject {
     List<ConditionInstance> instanceConditions;
-    ConditionType ticksInstance;
+    List<ConditionInstance> ticksInstance;
     List<TargetType> targetRequirementsInstance;
     VariableGameNum strengthInstance;
 
@@ -33,7 +34,7 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
 
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectInstance getEffectFrom() { return effectChangeFrom.getEffectFrom(); }
-    public ConditionType getTicksOnInstance() { return ticksInstance; }
+    public List<ConditionInstance> getTicksOnInstance() { return ticksInstance; }
     public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
     public VariableGameNum getStrengthInstance() { return strengthInstance; }
     public LivingObject getOwner() { return owner; }
@@ -64,7 +65,10 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
             instanceConditions.add(new ConditionInstance(condition, owner, nextEffectIDs, changeFrom));
         }
         this.strengthInstance = duration.getStrength();
-        this.ticksInstance = duration.getTicksOn();
+        this.ticksInstance = new ArrayList<ConditionInstance>();
+        for (Condition condition : duration.getDurationCondition()) {
+            ticksInstance.add(new ConditionInstance(condition, owner, nextEffectIDs, changeFrom));
+        }
         this.owner = owner;
         this.user = owner;
         this.effectInstanceID = nextEffectIDs.getAndIncrement();
@@ -72,7 +76,7 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
     }
 
     public EffectDurationInstance(EffectDurationInstance copyInstance) {
-        super(copyInstance.getDurationCondition(), copyInstance.getTicksOnInstance(), copyInstance.getStrengthInstance());
+        super(copyInstance.getDurationCondition(), copyInstance.getTicksOn(), copyInstance.getStrength());
         this.targetRequirementsInstance = copyInstance.getTargetInstance();
         this.strengthInstance = copyInstance.getStrengthInstance();
         this.ticksInstance = copyInstance.getTicksOnInstance();

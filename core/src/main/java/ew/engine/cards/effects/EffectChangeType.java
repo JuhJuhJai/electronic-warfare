@@ -184,7 +184,7 @@ public enum EffectChangeType {
     ShuffleDeck(0), ShuffleHand(0), EtherealDisplace(0),
 
     // --- System Resolution Changes ---
-    RemoveFromGame(0), TargetUnshroud(0);
+    RemoveFromGame(0), TargetUnshroud(0), TickDuration(0), RemoveDuration(0);
 
     private final int simultNum;
 

@@ -6,7 +6,6 @@ import ew.engine.resolver.VariableNumType;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Arrays;
 import java.util.stream.Stream;
 
 public class Effect {
@@ -88,7 +87,7 @@ public class Effect {
             )),
             new ArrayList<EffectChange>(List.of(
                 EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced),
-                    materialCostTotal, new EffectDuration(ConditionType.AftermathPhaseEnds, 2)),
+                    materialCostTotal, new EffectDuration(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 2)),
                 EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.PerCardThisCardUses, paymentPerCard))
             ))
         );

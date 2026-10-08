@@ -57,7 +57,7 @@ public final class GameState {
      * Simultaneous Effects are put into the same list. */
     List<List<GameEvent>> justHappened;
     /** Stores effectChange that last for an amount of time */
-    List<EffectChangeInstance> effectsWithDuration = new ArrayList<>();
+    List<EffectDurationTargetInstance> effectsWithDuration = new ArrayList<>();
     /** Stores effects that have been used for OncePerTurn and Exclusive effects. */
     List<EffectInstance> effectsUsedThisTurn = new ArrayList<>();
 
@@ -97,7 +97,7 @@ public final class GameState {
 
     public List<Phase> getPhaseOrderInstance()   { return phaseOrderInstance; }
     public List<List<GameEvent>> getJustHappened() { return justHappened; }
-    public List<EffectChangeInstance> getEffectsWithDuration() { return effectsWithDuration; }
+    public List<EffectDurationTargetInstance> getEffectsWithDuration() { return effectsWithDuration; }
     public List<EffectInstance> getEffectsUsedThisTurn() { return effectsUsedThisTurn; }
 
     public AtomicInteger getNextLivingID() { return nextLivingID; }
@@ -118,8 +118,8 @@ public final class GameState {
     public void addJustHappened(List<GameEvent> simultaneousEffects) { justHappened.add(simultaneousEffects); }
     public void addJustHappened(GameEvent effect) { justHappened.add(List.of(effect)); }
     public void clearJustHappened() { this.justHappened = new ArrayList<>(); }
-    public void setEffectsWithDuration(List<EffectChangeInstance> newEffects) { this.effectsWithDuration = newEffects; }
-    public void addEffectWithDuration(EffectChangeInstance effectWithDuration) { this.effectsWithDuration.add(effectWithDuration); }
+    public void setEffectsWithDuration(List<EffectDurationTargetInstance> newEffects) { this.effectsWithDuration = newEffects; }
+    public void addEffectWithDuration(EffectDurationTargetInstance effectWithDuration) { this.effectsWithDuration.add(effectWithDuration); }
     public void setEffectsUsedThisTurn(List<EffectInstance> newEffects) { this.effectsUsedThisTurn = newEffects; }
     /** Sets selectedLane, resolvedLanes, playerOneActionList, and playerTwoActionList to null. */
     public void resetCombatSubstate() { selectedLane = null; resolvedLanes = null; playerOneActionList = null; playerTwoActionList = null; }

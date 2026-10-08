@@ -368,7 +368,7 @@ public class CardDefinition {
                     new ArrayList<Condition>(),
                     new ArrayList<EffectChange>(List.of(
                         EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced),
-                            6, new EffectDuration(ConditionType.AftermathPhaseEnds, 2)),
+                            6, new EffectDuration(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 2)),
                         EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.PerCardThisCardUses, 2))
                     ))
                 );
@@ -407,7 +407,8 @@ public class CardDefinition {
                             Condition.inPosition(List.of(TargetType.CardsInHand))
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.duration(EffectChangeType.Reveal, TargetType.Self, 1, new EffectDuration(ConditionType.AftermathPhaseEnds, 1))
+                            EffectChange.duration(EffectChangeType.Reveal, TargetType.Self, 1,
+                                new EffectDuration(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 1))
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.PlaceUsingHand, List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.RitualCards), 1)

@@ -148,6 +148,8 @@ public class VariableGameNum {
 
     public VariableGameNum getModifier() { return modifier; }
 
+    public int getBaseValue() { return baseValue; }
+
     public int getValue(GameState state,
                         ControllerInstance chooser,
                         EffectStipulationObject effectUsing,
