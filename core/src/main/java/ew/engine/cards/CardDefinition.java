@@ -4,7 +4,6 @@ import ew.engine.cards.effects.*;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -76,16 +75,18 @@ public class CardDefinition {
                             EffectChange.of(EffectChangeType.MoveForwards, TargetType.Self, 1)
                         ))
                     ),
-                    Effect.ACTION(
-                        "Thrust - 3 Damage, +1 if this card is on your opponent's side.",
+                    Effect.ACTION("""
+                            Thrust
+                            3 Damage, +1 if this card is on your opponent's side.
+                            """,
                         new ArrayList<EffectChange>(List.of(
                             Target.pattern(
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
-                                    {false, false, false, true, false, false, false},
+                                    {false, false, false, true ,false, false, false},
                                     {false, false, false, false, false, false, false},
-                                    {false, false, false, true, false, false, false},
+                                    {false, false, false, true ,false, false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false}
                                 }
@@ -122,8 +123,8 @@ public class CardDefinition {
                                 3,
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
-                                    {false, false, true,  false, true,  false, false},
-                                    {false, false, true,  false, true,  false, false},
+                                    {false, false, true , false, true , false, false},
+                                    {false, false, true , false, true , false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
@@ -189,8 +190,10 @@ public class CardDefinition {
                             EffectChange.of(EffectChangeType.AddEnergyCounters, TargetType.Self, 1)
                         ))
                     ),
-                    Effect.ACTION(
-                        "Collect - Remove x Energy Counters from cards you control and target a card → the target restores x (max 2).",
+                    Effect.ACTION("""
+                        Collect
+                        Remove x Energy Counters from cards you control and target a card → the target restores x (max 2).
+                        """,
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.RemoveEnergyCounters, TargetType.CardsYouControl,
                                 VariableGameNum.DefineX(1, 2)
@@ -236,15 +239,20 @@ public class CardDefinition {
                         ))
                     ),
                     Effect.ACTION(
-                        "Nip - Multiattack: 2 different zones. 1 Damage. This card gains 1 Tide Counter for each unique card this attack damages.",
+                        """
+                            Nip
+                            Multiattack: 2 different zones.
+                            1 Damage.
+                            This card gains 1 Tide Counter for each unique card this attack damages.
+                            """,
                         new ArrayList<EffectChange>(List.of(
                             Target.pattern(EffectChangeType.UniqueTarget, 2,
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
-                                    {false, false, true,  false, true,  false, false},
+                                    {false, false, true , false, true , false, false},
                                     {false, false, false, false, false, false, false},
-                                    {false, false, true,  false, true,  false, false},
+                                    {false, false, true , false, true , false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false}
                                 }
@@ -337,12 +345,12 @@ public class CardDefinition {
 
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.chooseRandom(5),
+                            EffectChange.ChooseRandom(1, 5),
                             EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
                             EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.MoveForwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
                             EffectChange.conditional(Condition.CHOICE3(), EffectChangeType.Draw, TargetType.Commanders, 1),
                             EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.DrawFromOpponentsDeck, TargetType.ControllingCommander, 1),
-                            EffectChange.conditional(Condition.CHOICE5(), EffectChangeType.ReturnToHand, TargetType.Self, 1),
+                            EffectChange.conditional(Condition.CHOICE5(), EffectChangeType.AddToHand, TargetType.Self, 1),
                             EffectChange.conditional(Condition.AndIfYouDo(), EffectChangeType.PlaceMinusStrengthMaterialMin0,
                                 List.of(TargetType.CardsInHand, TargetType.MachineCards, TargetType.CardsExceptThisCard), 2)
                         ))
@@ -350,8 +358,83 @@ public class CardDefinition {
                 ));
             }
 
-            // I don't want to have to change the resolving system later for rituals, so I'm just implementing one now.
+            // To test a place cost that isn't just material, and also a discard of two things, and also 2 choices.
             case 9 -> {
+                rarity = CardRarity.RARE;
+                cardArt = "Card Placeholder.jpg";
+                name = "Raw All-Consumer";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.ATTACK;
+                attribute = CardAttribute.Flame;
+                health = 5;
+
+                placeCost = Effect.PLACE_COST(
+                    "6 Material and discard 2 cards.",
+                    new ArrayList<EffectChange>(List.of(
+                        EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Num(1)),
+                        EffectChange.of(EffectChangeType.Discard, TargetType.UsingCommander, 2)
+                    ))
+                );
+
+                effects = new ArrayList<Effect>(List.of(
+                    Effect.PLACED(
+                        "Target a card in this card’s lane → the target ignites 3",
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.MultiTarget, List.of(TargetType.ZonesInThisLane, TargetType.Cards), 1)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.AddFlameCounters, TargetType.Target, 3)
+                        ))
+                    ),
+                    Effect.FIELD_TRIGGER(
+                        "If this card is destroyed while it has Flame Counter(s), discard 1 card → " +
+                            "Choose 2 different options: (1) Place this card, only paying its material cost. " +
+                            "(2) Add 1 discarded Flame card you own to your hand. (3) Draw 1 card.",
+                        new ArrayList<Condition>(List.of(
+                            Condition.of(ConditionType.CardDestroyed, TargetType.Self),
+                            Condition.of(ConditionType.MinFlameCounters, TargetType.Self, 1)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.Discard, TargetType.UsingCommander, 1)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.Choose(2, 3),
+                            EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.PlaceWithOnlyMaterialCost, TargetType.Self, 1),
+                            EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.AddToHand,
+                                List.of(TargetType.CardsInDiscardPile, TargetType.CardsYouUse, TargetType.FlameCards), 1),
+                            EffectChange.conditional(Condition.CHOICE3(), EffectChangeType.Draw, TargetType.UsingCommander, 1)
+                        ))
+                    ),
+                    Effect.ACTION("""
+                            Infernize
+                            2 damage.
+                            If the target is destroyed, this card ignites 3.
+                            """,
+                        new ArrayList<EffectChange>(List.of(
+                            Target.pattern(
+                                new Boolean[][] {
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, true , true , true , false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false}
+                                }
+                            )
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.DamageTarget(2),
+                            EffectChange.conditional(Condition.TargetDestroyed(), EffectChangeType.AddFlameCounters,
+                                TargetType.Self, 3)
+                        ))
+                    )
+                ));
+            }
+
+            // I don't want to have to change the resolving system later for rituals, so I'm just implementing one now.
+            case 10 -> {
                 rarity = CardRarity.COMMON;
                 cardArt = "Card Placeholder.jpg";
                 name = "Plantsheep";
@@ -365,7 +448,6 @@ public class CardDefinition {
                     "By an effect that uses cards, " +
                         "displace cards until the end of the next Aftermath Phase whose material cost totals 6 Material, " +
                         "then pay 2 material for each card used.",
-                    new ArrayList<Condition>(),
                     new ArrayList<EffectChange>(List.of(
                         EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced),
                             6, new EffectDuration(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 2)),
@@ -414,16 +496,18 @@ public class CardDefinition {
                             EffectChange.of(EffectChangeType.PlaceUsingHand, List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.RitualCards), 1)
                         ))
                     ),
-                    Effect.ACTION(
-                        "Chew - If the target's health is higher than their original health → " +
-                            "halve the target's health, rounded up. 1 damage.",
+                    Effect.ACTION("""
+                            Chew
+                            If the target's health is higher than their original health halve the target's health, rounded up.
+                            1 damage.
+                            """,
                         new ArrayList<EffectChange>(List.of(
                             Target.pattern(
                                 new Boolean[][] {
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
-                                    {false, false, false, true,  false, false, false},
-                                    {false, false, true,  false, true,  false, false},
+                                    {false, false, false, true , false, false, false},
+                                    {false, false, true , false, true , false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, false, false, false, false}
@@ -447,7 +531,7 @@ public class CardDefinition {
 
             default -> throw new IllegalArgumentException("Unexpected Card ID: " + cardID);
         }
-        // cardArt = name + ".jpg";
+        // cardArt = name + ".png";
     }
 
     /** Returns a token's cardID based on its referenced EffectChangeType */

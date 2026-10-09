@@ -21,6 +21,7 @@ public interface LivingObject {
     int getHealthInstance();
     int getHealth();
     SideID getOwner();
+    SideID getOwnerInstance();
     CardAttribute getOriginalAttribute();
     CardAttribute getInstanceAttribute();
     List<CounterType> getCounters();
@@ -39,8 +40,9 @@ public interface LivingObject {
     List<Integer> getDeclaredChoices();
     SideID getController();
     SideID getUser();
-    /** The cardID in CardDefinition */
+    /// The cardID in CardDefinition
     int getOriginalID();
+    /// The unique, immutable ID when a LivingObject is created
     int getInstanceID();
     List<TargetInstance> getTarget();
     Position getPosition();
@@ -55,8 +57,6 @@ public interface LivingObject {
     boolean isNegated();
     Position getUndisplacementLocation();
     EffectDurationInstance getUndisplacementTime();
-    boolean isRode();
-    boolean isRider();
     boolean isDestroyed(); // for being destroyed on field
     boolean isExcavated();
     boolean isSearched();
@@ -69,6 +69,7 @@ public interface LivingObject {
 
     void setTypeInstance(CardType newType);
     void setName(String newName);
+    void setOwnerInstance(SideID newOwner);
     void setHealthInstance(int healthInstance);
     void setAttributeInstance(CardAttribute attribute);
     void addCounter(CounterType counter, int amount);
@@ -100,7 +101,6 @@ public interface LivingObject {
     void setZoneOccupation(boolean occupies);
     void setExcavated(boolean excavated);
     void setSearched(boolean searched);
-    void setRideState(boolean riding, boolean ridden);
     void setDestroyedState(boolean destroyed);
     void addTarget(TargetInstance target);
     void addTarget(List<TargetInstance> target);

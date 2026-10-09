@@ -44,6 +44,7 @@ public final class CardInstance implements LivingObject {
     int cardInstanceId;
     int cardPriority;
     final CommanderInstance owner;
+    SideID ownerInstance;
     SideID controller = SideID.NEUTRAL;
     SideID user;
     ArrayList<CounterType> counters = new ArrayList<>();
@@ -57,8 +58,6 @@ public final class CardInstance implements LivingObject {
     boolean occupiesZone = false;
     boolean isNegated = false;
     boolean isDestroyed = false; // for when the card is destroyed on the field. False when a card is in the destroyed pile.
-    boolean isRode = false;
-    boolean isRider = false;
     boolean isExcavated = false;
     boolean isSearched = false;
     boolean isDecisiveInstance;
@@ -76,6 +75,8 @@ public final class CardInstance implements LivingObject {
     Pile declaredPile = null;
     Direction declaredDirection = null;
     List<Integer> declaredChoice =  new ArrayList<>(2); // for "Choose x: ..." effects.
+
+    CardInstance thisCardsRider = null;
 
     public CardInstance(CommanderInstance owner, CardStored card, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
         CardDefinition reference = new CardDefinition(card.cardID());
@@ -99,8 +100,11 @@ public final class CardInstance implements LivingObject {
         this.isDecisiveInstance = isDecisive;
 
         this.owner = owner;
+        this.ownerInstance = owner.sideID;
         this.user = owner.getSide();
-        this.position = owner.getSide() == SideID.ONE ? new Position(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().contents.size()) : new Position(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().contents.size());
+        this.position = owner.getSide() == SideID.ONE ?
+            Position.Pile(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().contents.size())
+            : Position.Pile(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().contents.size());
         this.modifier = card.modifier();
         this.cardInstanceId = this.cardPriority = nextCardIDs.getAndIncrement();
         this.instancedPlaceCost = new EffectInstance(placeCost, this, nextEffectIDs);
@@ -130,10 +134,11 @@ public final class CardInstance implements LivingObject {
         this.isDecisiveInstance = isDecisive;
 
         this.owner = owner;
+        this.ownerInstance = owner.sideID;
         this.user = owner.getSide();
         this.position = owner.getSide() == SideID.ONE ?
-            new Position(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().contents.size())
-            : new Position(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().contents.size());
+            Position.Pile(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().contents.size())
+            : Position.Pile(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().contents.size());
         this.modifier = CardModifier.NORMAL;
         this.cardInstanceId = this.cardPriority = nextCardIDs.getAndIncrement();
         this.instancedPlaceCost = new EffectInstance(placeCost, this, nextEffectIDs);
@@ -159,7 +164,8 @@ public final class CardInstance implements LivingObject {
     public int getHealthInstance()      { return healthInstance; }
     public CardAttribute getOriginalAttribute() { return attribute; }
     public CardAttribute getInstanceAttribute() { return attributeInstance; }
-    public SideID getOwner()            { return owner.getOwner(); }
+    public SideID getOwner()            { return owner.sideID; }
+    public SideID getOwnerInstance()    { return ownerInstance; }
     public SideID getController()       { return controller; }
     public SideID getUser()             { return user; }
     public int getOriginalID()          { return cardID; }
@@ -186,8 +192,6 @@ public final class CardInstance implements LivingObject {
     public boolean wasShroudedThisTurn() { return shroudedThisTurn; }
     public Position getUndisplacementLocation() { return undisplacementPosition; }
     public EffectDurationInstance getUndisplacementTime() { return undisplacementTime; }
-    public boolean isRode()             { return isRode; }
-    public boolean isRider()            { return isRider; }
     public boolean isDestroyed()        { return isDestroyed; }
     public boolean isExcavated()        { return isExcavated; }
     public boolean isSearched()         { return isSearched; }
@@ -197,9 +201,11 @@ public final class CardInstance implements LivingObject {
     public boolean isDecisiveInstance() { return isDecisiveInstance; }
     public boolean isOccupying()        { return occupiesZone; }
     public List<Integer> getUsedByEffectID() { return usedByEffectID; }
+    public CardInstance getThisCardsRider() { return thisCardsRider; }
 
     public void setTypeInstance(CardType newType) { this.typeInstance = newType; }
     public void setName(String newName) { this.nameInstance = newName; }
+    public void setOwnerInstance(SideID newOwner) { this.ownerInstance = newOwner; }
     public void setHealthInstance(int healthInstance) { this.healthInstance = healthInstance; }
     public void setAttributeInstance(CardAttribute attribute) { this.attributeInstance = attribute; }
     public void setPriority(int priority) { cardPriority = priority; }
@@ -252,7 +258,6 @@ public final class CardInstance implements LivingObject {
     public void setZoneOccupation(boolean occupies) { this.occupiesZone = occupies; }
     public void setExcavated(boolean excavated)     { this.isExcavated = excavated; }
     public void setSearched(boolean searched)       { this.isSearched = searched; }
-    public void setRideState(boolean riding, boolean rode) { this.isRider = riding; this.isRode = rode; }
     public void setDestroyedState(boolean destroyed) { this.isDestroyed = destroyed; }
     public void addTarget(TargetInstance target)     { this.target.add(target); }
     public void addTarget(List<TargetInstance> target) { this.target.addAll(target); }
@@ -260,6 +265,7 @@ public final class CardInstance implements LivingObject {
     public void setDecisiveState(boolean isDecisive) { this.isDecisiveInstance = isDecisive; }
     public void setTokenState(boolean isToken)       { this.isTokenInstance = isToken; }
     public void setUsedByEffectID(List<Integer> usingEffectID) { this.usedByEffectID = usingEffectID; }
+    public void setThisCardsRider(CardInstance rider) { this.thisCardsRider = rider; }
 
     public boolean equals(Object o) {
         if (!(o instanceof CardInstance other)) return false;

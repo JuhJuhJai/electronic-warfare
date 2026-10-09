@@ -66,7 +66,7 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
     public void setTypeInstance(ConditionType conditionType) { this.typeInstance = conditionType; }
     public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetInstance = (ArrayList<TargetType>) newTargetReqs; }
     public void setStrengthInstance(VariableGameNum newStrength) { this.checkInstance = newStrength; }
-    public void tickTimesUsed() { ++timesUsed; }
+    public void incrementTimesUsed() { ++timesUsed; }
     public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsed = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }

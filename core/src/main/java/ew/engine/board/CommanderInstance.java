@@ -110,11 +110,12 @@ public final class CommanderInstance implements LivingObject {
     public int getQ()                   { return Qvariable; }
     public int getDeclaredNum()         { return declaredNum; }
     public int getDeclaredName()        { return declaredName; }
-    public CardAttribute getDeclaredAttribute()   { return declaredAttribute; }
-    public Pile getDeclaredPile()        { return declaredPile; }
-    public Direction getDeclaredDirection()   { return declaredDirection; }
-    public List<Integer> getDeclaredChoices()      { return declaredChoice; }
+    public CardAttribute getDeclaredAttribute() { return declaredAttribute; }
+    public Pile getDeclaredPile()               { return declaredPile; }
+    public Direction getDeclaredDirection()     { return declaredDirection; }
+    public List<Integer> getDeclaredChoices()   { return declaredChoice; }
     public SideID getOwner()            { return sideID; }
+    public SideID getOwnerInstance()    { return sideID; }
     public SideID getController()       { return sideID; }
     public SideID getUser()             { return sideID; }
     public int getOriginalID()          { return -1; } // Commanders have the same originalID.
@@ -123,16 +124,14 @@ public final class CommanderInstance implements LivingObject {
     public List<TargetInstance> getTarget() { return target; }
     public Position getPosition()           { return position; }
     // for a commander, being visible to the other commander means they can see pile contents.
-    public boolean getCommanderOneVis()    { return sideID == SideID.ONE || opponentVis; }
-    public boolean getCommanderTwoVis()    { return sideID == SideID.TWO || opponentVis; }
+    public boolean getCommanderOneVis() { return sideID == SideID.ONE || opponentVis; }
+    public boolean getCommanderTwoVis() { return sideID == SideID.TWO || opponentVis; }
     public boolean isFaceUp()           { return true; }
     public boolean isRevealed()         { return revealed; }
     public boolean isShrouded()         { return false; }
     public boolean wasShroudedThisTurn() { return false; }
     public Position getUndisplacementLocation() { return null; }
     public EffectDurationInstance getUndisplacementTime() { return null; }
-    public boolean isRode()             { return false; }
-    public boolean isRider()            { return false; }
     public boolean isDestroyed()        { return isDestroyed; } // Winning the game checks isDestroyed.
     public boolean isExcavated()        { return false; }
     public boolean isSearched()         { return false; }
@@ -151,6 +150,8 @@ public final class CommanderInstance implements LivingObject {
     public Pile getDiscardPile()   { return discardPile; }
     public Pile getDisplacedPile() { return displacedPile; }
     public Pile getDecisivePile()  { return decisivePile; }
+
+    public List<Pile> getPiles() { return List.of(hand, drawPile, destroyedPile, discardPile, displacedPile, decisivePile); }
 
     /** Doesn't return cards a commander controls on the field. Use field.getCards() for that. */
     public List<CardInstance> getCards() {
@@ -191,6 +192,7 @@ public final class CommanderInstance implements LivingObject {
     }
     public void setTypeInstance(CardType newType) { throw new ClassCastException("Attempted to set " + this + " CardType."); }
     public void setName(String newName) { throw new ClassCastException("Attempted to set " + this + " name."); }
+    public void setOwnerInstance(SideID newOwner) { throw new ClassCastException("Attempted to set " + this + "name."); }
     public void setAttributeInstance(CardAttribute attribute) { throw new ClassCastException("Attempted to set " + this + " attribute."); }
     public void setPriority(int priority) { throw new ClassCastException("Attempted to set " + this + " priority."); }
     public void setPosition(Position newPosition) { throw new ClassCastException("Attempted to set " + this + " position."); }
@@ -226,7 +228,6 @@ public final class CommanderInstance implements LivingObject {
     public void setZoneOccupation(boolean occupies) { throw new ClassCastException("Attempted to change " + this + " zone occupation."); }
     public void setExcavated(boolean excavated)     { throw new ClassCastException("Attempted to change " + this + " excavation state."); }
     public void setSearched(boolean searched)       { throw new ClassCastException("Attempted to change " + this + " searched occupation"); }
-    public void setRideState(boolean riding, boolean ridden) { throw new ClassCastException("Attempted to set riding state of " + this + "."); }
     public void setDestroyedState(boolean destroyed) { this.isDestroyed = destroyed; }
     public void addTarget(TargetInstance target) { this.target.add(target); }
     public void addTarget(List<TargetInstance> target) { this.target.addAll(target); }
@@ -256,8 +257,7 @@ public final class CommanderInstance implements LivingObject {
         };
         boolean wasRemoved = true;
         switch (newPosition.getBoardLocation()) {
-            case DECK_ONE, DECK_TWO -> { // It's the match's job to shuffle after adding a card to the deck.
-                move.accept(drawPile); }
+            case DECK_ONE, DECK_TWO -> move.accept(drawPile); // It's the match's job to shuffle after adding a card to the deck.
 
             case HAND_ONE, HAND_TWO -> move.accept(hand);
 
@@ -265,9 +265,7 @@ public final class CommanderInstance implements LivingObject {
 
             case DISCARD_PILE_ONE , DISCARD_PILE_TWO -> move.accept(discardPile);
 
-
             case DISPLACED_PILE_ONE, DISPLACED_PILE_TWO -> move.accept(displacedPile);
-
 
             case DECISIVE_PILE_ONE, DECISIVE_PILE_TWO -> move.accept(decisivePile);
 

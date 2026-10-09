@@ -58,7 +58,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
     public void setStrengthInstance(VariableGameNum newStrength) { this.strengthInstance = newStrength; }
     public void setDurationInstance(EffectDurationInstance newDuration) { this.durationInstance = newDuration; }
-    public void tickTimesUsed() { ++timesUsed; }
+    public void incrementTimesUsed() { ++timesUsed; }
     public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsed = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }

@@ -85,7 +85,8 @@ public final class ZoneInstance implements LivingObject {
     public String getNameInstance() { return this.type.toString(); }
     public int getHealthInstance() { return 0; }
     public int getHealth() { return 0; }
-    public SideID getOwner() { return SideID.NEUTRAL; }
+    public SideID getOwner()         { return SideID.NEUTRAL; }
+    public SideID getOwnerInstance() { return SideID.NEUTRAL; }
     public CardAttribute getOriginalAttribute() { return CardAttribute.None; }
     public CardAttribute getInstanceAttribute() { return CardAttribute.None; }
     public List<Effect> getEffects() { return new ArrayList<Effect>(0);  }
@@ -119,8 +120,6 @@ public final class ZoneInstance implements LivingObject {
     public boolean isNegated()          { return isNegated; }
     public Position getUndisplacementLocation() { return null; }
     public EffectDurationInstance getUndisplacementTime() { return null; }
-    public boolean isRode()             { return false; }
-    public boolean isRider()            { return false; }
     public boolean isDestroyed()        { return false; }
     public boolean isExcavated()        { return false; }
     public boolean isSearched()         { return false; }
@@ -135,6 +134,7 @@ public final class ZoneInstance implements LivingObject {
 
     public void setTypeInstance(CardType newType) { throw new ClassCastException("Attempted to set the CardType of " + this); }
     public void setName(String newName) { throw new ClassCastException("Attempted to set the name of " + this); }
+    public void setOwnerInstance(SideID newOwner) { throw new ClassCastException("Attempted to set the owner of " + this); }
     public void setHealthInstance(int healthInstance) { throw new ClassCastException("Attempted to set the health of " + this); }
     public void setAttributeInstance(CardAttribute attribute) { throw new ClassCastException("Attempted to set the attribute of " + this); }
     public void addCounter(CounterType counter, int amount) { throw new ClassCastException("Attempted to add counter to " + this); }
@@ -167,7 +167,6 @@ public final class ZoneInstance implements LivingObject {
     public void setZoneOccupation(boolean occupies) { throw new ClassCastException("Attempted to set the zone occupation of " + this); }
     public void setExcavated(boolean excavated)     { throw new ClassCastException("Attempted to set the excavated state of " + this); }
     public void setSearched(boolean searched)       { throw new ClassCastException("Attempted to set the searched state of " + this); }
-    public void setRideState(boolean riding, boolean ridden) { throw new ClassCastException("Attempted to set the riding state of " + this); }
     public void setDestroyedState(boolean destroyed) { throw new ClassCastException("Attempted to set the destroyed state of " + this); }
     public void addTarget(TargetInstance target)    { this.target.add(target); }
     public void addTarget(List<TargetInstance> target) { this.target.addAll(target); }

@@ -48,12 +48,26 @@ public class EffectChange {
         return new EffectChange(List.of(), type, List.of(TargetType.Gamestate), VariableGameNum.ZERO(), EffectDuration.INSTANT());
     }
 
-    public static EffectChange choose(int choices) {
-        return new EffectChange(List.of(), EffectChangeType.Choose, List.of(), VariableGameNum.Num(choices), EffectDuration.INSTANT());
+    public static EffectChange Choose(int choices, int selections) {
+        return switch (selections) {
+            case 1 -> of(EffectChangeType.Choose1, TargetType.Self, VariableGameNum.Num(choices));
+            case 2 -> of(EffectChangeType.Choose2, TargetType.Self, VariableGameNum.Num(choices));
+            case 3 -> of(EffectChangeType.Choose3, TargetType.Self, VariableGameNum.Num(choices));
+            default -> throw new IllegalArgumentException("Case " + selections + " not covered in Choose.");
+        };
     }
 
-    public static EffectChange chooseRandom(int choices) {
-        return new EffectChange(List.of(), EffectChangeType.RandomChoose, List.of(), VariableGameNum.Num(choices), EffectDuration.INSTANT());
+    public static EffectChange ChooseRandom(int choices, int selections) {
+        return switch (selections) {
+            case 1 -> of(EffectChangeType.RandomChoose1, TargetType.Self, VariableGameNum.Num(choices));
+            case 2 -> of(EffectChangeType.RandomChoose2, TargetType.Self, VariableGameNum.Num(choices));
+            case 3 -> of(EffectChangeType.RandomChoose3, TargetType.Self, VariableGameNum.Num(choices));
+            default -> throw new IllegalArgumentException("Case " + selections + " not covered in Choose.");
+        };
+    }
+
+    public static EffectChange DamageTarget(int damage) {
+        return of(EffectChangeType.Damage, TargetType.Target, damage);
     }
 
     public static EffectChange of(EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
@@ -246,7 +260,7 @@ public class EffectChange {
                 );
             }
 
-            case Choose, RandomChoose -> {
+            case Choose1, RandomChoose1 -> {
                 return List.of(
                     Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canChoose)).toList(), 1)
                 );
@@ -411,7 +425,7 @@ public class EffectChange {
                 );
             }
 
-            case ReturnToHand -> {
+            case AddToHand -> {
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), minStrength),
                     Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canAddToHand)).toList(), 1)

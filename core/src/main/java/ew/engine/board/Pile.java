@@ -20,8 +20,12 @@ public class Pile {
         this.position = getPosition(location);
     }
 
+    public Position getPosition() {
+        return position;
+    }
+
     private Position getPosition(BoardLocation location) {
-        return new Position(location, CardRideState.NORMAL, -1);
+        return Position.Pile(location, CardRideState.NORMAL, -1);
     }
 
     private BoardLocation getBoardLocation() {

@@ -37,7 +37,8 @@ public class Effect {
         this.effect = effect;
     }
 
-    // There's a world where there's placeCost with effects.
+    // There's a world where there's placeCost with effects,
+    // and where usableWhileShrouded is true (meaning it actually does occur on a shrouded placement)
     public static Effect PLACE_COST(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
         return new Effect(effectText, usableWhileShrouded, EffectType.PlaceCost, conditions, cost, effect);
     }
@@ -170,10 +171,6 @@ public class Effect {
         return FIELD_ACTIVATABLE(effectText, List.of(), cost, effect);
     }
 
-    public static Effect FIELD_ACTIVATABLE(String effectText, List<EffectChange> effect) {
-        return FIELD_ACTIVATABLE(effectText, List.of(), List.of(), effect);
-    }
-
 
     public static Effect ACTION(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
         return new Effect(effectText, usableWhileShrouded, EffectType.Action, conditions, cost, effect);
@@ -183,7 +180,7 @@ public class Effect {
         return Effect.ACTION(effectText, false, conditions, cost, effect);
     }
 
-    // Actions don't need conditions as the resolver already checks for the base condition of it being the combat phase and their lane being selected, while the card is on the field.
+    // Actions don't always need conditions as the resolver already checks for the base condition of it being the combat phase and their lane being selected, while the card is on the field.
     public static Effect ACTION(String effectText, List<EffectChange> cost, List<EffectChange> effect) {
         return Effect.ACTION(effectText, List.of(), cost, effect);
     }

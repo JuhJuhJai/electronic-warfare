@@ -33,7 +33,8 @@ public enum EffectChangeType {
 
     // --- 3 Declare / Choose ---
     DeclareNum(3), DeclareName(3), DeclareAttribute(3), DeclarePile(3), DeclareDirection(3),
-    DeclareRandomDirection(3), Choose(3), RandomChoose(3),
+    DeclareRandomDirection(3),
+    Choose1(3), Choose2(3), Choose3(3), RandomChoose1(3), RandomChoose2(3), RandomChoose3(3),
 
     // --- 4 Reveal ---
     Reveal(4),
@@ -45,14 +46,16 @@ public enum EffectChangeType {
     Discard(7), SendToDiscard(7), DiscardMaterial(7),
     // --- 8 Draw / return to hand ---
     Draw(8), DrawFromOpponentsDeck(8), // Every valid commander target draws strength
-    ReturnToHand(8), ReturnMaterialToHand(8), ReturnToHandWith1Rage(8),
+    AddToHand(8), ReturnMaterialToHand(8), ReturnToHandWith1Rage(8),
 
     // --- 9 Place ---
-    Place(9), PlaceShrouded(9), PlaceAsToken(9), PlaceWith1Health(9),
-    PlaceAdjacentToThisCard(9), PlaceOnTarget(9), PlaceWithNoCost(9), PlaceWithNoCostOnTarget(9),
-    /// Places 1 card, subtracting material from its placement cost, min 0.
+    Place(9),
+    PlaceShrouded(9), PlaceAsToken(9), PlaceWith1Health(9),
+    PlaceWithNoCost(9), PlaceWithOnlyMaterialCost(9),
+    PlaceAdjacentToThisCard(9), PlaceOnTarget(9), PlaceWithNoCostOnTarget(9),
+    /// Places 1 card, subtracting strength material from its placement cost, min 0.
     PlaceMinusStrengthMaterialMin0(9),
-    /// Places 1 card, subtracting material from its placement cost, no min.
+    /// Places 1 card, subtracting strength material from its placement cost, no min.
     PlaceMinusStrengthMaterialNoMin(9),
     /// Subtracts strength from material cost paid per card, min 0.
     PlaceAnyAmount(9),
@@ -146,7 +149,6 @@ public enum EffectChangeType {
 
     // --- Constant Continuous effects (No particular order) ---
     Production(0),
-
     RideablePayMaterial(0),
 
     IncreaseAttackDamage(0),
@@ -158,33 +160,50 @@ public enum EffectChangeType {
     NotTargetable(0),
     NotPlaceable(0),
     NotDamageable(0),
+    ControllerBecomesThisCardsUser(0),
+    OwnerBecomesThisCardsUser(0),
 
     // --- Optional Continuous effects (chosen at effect resolution) ---
     IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle(0),
     IfYouExcavateCanExcavateMore(0),
     IfAttackCanAddDamage(0),
 
-    // --- System Effect Changes ---
-    MatchStart(0), MatchEnd(0), Surrender(0), Disconnect(0),
+    // --- System Game Flow Changes ---
+    matchStart(0), matchEnd(0), surrender(0), disconnect(0),
     // in turn order //
-    SetupAddOrDraw(0), Draw4AndRetry(0), ClearJustHappened(0),
+    setupAddOrDraw(0), draw4AndRetry(0), clearJustHappened(0),
 
-    GainCollectionMaterial(0), DrawPhaseDraw(0),
-        SetProperOpportunity(0), BeginDrawPhase(0), EndDrawPhase(0),
+    gainCollectionMaterial(0), drawPhaseDraw(0),
+        setProperOpportunity(0), beginDrawPhase(0), endDrawPhase(0),
 
-    BeginBuildPhase(0), CommanderOpportunity(0), Pass(0), EndBuildPhase(0),
+    beginBuildPhase(0), commanderOpportunity(0), pass(0), endBuildPhase(0),
 
-    BeginCombatPhase(0), CommanderLaneSelection(0), CommanderActionListSelection(0),
-        DoNextAction(0), EndCombatPhase(0),
+    beginCombatPhase(0), commanderLaneSelection(0), commanderActionListSelection(0),
+        doNextAction(0), endCombatPhase(0),
 
-    BeginAftermathPhase(0), CheckForWin(0), AftermathDiscard(0),
-        CommanderAftermathMovement(0), EndAftermathPhase(0), FrozenRemoval(0),
-        FlameRemoval(0), EtherealDouble(0),
-    // other //
-    ShuffleDeck(0), ShuffleHand(0), EtherealDisplace(0),
+    beginAftermathPhase(0), checkForWin(0), aftermathDiscard(0),
+        commanderAftermathMovement(0), endAftermathPhase(0), frozenRemoval(0),
+        flameRemoval(0), etherealDouble(0),
 
     // --- System Resolution Changes ---
-    RemoveFromGame(0), TargetUnshroud(0), TickDuration(0), RemoveDuration(0);
+    shuffleDeck(0), shuffleHand(0),
+    /// For when a card gains more ethereal than health
+    etherealDisplace(0),
+    /// For when a commander gains more ethereal than health
+    etherealHalve(0),
+
+    removeFromGame(0), targetUnshroud(0), tickDuration(0), removeDuration(0),
+    setController(0), setUser(0), setOwner(0),
+    /// For when a rider loses its rode card
+    dismount(0),
+    /// For when a non-rider is on the same zone as a rideable card, but not because they rode normally,
+    /// they can immediately ride the card instead of being destroyed.
+    forcedRide(0),
+    /// For when two+ cards are on the same zone, and one can't ride the other
+    rideDestruction(0),
+
+    // duration / continuous unwinding //
+    durationUndisplace(0);
 
     private final int simultNum;
 
@@ -203,7 +222,7 @@ public enum EffectChangeType {
     /** Returns whether the effectChangeType is a "Beginning" of a phase / the game. */
     public static boolean isBeginning(EffectChangeType typeCheck) {
         return switch (typeCheck) {
-            case BeginDrawPhase, BeginBuildPhase, BeginAftermathPhase, BeginCombatPhase, MatchStart -> true;
+            case beginDrawPhase, beginBuildPhase, beginAftermathPhase, beginCombatPhase, matchStart -> true;
             default -> false;
         };
     }

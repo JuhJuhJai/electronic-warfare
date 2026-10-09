@@ -2,9 +2,9 @@ package ew.engine.board;
 
 /** One of the two commanders. */
 public enum SideID {
+    NEUTRAL, // Neither
     ONE,
     TWO,
-    NEUTRAL, // Neither
     OMNI; // Perspective that shows everything, including cards in deck and their position, etc
 
     public SideID opponentOf() {

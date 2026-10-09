@@ -18,7 +18,7 @@ public final class Field {
         for (int lane = 1; lane <= 5; lane++) {
             for (int file = 1; file <= 5; file++) {
                 zoneInstances[lane][file] = new ZoneInstance(
-                        new Position(lane, file, CardRideState.NORMAL),
+                        Position.Field(lane, file, CardRideState.NORMAL),
                         typeFor(lane, file),
                         sideFor(file),
                         nextLivingIDs.getAndIncrement());

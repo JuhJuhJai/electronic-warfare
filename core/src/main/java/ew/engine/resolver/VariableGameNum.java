@@ -8,11 +8,11 @@ import java.util.ArrayList;import java.util.List;
 
 public class VariableGameNum {
     final int baseValue;
-    VariableGameNum min;
-    VariableGameNum max;
+    final VariableGameNum min;
+    final VariableGameNum max;
     final VariableNumType type;
     /** May multiply or add to the final result, depending on the VariableGameNumType. */
-    VariableGameNum modifier;
+    final VariableGameNum modifier;
     final boolean isSet;
 
     private VariableGameNum(int baseValue, VariableNumType type, VariableGameNum modifier, VariableGameNum min, VariableGameNum max, boolean isSet) {
@@ -30,6 +30,11 @@ public class VariableGameNum {
 
     public static VariableGameNum CopyDifferentType(VariableGameNum copyNum, VariableNumType newType) {
         return new VariableGameNum(copyNum.baseValue, newType, copyNum.modifier, copyNum.min, copyNum.max, copyNum.isSet);
+    }
+
+    /// Returns a new VariableGameNum with the base strength changed to the given strength.
+    public static VariableGameNum CopyDifferentBase(VariableGameNum copyNum, int newBaseStrength) {
+        return new VariableGameNum(newBaseStrength, copyNum.type, copyNum.modifier, copyNum.min, copyNum.max, copyNum.isSet);
     }
 
     /** Returns the copyNum's min if it has one, VariableGameNum.ONE otherwise. */

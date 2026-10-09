@@ -204,8 +204,10 @@ public final class GameState {
     public List<CommanderInstance> getCommanders() {
         return new ArrayList<>(List.of(playerTwo, playerOne)); // priority backwards
     }
+    /// Doesn't return uninitialized zones.
     public List<ZoneInstance> getZones() {
         return field.getZones().stream()
+            .filter(Objects::nonNull)
             .sorted(Comparator.comparingInt(LivingObject::getPriority).reversed())
             .toList();
     }
@@ -239,6 +241,20 @@ public final class GameState {
     public CardInstance getCard(int cardID) {
         for (CardInstance card : getCards()) if (card.getInstanceID() == cardID) return card;
         throw new IllegalArgumentException("CardID not found: " + cardID);
+    }
+
+    public Pile getPile(BoardLocation pileLocation) {
+        for (Pile pile : Stream.of(getCommanders())
+            .flatMap(List::stream)
+            .map(CommanderInstance::getPiles)
+            .flatMap(List::stream)
+            .toList()
+        ) {
+            if (pile.position.getBoardLocation() == pileLocation) {
+                return pile;
+            }
+        }
+        throw new IllegalStateException("Given boardLocation " + pileLocation + " doesn't exist.");
     }
 
     public GameStateView getSpectatorView() { return new GameStateView(this, SideID.NEUTRAL); }
@@ -277,14 +293,19 @@ public final class GameState {
         }
 
         // 3.
+        checkZones();
+    }
+
+    /// Throws an exception if the board has invalid zones.
+    public void checkZones() {
         for (ZoneInstance zone : getZones()) {
             ZoneInstance checkZone = new ZoneInstance(zone.getPosition(), zone.getType(), zone.getSide(), zone.getInstanceID());
             zone.getCards().forEach(checkZone::addCard);
             checkZone.getCards().removeIf(cardInstance -> !cardInstance.occupiesZone);
             if (checkZone.getCards().size() > 2) throw new IllegalStateException("Zone " + checkZone + " has more than two cards.");
             if (checkZone.getCards().size() == 2) {
-                if (checkZone.getCards().get(0).isRider()) if (!checkZone.getCards().get(1).isRode()) throw new IllegalStateException("Zone " + checkZone + " hsa a rider without a rode card.");
-                else if (checkZone.getCards().get(0).isRode()) if (!checkZone.getCards().get(1).isRider()) throw new IllegalStateException("Zone " + checkZone + " has a rode card without a rider.");
+                if (checkZone.getCards().get(0).getPosition().getRideState() == CardRideState.RIDER) if (!(checkZone.getCards().get(1).getPosition().getRideState() == CardRideState.RODE)) throw new IllegalStateException("Zone " + checkZone + " hsa a rider without a rode card.");
+                else if (checkZone.getCards().get(0).getPosition().getRideState() == CardRideState.RODE) if (!(checkZone.getCards().get(1).getPosition().getRideState() == CardRideState.RIDER)) throw new IllegalStateException("Zone " + checkZone + " has a rode card without a rider.");
                 else throw new IllegalStateException("Zone " + checkZone + " has 2 cards without a rider or rode card.");
             }
         }
