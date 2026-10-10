@@ -203,58 +203,30 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
     /* --- Resolution Functions --- */
     private void systemChange(EffectChangeType changeType) {
-        final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
-        final List<GameEvent> events = new ArrayList<>();
-        resolveGameChange(List.of(List.of(
-                new GameChoiceChange(
-                    effectChange,
-                    (List<LivingObject>) null,
-                    List.of()))), events);
-        resolveLogAdding(events);
-        resolveAfterChange();
+        systemChange(changeType, List.of(), List.of());
     }
 
     private void systemChange(EffectChangeType changeType, LivingObject target) {
-        final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
-        final List<GameEvent> events = new ArrayList<>();
-        resolveGameChange(List.of(List.of(
-                new GameChoiceChange(
-                    effectChange,
-                    List.of(target),
-                    List.of()))), events);
-        resolveLogAdding(events);
-        resolveAfterChange();
+        systemChange(changeType, List.of(target));
     }
 
     private void systemChange(EffectChangeType changeType, List<? extends LivingObject> targets) {
-        final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
-        final List<GameEvent> events = new ArrayList<>();
-        resolveGameChange(List.of(List.of(
-                new GameChoiceChange(
-                    effectChange,
-                    targets,
-                    List.of()))), events);
-        resolveLogAdding(events);
-        resolveAfterChange();
+        systemChange(changeType, targets, List.of());
     }
 
     private void systemChange(EffectChangeType changeType, List<? extends LivingObject> targets, List<Integer> choiceInfo) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
-        final List<GameEvent> events = new ArrayList<>();
-        resolveGameChange(List.of(List.of(
-                new GameChoiceChange(
+        systemChange(new GameChoiceChange(
                     effectChange,
                     targets,
-                    choiceInfo))), events);
-        resolveLogAdding(events);
-        resolveAfterChange();
+                    choiceInfo));
     }
 
     private void systemChange(GameChoiceChange change) {
         final List<GameEvent> events = new ArrayList<>();
         resolveGameChange(List.of(List.of(change)), events);
+        resolveAfterChange(events);
         resolveLogAdding(events);
-        resolveAfterChange();
     }
 
     // systemChange below are used when other system change must call another effect.
@@ -332,7 +304,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     getPlayerChoice(sideIDtoController(state.triggerOpportunity), metEffects), c)
                 ));
 
-                resolveAfterEffect();
+                List<GameEvent> eventList = new ArrayList<>();
+                resolveAfterEffect(eventList);
+                resolveLogAdding(eventList);
             }
             state.triggerOpportunity = state.triggerOpportunity.opponentOf();
         }
@@ -379,10 +353,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                         ));
                     }
                     // Resolve chosen effects
-                    ArrayList<GameEvent> eventList = new ArrayList<>();
+                    List<GameEvent> eventList = new ArrayList<>();
                     resolveGameChange(effectsToResolve, eventList);
-                    resolveLogAdding(eventList);
-                    resolveAfterChange();
+                    resolveAfterChange(eventList);
                     // Add unshrouded cards' unshroud effects to gameChoiceChanges
                     for (LivingObject unshrouded : getAllJustUnshrouded()) {
                         final List<EffectChangeInstance> c = getActiveConstantContinuous();
@@ -396,6 +369,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                             );
                         }
                     }
+
+                    resolveLogAdding(eventList);
                 }
             }
         } finally {
@@ -1007,16 +982,16 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
      * All of these happen "simultaneously"; that is - continuous are not updated inbetween.
      */
-    private void resolveAfterEffect() {
+    private void resolveAfterEffect(List<GameEvent> eventList) {
         List<EffectChangeInstance> c = getActiveConstantContinuous();
-        List<GameEvent> eventList = new ArrayList<>();
+        resolveAfterChange(eventList);
 
 
-        resolveAfterChange();
+        resolveAfterChange(eventList);
     }
 
     /**
-     * Given a list of ActiveContinuous, resolves effects on the gamestate that occur after each effectChange via systemChange.
+     * Resolves effects on the gamestate that occur after each effectChange via systemChange and adds those events to the eventList.
      * a) Ticking / ending duration which have their condition met, and removing incompatible duration on the same object (keeping recent);
      * b) Updating the user, controller, and owner; the negation; the name; the effects ; the [instanced condition];
      * c) Displacing cards who have more Ethereal Counters than health;
@@ -1025,9 +1000,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
      * All of these happen "simultaneously"; that is - continuous are not updated inbetween.
      */
-    private void resolveAfterChange() {
+    private void resolveAfterChange(List<GameEvent> eventList) {
         List<EffectChangeInstance> c = getActiveConstantContinuous();
-        List<GameEvent> eventList = new ArrayList<>();
         // a, duration
         {
             HashMap<Integer, List<EffectChangeType>> cards = new HashMap<>(32);
@@ -1105,6 +1079,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 List<CardInstance> occupyingCards = new ArrayList<>();
                 for (CardInstance card : zone.getCards()) if (card.isOccupying()) occupyingCards.add(card);
                 int zoneNum = occupyingCards.size();
+                int offset = 0;
 
                 while (zoneNum >= 2) {
                     CardInstance ride1;
@@ -1176,7 +1151,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                             }
                             if (!changed) rideDestroy.accept(ride1); // Destroy the rider first
                         }
-                        else break;
+                        else if (offset == 0) offset += 2;
+                        else rideDestroy.accept(ride1); // There's a second legal rode-rider pair on the same zone.
                     } else if (pos1 == CardRideState.RODE && pos2 == CardRideState.RIDER) {
                         if (!ride1.getThisCardsRider().equals(ride2)) {
                             for (CardInstance card : occupyingCards) {
@@ -1194,32 +1170,44 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                             }
                             if (!changed) rideDestroy.accept(ride1); // Destroy the rider first
                         }
-                        else break;
+                        if (offset == 0) offset += 2;
+                        else rideDestroy.accept(ride1); // There's a second legal rode-rider pair on the same zone.
                     }
 
                     occupyingCards = new ArrayList<>();
-                    for (CardInstance card : zone.getCards()) if (card.isOccupying()) occupyingCards.add(card);
+                    for (int i = offset; i < zone.getCards().size(); i++) {
+                        if (zone.getCards().get(i).isOccupying()) occupyingCards.add(zone.getCards().get(i));
+                    }
                     zoneNum = occupyingCards.size();
                 }
                 if (zoneNum == 1) {
-                    if (occupyingCards.get(0).getPosition().getRideState() == CardRideState.RODE) {
-                        rodeDismount.accept(occupyingCards.get(0));
+                    if (offset == 0) {
+                        if (occupyingCards.get(0).getPosition().getRideState() == CardRideState.RODE) {
+                            rodeDismount.accept(occupyingCards.get(0));
+                        }
+                        if (occupyingCards.get(0).getPosition().getRideState() == CardRideState.RIDER) {
+                            systemRecursiveChange(EffectChangeType.dismount, occupyingCards.get(0), List.of(
+                                0 // 0 meaning this is just to dismount the rider, and not set its rode card.
+                            ), eventList);
+                        }
                     }
-                    if (occupyingCards.get(0).getPosition().getRideState() == CardRideState.RIDER) {
-                        systemRecursiveChange(EffectChangeType.dismount, occupyingCards.get(0), List.of(
-                            0 // 0 meaning this is just to dismount the rider, and not know about it's rode card.
-                        ), eventList);
+                    else { // The card is on a zone with a valid ride / rode pair already
+                        if (occupyingCards.get(0).getPosition().getRideState() != CardRideState.RODE) {
+                            rideDestroy.accept(occupyingCards.get(0));
+                        }
+                        else {
+                            rodeDismount.accept(occupyingCards.get(0));
+                            rideDestroy.accept(occupyingCards.get(0));
+                        }
                     }
                 }
             }
         }
 
         for (LivingObject l : state.getLivingObjects()) {
-            // e, visibility
+            // e, visibility. Must be last.
             resolveVisibility(l);
         }
-
-        resolveLogAdding(eventList);
     }
 
     /**
