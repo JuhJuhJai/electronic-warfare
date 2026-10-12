@@ -998,7 +998,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * d) Moving the position fieldState of rode cards who no longer have a rider to ZONE rather than RODE;
      * e) Setting CommanderVis per livingObject;
 
-     * All of these happen "simultaneously"; that is - continuous are not updated inbetween.
+     * All of these happen "simultaneously"; that is - continuous are not updated inbetween, intentionally.
      */
     private void resolveAfterChange(List<GameEvent> eventList) {
         List<EffectChangeInstance> c = getActiveConstantContinuous();
@@ -1056,150 +1056,43 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         }
 
         { // d, ride state
-            Consumer<CardInstance> rodeDismount = card ->
-                systemRecursiveChange(EffectChangeType.dismount, card.getThisCardsRider(),
-                List.of( // Dismount targets the card that was riding the Rode card.
-                    card.getInstanceID() // ID of the rode card which has the rider, to remove the rider from its list.
-                ), eventList);
-
-            BiConsumer<CardInstance, CardInstance> normalForceOrDestroy = (normal, attempting) -> {
-                if (canRide(normal, attempting)) {
-                    systemRecursiveChange(EffectChangeType.forcedRide, normal, List.of(
-                        attempting.getInstanceID()
-                    ), eventList);
-                } else { // They can't be on the same zone. In this case, the higher priority is destroyed first.
-                    systemRecursiveChange(EffectChangeType.rideDestruction, normal, List.of(), eventList);
-                }
-            };
-
-            Consumer<CardInstance> rideDestroy = card ->
+            final Consumer<CardInstance> rideDestroy = card ->
                 systemRecursiveChange(EffectChangeType.rideDestruction, card, List.of(), eventList);
 
             for (ZoneInstance zone : state.getZones()) {
-                List<CardInstance> occupyingCards = new ArrayList<>();
-                for (CardInstance card : zone.getCards()) if (card.isOccupying()) occupyingCards.add(card);
-                int zoneNum = occupyingCards.size();
-                int offset = 0;
+                List<CardInstance> invalidCards = getInvalidZoneCards(zone, c);
 
-                while (zoneNum >= 2) {
-                    CardInstance ride1;
-                    CardInstance ride2;
+                // All cards in invalidCards are illegal. This makes resolution much easier.
+                while (!invalidCards.isEmpty()) {
+                    CardInstance card = invalidCards.get(0);
+                    final long cardCount = zone.getCards().stream().filter(CardInstance::isOccupying).count();
+                    switch (card.getPosition().getRideState()) {
+                        case NORMAL -> {
+                            List<EffectChangeInstance> rideable = zone.getCards().stream()
+                                .map(z -> getAvailableRideableContinuous(card, z, c)).flatMap(List::stream).toList();
+                            if (!rideable.isEmpty()) systemRecursiveChange(EffectChangeType.forcedRide, card, List.of(
+                                rideable.get(0).getUser().getInstanceID() // The card to be forced to ride
+                            ), eventList);
 
-                    if (occupyingCards.get(0).getPriority() > occupyingCards.get(1).getPriority()) {
-                        ride1 = occupyingCards.get(0);
-                        ride2 = occupyingCards.get(1);
-                    } else {
-                        ride1 = occupyingCards.get(1);
-                        ride2 = occupyingCards.get(0);
-                    }
-
-                    CardRideState pos1 = ride1.getPosition().getRideState();
-                    CardRideState pos2 = ride2.getPosition().getRideState();
-
-                    boolean changed = false;
-                    if (pos1 == CardRideState.NORMAL) {
-                        normalForceOrDestroy.accept(ride1, ride2);
-                    } else if (pos2 == CardRideState.NORMAL) {
-                        normalForceOrDestroy.accept(ride2, ride1);
-                    } else if (pos1 == CardRideState.RIDER && pos2 == CardRideState.RIDER) {
-                        for (CardInstance card : occupyingCards) {
-                            if (card.getThisCardsRider() == ride1) {
-                                rideDestroy.accept(ride2);
-                                changed = true;
-                                break;
-                            }
-                            if (card.getThisCardsRider() == ride2) {
-                                rideDestroy.accept(ride1);
-                                changed = true;
-                                break;
-                            }
+                            else rideDestroy.accept(card);
                         }
-                        if (!changed) rideDestroy.accept(ride1); // Destroy the card with higher priority first.
-                    } else if (pos1 == CardRideState.RODE && pos2 == CardRideState.RODE) {
-                        for (CardInstance card : occupyingCards) {
-                            if (ride1.getThisCardsRider() == card) {
-                                rodeDismount.accept(ride2);
-                                rideDestroy.accept(ride2);
-                                changed = true;
-                                break;
-                            }
-                            if (ride2.getThisCardsRider() == card) {
-                                rodeDismount.accept(ride1);
-                                rideDestroy.accept(ride1);
-                                changed = true;
-                                break;
-                            }
-                        }
-                        if (!changed) {
-                            rodeDismount.accept(ride1); // Destroy the card with higher priority first.
-                            rideDestroy.accept(ride1);
-                        }
-                    } else if (pos1 == CardRideState.RIDER && pos2 == CardRideState.RODE) {
-                        if (!ride2.getThisCardsRider().equals(ride1)) {
-                            for (CardInstance card : occupyingCards) {
-                                if (card.getThisCardsRider() == ride1) {
-                                    rodeDismount.accept(ride2);
-                                    rideDestroy.accept(ride2);
-                                    changed = true;
-                                    break;
-                                }
-                                if (ride2.getThisCardsRider() == card) {
-                                    rideDestroy.accept(ride1);
-                                    changed = true;
-                                    break;
-                                }
-                            }
-                            if (!changed) rideDestroy.accept(ride1); // Destroy the rider first
-                        }
-                        else if (offset == 0) offset += 2;
-                        else rideDestroy.accept(ride1); // There's a second legal rode-rider pair on the same zone.
-                    } else if (pos1 == CardRideState.RODE && pos2 == CardRideState.RIDER) {
-                        if (!ride1.getThisCardsRider().equals(ride2)) {
-                            for (CardInstance card : occupyingCards) {
-                                if (card.getThisCardsRider() == ride2) {
-                                    rideDestroy.accept(ride1);
-                                    changed = true;
-                                    break;
-                                }
-                                if (ride1.getThisCardsRider() == card) {
-                                    rodeDismount.accept(ride1);
-                                    rideDestroy.accept(ride1);
-                                    changed = true;
-                                    break;
-                                }
-                            }
-                            if (!changed) rideDestroy.accept(ride1); // Destroy the rider first
-                        }
-                        if (offset == 0) offset += 2;
-                        else rideDestroy.accept(ride1); // There's a second legal rode-rider pair on the same zone.
-                    }
-
-                    occupyingCards = new ArrayList<>();
-                    for (int i = offset; i < zone.getCards().size(); i++) {
-                        if (zone.getCards().get(i).isOccupying()) occupyingCards.add(zone.getCards().get(i));
-                    }
-                    zoneNum = occupyingCards.size();
-                }
-                if (zoneNum == 1) {
-                    if (offset == 0) {
-                        if (occupyingCards.get(0).getPosition().getRideState() == CardRideState.RODE) {
-                            rodeDismount.accept(occupyingCards.get(0));
-                        }
-                        if (occupyingCards.get(0).getPosition().getRideState() == CardRideState.RIDER) {
-                            systemRecursiveChange(EffectChangeType.dismount, occupyingCards.get(0), List.of(
+                        case RIDER -> {
+                            if (cardCount == 1) systemRecursiveChange(EffectChangeType.dismount, card, List.of(
                                 0 // 0 meaning this is just to dismount the rider, and not set its rode card.
                             ), eventList);
+
+                            else rideDestroy.accept(card);
+                        }
+                        case RODE -> {
+                            if (cardCount == 1) systemRecursiveChange(EffectChangeType.dismount, card.getThisCardsRider(),
+                                List.of( // Dismount targets the card that was riding the Rode card.
+                                    card.getInstanceID() // ID of the rode card which has the rider, to remove the rider from its list.
+                                ), eventList);
+
+                            else rideDestroy.accept(card);
                         }
                     }
-                    else { // The card is on a zone with a valid ride / rode pair already
-                        if (occupyingCards.get(0).getPosition().getRideState() != CardRideState.RODE) {
-                            rideDestroy.accept(occupyingCards.get(0));
-                        }
-                        else {
-                            rodeDismount.accept(occupyingCards.get(0));
-                            rideDestroy.accept(occupyingCards.get(0));
-                        }
-                    }
+                    invalidCards = getInvalidZoneCards(zone, c);
                 }
             }
         }
@@ -1283,15 +1176,77 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     }
 
     /* --- Legality Functions --- */
-    /** Returns true if the given rider can ride the given rode card, including paying riding costs. */
-    private boolean canRide(CardInstance rider, CardInstance attemptedRode) {
-        throw new RuntimeException("canRide isn't finished yet bro");
-        // You should probably use the getThisCardsRider() in CardInstance.
+    /**
+     * Returns a list of CardInstance that are the invalid cards in a zone, empty if the zone is legal.
+     */
+    private List<CardInstance> getInvalidZoneCards(ZoneInstance zone, List<EffectChangeInstance> activeContinuous) {
+        if (zone.getCards().isEmpty()) return List.of();
+        final List<CardInstance> occupying = zone.getCards().stream()
+            .filter(CardInstance::isOccupying)
+            .sorted(Comparator.comparingInt(CardInstance::getPriority).reversed()).toList();
+
+        // Attempt to not consider 1 rider and rode pair from occupying (the one with the higher priority rode)
+        Map.Entry<List<CardInstance>, Boolean> entry = filterForRiderRode(occupying, zone, activeContinuous);
+        if (entry.getValue()) {
+            return entry.getKey(); // The remaining cards must be illegal, as a riderRode pair was removed.
+        }
+        // If the only occupant is a card with the NORMAL card ride state, then the zone is also legal.
+        if (occupying.size() == 1 && occupying.get(0).getPosition().getRideState() == CardRideState.NORMAL) {
+            return List.of();
+        }
+        /*
+        If occupying contains any cards, they are illegal.
+        This is because a zones legal states are only as follows:
+            0 cards
+            1 card with NORMAL ride state
+            2 cards, one RIDER and 1 RODE whose getThisCardsRider() returns that RIDER
+         All 3 have been checked for.
+         */
+        return occupying;
     }
 
-    /** Returns whether a card has the "Rideable" continuous effect, legal. */
-    private boolean isRideable(CardInstance check) {
-        throw new RuntimeException("isRideable isn't finished yet bro");
+    /**
+     * Returns a List CardInstance with 1 rider & Rode pair removed from the given list of zoneCards,
+     * or just the given list if no cards were removed.
+     * Also returns a boolean for whether a rider rode pair was removed, true if it was.
+     * @param zone only used for continuous checks
+     */
+    private Map.Entry<List<CardInstance>, Boolean> filterForRiderRode(List<CardInstance> zoneCards, ZoneInstance zone, List<EffectChangeInstance> activeContinuous) {
+        for (CardInstance card : zoneCards) {
+            if (card.getPosition().getRideState() == CardRideState.RODE) {
+                final CardInstance rider = card.getThisCardsRider();
+                final List<CardInstance> riderRodeRemoved = zoneCards.stream()
+                    .filter(sel -> !sel.equals(card) && !sel.equals(rider))
+                    .toList();
+                // If the list didn't change, then the rider is still there
+                if (riderRodeRemoved.size() == zoneCards.size() - 2) {
+                    return new AbstractMap.SimpleEntry<>(riderRodeRemoved, true);
+                }
+            }
+        }
+        // No card was removed.
+        return new AbstractMap.SimpleEntry<>(zoneCards, false);
+    }
+
+    /** Returns every rideable continuous that the rider can use to ride the card */
+    private List<EffectChangeInstance> getAvailableRideableContinuous(CardInstance rider, CardInstance attemptedRode, List<EffectChangeInstance> activeContinuous) {
+        List<EffectChangeInstance> rideables;
+        if (attemptedRode.getThisCardsRider() == null
+        && !(rideables = getRideableContinuous(attemptedRode, activeContinuous)).isEmpty()) { // has rideable continuous
+            return rideables.stream().filter(e -> canPayRideableCost(rider, e, activeContinuous)).toList();
+        }
+        return List.of();
+    }
+
+    private boolean canPayRideableCost(CardInstance rider, EffectChangeInstance rideableEffect, List<EffectChangeInstance> activeContinuous) { // Resolves rideable cost based on strength.
+        return isEffectLegal(rideableEffect, activeContinuous) // Rideable effect can be used
+            && !(findChoicesFromList(CardInstance.class, List.of(rider), rideableEffect, activeContinuous).isEmpty());
+    }
+
+    /** Returns all rideable continuous effect on a card. Empty if none. */
+    private List<EffectChangeInstance> getRideableContinuous(CardInstance check, List<EffectChangeInstance> activeContinuous) {
+        return getContinuousThatApplyOnObject(check, activeContinuous,
+            e -> e.getType() == EffectChangeType.Rideable);
     }
 
     /** Returns every card with the same position as the given LivingObject, disregarding ride state.
@@ -1393,6 +1348,14 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             }
         }
         return true;
+    }
+
+    /** True if the card can move at least 1 zone in any of the given Direction. */
+    private boolean isAbleToMoveAnyDirection(LivingObject choice, Direction direction, List<EffectChangeInstance> activeContinuous) {
+        final Position movesFrom = choice.getPosition();
+        if (movesFrom.getBoardLocation() != BoardLocation.FIELD) return false;
+        Position movesTo = Position.resolveFieldPosition(Field.step(choice.getUser(), movesFrom, direction));
+        return !state.field.getZoneAt(movesTo).isOccupied();
     }
 
     /** Abbreviation for isEffectLegal that sets usedByEffectID to 0. */
@@ -1913,7 +1876,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * and the fourth list is every possible choice for that change.
      * Effects are resolved through GameChoiceChange.
      */
-    private List<List<List<List<GameChoiceChange>>>> getGameChoiceChanges(GameChoice gameChoice, List<EffectChangeInstance> activeConstantContinuous) {
+    private List<List<List<List<GameChoiceChange>>>> getGameChoiceChanges(GameChoice gameChoice,
+                                                                          List<EffectChangeInstance> activeConstantContinuous) {
         final List<List<List<List<GameChoiceChange>>>> gameChoiceChanges = new ArrayList<>(); // each effect has a cost and effect that are List<GameChoiceChange>
 
         for (List<EffectChangeInstance> e : List.of(gameChoice.getEffect().getInstanceCost(), gameChoice.getEffect().getInstanceEffectChanges())) {
@@ -2115,7 +2079,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 choiceList.add(List.of(
                     new GameChoiceChange(
                         change,
-                        availableTargets.stream().filter(c -> canMoveSomeDirection(c, Direction.FORWARD, activeContinuous)).toList(),
+                        availableTargets.stream().filter(c -> isAbleToMoveAnyDirection(c, Direction.FORWARD, activeContinuous)).toList(),
                         List.of(
                             strength
                         )
@@ -2127,7 +2091,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 choiceList.add(List.of(
                     new GameChoiceChange(
                         change,
-                        availableTargets.stream().filter(c -> canMoveSomeDirection(c, user.getDeclaredDirection(), activeContinuous)).toList(),
+                        availableTargets.stream().filter(c -> isAbleToMoveAnyDirection(c, user.getDeclaredDirection(), activeContinuous)).toList(),
                         List.of(
                             strength
                         )
@@ -2460,7 +2424,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         List<GameChoiceChange> choices = new ArrayList<>();
         for (LivingObject choice : availableTargets) {
             for (Direction direction : directions) {
-                if (canMoveSomeDirection(choice, direction, activeContinuous)) {
+                if (isAbleToMoveAnyDirection(choice, direction, activeContinuous)) {
                     choices.add(new GameChoiceChange(
                         change,
                         choice,
@@ -2473,14 +2437,6 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             }
         }
         return choices;
-    }
-
-    /** True if the card can move at least 1 zone in any of the given Direction. */
-    private boolean canMoveSomeDirection(LivingObject choice, Direction direction, List<EffectChangeInstance> activeContinuous) {
-        final Position movesFrom = choice.getPosition();
-        if (movesFrom.getBoardLocation() != BoardLocation.FIELD) return false;
-        Position movesTo = Position.resolveFieldPosition(Field.step(choice.getUser(), movesFrom, direction));
-        return !state.field.getZoneAt(movesTo).isOccupied();
     }
 
     /** Returns the placement choice(s) a commander chooses that places Tokens, following other params. */
@@ -3133,19 +3089,19 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                             case CardsYouDontUse -> candidate.getUser() == user.getUser();
                             case AttackCards -> {
                                 final CardType cardType = candidate.getCardTypeInstance();
-                                yield cardType == CardType.ATTACK || cardType == CardType.DECISIVEATTACK || cardType == CardType.TOKENATTACK;
+                                yield cardType == CardType.ATTACK || cardType == CardType.DECISIVE_ATTACK || cardType == CardType.TOKEN_ATTACK;
                             }
                             case ProductionCards -> {
                                 final CardType cardType = candidate.getCardTypeInstance();
-                                yield cardType == CardType.PRODUCTION || cardType == CardType.DECISIVEPRODUCTION || cardType == CardType.TOKENPRODUCTION;
+                                yield cardType == CardType.PRODUCTION || cardType == CardType.DECISIVE_PRODUCTION || cardType == CardType.TOKEN_PRODUCTION;
                             }
                             case DecisiveCards -> {
                                 final CardType cardType = candidate.getCardTypeInstance();
-                                yield cardType == CardType.DECISIVEATTACK || cardType == CardType.DECISIVEPRODUCTION;
+                                yield cardType == CardType.DECISIVE_ATTACK || cardType == CardType.DECISIVE_PRODUCTION;
                             }
                             case TokenCards -> {
                                 final CardType cardType = candidate.getCardTypeInstance();
-                                yield cardType == CardType.TOKENATTACK || cardType == CardType.TOKENPRODUCTION;
+                                yield cardType == CardType.TOKEN_ATTACK || cardType == CardType.TOKEN_PRODUCTION;
                             }
                             case HumanCards -> candidate.getInstanceAttribute() != CardAttribute.Human;
                             case MachineCards -> candidate.getInstanceAttribute() != CardAttribute.Machine;
@@ -3499,6 +3455,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     /* --- Continuous Functions --- */
     private boolean isContinuousTypeOnObject(LivingObject check, EffectChangeType type, List<EffectChangeInstance> activeContinuous) {
         return getContinuousThatApplyOnObject(check, activeContinuous).stream().anyMatch(e -> e.getType() == type);
+    }
+
+    private boolean isContinuousTypeOnObject(LivingObject check, int simultNum, List<EffectChangeInstance> activeContinuous) {
+        return getContinuousThatApplyOnObject(check, activeContinuous).stream().anyMatch(e -> e.getType().getSimultNum() == simultNum);
     }
 
     /** Returns every continuous from the given list that applies on the given LivingObject with the same type as any given type. */

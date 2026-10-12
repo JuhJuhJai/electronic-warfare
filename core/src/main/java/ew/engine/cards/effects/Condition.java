@@ -98,8 +98,11 @@ public class Condition {
         return of(ConditionType.Choice, TargetType.Self, 6);
     }
 
-    public static Condition TargetDestroyed() { return of(ConditionType.MinThings, List.of(TargetType.Target, TargetType.DestroyedCards), 1); }
+    public static Condition TargetDestroyed() {
+        return of(ConditionType.MinThings, List.of(TargetType.Target, TargetType.DestroyedCards), 1); }
 
+    public static Condition CardInFrontOfThis() {
+        return of(ConditionType.MinThings, List.of(TargetType.ZonesInFrontOfThis, TargetType.Cards), 1); }
 
     public static Condition of(ConditionType type, List<TargetType> targetType, VariableGameNum check) {
         return new Condition(List.of(), type, targetType, check);

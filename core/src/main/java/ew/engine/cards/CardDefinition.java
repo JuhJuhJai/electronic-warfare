@@ -34,11 +34,14 @@ public class CardDefinition {
                 attribute = CardAttribute.Human;
                 health = 1;
 
-                // This placeholder card doesn't use any abbreviation.
+                // There's a lot of abbreviation you can use that this placeholder card doesn't attempt to use.
                 placeCost = Effect.PLACE_COST(
                     "1 Material.",
                     new ArrayList<EffectChange>(List.of(
                         EffectChange.conditional(List.of(), EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Num(1))
+                    )),
+                    new ArrayList<EffectChange>(List.of(
+                        EffectChange.of(EffectChangeType.selfPlacementEffect, TargetType.OnlyAttackZonesOnYourSide, VariableGameNum.ONE())
                     ))
                 );
 
@@ -305,7 +308,7 @@ public class CardDefinition {
                 name = "Conspiracy Token";
                 isToken = true;
                 isDecisive = false;
-                type = CardType.TOKENATTACK;
+                type = CardType.TOKEN_ATTACK;
                 attribute = CardAttribute.Human;
                 health = 1;
 
@@ -369,7 +372,7 @@ public class CardDefinition {
                 attribute = CardAttribute.Flame;
                 health = 5;
 
-                placeCost = Effect.PLACE_COST(
+                placeCost = Effect.PLACE_COST(CardType.ATTACK,
                     "6 Material and discard 2 cards.",
                     new ArrayList<EffectChange>(List.of(
                         EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Num(1)),
@@ -444,7 +447,7 @@ public class CardDefinition {
                 attribute = CardAttribute.Ritual;
                 health = 4;
 
-                placeCost = Effect.PLACE_COST(
+                placeCost = Effect.PLACE_COST(CardType.ATTACK,
                     "By an effect that uses cards, " +
                         "displace cards until the end of the next Aftermath Phase whose material cost totals 6 Material, " +
                         "then pay 2 material for each card used.",
@@ -529,6 +532,120 @@ public class CardDefinition {
                 ));
             }
 
+            // Rideable card test 1
+            case 11 -> {
+                rarity = CardRarity.COMMON;
+                cardArt = "Card Placeholder.jpg";
+                name = "Raptor";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.ATTACK;
+                attribute = CardAttribute.Beast;
+                health = 2;
+
+                placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 2);
+
+                effects = new ArrayList<Effect>(List.of(
+                    Effect.RIDEABLE(2),
+                    Effect.ACTION("""
+                            Chew Charge
+                            If a card you don't control is in front of this card → move this card forwards 1 zone.
+                            1 damage.
+                            """,
+                        new ArrayList<EffectChange>(List.of(
+                            Target.pattern(
+                                new Boolean[][] {
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, true , false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false}
+                                }
+                            )
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.conditional(Condition.CardInFrontOfThis(),
+                                EffectChangeType.MoveForwards, TargetType.Self, 1),
+                            EffectChange.of(EffectChangeType.Damage, TargetType.Target, 2)
+                        ))
+                    )
+                ));
+            }
+
+            // Rideable card test 2
+            case 12 -> {
+                rarity = CardRarity.COMMON;
+                cardArt = "Card Placeholder.jpg";
+                name = "Trade Elephant";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.ATTACK;
+                attribute = CardAttribute.Beast;
+                health = 7;
+
+                placeCost = Effect.PLACE_COST("6 Material (Must be placed backline)",
+                    List.of( EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, 6)),
+                    List.of( EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(
+                        TargetType.OnlyAttackZonesOnYourSide, TargetType.BacklineZones)))
+                );
+
+                effects = new ArrayList<Effect>(List.of(
+                    Effect.RIDEABLE("Rideable: must be beast, discard 1 card.",
+                        List.of(TargetType.BeastCards),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.Discard, List.of(TargetType.CardsInHand, TargetType.CardsYouUse), 1)
+                        ))
+                    ),
+                    Effect.FIELD_TRIGGER("If the combat phase begins and this card has a rider → " +
+                        "move this card left or right, and if it does, this card gains 1 Travel Counter.",
+                        new ArrayList<Condition>(List.of(
+                            Condition.Timing(ConditionType.CombatPhaseBegins),
+                            Condition.of(ConditionType.MinThings, Target.thisCardRode(), 1)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.MoveLeftOrRight, TargetType.Self, 1),
+                            EffectChange.conditional(Condition.AndIfYouDo(), EffectChangeType.AddTravelCounters, TargetType.Self, 1)
+                        ))
+                    ),
+                    Effect.FIELD_ACTIVATABLE("Once per turn, remove 4 Travel Counters from this card → draw 1 card.",
+                        new ArrayList<Condition>(List.of(
+                            Condition.UsesPerTurn(1)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.RemoveTravelCounters, TargetType.Self, 4)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.Draw, TargetType.UsingCommander, 1)
+                        ))
+                    ),
+                    Effect.ACTION("""
+                            Trample
+                            2 damage.
+                            If this attack destroys a card → this card gains 1 Travel Counter.
+                            """,
+                        new ArrayList<EffectChange>(List.of(
+                            Target.pattern(
+                                new Boolean[][] {
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, true , false, true , false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false}
+                                }
+                            )
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.Damage, TargetType.Target, 2),
+                            EffectChange.conditional(Condition.TargetDestroyed(), EffectChangeType.AddTravelCounters, TargetType.Self, 1)
+                        ))
+                    )
+                ));
+            }
+
             default -> throw new IllegalArgumentException("Unexpected Card ID: " + cardID);
         }
         // cardArt = name + ".png";
@@ -543,6 +660,6 @@ public class CardDefinition {
     }
 
     public static int maxID() {
-        return 9;
+        return 12;
     }
 }

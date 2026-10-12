@@ -37,59 +37,76 @@ public class Effect {
         this.effect = effect;
     }
 
-    // There's a world where there's placeCost with effects,
+    // There's a world where there's placeCost with multiple effects,
     // and where usableWhileShrouded is true (meaning it actually does occur on a shrouded placement)
+    /** The selfPlacementEffect must be added manually. */
     public static Effect PLACE_COST(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        if (effect.stream().noneMatch(e -> e.getType() == EffectChangeType.selfPlacementEffect))
+            throw new IllegalArgumentException("Place cost (" + effectText + ") doesn't have the selfPlacementEffect as an effect.");
         return new Effect(effectText, usableWhileShrouded, EffectType.PlaceCost, conditions, cost, effect);
     }
 
-    public static Effect PLACE_COST(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return PLACE_COST(effectText, false, conditions, cost, effect);
-    }
-
+    /** The selfPlacementEffect must be added manually. */
     public static Effect PLACE_COST(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost) {
         return PLACE_COST(effectText, usableWhileShrouded, conditions, cost, List.of());
     }
 
-    public static Effect PLACE_COST(String effectText, List<Condition> conditions, List<EffectChange> cost) {
-        return PLACE_COST(effectText, conditions, cost, List.of());
+    /** The selfPlacementEffect must be added manually. */
+    public static Effect PLACE_COST(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        return PLACE_COST(effectText, false, conditions, cost, effect);
     }
 
-    public static Effect PLACE_COST(String effectText, List<EffectChange> cost) {
-        return PLACE_COST(effectText, List.of(), cost, List.of());
+    /** The selfPlacementEffect must be added manually. */
+    public static Effect PLACE_COST(String effectText, List<EffectChange> cost, List<EffectChange> effect) {
+        return PLACE_COST(effectText, false, List.of(), cost, effect);
+    }
+
+    /** Automatically adds the selfPlacementEffect, based on the given CardType. */
+    public static Effect PLACE_COST(CardType type, String effectText, List<Condition> conditions, List<EffectChange> cost) {
+        return PLACE_COST(effectText, conditions, cost, List.of(
+            switch(type.getType()) {
+                case 1 -> EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyAttackZonesOnYourSide), 1);
+                case 2 -> EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyProductionZonesOnYourSide), 1);
+                default -> throw new IllegalArgumentException(type + " is not valid CardType for PLACE_COST.");
+            }
+        ));
+    }
+
+    /** Automatically adds the selfPlacementEffect, based on the given CardType. */
+    public static Effect PLACE_COST(CardType type, String effectText, List<EffectChange> cost) {
+        return PLACE_COST(type, effectText, List.of(), cost);
     }
 
     /** Abbreviation for PLACE_COST that generates effect text. */
     public static Effect BASIC_MATERIAL(CardType type, int placeMaterialCost) {
         if (!(type == CardType.ATTACK || type == CardType.PRODUCTION)) throw new IllegalArgumentException("Invalid card type (" + type + ") for Basic Material Cost.");
-        return PLACE_COST(placeMaterialCost + " Material",
+        return PLACE_COST(type, placeMaterialCost + " Material",
             List.of(
-                EffectChange.of(EffectChangeType.PayMaterial, new ArrayList<TargetType>(List.of(TargetType.UsingCommander)), placeMaterialCost)
+                EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, placeMaterialCost)
             )
         );
     }
 
-    /** A token has no cost, usually. The cost is paid in the effect that makes the token, instead. */
+    /** A token has no cost, usually. The cost, still, if any, is paid in the effect that makes the token. */
     public static Effect TOKEN_COST() {
         return PLACE_COST("", List.of(), List.of());
     }
 
     /**
-     * Abbreviation for PlaceCost designed for cards that must be placed by an effect which uses cards
+     * Abbreviation for PLACE_COST designed for cards that must be placed by an effect which uses cards
      * and follow the multiple of 3 rule for placement cost. (Displace cards until end of next
      * aftermath whose material cost totals [x] material, then pay [x / 3] material per card used).
      */
     public static Effect RITUAL_COST(CardType type, int materialCostTotal) {
         if (!(type == CardType.ATTACK || type == CardType.PRODUCTION)) throw new IllegalArgumentException("Invalid card type (" + type + ") for Ritual Place Cost.");
         final int paymentPerCard = (materialCostTotal + 1) / 3; // +1 for proper rounding on rituals without an exact multiple of 3 for total cost
-        return PLACE_COST("By an effect that uses cards, displace cards until the end of the next Aftermath Phase " +
+        return PLACE_COST(type, "By an effect that uses cards, displace cards until the end of the next Aftermath Phase " +
             "whose material cost totals " + materialCostTotal + " material, then pay " + paymentPerCard + " for each card used.",
-            new ArrayList<Condition>(List.of(
-            )),
             new ArrayList<EffectChange>(List.of(
                 EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced),
                     materialCostTotal, new EffectDuration(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 2)),
-                EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.PerCardThisCardUses, paymentPerCard))
+                EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander,
+                    VariableGameNum.Variable(VariableNumType.PerCardThisCardUses, paymentPerCard))
             ))
         );
     }
@@ -202,6 +219,7 @@ public class Effect {
         return new Effect(effectText, usableWhileShrouded, EffectType.OptionalContinuous, conditions, cost, effect);
     }
 
+    /** You probably shouldn't being using this to define a continuous, unless that continuous has multiple effects, and the vast majority don't. */
     public static Effect OPTIONAL_CONTINUOUS(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
         return Effect.OPTIONAL_CONTINUOUS(effectText, false, conditions, cost, effect);
     }
@@ -214,19 +232,20 @@ public class Effect {
         return Effect.OPTIONAL_CONTINUOUS(effectText, List.of(Condition.inPosition(TargetType.CardsOnTheField)), List.of(), List.of(effect));
     }
 
-
-    public static Effect CONSTANT_CONTINUOUS(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> effect) {
-        return new Effect(effectText, usableWhileShrouded, EffectType.ConstantContinuous, conditions, List.of(), effect);
+    public static Effect CONSTANT_CONTINUOUS(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        return new Effect(effectText, usableWhileShrouded, EffectType.ConstantContinuous, conditions, cost, effect);
     }
 
+    /** You probably shouldn't being using this to define a continuous, unless that continuous has multiple effects, and the vast majority don't. */
     public static Effect CONSTANT_CONTINUOUS(String effectText, List<Condition> conditions, List<EffectChange> effect) {
-        return Effect.CONSTANT_CONTINUOUS(effectText, false, conditions, effect);
+        return Effect.CONSTANT_CONTINUOUS(effectText, false, conditions, List.of(), effect);
     }
 
     public static Effect CONSTANT_CONTINUOUS(String effectText, List<Condition> conditions, EffectChange effect) {
         return Effect.CONSTANT_CONTINUOUS(effectText, conditions, List.of(effect));
     }
 
+    /** You probably shouldn't being using this to define a continuous, unless that continuous has multiple effects, and the vast majority don't. */
     public static Effect CONSTANT_CONTINUOUS(String effectText, Condition condition, List<EffectChange> effect) {
         return Effect.CONSTANT_CONTINUOUS(effectText, List.of(condition), effect);
     }
@@ -237,6 +256,33 @@ public class Effect {
 
     public static Effect FIELD_CONSTANT_CONTINUOUS(String effectText, EffectChange effect) {
         return Effect.CONSTANT_CONTINUOUS(effectText, Condition.inPosition(TargetType.CardsOnTheField), List.of(effect));
+    }
+
+    public static Effect RIDEABLE(String effectText, List<Condition> conditions, List<EffectChange> cost, List<TargetType> validRideable) {
+        if (!effectText.toLowerCase().contains("rideable:")) // Rideable comes after any conditions on the rideable effect
+            throw new IllegalArgumentException("Rideable effect (" + effectText + ") doesn't contain \"rideable:\"");
+        return Effect.CONSTANT_CONTINUOUS(effectText, false, conditions, cost,
+            List.of(EffectChange.of(EffectChangeType.Rideable, validRideable, VariableGameNum.ONE()))); // strength doesn't matter
+    }
+
+    /**
+     * Includes the condition of the card being on the field.
+     * You must include the condition of the rideable card being adjacent to the card, or being in the same pile.
+     */
+    public static Effect RIDEABLE(String effectText, List<TargetType> validRideable, List<EffectChange> cost) {
+        return Effect.RIDEABLE(effectText,
+            List.of(Condition.inPosition(TargetType.CardsOnTheField)), cost, validRideable);
+    }
+
+    /** Includes the condition of the card being on the field, and the rider being adjacent to the card. */
+    public static Effect RIDEABLE(String effectText, List<EffectChange> cost) {
+        return Effect.RIDEABLE(effectText, List.of(TargetType.ZonesAdjacentToThis, TargetType.Cards), cost);
+    }
+
+    /** Basic rideable cost of just material. Generates effect text. */
+    public static Effect RIDEABLE(int rideableMaterialCost) {
+        return Effect.RIDEABLE("Rideable: pay " + rideableMaterialCost + " material.",
+            List.of(EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, rideableMaterialCost)));
     }
 
     /** Constant Continuous production abbreviation. */

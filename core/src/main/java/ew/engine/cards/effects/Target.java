@@ -17,6 +17,10 @@ public final class Target extends EffectChange {
         super (targetCondition, targetType, stipulations, numOfTargets, targetDuration);
     }
 
+    public static List<TargetType> thisCardRode() {
+        return List.of(TargetType.Self, TargetType.RodeCards);
+    }
+
     /** TargetType must be EffectChangeType that mentions Target. Makes the target a UniqueTarget. */
     public static Target of(EffectChangeType targetType, List<TargetType> stipulations, VariableGameNum numOfTargets) {
         switch (targetType) {

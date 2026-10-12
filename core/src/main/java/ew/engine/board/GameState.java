@@ -244,17 +244,20 @@ public final class GameState {
     }
 
     public Pile getPile(BoardLocation pileLocation) {
-        for (Pile pile : Stream.of(getCommanders())
-            .flatMap(List::stream)
-            .map(CommanderInstance::getPiles)
-            .flatMap(List::stream)
-            .toList()
-        ) {
+        for (Pile pile : getPiles()) {
             if (pile.position.getBoardLocation() == pileLocation) {
                 return pile;
             }
         }
         throw new IllegalStateException("Given boardLocation " + pileLocation + " doesn't exist.");
+    }
+
+    public List<Pile> getPiles() {
+        return Stream.of(getCommanders())
+            .flatMap(List::stream)
+            .map(CommanderInstance::getPiles)
+            .flatMap(List::stream)
+            .toList();
     }
 
     public GameStateView getSpectatorView() { return new GameStateView(this, SideID.NEUTRAL); }

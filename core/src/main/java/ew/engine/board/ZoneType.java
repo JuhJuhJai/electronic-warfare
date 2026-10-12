@@ -33,9 +33,9 @@ public enum ZoneType {
     /** Returns true if the card type can be placed on the zone (doesn't check continuous) */
     public static boolean cardTypeForPlacement(CardType check, ZoneInstance zone) {
         return switch(check) {
-            case ATTACK, DECISIVEATTACK, TOKENATTACK ->
+            case ATTACK, DECISIVE_ATTACK, TOKEN_ATTACK ->
                 (zone.getType() == ZoneType.FRONTLINE || zone.getType() == ZoneType.BACKLINE || zone.getType() == ZoneType.OPEN_FIELD);
-            case PRODUCTION, DECISIVEPRODUCTION, TOKENPRODUCTION ->
+            case PRODUCTION, DECISIVE_PRODUCTION, TOKEN_PRODUCTION ->
                 (zone.getType() == ZoneType.CLOSE_PRODUCTION || zone.getType() == ZoneType.FAR_PRODUCTION);
             default -> false;
         };
@@ -44,9 +44,9 @@ public enum ZoneType {
 /** Returns true if the card type can move onto the zone (doesn't check continuous) */
     public static boolean cardTypeForMovement(CardType check, ZoneInstance zone) {
         return switch (check) {
-            case ATTACK, DECISIVEATTACK, TOKENATTACK ->
+            case ATTACK, DECISIVE_ATTACK, TOKEN_ATTACK ->
                 (zone.getType() == ZoneType.FRONTLINE || zone.getType() == ZoneType.BACKLINE || zone.getType() == ZoneType.OPEN_FIELD);
-            case PRODUCTION, DECISIVEPRODUCTION, TOKENPRODUCTION ->
+            case PRODUCTION, DECISIVE_PRODUCTION, TOKEN_PRODUCTION ->
                 (zone.getType() == ZoneType.CLOSE_PRODUCTION || zone.getType() == ZoneType.FAR_PRODUCTION
                     || zone.getType() == ZoneType.FRONTLINE || zone.getType() == ZoneType.BACKLINE
                     || zone.getType() == ZoneType.OPEN_FIELD);

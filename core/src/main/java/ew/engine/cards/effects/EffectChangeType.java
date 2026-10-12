@@ -49,6 +49,10 @@ public enum EffectChangeType {
     AddToHand(8), ReturnMaterialToHand(8), ReturnToHandWith1Rage(8),
 
     // --- 9 Place ---
+    /// As the effect portion of every PlaceCost, this effect is what actually places the card.
+    /// The target determines what types of zones the card can be placed on. Only targets zones.
+    selfPlacementEffect(9),
+
     Place(9),
     PlaceShrouded(9), PlaceAsToken(9), PlaceWith1Health(9),
     PlaceWithNoCost(9), PlaceWithOnlyMaterialCost(9),
@@ -149,13 +153,14 @@ public enum EffectChangeType {
 
     // --- Constant Continuous effects (No particular order) ---
     Production(0),
-    RideablePayMaterial(0),
+    /// Should never be written by itself, should only be defined implicitly using Effect.RIDEABLE
+    Rideable(0),
 
     IncreaseAttackDamage(0),
     IfCardYouControlWouldBeNegatedDestroyThisCard(0),
     IfYouWouldNegateACardAddThisCardToHand(0),
     IncreaseHandSize(0),
-    /// To place other cards
+    /// Refers only to being not usable to place other cards
     NotUsable(0),
     NotTargetable(0),
     NotPlaceable(0),
