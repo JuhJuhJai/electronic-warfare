@@ -80,6 +80,10 @@ public class VariableGameNum {
         return VariableGameNum.Variable(0, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
     }
 
+    /** Sets the base value to 0, the modifier to 1, the minimum to 0 and the maximum to 99. */
+    public static VariableGameNum Variable(VariableNumType type) {
+        return VariableGameNum.Variable(0, type, 1, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+    }
 
     /** When X has been defined before in the same effect, use this instead of defining X again. */
     public static VariableGameNum PreviousX() {
@@ -110,9 +114,9 @@ public class VariableGameNum {
     public static VariableGameNum DefineX(VariableGameNum min, VariableGameNum max) {
         return new VariableGameNum(0, VariableNumType.XNum, null, min, max, true);
     }
-
-    public static VariableGameNum DefineX(int min, int max) {
-        return VariableGameNum.DefineX(VariableGameNum.Num(min), VariableGameNum.Num(max));
+    /// Max cannot just be a number, it usually has another bound. Unless it doesn't. Sets min to 1.
+    public static VariableGameNum DefineX(VariableGameNum max) {
+        return VariableGameNum.DefineX(VariableGameNum.ONE(), max);
     }
 
     public static VariableGameNum DefineXEven(VariableGameNum min, VariableGameNum max) {

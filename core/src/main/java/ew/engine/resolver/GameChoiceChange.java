@@ -4,16 +4,19 @@ import ew.engine.board.EffectChangeInstance;
 import ew.engine.board.LivingObject;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /** Class used to communicate the available options for the GameChoice they made */
 public class GameChoiceChange {
     final EffectChangeInstance effect;
     final List<? extends LivingObject> target; // May be null.
-    final List<Integer> choiceInfo; // use changes based on the effect type of the EffectInstance. May be null.
+    List<Integer> choiceInfo; // use changes based on the effect type of the EffectInstance. May be null.
 
     public EffectChangeInstance getChange() { return effect; }
     public List<? extends LivingObject> getTarget() { return target; }
     public List<Integer> getChoiceInfo() { return choiceInfo; }
+
+    public void addChoiceInfo(List<Integer> additionalInfo) { choiceInfo = Stream.of(choiceInfo, additionalInfo).flatMap(List::stream).toList(); }
 
     public GameChoiceChange(EffectChangeInstance effect, List<? extends LivingObject> targets, List<Integer> choiceInfo) {
         this.effect = effect;

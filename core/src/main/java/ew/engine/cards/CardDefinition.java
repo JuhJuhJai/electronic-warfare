@@ -199,7 +199,10 @@ public class CardDefinition {
                         """,
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.RemoveEnergyCounters, TargetType.CardsYouControl,
-                                VariableGameNum.DefineX(1, 2)
+                                VariableGameNum.DefineX( // Min is 0
+                                    VariableGameNum.Variable(0, VariableNumType.ThisCardsEnergyCounters, 1,
+                                        // Max is this card's num of Energy Counters
+                                        VariableGameNum.ZERO(), VariableGameNum.Num(2))) // max 2
                             ),
                             Target.of(List.of(TargetType.CardsOnTheField))
                         )),
@@ -587,8 +590,7 @@ public class CardDefinition {
 
                 placeCost = Effect.PLACE_COST("6 Material (Must be placed backline)",
                     List.of( EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, 6)),
-                    List.of( EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(
-                        TargetType.OnlyAttackZonesOnYourSide, TargetType.BacklineZones)))
+                    List.of( EffectChange.of(EffectChangeType.selfPlacementEffect, Target.YourBackline()))
                 );
 
                 effects = new ArrayList<Effect>(List.of(
@@ -602,7 +604,7 @@ public class CardDefinition {
                         "move this card left or right, and if it does, this card gains 1 Travel Counter.",
                         new ArrayList<Condition>(List.of(
                             Condition.Timing(ConditionType.CombatPhaseBegins),
-                            Condition.of(ConditionType.MinThings, Target.thisCardRode(), 1)
+                            Condition.of(ConditionType.MinThings, Target.thisRodeCard(), 1)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.MoveLeftOrRight, TargetType.Self, 1),
