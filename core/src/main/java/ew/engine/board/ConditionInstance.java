@@ -15,14 +15,14 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
      *     ConditionType type;
      *     ArrayList<TargetType> target; // Multiple targets indicates more stipulations checked cards must meet.
      *     VariableGameNum check;
-     *
+
      *  Getters provided for each.
      */
 
     final LivingObject owner;
     final EffectInstance changeFrom;
     ConditionType typeInstance;
-    ArrayList<TargetType> targetInstance;
+    List<TargetType> targetInstance;
     VariableGameNum checkInstance;
     List<ConditionInstance> instanceConditions;
     final EffectChangeInstance effectChangeFrom;
@@ -62,9 +62,9 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
             .contains(this);
     }
 
-    public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = (ArrayList<ConditionInstance>) conditions; }
+    public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
     public void setTypeInstance(ConditionType conditionType) { this.typeInstance = conditionType; }
-    public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetInstance = (ArrayList<TargetType>) newTargetReqs; }
+    public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetInstance = newTargetReqs; }
     public void setStrengthInstance(VariableGameNum newStrength) { this.checkInstance = newStrength; }
     public void incrementTimesUsed() { ++timesUsed; }
     public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsed = timesUsedThisTurn; }
@@ -78,7 +78,7 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
         this.user = owner;
         this.effectInstanceID = nextEffectIDs.getAndIncrement();
         this.typeInstance = condition.getType();
-        this.targetInstance = (ArrayList<TargetType>) condition.getTarget();
+        this.targetInstance = condition.getTarget();
         this.checkInstance = condition.getCheck();
         this.instanceConditions = new ArrayList<ConditionInstance>();
         for (Condition checkCondition : condition.getCheckConditions()) {
@@ -94,7 +94,7 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
         this.user = owner;
         this.effectInstanceID = nextEffectIDs.getAndIncrement();
         this.typeInstance = condition.getType();
-        this.targetInstance = (ArrayList<TargetType>) condition.getTarget();
+        this.targetInstance = condition.getTarget();
         this.checkInstance = condition.getCheck();
         this.instanceConditions = new ArrayList<ConditionInstance>();
         for (Condition checkCondition : condition.getCheckConditions()) {
@@ -110,9 +110,11 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
         this.user = condition.getUser();
         this.effectInstanceID = condition.getEffectID();
         this.typeInstance = condition.getType();
-        this.targetInstance = (ArrayList<TargetType>) condition.getTarget();
+        this.targetInstance = condition.getTarget();
         this.checkInstance = condition.getCheck();
         this.instanceConditions = condition.getInstanceConditions().stream().toList();
         this.effectChangeFrom = condition.getEffectChangeFrom();
+        this.timesUsed = condition.getTimesUsedThisTurn();
+        this.isNegated = condition.isNegated();
     }
 }

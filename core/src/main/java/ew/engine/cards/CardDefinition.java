@@ -661,6 +661,24 @@ public class CardDefinition {
         };
     }
 
+    public static String integerToName(int name) {
+        try {
+            return new CardDefinition(name).name;
+        } catch (IllegalArgumentException ignored) {
+            throw new IllegalArgumentException("Invalid cardID (" + name + ") for integerToName");
+        }
+    }
+
+    /// Really inefficient. Should REALLY be in a database.
+    public static int nameToInteger(String name) {
+        CardDefinition check;
+        for (int i = 0; i < maxID(); i++) {
+            check = new CardDefinition(i);
+            if (check.name.equals(name)) return i;
+        }
+        throw new IllegalArgumentException("Invalid cardID (" + name + ") for integerToName");
+    }
+
     public static int maxID() {
         return 12;
     }

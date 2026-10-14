@@ -145,7 +145,7 @@ public enum EffectChangeType {
     // --- 33 Change Target ---
     ChangeTarget(33),
     // --- 34 Change / Remove Name --- (declared here; number, not position, sets resolution order)
-    ChangeName(34), RemoveName(34),
+    AddDoomedToName(34), AddVolcanicToName(34), RemoveName(34), CopyTargetsName(35),
     // --- 35 Change / Remove Effect ---
     ChangeEffect(35), RemoveEffect(35), ChangeType(35),
     // --- 36 Negate ---
@@ -168,12 +168,13 @@ public enum EffectChangeType {
     ControllerBecomesThisCardsUser(0),
     OwnerBecomesThisCardsUser(0),
 
-    // --- Optional Continuous effects (chosen at effect resolution) ---
+
+    // --- Optional Continuous effects ---
     IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle(0),
     IfYouExcavateCanExcavateMore(0),
     IfAttackCanAddDamage(0),
 
-    // --- System Game Flow Changes ---
+    // --- System Game Flow Changes (all begin with a lowercase letter) ---
     matchStart(0), matchEnd(0), surrender(0), disconnect(0),
     // in turn order //
     setupAddOrDraw(0), draw4AndRetry(0), clearJustHappened(0),
@@ -198,7 +199,8 @@ public enum EffectChangeType {
     etherealHalve(0),
 
     removeFromGame(0), targetUnshroud(0), tickDuration(0), removeDuration(0),
-    setController(0), setUser(0), setOwner(0),
+    // //
+    setController(0), setUser(0), setOwner(0), setNegation(0), setName(0),
     /// For when a rider loses its rode card
     dismount(0),
     /// For when a non-rider is on the same zone as a rideable card, but not because they rode normally,

@@ -162,7 +162,7 @@ public class VariableGameNum {
     public int getValue(GameState state,
                         ControllerInstance chooser,
                         EffectStipulationObject effectUsing,
-                        List<EffectChangeInstance> activeContinuous) {
+                        List<EffectChangeTarget> activeContinuous) {
         return getValue(state, chooser, effectUsing, (List<LivingObject>) null, activeContinuous);
     }
 
@@ -170,7 +170,7 @@ public class VariableGameNum {
                         ControllerInstance chooser,
                         EffectStipulationObject effectUsing,
                         LivingObject target,
-                        List<EffectChangeInstance> activeContinuous) {
+                        List<EffectChangeTarget> activeContinuous) {
         return getValue(state, chooser, effectUsing, List.of(target), activeContinuous);
     }
 
@@ -182,7 +182,7 @@ public class VariableGameNum {
                         ControllerInstance chooser,
                         EffectStipulationObject effectUsing,
                         List<LivingObject> target, // May be null
-                        List<EffectChangeInstance> activeContinuous) {
+                        List<EffectChangeTarget> activeContinuous) {
         final LivingObject user = effectUsing.getUser();
 
         switch (this.type) {

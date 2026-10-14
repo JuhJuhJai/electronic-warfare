@@ -81,4 +81,22 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
         }
         this.durationInstance = new EffectDurationInstance(effectChange.getDuration(), owner, nextEffectIDs, this);
     }
+
+    public EffectChangeInstance(EffectChangeInstance copyChange) {
+        super(copyChange.getChangeConditions(), copyChange.getType(), copyChange.getTargetRequirements(), copyChange.getStrength(), copyChange.getDuration());
+        this.owner = copyChange.getOwner();
+        this.changeFrom = copyChange.getEffectFrom();
+        this.user = copyChange.getUser();
+        this.effectInstanceID = copyChange.getEffectID();
+        this.typeInstance = copyChange.getType();
+        this.targetRequirementsInstance = copyChange.getTargetRequirements();
+        this.strengthInstance = copyChange.getStrength();
+        this.instanceConditions = new ArrayList<ConditionInstance>();
+        for (ConditionInstance condition : copyChange.getInstanceConditions()) {
+            instanceConditions.add(new ConditionInstance(condition));
+        }
+        this.durationInstance = new EffectDurationInstance(copyChange.getDurationInstance());
+        this.timesUsed = copyChange.getTimesUsedThisTurn();
+        this.isNegated = copyChange.isNegated;
+    }
 }
