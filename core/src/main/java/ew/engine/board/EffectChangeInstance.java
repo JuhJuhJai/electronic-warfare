@@ -18,7 +18,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     List<ConditionInstance> instanceConditions;
 
     final LivingObject owner;
-    final EffectInstance changeFrom;
+    final EffectInstance effectChangeFrom;
     LivingObject user;
     final int effectInstanceID; // effectID's can conflict with living objects. They aren't living objects.
     int timesUsed = 0;
@@ -39,7 +39,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
         return typeInstance == other.typeInstance;
     }
 
-    public EffectInstance getEffectFrom() { return changeFrom; }
+    public EffectInstance getEffectFrom() { return effectChangeFrom; }
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectChangeType getTypeInstance() { return typeInstance; }
     public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
@@ -52,6 +52,8 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     public boolean isNegated() { return isNegated; }
     public EffectChangeInstance getEffectChangeFrom() { return this; }
     public boolean isCost() { return this.getEffectFrom().getInstanceCost().contains(this); }
+    public boolean isUsableBetweenEffectsInstance() { return effectChangeFrom.isUsableBetweenEffectsInstance(); }
+    public boolean isUsableWhileShroudedInstance() { return effectChangeFrom.isUsableWhileShroudedInstance(); }
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
     public void setTypeInstance(EffectChangeType effectChangeType) { this.typeInstance = effectChangeType; }
@@ -66,10 +68,10 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     public EffectChangeInstance returnAndSetTypeInstance(EffectChangeType newType) { this.typeInstance = newType; return this; }
     public EffectChangeInstance returnAndSetTypeAndStrengthInstance(EffectChangeType newType, VariableGameNum newStrength) { this.typeInstance = newType; this.strengthInstance = newStrength; return this; }
 
-    public EffectChangeInstance(EffectChange effectChange, LivingObject owner, AtomicInteger nextEffectIDs, EffectInstance changeFrom) {
+    public EffectChangeInstance(EffectChange effectChange, LivingObject owner, AtomicInteger nextEffectIDs, EffectInstance effectChangeFrom) {
         super(effectChange.getChangeConditions(), effectChange.getType(), effectChange.getTargetRequirements(), effectChange.getStrength(), effectChange.getDuration());
         this.owner = owner;
-        this.changeFrom = changeFrom;
+        this.effectChangeFrom = effectChangeFrom;
         this.user = owner;
         this.effectInstanceID = nextEffectIDs.getAndIncrement();
         this.typeInstance = effectChange.getType();
@@ -77,7 +79,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
         this.strengthInstance = effectChange.getStrength();
         this.instanceConditions = new ArrayList<ConditionInstance>();
         for (Condition condition : effectChange.getChangeConditions()) {
-            instanceConditions.add(new ConditionInstance(condition, owner, nextEffectIDs, changeFrom));
+            instanceConditions.add(new ConditionInstance(condition, owner, nextEffectIDs, effectChangeFrom));
         }
         this.durationInstance = new EffectDurationInstance(effectChange.getDuration(), owner, nextEffectIDs, this);
     }
@@ -85,7 +87,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     public EffectChangeInstance(EffectChangeInstance copyChange) {
         super(copyChange.getChangeConditions(), copyChange.getType(), copyChange.getTargetRequirements(), copyChange.getStrength(), copyChange.getDuration());
         this.owner = copyChange.getOwner();
-        this.changeFrom = copyChange.getEffectFrom();
+        this.effectChangeFrom = copyChange.getEffectFrom();
         this.user = copyChange.getUser();
         this.effectInstanceID = copyChange.getEffectID();
         this.typeInstance = copyChange.getType();

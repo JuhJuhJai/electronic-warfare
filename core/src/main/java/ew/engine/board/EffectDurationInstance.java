@@ -49,6 +49,8 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
             .toList()
             .contains(this);
     }
+    public boolean isUsableBetweenEffectsInstance() { return effectChangeFrom.isUsableBetweenEffectsInstance(); }
+    public boolean isUsableWhileShroudedInstance() { return effectChangeFrom.isUsableWhileShroudedInstance(); }
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
     public void incrementTimesUsed() { ++timesUsed; }

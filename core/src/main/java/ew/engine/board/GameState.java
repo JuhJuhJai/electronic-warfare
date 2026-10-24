@@ -64,8 +64,8 @@ public final class GameState {
     // For Combat substate (selected/resolved lanes, action lists). Null while it's not the combat phase.
     public Integer selectedLane;
     List<Integer> resolvedLanes;
-    List<GameChoice> playerOneActionList;
-    List<GameChoice> playerTwoActionList;
+    List<EffectInstance> playerOneActionList;
+    List<EffectInstance> playerTwoActionList;
 
     /** Most effects can't be used between the cost and effect of another effect, except triggers that unshroud and Continuous effects.*/
     public boolean isBetweenEffects = false;
@@ -92,8 +92,8 @@ public final class GameState {
 
     public CommanderInstance getCommander(SideID id) { return id == SideID.ONE ? playerOne : playerTwo; }
     public List<Integer> getResolvedLanes() { return resolvedLanes; }
-    public List<GameChoice> getPlayerOneActionList() { return playerOneActionList; }
-    public List<GameChoice> getPlayerTwoActionList() { return playerTwoActionList; }
+    public List<EffectInstance> getPlayerOneActionList() { return playerOneActionList; }
+    public List<EffectInstance> getPlayerTwoActionList() { return playerTwoActionList; }
 
     public List<Phase> getPhaseOrderInstance()   { return phaseOrderInstance; }
     public List<List<GameEvent>> getJustHappened() { return justHappened; }
@@ -109,8 +109,8 @@ public final class GameState {
     public void setSelectedLane(int laneSelection) { this.selectedLane = laneSelection; }
     public void setResolvedLanes(List<Integer> lanes) { this.resolvedLanes = lanes; }
     public void addResolvedLane(int lane) { this.resolvedLanes.add(lane); }
-    public void setPlayerOneActionList(List<GameChoice> actionList) { this.playerOneActionList = actionList; }
-    public void setPlayerTwoActionList(List<GameChoice> actionList) { this.playerTwoActionList = actionList; }
+    public void setPlayerOneActionList(List<EffectInstance> actionList) { this.playerOneActionList = actionList; }
+    public void setPlayerTwoActionList(List<EffectInstance> actionList) { this.playerTwoActionList = actionList; }
     /** Removes the first action from both player's action lists. */
     public void removeOneAction() { this.playerOneActionList.remove(0); this.playerTwoActionList.remove(0); }
 

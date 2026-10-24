@@ -13,7 +13,7 @@ import java.util.List;
  * 15 Swap, 16 Warp, 17 Move, 18 Gain/Lose Material, 19 Add Counters, 20 Remove Counters,
  * 21 Restore, 22 Damage, 23 Send to Decisive, 24 Destroy, 25 Change Control, 26 Add Name,
  * 27 Add Effect, 28 Unreveal, 29 Shroud, 30 Add Phase, 31 Skip Phase, 32 Remove Phase,
- * 33 Change Target, 34 Change/Remove Name, 35 Change/Remove Effect, 36 Negate.
+ * 33 Change Target, 34 Change/Remove Name, 35 Change/Remove Effect, 36 Change Attribute, 37 Negate.
  */
 public enum EffectChangeType {
     // --- 1 Pay ---
@@ -148,8 +148,10 @@ public enum EffectChangeType {
     AddDoomedToName(34), AddVolcanicToName(34), RemoveName(34), CopyTargetsName(35),
     // --- 35 Change / Remove Effect ---
     ChangeEffect(35), RemoveEffect(35), ChangeType(35),
-    // --- 36 Negate ---
-    Negate(36),
+    // --- 36 Change Attribute ---
+    ChangeAttributeToEther(36), ChangeAttributeToTarget(36),
+    // --- 37 Negate ---
+    Negate(37),
 
     // --- Constant Continuous effects (No particular order) ---
     Production(0),
@@ -198,7 +200,7 @@ public enum EffectChangeType {
     /// For when a commander gains more ethereal than health
     etherealHalve(0),
 
-    removeFromGame(0), targetUnshroud(0), tickDuration(0), removeDuration(0),
+    removeFromGame(0), targetUnshroud(5), tickDuration(0), removeDuration(0),
     // //
     setController(0), setUser(0), setOwner(0), setNegation(0), setName(0),
     /// For when a rider loses its rode card

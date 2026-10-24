@@ -15,4 +15,6 @@ public interface ImmutableEffectObject {
     int getEffectID();
     int getTimesUsedThisTurn();
     boolean isNegated();
+    boolean isUsableBetweenEffectsInstance();
+    boolean isUsableWhileShroudedInstance();
 }

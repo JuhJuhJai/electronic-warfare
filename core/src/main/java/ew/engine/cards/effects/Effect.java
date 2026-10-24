@@ -15,6 +15,7 @@ public class Effect {
     public final EffectType type;
     final String effectText;
     final boolean usableWhileShrouded;
+    final boolean usableBetweenEffects;
 
     public List<Condition> getConditions() { return conditions; }
     public List<EffectChange> getCostChanges() { return cost; }
@@ -22,15 +23,18 @@ public class Effect {
     public EffectType getType() { return type; }
     public String getEffectText() { return effectText; }
     public boolean isUsableWhileShrouded() { return usableWhileShrouded; }
+    public boolean isUsableBetweenEffects() { return usableBetweenEffects; }
 
-    public Effect(String effectText,
-                  boolean usableWhileShrouded,
-                  EffectType type,
-                  List<Condition> conditions,
-                  List<EffectChange> cost,
-                  List<EffectChange> effect) {
+    protected Effect(String effectText,
+                   boolean usableWhileShrouded,
+                   boolean usableBetweenEffects,
+                   EffectType type,
+                   List<Condition> conditions,
+                   List<EffectChange> cost,
+                   List<EffectChange> effect) {
         this.effectText = effectText;
         this.usableWhileShrouded = usableWhileShrouded;
+        this.usableBetweenEffects = usableBetweenEffects;
         this.type = type;
         this.conditions = conditions;
         this.cost = cost;
@@ -43,7 +47,7 @@ public class Effect {
     public static Effect PLACE_COST(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
         if (effect.stream().noneMatch(e -> e.getType() == EffectChangeType.selfPlacementEffect))
             throw new IllegalArgumentException("Place cost (" + effectText + ") doesn't have the selfPlacementEffect as an effect.");
-        return new Effect(effectText, usableWhileShrouded, EffectType.PlaceCost, conditions, cost, effect);
+        return new Effect(effectText, usableWhileShrouded, true, EffectType.PlaceCost, conditions, cost, effect);
     }
 
     /** The selfPlacementEffect must be added manually. */
@@ -113,7 +117,7 @@ public class Effect {
 
     // Unshroud's condition to be used when the card is unshrouded isn't controlled by the card, it always happens when the card unshrouds. Handled by the resolver.
     public static Effect UNSHROUD(String effectText, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, false, EffectType.Unshroud, List.of(), cost, effect);
+        return new Effect(effectText, false, false, EffectType.Unshroud, List.of(), cost, effect);
     }
 
     public static Effect UNSHROUD(String effectText, List<EffectChange> effect) {
@@ -121,7 +125,7 @@ public class Effect {
     }
 
     public static Effect UNSHROUD(String effectText, List<EffectChange> cost, EffectChange effect) {
-        return new Effect(effectText, false, EffectType.Unshroud, List.of(), cost, List.of(effect));
+        return UNSHROUD(effectText, cost, List.of(effect));
     }
 
     public static Effect UNSHROUD(String effectText, EffectChange effect) {
@@ -131,7 +135,7 @@ public class Effect {
 
     // Placed ALWAYS must remain on the field before it resolves.
     public static Effect PLACED(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, false, EffectType.Placed, Stream.of(List.of(Condition.inPosition(TargetType.CardsOnTheField)), conditions).flatMap(List::stream).toList(), cost, effect);
+        return new Effect(effectText, false, false, EffectType.Placed, Stream.of(List.of(Condition.inPosition(TargetType.CardsOnTheField)), conditions).flatMap(List::stream).toList(), cost, effect);
     }
 
     public static Effect PLACED(String effectText, List<EffectChange> cost, List<EffectChange> effect) {
@@ -143,8 +147,13 @@ public class Effect {
     }
 
 
+    /// A Strategic trigger may have its condition met between effects and resolve then. Normal triggers may not.
+    public static Effect TRIGGER_STRATEGIC(String effectText, boolean usableWhileShrouded, boolean usableBetweenEffects, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        return new Effect(effectText, usableWhileShrouded, usableBetweenEffects, EffectType.Trigger, conditions, cost, effect);
+    }
+
     public static Effect TRIGGER(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, usableWhileShrouded, EffectType.Trigger, conditions, cost, effect);
+        return TRIGGER_STRATEGIC(effectText, usableWhileShrouded, false, conditions, cost, effect);
     }
 
     public static Effect TRIGGER(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
@@ -165,7 +174,7 @@ public class Effect {
 
 
     public static Effect ACTIVATABLE(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, usableWhileShrouded, EffectType.Activatable, conditions, cost, effect);
+        return new Effect(effectText, usableWhileShrouded, false, EffectType.Activatable, conditions, cost, effect);
     }
 
     public static Effect ACTIVATABLE(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
@@ -173,7 +182,7 @@ public class Effect {
     }
 
     public static Effect ACTIVATABLE(String effectText, List<Condition> conditions, List<EffectChange> effect) {
-        return ACTIVATABLE(effectText, false, conditions, List.of(), effect);
+        return ACTIVATABLE(effectText, conditions, List.of(), effect);
     }
 
     public static Effect FIELD_ACTIVATABLE(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
@@ -190,7 +199,7 @@ public class Effect {
 
 
     public static Effect ACTION(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, usableWhileShrouded, EffectType.Action, conditions, cost, effect);
+        return new Effect(effectText, usableWhileShrouded, false, EffectType.Action, conditions, cost, effect);
     }
 
     public static Effect ACTION(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
@@ -216,7 +225,7 @@ public class Effect {
 
 
     public static Effect OPTIONAL_CONTINUOUS(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, usableWhileShrouded, EffectType.OptionalContinuous, conditions, cost, effect);
+        return new Effect(effectText, usableWhileShrouded, true, EffectType.OptionalContinuous, conditions, cost, effect);
     }
 
     /** You probably shouldn't being using this to define a continuous, unless that continuous has multiple effects, and the vast majority don't. */
@@ -229,11 +238,11 @@ public class Effect {
     }
 
     public static Effect OPTIONAL_CONTINUOUS(String effectText, EffectChange effect) {
-        return Effect.OPTIONAL_CONTINUOUS(effectText, List.of(Condition.inPosition(TargetType.CardsOnTheField)), List.of(), List.of(effect));
+        return Effect.OPTIONAL_CONTINUOUS(effectText, false, effect);
     }
 
     public static Effect CONSTANT_CONTINUOUS(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, usableWhileShrouded, EffectType.ConstantContinuous, conditions, cost, effect);
+        return new Effect(effectText, usableWhileShrouded, true, EffectType.ConstantContinuous, conditions, cost, effect);
     }
 
     /** You probably shouldn't being using this to define a continuous, unless that continuous has multiple effects, and the vast majority don't. */
@@ -255,7 +264,7 @@ public class Effect {
     }
 
     public static Effect FIELD_CONSTANT_CONTINUOUS(String effectText, EffectChange effect) {
-        return Effect.CONSTANT_CONTINUOUS(effectText, Condition.inPosition(TargetType.CardsOnTheField), List.of(effect));
+        return Effect.CONSTANT_CONTINUOUS(effectText, Condition.inPosition(TargetType.FieldZones), List.of(effect));
     }
 
     public static Effect RIDEABLE(String effectText, List<Condition> conditions, List<EffectChange> cost, List<TargetType> validRideable) {
@@ -289,7 +298,7 @@ public class Effect {
     public static Effect PRODUCTION(int production) {
         return Effect.CONSTANT_CONTINUOUS("Production: " + production,
             new ArrayList<Condition>(List.of(
-                Condition.of(ConditionType.MinThings, new ArrayList<TargetType>(List.of(TargetType.Self, TargetType.FieldZones)), 1)
+                Condition.inPosition(TargetType.FieldZones)
             )),
             new ArrayList<EffectChange>(List.of(
                 EffectChange.of(EffectChangeType.Production, new ArrayList<TargetType>(List.of(TargetType.ControllingCommander)), production)

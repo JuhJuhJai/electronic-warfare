@@ -57,9 +57,6 @@ public enum TimingPoint {
      */
     A2,
 
-    // Unshroud windows which occur between effect and cost, per phase.
-    UnD,
-    UnB,
-    UnC,
-    UnA
+    // Unshroud window, between the effect and cost.
+    U0
 }
