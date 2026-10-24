@@ -153,6 +153,9 @@ public enum TargetType {
     CardsWithSpaceToBePlaced,
     CardsWithSpaceToBePlacedAfterUse,
 
+    // Named Targets
+    OpenMindToken,
+
     // Things that could potentially apply to cards as well as zones
     Revealed,
     NotRevealed,

@@ -9,5 +9,4 @@ public interface EffectObject extends ImmutableEffectObject {
     void setTimesUsedThisTurn(int timesUsedThisTurn);
     void setNegation(boolean negated);
     void setUser(LivingObject user);
-    void setToOriginal(AtomicInteger nextEffectIDs);
 }

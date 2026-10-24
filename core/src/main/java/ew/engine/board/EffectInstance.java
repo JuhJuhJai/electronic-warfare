@@ -71,19 +71,6 @@ public class EffectInstance extends Effect implements EffectObject {
     public void setUser(LivingObject newUser) { this.user = newUser; }
     public void setUsableBetweenEffectsInstance(boolean usableBetweenEffects) { this.usableBetweenEffectsInstance = usableBetweenEffects; }
     public void setUsableWhileShroudedInstance(boolean usableWhileShrouded) { this.usableWhileShroudedInstance = usableWhileShrouded; }
-    public void setToOriginal(AtomicInteger nextEffectIDs) {
-        this.instanceConditions = new ArrayList<>();
-        for (Condition condition : getConditions()) { instanceConditions.add(
-            new ConditionInstance(condition, owner, nextEffectIDs, this)); }
-        this.instanceCost = new ArrayList<>();
-        for (EffectChange effectChange : getCostChanges()) { instanceCost.add(
-            new EffectChangeInstance(effectChange, owner, nextEffectIDs, this)); }
-        this.instanceEffectChanges = new ArrayList<>();
-        for (EffectChange effectChange : getEffectChanges()) { instanceEffectChanges.add(
-            new EffectChangeInstance(effectChange, owner, nextEffectIDs, this)); }
-        this.usableWhileShroudedInstance = isUsableWhileShrouded();
-        this.usableBetweenEffectsInstance = isUsableBetweenEffects();
-    }
 
     public boolean equals(EffectInstance other) {
         return this.getCostChanges().equals(other.getCostChanges()) && this.getEffectChanges().equals(other.getEffectChanges());

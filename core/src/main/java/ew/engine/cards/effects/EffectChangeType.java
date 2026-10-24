@@ -147,7 +147,10 @@ public enum EffectChangeType {
     // --- 34 Change / Remove Name --- (declared here; number, not position, sets resolution order)
     AddDoomedToName(34), AddVolcanicToName(34), RemoveName(34), CopyTargetsName(35),
     // --- 35 Change / Remove Effect ---
-    ChangeEffect(35), RemoveEffect(35), ChangeType(35),
+    GainOverclocked(35),
+    GainImmobile(35),
+    EditOpenMindTokenToBeForAnyToken(35),
+    RemoveEffect(35),
     // --- 36 Change Attribute ---
     ChangeAttributeToEther(36), ChangeAttributeToTarget(36),
     // --- 37 Negate ---
@@ -157,7 +160,6 @@ public enum EffectChangeType {
     Production(0),
     /// Should never be written by itself, should only be defined implicitly using Effect.RIDEABLE
     Rideable(0),
-
     IncreaseAttackDamage(0),
     IfCardYouControlWouldBeNegatedDestroyThisCard(0),
     IfYouWouldNegateACardAddThisCardToHand(0),
@@ -169,7 +171,6 @@ public enum EffectChangeType {
     NotDamageable(0),
     ControllerBecomesThisCardsUser(0),
     OwnerBecomesThisCardsUser(0),
-
 
     // --- Optional Continuous effects ---
     IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle(0),
