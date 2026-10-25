@@ -6,5 +6,7 @@ public enum PileType {
     Hand,
     DestroyedPile,
     DiscardPile,
-    DisplacedPile
+    DisplacedPile;
+
+    public int toDeclared() { return this.ordinal(); }
 }

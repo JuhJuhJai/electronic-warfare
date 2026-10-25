@@ -46,7 +46,7 @@ public final class CommanderInstance implements LivingObject {
     CardAttribute declaredAttribute = null;
     Pile declaredPile = null;
     Direction declaredDirection = null;
-    List<Integer> declaredChoice = new ArrayList<>(2);
+    List<Integer> declaredChoices = new ArrayList<>(2);
 
     // Piles. The top of the pile is the end of the pile.
     final Pile hand;
@@ -60,7 +60,7 @@ public final class CommanderInstance implements LivingObject {
     boolean negated = false;
     boolean opponentVis = true;
     boolean revealed = false;
-    boolean isDestroyed = false; // et to true when health is zero.
+    boolean isDestroyed = false; // set to true when health is zero.
 
     public CommanderInstance(Commander player, AtomicInteger livingID, AtomicInteger nextEffectIDs) {
         this.name = player.getName();
@@ -116,7 +116,7 @@ public final class CommanderInstance implements LivingObject {
     public CardAttribute getDeclaredAttribute() { return declaredAttribute; }
     public Pile getDeclaredPile()               { return declaredPile; }
     public Direction getDeclaredDirection()     { return declaredDirection; }
-    public List<Integer> getDeclaredChoices()   { return declaredChoice; }
+    public List<Integer> getDeclaredChoices()   { return declaredChoices; }
     public SideID getOwner()            { return sideID; }
     public SideID getOwnerInstance()    { return sideID; }
     public SideID getController()       { return sideID; }
@@ -209,7 +209,7 @@ public final class CommanderInstance implements LivingObject {
     public void setDeclaredAttribute(CardAttribute d) { declaredAttribute = d; }
     public void setDeclaredPile(Pile d)      { declaredPile = d; }
     public void setDeclaredDirection(Direction d) { declaredDirection = d; }
-    public void setDeclaredChoices(List<Integer> choice) { declaredChoice = choice; }
+    public void setDeclaredChoices(List<Integer> choice) { declaredChoices = choice; }
     public void addEffect(EffectInstance effect) { this.instancedEffects.add(effect); }
     public void removeEffect(int effectID) { for (int i = 0; i < instancedEffects.size(); i++) if (instancedEffects.get(i).getEffectID() == effectID) { instancedEffects.remove(i); return; }
         throw new IllegalArgumentException(sideID + " effect ID " + effectID + " not found to remove."); }
