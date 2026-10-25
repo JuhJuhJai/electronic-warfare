@@ -1,6 +1,6 @@
 package ew.engine.resolver;
 
-import ew.engine.board.EffectChangeInstance;
+import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.LivingObject;
 
 import java.util.List;

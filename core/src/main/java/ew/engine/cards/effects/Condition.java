@@ -156,4 +156,12 @@ public class Condition {
     public static Condition conditional(Condition checkCondition, ConditionType type, TargetType targetType, int check) {
         return conditional(checkCondition, type, List.of(targetType), VariableGameNum.Num(check));
     }
+
+    public static Condition TRUE() {
+        return of(ConditionType.TRUE, TargetType.Self, 0);
+    }
+
+    public static Condition FALSE() {
+        return of(ConditionType.FALSE, TargetType.Self, 0);
+    }
 }

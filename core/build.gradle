@@ -13,6 +13,7 @@ dependencies {
   api "com.sudoplay.joise:joise:$joiseVersion"
   api "de.tomgrill.gdxdialogs:gdx-dialogs-core:$dialogsVersion"
   api "space.earlygrey:shapedrawer:$shapeDrawerVersion"
+  implementation "com.fasterxml.jackson.core:jackson-databind:3.2.4" // I don't every receive input from the client that is parsed using this
 
   if(enableGraalNative == 'true') {
     implementation "io.github.berstanio:gdx-svmhelper-annotations:$graalHelperVersion"

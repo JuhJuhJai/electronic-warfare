@@ -1,5 +1,8 @@
 package ew.engine.board;
 
+import ew.engine.board.cardInstance.CardRideState;
+import ew.engine.board.state.Field;
+
 import java.util.Objects;
 
 /**

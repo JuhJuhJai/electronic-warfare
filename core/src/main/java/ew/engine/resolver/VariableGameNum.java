@@ -1,8 +1,13 @@
 package ew.engine.resolver;
 
 import ew.engine.board.*;
+import ew.engine.board.cardInstance.CardInstance;
+import ew.engine.board.effectInstance.EffectStipulationObject;
+import ew.engine.board.state.GameState;
+import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.server.ControllerInstance;
+import ew.engine.resolver.log.GameEvent;
 
 import java.util.ArrayList;import java.util.List;
 
@@ -14,6 +19,16 @@ public class VariableGameNum {
     /** May multiply or add to the final result, depending on the VariableGameNumType. */
     final VariableGameNum modifier;
     final boolean isSet;
+
+    public String toString() {
+        if (type != VariableNumType.Num) {
+            if (max.baseValue != 99) {
+                return type + " (" + min + " to " + max + ") " + " for " + baseValue + " modified: (" + modifier + ")";
+            }
+            return type + " for " + baseValue + " modified: (" + modifier + ")";
+        }
+        return "" + baseValue;
+    }
 
     private VariableGameNum(int baseValue, VariableNumType type, VariableGameNum modifier, VariableGameNum min, VariableGameNum max, boolean isSet) {
         this.baseValue = baseValue;

@@ -6,7 +6,7 @@ This project was generated with a template including simple application launcher
 
 
 ## Documents
-This game was made using rules from this [document](https://docs.google.com/document/d/1SiZaZUJU2aiVstrVPI6lUHv41mXre5qFFRzWFt9wrsY/edit?tab=t.0/).
+This game was made using rules from this [document](https://docs.google.com/document/d/1SiZaZUJU2aiVstrVPI6lUHv41mXre5qFFRzWFt9wrsY/edit?tab=t.0/) (private).
 - [Reference Sheet](https://docs.google.com/document/d/19DS2LbG061Gx649yVb4Ibzd81kmOYZEYzPr1OzUAi7c/edit?tab=t.0), for use during play. 
 - Video tutorial (Incomplete)
 

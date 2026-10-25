@@ -11,7 +11,7 @@ public enum SideID {
         return switch(this) {
             case ONE -> SideID.TWO;
             case TWO -> SideID.ONE;
-            case NEUTRAL, OMNI -> null;
+            case NEUTRAL, OMNI -> throw new IllegalArgumentException("Cannot get the opponent of SideID " + this);
         };
     }
 }

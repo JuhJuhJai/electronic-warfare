@@ -13,18 +13,35 @@ public class EffectDuration {
     /// E.g. "Until the end of the phase, while you control this card -> ..."
     final List<Condition> durationCondition;
 
+    public String toString() {
+        StringBuilder builder = new StringBuilder();
+        builder.append(tickNum.toString()).append(" ticks remaining, ticks on: ");
+        for (int i = 0 ; i < ticksOn.size(); i++) {
+            builder.append(ticksOn.get(i).toString());
+            if (i < ticksOn.size() - 1) builder.append(" && ");
+        }
+        if (!durationCondition.isEmpty()) {
+            builder.append(", ends early if ");
+            for (int i = 0; i < durationCondition.size(); i++) {
+                builder.append(durationCondition.get(i).toString());
+                if (i < durationCondition.size() - 1) builder.append(" && ");
+            }
+        }
+        return builder.toString();
+    }
+
     public VariableGameNum getStrength() { return tickNum; }
     public List<Condition> getTicksOn() { return ticksOn; }
     public List<Condition> getDurationCondition() { return durationCondition; }
 
     public static EffectDuration INSTANT() {
         // Always ticks, tick condition is always true. Also, at zero strength, duration ends anyways.
-        return new EffectDuration(List.of(), Condition.of(ConditionType.TRUE, TargetType.Self, 0), VariableGameNum.ZERO());
+        return new EffectDuration(List.of(), Condition.TRUE(), VariableGameNum.ZERO());
     }
 
     public static EffectDuration FOREVER() {
         // Never ticks, tick condition is always false
-        return new EffectDuration(List.of(), Condition.of(ConditionType.FALSE, TargetType.Self, 0), VariableGameNum.ONE());
+        return new EffectDuration(List.of(), Condition.FALSE(), VariableGameNum.ONE());
     }
 
     public static EffectDuration EFFECT_END() {
@@ -33,6 +50,10 @@ public class EffectDuration {
 
     public static EffectDuration PHASE_END() {
         return new EffectDuration(List.of(), Condition.of(ConditionType.PhaseEnds, TargetType.Gamestate, 1), VariableGameNum.ONE());
+    }
+
+    public static EffectDuration END_AFTERMATH() {
+        return new EffectDuration(List.of(), Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), VariableGameNum.ONE());
     }
 
     public EffectDuration(Condition ticksOn, int tickNum) {
