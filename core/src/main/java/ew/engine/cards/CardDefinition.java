@@ -455,8 +455,8 @@ public class CardDefinition {
                         "displace cards until the end of the next Aftermath Phase whose material cost totals 6 Material, " +
                         "then pay 2 material for each card used.",
                     new ArrayList<EffectChange>(List.of(
-                        EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced),
-                            6, new EffectDuration(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 2)),
+                        EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), 6,
+                            new EffectDuration(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 2)),
                         EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.PerCardThisCardUses, 2))
                     ))
                 );

@@ -269,6 +269,20 @@ public class EffectChange {
                 );
             }
 
+            case RemoveCountersFromMaterial -> {
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), minStrength),
+                    Condition.of(ConditionType.CountersAvailable, targets, minStrength)
+                );
+            }
+
+            case RemoveHealthFromMaterial -> {
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), minStrength),
+                    Condition.of(ConditionType.HealthAvailable, targets, minStrength)
+                );
+            }
+
             // Add proper condition types for these
             case MultiTarget, RandomMultiTarget, UniqueTarget, RandomUniqueTarget,
                  TargetAll, AdjacentTarget, AdjacentToOriginalTarget, NonAdjacentTarget,

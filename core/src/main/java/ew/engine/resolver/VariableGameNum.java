@@ -2,7 +2,10 @@ package ew.engine.resolver;
 
 import ew.engine.board.*;
 import ew.engine.board.cardInstance.CardInstance;
+import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.EffectStipulationObject;
+import ew.engine.board.effectInstance.ImmutableEffectChangeInstance;
+import ew.engine.board.effectInstance.ImmutableEffectStipulationObject;
 import ew.engine.board.state.GameState;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.effects.EffectChangeType;
@@ -176,16 +179,16 @@ public class VariableGameNum {
 
     public int getValue(GameState state,
                         ControllerInstance chooser,
-                        EffectStipulationObject effectUsing,
-                        List<EffectChangeTarget> activeContinuous) {
+                        ImmutableEffectStipulationObject effectUsing,
+                        List<ContinuousInstance> activeContinuous) {
         return getValue(state, chooser, effectUsing, (List<LivingObject>) null, activeContinuous);
     }
 
     public int getValue(GameState state,
                         ControllerInstance chooser,
-                        EffectStipulationObject effectUsing,
+                        ImmutableEffectStipulationObject effectUsing,
                         LivingObject target,
-                        List<EffectChangeTarget> activeContinuous) {
+                        List<ContinuousInstance> activeContinuous) {
         return getValue(state, chooser, effectUsing, List.of(target), activeContinuous);
     }
 
@@ -195,9 +198,9 @@ public class VariableGameNum {
      */
     public int getValue(GameState state,
                         ControllerInstance chooser,
-                        EffectStipulationObject effectUsing,
+                        ImmutableEffectStipulationObject effectUsing,
                         List<LivingObject> target, // May be null
-                        List<EffectChangeTarget> activeContinuous) {
+                        List<ContinuousInstance> activeContinuous) {
         final LivingObject user = effectUsing.getUser();
 
         switch (this.type) {

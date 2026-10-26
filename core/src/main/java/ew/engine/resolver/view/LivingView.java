@@ -12,14 +12,15 @@ import ew.engine.cards.CardAttribute;
 import java.util.List;
 
 /// View that all livingObject share.
-public record LivingView(int health, int instanceID, int priority, String name, Position position, SideID owner, SideID controller,
-                         List<EffectInstanceView> effects, List<CounterType> counters, List<TargetInstance> target,
+public record LivingView(int healthMax, int currentHealth, int instanceID, int priority, String name, Position position, SideID owner, SideID controller,
+                         List<EffectInstanceView> effects, List<CounterType> counters, List<TargetInstance> target, List<DurationView> influence,
                          int Xvariable, int Qvariable,
                          int declaredNum, int declaredName, CardAttribute declaredAttribute, int declaredPile, Direction declaredDirection, List<Integer> declaredChoices,
                          boolean isNegated, boolean isRevealed, boolean isDestroyed) {
-    public LivingView(LivingObject check, boolean visible) {
+    public LivingView(LivingObject check, boolean visible, List<DurationView> influence) {
         this(
-            visible ? check.getHealthInstance() : -1,
+            visible ? check.getHealthMax() : -1,
+            visible ? check.getHealth() : -1,
             visible ? check.getInstanceID() : -1,
             visible ? check.getPriority() : -1,
             visible ? check.getNameInstance() : "",
@@ -29,6 +30,7 @@ public record LivingView(int health, int instanceID, int priority, String name, 
             visible ? check.getInstancedEffects().stream().map(EffectInstanceView::new).toList() : List.of(),
             visible ? check.getCounters() : List.of(),
             visible ? check.getTarget() : List.of(),
+            visible ? influence : List.of(),
             visible ? check.getX() : -1,
             visible ? check.getQ() : -1,
             visible ? check.getDeclaredNum() : -1,

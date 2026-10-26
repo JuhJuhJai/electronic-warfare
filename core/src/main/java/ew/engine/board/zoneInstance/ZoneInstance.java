@@ -85,10 +85,11 @@ public final class ZoneInstance implements LivingObject {
     public void removeCard(int cardID) { for (int i = 0; i < cards.size(); i++) if (cards.get(i).getInstanceID() == cardID) { cards.remove(i); break; }
         throw new IllegalStateException("Card ID to remove not found."); }
 
-    public String getOriginalName() { return this.type.toString(); }
-    public String getNameInstance() { return this.type.toString(); }
-    public int getHealthInstance() { return 0; }
-    public int getHealth() { return 0; }
+    public String getOriginalName()  { return this.type.toString(); }
+    public String getNameInstance()  { return this.type.toString(); }
+    public int getHealth()           { return 0; }
+    public int getHealthMaxInstance() { return 0; }
+    public int getHealthMax()        { return 0; }
     public SideID getOwner()         { return SideID.NEUTRAL; }
     public SideID getOwnerInstance() { return SideID.NEUTRAL; }
     public CardAttribute getOriginalAttribute() { return CardAttribute.None; }
@@ -139,7 +140,8 @@ public final class ZoneInstance implements LivingObject {
     public void setTypeInstance(CardType newType) { throw new ClassCastException("Attempted to set the CardType of " + this); }
     public void setName(String newName) { throw new ClassCastException("Attempted to set the name of " + this); }
     public void setOwnerInstance(SideID newOwner) { throw new ClassCastException("Attempted to set the owner of " + this); }
-    public void setHealthInstance(int healthInstance) { throw new ClassCastException("Attempted to set the health of " + this); }
+    public void setHealth(int healthInstance) { throw new ClassCastException("Attempted to set the health of " + this); }
+    public void setHealthMaxInstance(int v) { throw new ClassCastException("Attempted to set the health max of " + this); }
     public void setAttributeInstance(CardAttribute attribute) { throw new ClassCastException("Attempted to set the attribute of " + this); }
     public void addCounter(CounterType counter, int amount) { throw new ClassCastException("Attempted to add counter to " + this); }
     public void removeCounter(CounterType counter, int amount) { throw new ClassCastException("Attempted to remove counter from " + this); }

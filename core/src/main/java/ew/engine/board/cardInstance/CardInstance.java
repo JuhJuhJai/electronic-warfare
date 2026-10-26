@@ -31,7 +31,7 @@ public final class CardInstance implements LivingObject {
     final String name;
     final CardType type;
     final CardAttribute attribute;
-    final int health;
+    final int healthMax;
     final boolean isOriginallyToken;
     final boolean isDecisive;
     final Effect placeCost;
@@ -40,6 +40,7 @@ public final class CardInstance implements LivingObject {
     final CardModifier modifier; // for displaying the card
 
     CardType typeInstance;
+    int healthMaxInstance;
     int healthInstance;
     CardAttribute attributeInstance;
     String nameInstance;
@@ -79,6 +80,7 @@ public final class CardInstance implements LivingObject {
     Pile declaredPile = null;
     Direction declaredDirection = null;
     List<Integer> declaredChoice =  new ArrayList<>(2); // for "Choose x: ..." effects.
+    List<ContinuousInstance> continuousList = new ArrayList<>();
 
     CardInstance thisCardsRider = null;
 
@@ -90,14 +92,14 @@ public final class CardInstance implements LivingObject {
         this.name = reference.name;
         this.type = reference.type;
         this.attribute = reference.attribute;
-        this.health = reference.health;
+        this.healthMax = reference.health;
         this.isOriginallyToken = reference.isToken;
         this.isDecisive = reference.isDecisive;
         this.placeCost = reference.placeCost;
         this.effects = reference.effects;
 
         this.typeInstance = type;
-        this.healthInstance = health;
+        this.healthInstance = healthMax;
         this.attributeInstance = attribute;
         this.nameInstance = name;
         this.isTokenInstance = isOriginallyToken;
@@ -124,14 +126,14 @@ public final class CardInstance implements LivingObject {
         this.name = reference.name;
         this.type = reference.type;
         this.attribute = reference.attribute;
-        this.health = reference.health;
+        this.healthMax = reference.health;
         this.isOriginallyToken = reference.isToken;
         this.isDecisive = reference.isDecisive;
         this.placeCost = reference.placeCost;
         this.effects = reference.effects;
 
         this.typeInstance = type;
-        this.healthInstance = health;
+        this.healthInstance = healthMax;
         this.attributeInstance = attribute;
         this.nameInstance = name;
         this.isTokenInstance = isOriginallyToken;
@@ -164,8 +166,9 @@ public final class CardInstance implements LivingObject {
     public Effect getPlaceCost()        { return placeCost; }
     public EffectInstance getInstancedPlaceCost() { return instancedPlaceCost; }
     public Position getPosition()       { return position; }
-    public int getHealth()              { return health; }
-    public int getHealthInstance()      { return healthInstance; }
+    public int getHealthMax()           { return healthMax; }
+    public int getHealthMaxInstance()   { return healthMaxInstance; }
+    public int getHealth()              { return healthInstance; }
     public CardAttribute getOriginalAttribute() { return attribute; }
     public CardAttribute getInstanceAttribute() { return attributeInstance; }
     public SideID getOwner()            { return owner.getUser(); }
@@ -210,7 +213,8 @@ public final class CardInstance implements LivingObject {
     public void setTypeInstance(CardType newType) { this.typeInstance = newType; }
     public void setName(String newName) { this.nameInstance = newName; }
     public void setOwnerInstance(SideID newOwner) { this.ownerInstance = newOwner; }
-    public void setHealthInstance(int healthInstance) { this.healthInstance = healthInstance; }
+    public void setHealth(int healthInstance) { this.healthInstance = healthInstance; }
+    public void setHealthMaxInstance(int v) { this.healthMaxInstance = v; }
     public void setAttributeInstance(CardAttribute attribute) { this.attributeInstance = attribute; }
     public void setPriority(int priority) { cardPriority = priority; }
     public void setPosition(Position newPosition) { position = newPosition; }

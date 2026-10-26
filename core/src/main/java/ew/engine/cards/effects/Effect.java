@@ -254,7 +254,7 @@ public class Effect {
         return Effect.CONSTANT_CONTINUOUS(effectText, conditions, List.of(effect));
     }
 
-    /** You probably shouldn't being using this to define a continuous, unless that continuous has multiple effects, and the vast majority don't. */
+    /** You probably shouldn't be using this to define a continuous, unless that continuous has multiple effects, and the vast majority don't. */
     public static Effect CONSTANT_CONTINUOUS(String effectText, Condition condition, List<EffectChange> effect) {
         return Effect.CONSTANT_CONTINUOUS(effectText, List.of(condition), effect);
     }

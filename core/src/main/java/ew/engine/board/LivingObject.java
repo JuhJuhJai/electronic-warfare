@@ -20,7 +20,10 @@ public interface LivingObject {
     CardType getCardTypeInstance();
     String getOriginalName();
     String getNameInstance();
-    int getHealthInstance();
+    int getHealthMax();
+    /// Health max, health set to this when a card gets onto the field
+    int getHealthMaxInstance();
+    /// Health on the field
     int getHealth();
     SideID getOwner();
     SideID getOwnerInstance();
@@ -72,7 +75,8 @@ public interface LivingObject {
     void setTypeInstance(CardType newType);
     void setName(String newName);
     void setOwnerInstance(SideID newOwner);
-    void setHealthInstance(int healthInstance);
+    void setHealthMaxInstance(int healthMaxInstance);
+    void setHealth(int healthInstance);
     void setAttributeInstance(CardAttribute attribute);
     void addCounter(CounterType counter, int amount);
     void removeCounter(CounterType counter, int amount);

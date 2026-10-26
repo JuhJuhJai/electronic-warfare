@@ -28,6 +28,7 @@ public final class CommanderInstance implements LivingObject {
     final int instanceID;
 
     final String name;
+    int healthMaxInstance = STARTING_HEALTH;
     int health = STARTING_HEALTH;
     final int priority;
     int material = 0;
@@ -91,8 +92,9 @@ public final class CommanderInstance implements LivingObject {
     public LivingObject getSelf()   { return this; }
     public String getOriginalName()         { return name; }
     public String getNameInstance()         { return name; }
-    public int getHealthInstance()  { return health; }
-    public int getHealth()  { return STARTING_HEALTH; }
+    public int getHealth()                  { return health; }
+    public int getHealthMaxInstance()       { return healthMaxInstance; }
+    public int getHealthMax()               { return STARTING_HEALTH; }
     public CardAttribute getOriginalAttribute() { return CardAttribute.None; }
     public CardAttribute getInstanceAttribute() { return CardAttribute.None; }
     public CardType getCardType()               { return CardType.COMMANDER; }
@@ -170,7 +172,8 @@ public final class CommanderInstance implements LivingObject {
     }
 
     // Low level state setters. Exceptions may be thrown for LivingObject cases that do not apply to Commanders.
-    public void setHealthInstance(int v)         { this.health = v; }
+    public void setHealth(int v)         { this.health = v; }
+    public void setHealthMaxInstance(int v) { this.healthMaxInstance = v; }
     public void setOpportunities(List<EffectInstance> newOpportunities) { this.instancedEffects = newOpportunities; }
     public void setMaterial(int v)          { this.material = v; }
     public void setCollectionBase(int v)    { this.collectionBase = v; }

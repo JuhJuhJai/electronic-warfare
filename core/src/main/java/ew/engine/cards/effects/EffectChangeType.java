@@ -83,7 +83,9 @@ public enum EffectChangeType {
     // --- 13 Undisplace ---
     Undisplace(13),
     // --- 14 Ride ---
-    RideAdjacent(14), RideByEffect(14), RideWithoutCost(14), RideWithoutCostHeedingRestrictions(14),
+    RideAdjacent(14), RideByEffect(14),
+    /// Doesn't heed restrictions
+    RideWithoutCost(14), RideWithoutCostHeedingRestrictions(14),
     // --- 15 Swap ---
     SwapSelf(15), SecretlySwapSelf(15), Swap2Choices(15), SecretlySwap2Choices(15),
     // --- 16 Warp ---
@@ -118,16 +120,20 @@ public enum EffectChangeType {
     RemoveEtherealCounters(20), RemoveMomentumCounters(20),
     RemoveEcho(20), RemoveDamageEcho(20), RemoveRestoreEcho(20),
 
+    RemoveCountersFromMaterial(20),
+
     // --- 21 Restore ---
     Restore(21), DoubleHealth(21), RestoreAll(21),
     // --- 22 Damage ---
-    Damage(22), HalveHealthRoundedUp(22), HalveHealthRoundedDown(22), DamageAll(22),
+    Damage(22), HalveHealthRoundedUp(22), HalveHealthRoundedDown(22), DamageAll(22), RemoveHealthFromMaterial(22),
     // --- 23 Send to Decisive ---
     SendToDecisiveDeck(23), SendMaterialToDecisiveDeck(23),
     // --- 24 Destroy ---
     Destroy(24), SendToDestroyed(24), DestroyMaterial(24),
     // --- 25 Change Control ---
     GainControl(25),
+    ControllerBecomesThisCardsUser(25),
+    OwnerBecomesThisCardsUser(25),
     // --- 26 Add Name ---
     CopyName(26), AddNameDoomed(26),
     // --- 27 Add Effect ---
@@ -139,43 +145,54 @@ public enum EffectChangeType {
     // --- 30 Add Phase ---
     AddDrawPhase(30), AddBuildPhase(30), AddCombatPhase(30), AddAftermathPhase(30),
     // --- 31 Skip Phase ---
-    SkipPhase(31),
+    SkipDrawPhase(31), SkipBuildPhase(32), SkipCombatPhase(32), SkipAftermathPhase(32), SkipCurrentPhase(31),
     // --- 32 Remove Phase ---
-    RemoveDrawPhase(32), RemoveBuildPhase(32), RemoveCombatPhase(32), RemoveAftermathPhase(32),
+    RemoveDrawPhase(32), RemoveBuildPhase(32), RemoveCombatPhase(32), RemoveAftermathPhase(32), RemoveCurrentPhase(32),
     // --- 33 Change Target ---
     ChangeTarget(33),
-    // --- 34 Change / Remove Name --- (declared here; number, not position, sets resolution order)
+    // --- 34 Change / Remove Name ---
     AddDoomedToName(34), AddVolcanicToName(34), RemoveName(34), CopyTargetsName(35),
     // --- 35 Change / Remove Effect ---
     GainOverclocked(35),
     GainImmobile(35),
-    EditOpenMindTokenToBeForAnyToken(35),
     RemoveEffect(35),
     // --- 36 Change Attribute ---
     ChangeAttributeToEther(36), ChangeAttributeToTarget(36),
     // --- 37 Negate ---
+    /// Negates entire living object
     Negate(37),
+    NegateAll(37),
+    /// Choose any effect of a target to negate
+    NegateEffect(37),
 
-    // --- Constant Continuous effects (No particular order) ---
-    Production(0),
-    /// Should never be written by itself, should only be defined implicitly using Effect.RIDEABLE
-    Rideable(0),
-    IncreaseAttackDamage(0),
-    IfCardYouControlWouldBeNegatedDestroyThisCard(0),
-    IfYouWouldNegateACardAddThisCardToHand(0),
-    IncreaseHandSize(0),
+    // --- Continuous effects ---
+    // Simult num represents which Type the continuous affects: (-1 state) (-2 LivingObject) (-3 EffectInstance) (-4 ConditionInstance on the Effect) (-5 EffectChange)
+    Production(-1),
     /// Refers only to being not usable to place other cards
-    NotUsable(0),
-    NotTargetable(0),
-    NotPlaceable(0),
-    NotDamageable(0),
-    ControllerBecomesThisCardsUser(0),
-    OwnerBecomesThisCardsUser(0),
 
-    // --- Optional Continuous effects ---
-    IfYouExcavateCanAddSiGNLtoExcavatedCardBeforeShuffle(0),
-    IfYouExcavateCanExcavateMore(0),
-    IfAttackCanAddDamage(0),
+    NotUsable(-2),
+    NotTargetable(-2),
+    NotPlaceable(-2),
+    NotDamageable(-2),
+    IncreaseHandSize(-2), // On a commander
+    /// Should never be written by itself, should only be defined implicitly using Effect.RIDEABLE
+    Rideable(-2),
+
+    ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(-3),
+    IncreaseAttackDamage(-3),
+    // Adds that it can be used in [position] - doesn't replace the normal activation position
+    TriggersCanBeUsedInHand(-3),
+    ActivatableCanBeUsedInHand(-3),
+    WhileDestroyedActivatableAlsoUsableWhileDiscarded(-3),
+    RemoveNonMaterialPlacementRequirement(-3),
+
+    OneLessRequiredInOpenField(-4),
+    DamagingCardRequirementAutoMet(-4),
+
+    EditOpenMindTokenToBeForAnyToken(-5),
+    ExcavateMore(-5),
+    YouWouldNegateACardAddThisCardToHand(-5),
+    CardYouControlWouldBeNegatedDestroyThisCard(-5),
 
     // --- System Game Flow Changes (all begin with a lowercase letter) ---
     matchStart(0), matchEnd(0), surrender(0), disconnect(0),
@@ -203,7 +220,7 @@ public enum EffectChangeType {
 
     removeFromGame(0), targetUnshroud(5), tickDuration(0), removeDuration(0),
     // //
-    setController(0), setUser(0), setOwner(0), setNegation(0), setName(0),
+    setController(0), setUser(0), setOwner(0), setName(0),
     /// For when a rider loses its rode card
     dismount(0),
     /// For when a non-rider is on the same zone as a rideable card, but not because they rode normally,
@@ -241,4 +258,8 @@ public enum EffectChangeType {
     public static List<EffectChangeType> fromDeclaredSimult(int simultNum) {
         return Arrays.stream(values()).filter(e -> e.getSimultNum() == simultNum).toList();
     }
+
+    /// A list of every EffectChange which can also be an optional continuous.
+    public final static List<EffectChangeType> optionalContinuousList = List.of(IncreaseAttackDamage, CardYouControlWouldBeNegatedDestroyThisCard,
+        YouWouldNegateACardAddThisCardToHand, ExcavateAddSiGNLtoExcavatedCardBeforeShuffle, ExcavateMore);
 }

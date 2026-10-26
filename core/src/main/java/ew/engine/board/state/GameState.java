@@ -4,8 +4,8 @@ import ew.engine.board.*;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.cardInstance.CardRideState;
 import ew.engine.board.commanderInstance.Pile;
+import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.EffectChangeInstance;
-import ew.engine.board.effectInstance.EffectDurationTargetInstance;
 import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.EffectInstance;
 import ew.engine.board.zoneInstance.ZoneInstance;
@@ -59,10 +59,8 @@ public final class GameState {
     /** What's JUST HAPPENED in the gamestate, as a list of effect changes. Applies for Triggers.
      * Simultaneous Effects are put into the same list. */
     List<List<GameEvent>> justHappened;
-    /** Stores effectChange that last for an amount of time */
-    List<EffectDurationTargetInstance> activeDuration = new ArrayList<>();
-    /** Stores effects that have been used for OncePerTurn and Exclusive effects. */
-    List<EffectInstance> effectsUsedThisTurn = new ArrayList<>();
+    /** Stores effectChange that last for an amount of time. This may  */
+    List<ContinuousInstance> durationContinuous = new ArrayList<>();
 
     // For Combat substate (selected/resolved lanes, action lists). Null while it's not the combat phase.
     public Integer selectedLane;
@@ -100,8 +98,7 @@ public final class GameState {
 
     public List<Phase> getPhaseOrderInstance()   { return phaseOrderInstance; }
     public List<List<GameEvent>> getJustHappened() { return justHappened; }
-    public List<EffectDurationTargetInstance> getActiveDuration() { return activeDuration; }
-    public List<EffectInstance> getEffectsUsedThisTurn() { return effectsUsedThisTurn; }
+    public List<ContinuousInstance> getDurationContinuous() { return durationContinuous; }
 
     public AtomicInteger getNextLivingID() { return nextLivingID; }
     public AtomicInteger getNextEffectID() { return nextEffectID; }
@@ -121,16 +118,10 @@ public final class GameState {
     public void addJustHappened(List<GameEvent> simultaneousEffects) { justHappened.add(simultaneousEffects); }
     public void addJustHappened(GameEvent effect) { justHappened.add(List.of(effect)); }
     public void clearJustHappened() { this.justHappened = new ArrayList<>(); }
-    public void setActiveDuration(List<EffectDurationTargetInstance> newEffects) { this.activeDuration = newEffects; }
-    public void addEffectWithDuration(EffectDurationTargetInstance effectWithDuration) { this.activeDuration.add(effectWithDuration); }
-    public void setEffectsUsedThisTurn(List<EffectInstance> newEffects) { this.effectsUsedThisTurn = newEffects; }
+    public void setActiveDuration(List<ContinuousInstance> newEffects) { this.durationContinuous = newEffects; }
     /** Sets selectedLane, resolvedLanes, playerOneActionList, and playerTwoActionList to null. */
     public void resetCombatSubstate() { selectedLane = null; resolvedLanes = null; playerOneActionList = null; playerTwoActionList = null; }
     public void setGameResult(List<GameResult> result) { this.gameResult = result; }
-
-    public List<CardInstance> getCardsFromTopOfDeck(SideID deckSide, int numOfCards) {
-        return getCommander(deckSide).getCardsFromTopOfDeck(numOfCards);
-    }
 
     /**
      * Removes a card from its old position,
@@ -263,10 +254,6 @@ public final class GameState {
             .toList();
     }
 
-    public FullGameStateView getSpectatorView() { return new FullGameStateView(this, SideID.NEUTRAL); }
-    public FullGameStateView getPlayerOneView() { return new FullGameStateView(this, playerOne.getSide()); }
-    public FullGameStateView getPlayerTwoView() { return new FullGameStateView(this, playerTwo.getSide()); }
-
     /**
      * Throws an exception if any of the following are true:
      * 1. More than 2 of the same livingObject or effect exist (have the same instanceID)
@@ -303,15 +290,19 @@ public final class GameState {
     }
 
     /// Throws an exception if the board has invalid zones.
-    public void checkZones() {
+    private void checkZones() {
         for (ZoneInstance zone : getZones()) {
             ZoneInstance checkZone = new ZoneInstance(zone.getPosition(), zone.getType(), zone.getSide(), zone.getInstanceID());
             zone.getCards().forEach(checkZone::addCard);
             checkZone.getCards().removeIf(cardInstance -> !cardInstance.isOccupying());
             if (checkZone.getCards().size() > 2) throw new IllegalStateException("Zone " + checkZone + " has more than two cards.");
             if (checkZone.getCards().size() == 2) {
-                if (checkZone.getCards().get(0).getPosition().getRideState() == CardRideState.RIDER) if (!(checkZone.getCards().get(1).getPosition().getRideState() == CardRideState.RODE)) throw new IllegalStateException("Zone " + checkZone + " hsa a rider without a rode card.");
-                else if (checkZone.getCards().get(0).getPosition().getRideState() == CardRideState.RODE) if (!(checkZone.getCards().get(1).getPosition().getRideState() == CardRideState.RIDER)) throw new IllegalStateException("Zone " + checkZone + " has a rode card without a rider.");
+                if (checkZone.getCards().get(0).getPosition().getRideState() == CardRideState.RIDER)
+                    if (!(checkZone.getCards().get(1).getPosition().getRideState() == CardRideState.RODE))
+                        throw new IllegalStateException("Zone " + checkZone + " hsa a rider without a rode card.");
+                else if (checkZone.getCards().get(0).getPosition().getRideState() == CardRideState.RODE)
+                    if (!(checkZone.getCards().get(1).getPosition().getRideState() == CardRideState.RIDER))
+                        throw new IllegalStateException("Zone " + checkZone + " has a rode card without a rider.");
                 else throw new IllegalStateException("Zone " + checkZone + " has 2 cards without a rider or rode card.");
             }
         }
