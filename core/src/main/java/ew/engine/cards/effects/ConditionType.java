@@ -30,6 +30,7 @@ public enum ConditionType {
     MaxEffectPerPhase,
     Exclusive,
     IfLastChangeResolved,
+    IfSecondLastChangeResolved,
 
     AbleToRideCard,
 

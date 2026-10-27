@@ -202,6 +202,7 @@ public enum TargetType {
 
     // Continuous checks, all automatically placed on changes.
     // These all have individual functions that take active continuous in Engine.
+    // They may also require a state of the object (isUnshroudable only allows shrouded object)
     isTargetable,
     isPlaceable,
     isDamageable,

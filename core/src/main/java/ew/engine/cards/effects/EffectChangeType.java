@@ -166,7 +166,8 @@ public enum EffectChangeType {
     NegateEffect(37),
 
     // --- Continuous effects ---
-    // Simult num represents which Type the continuous affects: (-1 state) (-2 LivingObject) (-3 EffectInstance) (-4 ConditionInstance on the Effect) (-5 EffectChange)
+    // Simult num represents which Type the continuous affects:
+    // (-1 state) (-2 LivingObject) (-3 EffectInstance) (-4 ConditionInstance on the Effect) (-5 EffectChange) (-6 Variable Game Num)
     Production(-1),
     /// Refers only to being not usable to place other cards
 
@@ -178,8 +179,9 @@ public enum EffectChangeType {
     /// Should never be written by itself, should only be defined implicitly using Effect.RIDEABLE
     Rideable(-2),
 
+    /// Adds an EffectChange to the end of the effect that adds SiGNL to excavated
     ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(-3),
-    IncreaseAttackDamage(-3),
+    IncreaseAttackDamage(-3), // If it mentions the type that it affects, then it's scope is EffectInstance.
     // Adds that it can be used in [position] - doesn't replace the normal activation position
     TriggersCanBeUsedInHand(-3),
     ActivatableCanBeUsedInHand(-3),
@@ -193,6 +195,11 @@ public enum EffectChangeType {
     ExcavateMore(-5),
     YouWouldNegateACardAddThisCardToHand(-5),
     CardYouControlWouldBeNegatedDestroyThisCard(-5),
+
+    // "Variable Game Num" refers to continuous that are checked for by variable game num as they resolve,
+    // the engine does not check these. VariableGameNum may be edited by the continuous above.
+    // The difference here is that there's no visible sign to change on the object - but things targeting it are affected.
+    HalveDamageOnThis(-6),
 
     // --- System Game Flow Changes (all begin with a lowercase letter) ---
     matchStart(0), matchEnd(0), surrender(0), disconnect(0),
@@ -227,10 +234,7 @@ public enum EffectChangeType {
     /// they can immediately ride the card instead of being destroyed.
     forcedRide(0),
     /// For when two+ cards are on the same zone, and one can't ride the other
-    rideDestruction(0),
-
-    // duration / continuous unwinding //
-    durationUndisplace(0);
+    rideDestruction(0);
 
     private final int simultNum;
 
@@ -259,7 +263,7 @@ public enum EffectChangeType {
         return Arrays.stream(values()).filter(e -> e.getSimultNum() == simultNum).toList();
     }
 
-    /// A list of every EffectChange which can also be an optional continuous.
+    /// A list of every EffectChangeType which can also be an optional continuous.
     public final static List<EffectChangeType> optionalContinuousList = List.of(IncreaseAttackDamage, CardYouControlWouldBeNegatedDestroyThisCard,
         YouWouldNegateACardAddThisCardToHand, ExcavateAddSiGNLtoExcavatedCardBeforeShuffle, ExcavateMore);
 }
