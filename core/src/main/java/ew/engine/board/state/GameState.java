@@ -1,20 +1,22 @@
 package ew.engine.board.state;
 
-import ew.engine.board.*;
+import ew.engine.board.BoardLocation;
+import ew.engine.board.LivingObject;
+import ew.engine.board.Position;
+import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.cardInstance.CardRideState;
+import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.EffectChangeInstance;
-import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.EffectInstance;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.resolver.MatchFormat;
+import ew.engine.resolver.log.GameEvent;
 import ew.playerData.CardStored;
 import ew.playerData.Commander;
 import ew.playerData.Deck;
-import ew.engine.resolver.log.GameEvent;
-import ew.engine.resolver.view.FullGameStateView;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -126,14 +128,15 @@ public final class GameState {
     /**
      * Removes a card from its old position,
      * adds the card to the given position,
-     * and updates the card's position.
+     * and updates the card's position. (There isn't ever a case the position wouldn't be updated).
      * Throws an IllegalStateException if the card wasn't removed from its original position.
+     * @param removeOriginal being set to false prevents this function from throwing.
      */
-    public void moveCard(CardInstance card, Position newPosition) {
+    public void moveCard(CardInstance card, Position newPosition, boolean removeOriginal) throws IllegalStateException {
         if (card.getPosition().getBoardLocation() == BoardLocation.FIELD) {
             if (newPosition.getBoardLocation() == BoardLocation.FIELD) {
                 if (!field.moveCard(card, newPosition)) {
-                    throw new IllegalStateException("Card not removed from previous field position.");
+                    if (removeOriginal) throw new IllegalStateException("Card not removed from previous field position.");
                 }
             }
             else {
@@ -147,7 +150,7 @@ public final class GameState {
                 field.moveCard(card, newPosition);
             }
             else if (!getCommander(card.getUser()).moveCard(card, newPosition)) {
-                throw new IllegalStateException("Card not removed from original pile / hand position.");
+                if (removeOriginal) throw new IllegalStateException("Card not removed from original pile / hand position.");
             }
         }
     }

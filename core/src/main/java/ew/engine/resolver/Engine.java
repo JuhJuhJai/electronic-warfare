@@ -56,6 +56,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         return new FullGameStateView(state, viewer, getActiveContinuous(), this);
     }
 
+    /// Changing this will change the next phase looked at by start(),
+    /// so effects which remove phases can resolve properly.
+    int currentPhaseIndex = 0;
+
     /** Returns the result of the match. */
     public List<GameResult> start() {
         // Setup. No cards can do anything yet.
@@ -69,69 +73,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
         // Game Begins.
         while(state.gameGoing) {
-            for (Phase phase : state.getPhaseOrderInstance()) {
-                switch (phase) {
-                    case DRAW -> {
-                        // If another draw phase already occurred, then don't increase the turn count. The turn count begins at 0.
-                        if (!justHappenedThisTurn(e -> e.getChange().getType() == EffectChangeType.beginDrawPhase)) state.turn = state.turn + 1;
-
-                        systemChange(EffectChangeType.setProperOpportunity);
-                        if (state.turn != 1) {
-                            systemChange(EffectChangeType.drawPhaseDraw); // Doesn't occur on the first turn
-                        }
-                        systemChange(EffectChangeType.gainCollectionMaterial);
-                        systemChange(EffectChangeType.beginDrawPhase);
-                        resolveTriggerChains();
-
-                        systemChange(EffectChangeType.endDrawPhase);
-                        resolveTriggerChains();
-                    }
-
-                    case BUILD -> {
-                        systemChange(EffectChangeType.beginBuildPhase); // Includes giving knowledge of which commander has the first opportunity
-                        resolveTriggerChains();
-
-                        while (noConsecutivePasses()) {
-                            systemChange(EffectChangeType.commanderOpportunity); // Includes the commander with the opportunity spending it (using an activatable / passing)
-                            resolveTriggerChains();
-                        }
-
-                        systemChange(EffectChangeType.endBuildPhase);
-                        resolveTriggerChains();
-                    }
-
-                    case COMBAT -> {
-                        systemChange(EffectChangeType.beginCombatPhase);
-                        resolveTriggerChains();
-
-                        while (hasAvailableLanes()) {
-                            systemChange(EffectChangeType.commanderLaneSelection); // also sets the next commander to choose a lane
-                            resolveTriggerChains();
-                            systemChange(EffectChangeType.commanderActionListSelection);
-                            while (hasAvailableActions()) {
-                                systemChange(EffectChangeType.doNextAction);
-                                resolveTriggerChains();
-                            }
-                        }
-
-                        systemChange(EffectChangeType.endCombatPhase);
-                        resolveTriggerChains();
-                    }
-
-                    case AFTERMATH -> {
-                        systemChange(EffectChangeType.beginAftermathPhase);
-                        resolveTriggerChains();
-
-                        systemChange(EffectChangeType.commanderAftermathMovement);
-                        resolveTriggerChains();
-
-                        systemChange(EffectChangeType.checkForWin); // If one commander's health <= 0, the other wins. If both are below zero, it's a draw.
-                        if (state.getGameResult() != null) return state.getGameResult();
-
-                        systemChange(EffectChangeType.endAftermathPhase); // Aftermath discard included in ending aftermath phase
-                        resolveTriggerChains();
-                    }
-                }
+            while(currentPhaseIndex < state.getPhaseOrderInstance().size()) {
+                resolvePhase(state.getPhaseOrderInstance().get(currentPhaseIndex));
+                currentPhaseIndex++;
+                if (state.getGameResult() != null) return state.getGameResult();
             }
         }
         return List.of(
@@ -142,6 +87,71 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 room.getController2().getCommander(),
                 GameResultType.ABANDONED)
         );
+    }
+
+    private void resolvePhase(Phase phase) {
+        switch (phase) {
+            case DRAW -> {
+                // If another draw phase already occurred, then don't increase the turn count. The turn count begins at 0.
+                if (!justHappenedThisTurn(e -> e.getChange().getType() == EffectChangeType.beginDrawPhase)) state.turn = state.turn + 1;
+
+                systemChange(EffectChangeType.setProperOpportunity);
+                if (state.turn != 1) {
+                    systemChange(EffectChangeType.drawPhaseDraw); // Doesn't occur on the first turn
+                }
+                systemChange(EffectChangeType.gainCollectionMaterial);
+                systemChange(EffectChangeType.beginDrawPhase);
+                resolveTriggerChains();
+
+                systemChange(EffectChangeType.endDrawPhase);
+                resolveTriggerChains();
+            }
+
+            case BUILD -> {
+                systemChange(EffectChangeType.beginBuildPhase); // Includes giving knowledge of which commander has the first opportunity
+                resolveTriggerChains();
+
+                while (noConsecutivePasses()) {
+                    systemChange(EffectChangeType.commanderOpportunity); // Includes the commander with the opportunity spending it (using an activatable / passing)
+                    resolveTriggerChains();
+                }
+
+                systemChange(EffectChangeType.endBuildPhase);
+                resolveTriggerChains();
+            }
+
+            case COMBAT -> {
+                systemChange(EffectChangeType.beginCombatPhase);
+                resolveTriggerChains();
+
+                while (hasAvailableLanes()) {
+                    systemChange(EffectChangeType.commanderLaneSelection); // also sets the next commander to choose a lane
+                    resolveTriggerChains();
+                    systemChange(EffectChangeType.commanderActionListSelection);
+                    while (hasAvailableActions()) {
+                        systemChange(EffectChangeType.doNextAction);
+                        resolveTriggerChains();
+                    }
+                }
+
+                systemChange(EffectChangeType.endCombatPhase);
+                resolveTriggerChains();
+            }
+
+            case AFTERMATH -> {
+                systemChange(EffectChangeType.beginAftermathPhase);
+                resolveTriggerChains();
+
+                systemChange(EffectChangeType.commanderAftermathMovement);
+                resolveTriggerChains();
+
+                systemChange(EffectChangeType.checkForWin); // If one commander's health <= 0, the other wins. If both are below zero, it's a draw.
+                if (state.getGameResult() != null) break;
+
+                systemChange(EffectChangeType.endAftermathPhase); // Aftermath discard included in ending aftermath phase
+                resolveTriggerChains();
+            }
+        }
     }
 
     /* --- Game Flow Functions --- */
@@ -527,7 +537,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                             if (!commander.getDeck().contents.isEmpty()) {
                                 final CardInstance drawn = commander.getDeck().contents.get(0);
                                 if (!drawn.isTokenInstance()) {
-                                    state.moveCard(drawn, commander.getHand().position);
+                                    state.moveCard(drawn, commander.getHand().position, true);
                                     eventList.add(new GameEvent(state, effectChange, commander, List.of(
                                         0,  // Damage dealt to commander from excess draws
                                         drawn.getInstanceID() // Drawn card ID, as the target is the commander
@@ -863,7 +873,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     // Get what the target does to used cards
                     final List<EffectChangeInstance> usedChanges = getAllUsedChange(target, activeContinuous);
 
-                    // Info after index 4 is all of the used cards.
+                    // Info after index 4 is all the used cards.
                     for (int i = 5; i <= 4 + numCardsUsed; i++) {
                         // Do it to the used cards
                         for (EffectChangeInstance usedChange : usedChanges) {
@@ -879,9 +889,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     // Cards have a "Self Placement Effect" which, when resolved, places the card
                     resolveEffect(target.getInstancedPlaceCost());
                     try {
-                        state.moveCard(ensureMatches(CardInstance.class, target).get(0), state.field.getZone(info.get(0)).getPosition());
+                        state.moveCard(ensureMatches(CardInstance.class, target).get(0), state.field.getZone(info.get(0)).getPosition(), false);
                         // Effects that occur after the placement, determined by the effectChangeType.
-                        // The effect was checked for legality before, so this is fully fine.
+                        // The effect was checked for legality before, so this is fine.
                         switch (currentType) {
                             case PlaceShrouded -> {
                                 target.setShrouded(true);
@@ -929,13 +939,12 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     if (info.size() == 1) { // Normal payment effect
                         materialOriginallyPaid = info.get(0);
                         materialActuallyPaid = materialOriginallyPaid; // Add continuous checks here
-                        remainingMaterial = originalMaterial - materialActuallyPaid;
                     } else { // Payment effect as a place cost
                         // Add 1 to indexes as info is added on top of the base, which was already calculated.
                         materialOriginallyPaid = info.get(2) + info.get(5); // Base material + material bonus from cards used
                         materialActuallyPaid = info.get(3) + info.get(5); // Base material with discount + material bonus from cards used
-                        remainingMaterial = originalMaterial - materialActuallyPaid;
                     }
+                    remainingMaterial = originalMaterial - materialActuallyPaid;
 
                     usingCommander.setMaterial(remainingMaterial);
 
@@ -1616,7 +1625,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             .sorted(Comparator.comparingInt((ContinuousInstance a) -> a.effect().getUser().getPriority()).reversed())
             .toList();
 
-        if (controlChanges.isEmpty()) return owner; // no control effect → controlled by owner
+        if (controlChanges.isEmpty()) return owner; // no control effect, thus it's controlled by owner
 
         // A ControllerBecomesThisCardsUser effect overrides; highest priority wins.
         for (ContinuousInstance c : controlChanges) {
@@ -3946,7 +3955,11 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * or is given as a target.
      */
     public List<ContinuousInstance> getContinuousThatApplyOnObject(LivingObject check, List<ContinuousInstance> activeContinuous, Predicate<ContinuousInstance> filter) {
-        return activeContinuous.stream().filter(o -> (o.target() == null && isTargetedBy(LivingObject.class, check, o.effect(), activeContinuous)) || o.target().contains(check))
+        return activeContinuous.stream().filter(o ->
+                // Has no defined target, so is included in the target definition
+                (o.target() == null && isTargetedBy(LivingObject.class, check, o.effect(), activeContinuous))
+                    // Has a defined target that contains check
+                    || o.target().contains(check))
             .filter(filter)
             .toList();
     }
@@ -3958,7 +3971,11 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * or is given as a target.
      */
     public List<ContinuousInstance> getContinuousThatApplyOnObjects(List<LivingObject> check, List<ContinuousInstance> activeContinuous, Predicate<ContinuousInstance> filter) {
-        return activeContinuous.stream().filter(o -> (o.target() == null && !findChoicesFromList(LivingObject.class, check, o.effect(), activeContinuous).isEmpty()) || o.target().contains(check))
+        return activeContinuous.stream().filter(o ->
+                // Has no defined target but the List targetType includes any in the target definition
+                (o.target() == null && !findChoicesFromList(LivingObject.class, check, o.effect(), activeContinuous).isEmpty()
+                    // has a defined target that contains any in check
+                    || o.target().stream().anyMatch(check::contains)))
             .filter(filter)
             .toList();
     }
