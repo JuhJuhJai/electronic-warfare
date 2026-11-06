@@ -178,35 +178,44 @@ public class VariableGameNum {
 
     public int getBaseValue() { return baseValue; }
 
-    public int getValue(Engine e, GameState state,
+    public int getValue(Engine e,
                         ControllerInstance chooser,
                         ImmutableEffectStipulationObject effectUsing,
                         List<ContinuousInstance> activeContinuous) {
-        return getValue(e, state, chooser, effectUsing, List.of(), activeContinuous);
+        return getValue(e, chooser, effectUsing, List.of(), activeContinuous, true);
     }
 
-    public int getValue(Engine e, GameState state,
+    public int getValue(Engine e,
                         ControllerInstance chooser,
                         ImmutableEffectStipulationObject effectUsing,
                         LivingObject target,
                         List<ContinuousInstance> activeContinuous) {
-        return getValue(e, state, chooser, effectUsing, List.of(target), activeContinuous);
+        return getValue(e, chooser, effectUsing, List.of(target), activeContinuous, true);
+    }
+
+    public int getValue(Engine e,
+                         ControllerInstance chooser,
+                         ImmutableEffectStipulationObject effectUsing,
+                         List<LivingObject> target, // May be empty
+                         List<ContinuousInstance> activeContinuous) {
+        return getValue(e, chooser, effectUsing, target, activeContinuous, true);
     }
 
     /**
      * Determines the value of a number.
      * May also set the declared values of the livingObject user.
      */
-    public int getValue(Engine e,
-                        GameState state,
+    private int getValue(Engine e,
                         ControllerInstance chooser,
                         ImmutableEffectStipulationObject effectUsing,
                         List<LivingObject> target, // May be empty
-                        List<ContinuousInstance> activeContinuous) {
+                        List<ContinuousInstance> activeContinuous,
+                        boolean firstValue) {
+        GameState state = e.state;
         final LivingObject user = effectUsing.getUser();
         final EffectChangeInstance change = effectUsing.getEffectChangeFrom(); // May be null, meaning it's a condition.
 
-        int v;
+        final int v;
         double multMod = 1;
         int bonus = 0;
         switch (this.type) {
@@ -219,8 +228,8 @@ public class VariableGameNum {
             case XNum -> {
                 if (isSet) {
                     final int choice = baseValue + chooser.addNumChoice(getRange(
-                        min.getValue(e, state, chooser, effectUsing, target, activeContinuous),
-                        max.getValue(e, state, chooser, effectUsing, target, activeContinuous),
+                        min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                        max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         null)
                     );
                     user.setX(choice);
@@ -231,8 +240,8 @@ public class VariableGameNum {
 
             case EvenXNum -> {
                 final int choice = baseValue + chooser.addNumChoice(getRange(
-                    min.getValue(e, state, chooser, effectUsing, target, activeContinuous),
-                    max.getValue(e, state, chooser, effectUsing, target, activeContinuous),
+                    min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                    max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                     true)
                 );
                 user.setX(choice);
@@ -241,8 +250,8 @@ public class VariableGameNum {
 
             case OddXNum -> {
                 final int choice = baseValue + chooser.addNumChoice(getRange(
-                    min.getValue(e, state, chooser, effectUsing, target, activeContinuous),
-                    max.getValue(e, state, chooser, effectUsing, target, activeContinuous),
+                    min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                    max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                     false)
                 );
                 user.setX(choice);
@@ -261,7 +270,7 @@ public class VariableGameNum {
             // ?. Also sets the user's ?.
             case QNum -> {
                 if (isSet) {
-                    final int gameValue = baseValue + modifier.getValue(e, state, chooser, effectUsing, target, activeContinuous);
+                    final int gameValue = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
                     user.setQ(gameValue);
                     v = gameValue;
                 }
@@ -302,15 +311,15 @@ public class VariableGameNum {
             case BonusOnOpponentsSide -> {
                 for (ZoneInstance zoneInstance : state.field.getSide(user.getController().opponentOf())) {
                     for (CardInstance card : zoneInstance.getCards()) {
-                        if (user.getInstanceID() == card.getInstanceID()) bonus = modifier.getValue(e, state, chooser, effectUsing, target, activeContinuous);
+                        if (user.getInstanceID() == card.getInstanceID()) bonus = modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
                     }
                 }
                 v = baseValue;
             }
 
-            case PerUniqueDamagedTarget -> { // basically just for Piranha
-                v = baseValue + modifier.getValue(e, state, chooser, effectUsing, target, activeContinuous) *
-                    Math.toIntExact(state.getJustHappened().stream()
+            case PerUniqueDamagedTarget -> {
+                v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false)
+                    * Math.toIntExact(state.getJustHappened().stream()
                     .flatMap(List::stream)
                     .filter(t -> t.getChange().getType() == EffectChangeType.Damage && t.getChange().getUser().equals(user) && t.getEventInfo().get(1) > 0) // 1 is how much actual damage impacted health
                     .map(GameEvent::getTarget)
@@ -320,36 +329,38 @@ public class VariableGameNum {
 
             case Precision -> {
                 v = baseValue + state.getCommander(user.getUser()).getPrecision()
-                    * modifier.getValue(e, state, chooser, effectUsing, target, activeContinuous);
+                    * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
             }
 
             case PerCardThisCardUses -> {
                 // When displacing for material, a card's Q value is set to the number of cards used.
-                v = baseValue + modifier.getValue(e, state, chooser, effectUsing, target, activeContinuous) * user.getQ();
+                v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false) * user.getQ();
             }
 
             case MinCardThisCardUses -> {
                 // When checking for material available, a card's Q value is set to the minimum number of cards required.
-                v = baseValue + modifier.getValue(e, state, chooser, effectUsing, target, activeContinuous) * user.getQ();
+                v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false) * user.getQ();
             }
 
             case ThisTargetsOriginalHealth -> {
-                v = baseValue + modifier.getValue(e, state, chooser, effectUsing, target, activeContinuous) + target.stream().mapToInt(LivingObject::getHealth).sum();
+                v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false) + target.stream().mapToInt(LivingObject::getHealth).sum();
             }
 
             default -> throw new IllegalArgumentException("Unexpected VariableGameNum Type: " + type);
         }
 
         // --- Editing the number based on activeContinuous ---
-        // If the effect is dealing damage
-        if (List.of(EffectChangeType.Damage, EffectChangeType.DamageAll).contains(change.getTypeInstance())) {
-            // From an action
-            if (effectUsing.getEffectFrom().type == EffectType.Action) {
-                multMod /= e.getContinuousThatApplyOnObjects(target, activeContinuous, c ->
-                    c.effect().getTypeInstance() == EffectChangeType.HalveDamageOnThis).size();
+        if (!firstValue) { // Doesn't edit checks for min/max/modifier
+            // If the effect is dealing damage
+            if (List.of(EffectChangeType.Damage, EffectChangeType.DamageAll).contains(change.getTypeInstance())) {
+                // From an action
+                if (effectUsing.getEffectFrom().type == EffectType.Action) {
+                    multMod /= e.getContinuousThatApplyOnObjects(target, activeContinuous, c ->
+                        c.effect().getTypeInstance() == EffectChangeType.HalveDamageOnThis).size();
+                    // This means that, for the target to resolve correctly,
+                }
             }
         }
-
         return (int) (v * multMod + bonus);
     }
 

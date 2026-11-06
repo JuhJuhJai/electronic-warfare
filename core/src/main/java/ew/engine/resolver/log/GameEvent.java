@@ -1,6 +1,6 @@
 package ew.engine.resolver.log;
 
-import ew.engine.board.*;
+import ew.engine.board.LivingObject;
 import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.effectInstance.ImmutableEffectChangeInstance;
 import ew.engine.board.state.GameState;
@@ -64,7 +64,7 @@ public class GameEvent {
     /** Abbreviation for system changes. */
     public GameEvent(GameState timingCheck, EffectChangeInstance systemChange) {
         this.change = new ImmutableEffectChangeInstance(systemChange);
-        this.eventInfo = null;
+        this.eventInfo = List.of();
         this.player1Vis = true;
         this.player2Vis = true;
         this.turn = timingCheck.turn;
@@ -89,7 +89,13 @@ public class GameEvent {
         this.targetName = "";
     }
 
+    public static GameEvent failed(GameState timingCheck, EffectChangeInstance failedEffect) {
+        return new GameEvent(timingCheck, failedEffect, null, null,
+            failedEffect.getUser().getCommanderOneVis(), failedEffect.getUser().getCommanderTwoVis());
+    }
+
     // If the owner of the effectChangeInstance is null, then the gamestate did the change.
+    // If the eventInfo is null, then the effect failed.
     /* Incomplete. Must change format based on the type of the change. */
     /** Returns the formatted information from this change to a player that has full information from the change. */
     public String toVisibleString() {
