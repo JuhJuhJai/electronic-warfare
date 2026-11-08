@@ -29,8 +29,11 @@ public enum TargetType {
     InDeclaredDirectionFromSelf, // Keeps objects which are in the
 
     // Targets used when target isn't explicitly stated
+    /// Only targets self. Main use is when self has a Condition, like being on the field.
     Self,
     NotSelf,
+    /// Appends self to whetever the rest of the target is.
+    SelfAnd,
 
     Commanders,
     OpponentCommander,
@@ -41,12 +44,13 @@ public enum TargetType {
 
     Gamestate, // Used singularly, for something not owned by anything except the match (the current phase, for example)
 
+    // "only" makes it so that these don't also target the cards on the zones.
     ZonesOnly,
     /// Mainly used for placement effects
     OnlyAttackZonesOnYourSide,
     /// Mainly used for placement effects
     OnlyProductionZonesOnYourSide,
-    // For targets other than the above, zone targets include the cards in the zones.
+    // Zone targets below include the cards on the zone.
     FieldZones,
     OccupiedZones,
     OccupyingThisZone, // Targets every card with the same onField position as this card

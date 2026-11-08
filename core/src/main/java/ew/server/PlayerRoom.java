@@ -45,7 +45,7 @@ public final class PlayerRoom implements Room {
             controller1 = new ControllerInstance(this, two);
             controller2 = new ControllerInstance(this, one);
         }
-        this.engine = new Engine(this, roomID, random,
+        this.engine = new Engine(this, roomID, format, random,
             one, one.getSavedDecks().get(one.getSelectedDeck()),
             two, two.getSavedDecks().get(two.getSelectedDeck()));
     }

@@ -44,7 +44,7 @@ public final class TestRoom implements Room {
             controller1 = new RandomControllerInstance(this, two, random);
             controller2 = new RandomControllerInstance(this, one, random);
         }
-        this.engine = new Engine(this, roomID, random,
+        this.engine = new Engine(this, roomID, format, random,
             one, one.getSavedDecks().get(one.getSelectedDeck()),
             two, two.getSavedDecks().get(two.getSelectedDeck()));
     }

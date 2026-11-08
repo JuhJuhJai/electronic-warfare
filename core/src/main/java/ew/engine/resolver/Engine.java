@@ -556,38 +556,32 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                  }
                  */
                 case drawPhaseDraw -> {
-                    // Doesn't draw on the first turn
-                    if (state.turn == 1) {
-                        eventList.add(new GameEvent(state, effectChange));
-                    }
-                    else {
-                        for (CommanderInstance commander : state.getCommanders()) {
-                            if (!commander.getDeck().contents.isEmpty()) {
-                                final CardInstance drawn = commander.getDeck().contents.get(0);
-                                if (!drawn.isTokenInstance()) {
-                                    state.moveCard(drawn, commander.getHand().position, true);
-                                    eventList.add(new GameEvent(state, effectChange, commander, List.of(
-                                        0,  // Damage dealt to commander from excess draws
-                                        drawn.getInstanceID() // Drawn card ID, as the target is the commander
-                                    ), commander.getCommanderOneVis(), commander.getCommanderTwoVis()));
-                                }
-                                else {
-                                    eventList.add(new GameEvent(state, effectChange, drawn, List.of(
-                                        0 // Card removed from game
-                                        // Further IDs would represent cardIDs, but the eventList now targets the drawn card.
-                                    ), commander.getCommanderOneVis(), commander.getCommanderTwoVis()));
-                                    systemRecursiveChange(EffectChangeType.removeFromGame, drawn, List.of(), eventList);
-                                }
-
-                            }
-                            else {
-                                final int drawMulti = 2; // Dealt 2 damage for each excess card drawn. May change from continuous.
-                                commander.setHealth(commander.getHealthMax() - drawMulti);
+                    for (CommanderInstance commander : state.getCommanders()) {
+                        if (!commander.getDeck().contents.isEmpty()) {
+                            final CardInstance drawn = commander.getDeck().contents.get(0);
+                            if (!drawn.isTokenInstance()) {
+                                state.moveCard(drawn, commander.getHand().position, true);
                                 eventList.add(new GameEvent(state, effectChange, commander, List.of(
-                                    drawMulti, // Damage dealt to commander from excess draws
-                                    0 // Further IDs represent card IDs of those that were drawn, 0 as there are none
+                                    0,  // Damage dealt to commander from excess draws
+                                    drawn.getInstanceID() // Drawn card ID, as the target is the commander
                                 ), commander.getCommanderOneVis(), commander.getCommanderTwoVis()));
                             }
+                            else {
+                                eventList.add(new GameEvent(state, effectChange, drawn, List.of(
+                                    0 // Card removed from game
+                                    // Further IDs would represent cardIDs, but the eventList now targets the drawn card.
+                                ), commander.getCommanderOneVis(), commander.getCommanderTwoVis()));
+                                systemRecursiveChange(EffectChangeType.removeFromGame, drawn, List.of(), eventList);
+                            }
+
+                        }
+                        else {
+                            final int drawMulti = 2; // Dealt 2 damage for each excess card drawn. May change from continuous.
+                            commander.setHealth(commander.getHealthMax() - drawMulti);
+                            eventList.add(new GameEvent(state, effectChange, commander, List.of(
+                                drawMulti, // Damage dealt to commander from excess draws
+                                0 // Further IDs represent card IDs of those that were drawn, 0 as there are none
+                            ), commander.getCommanderOneVis(), commander.getCommanderTwoVis()));
                         }
                     }
                 }
@@ -2959,7 +2953,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         return choices;
     }
 
-    /** Returns the placement choice(s) a commander chooses from the given availableTargets, following other params. */
+    /** Returns the placement choice(s) a commander chooses from the given availableTargets, without any material change or used cards, following other params. */
     private List<GameChoiceChange> getPlacementChoice(ControllerInstance controller,
                                                       List<LivingObject> availableTargets,
                                                       EffectChangeInstance change,
@@ -2972,7 +2966,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             zoneFilter, cardFilter, m -> 0, l -> l);
     }
 
-    /** Returns the placement choice(s) a commander chooses from the given availableTargets, following other params. */
+    /** Returns the placement choice(s) a commander chooses from the given availableTargets, without any using cards, following other params. */
     private List<GameChoiceChange> getPlacementChoice(ControllerInstance controller,
                                                       List<LivingObject> availableTargets,
                                                       EffectChangeInstance change,
@@ -3003,7 +2997,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * @param cardFilter which cards could be placed by the effect
      * @param usedFilter which cards can be used by the effect (usually in a specific pile)
      * @param materialReduction how much the material of a specific placement is changed by (increased or reduced, added to baseMaterial)
-     * @param materialLimit applied after materialReduction, usually to limit the minimum of materialReduction.
+     * @param materialLimit applied after materialReduction, usually to limit the minimum of materialReduction. Can also be used to add
+     *
      */
     private void setSinglePlacementChoice(List<GameChoiceChange> placements,
                                           ControllerInstance controller,
@@ -3336,6 +3331,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 || !targetPositions.contains(candidate.getPosition()));
         }
 
+        // Check for selfAnd, which appends self at the end of the targets, no matter what else the target type is.
+        boolean SelfAnd = false;
         // Written targets
         while (i < targetTypes.size()) {
             final TargetType currentType = targetTypes.get(i);
@@ -3415,6 +3412,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
                 case NotSelf ->
                     availableChoices.removeIf(candidate -> candidate.getInstanceID() == user.getInstanceID());
+
+                case SelfAnd -> SelfAnd = true;
 
                 // Zone targets also include the zone's occupants. Unless it's ZonesOnly specifically.
                 case ZonesOnly -> {
@@ -3714,6 +3713,12 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             }
             if (availableChoices.isEmpty()) break;
             i++;
+        }
+        if (SelfAnd) {
+            List<T> isMatching = ensureMatches(type, usingEffect.getUser());
+            if (!isMatching.isEmpty()) {
+                availableChoices.add(isMatching.get(0));
+            }
         }
         return availableChoices;
     }
