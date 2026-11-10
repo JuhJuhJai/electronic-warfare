@@ -24,7 +24,7 @@ public class Commander {
 
     }
 
-    /** Returns a commander which has a random collection of 60 cards and a deck of 40-60 cards from that collection. */
+    /** Returns a commander which has a random collection of 70 cards and a deck of 40-60 cards from that collection. */
     public static Commander random(long playerID, RandomGenerator random) {
 
     }

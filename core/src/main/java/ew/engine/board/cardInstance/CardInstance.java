@@ -76,6 +76,7 @@ public final class CardInstance implements LivingObject {
     int Qvariable = 0;
     int declaredNum = 0;
     int declaredName = 0; // x = cardID associated with declared name in CardDefinition
+    int declaredLane = 0;
     CardAttribute declaredAttribute = null;
     Pile declaredPile = null;
     Direction declaredDirection = null;
@@ -117,7 +118,7 @@ public final class CardInstance implements LivingObject {
         for (Effect effect : effects) instancedEffects.add(new EffectInstance(effect, this, nextEffectIDs));
     }
 
-    /** Used for cards that are made during the duration of the game, usually tokens. Their modifier is always NORMAL. */
+    /** Used for cards that are made during the duration of the game, usually tokens. */
     private CardInstance(CommanderInstance owner, int cardDefinitionID, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
         CardDefinition reference = new CardDefinition(cardDefinitionID);
         this.cardID = reference.cardID;
@@ -159,7 +160,7 @@ public final class CardInstance implements LivingObject {
     // Getters and setters for resolution purposes.
     public CardType getCardType()       { return type; }
     public CardType getCardTypeInstance() { return typeInstance; }
-    public String getOriginalName()     { return name; }
+    public String getName()     { return name; }
     public String getNameInstance()     { return nameInstance; }
     public List<Effect> getEffects()    { return effects; }
     public List<EffectInstance> getInstancedEffects() { return instancedEffects; }
@@ -168,7 +169,7 @@ public final class CardInstance implements LivingObject {
     public Position getPosition()       { return position; }
     public int getHealthMax()           { return healthMax; }
     public int getHealthMaxInstance()   { return healthMaxInstance; }
-    public int getHealth()              { return healthInstance; }
+    public int getHealthInstance()              { return healthInstance; }
     public CardAttribute getOriginalAttribute() { return attribute; }
     public CardAttribute getInstanceAttribute() { return attributeInstance; }
     public SideID getOwner()            { return owner.getUser(); }
@@ -182,6 +183,7 @@ public final class CardInstance implements LivingObject {
     public int getQ()                   { return Qvariable; }
     public int getDeclaredNum()         { return declaredNum; }
     public int getDeclaredName()        { return declaredName; }
+    public int getDeclaredLane()        { return declaredLane; }
     public CardAttribute getDeclaredAttribute()   { return declaredAttribute; }
     public Pile getDeclaredPile()        { return declaredPile; }
     public Direction getDeclaredDirection() { return declaredDirection; }
@@ -224,6 +226,7 @@ public final class CardInstance implements LivingObject {
     public void setQ(int q)             { Qvariable = q; }
     public void setDeclaredNum(int d)   { declaredNum = d; }
     public void setDeclaredName(int d)  { declaredName = d; }
+    public void setDeclaredLane(int d)  { declaredLane = d; }
     public void setDeclaredAttribute(CardAttribute d)   { declaredAttribute = d; }
     public void setDeclaredPile(Pile d)  { declaredPile = d; }
     public void setDeclaredDirection(Direction d)   { declaredDirection = d; }

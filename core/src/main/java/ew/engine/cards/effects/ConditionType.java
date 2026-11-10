@@ -32,6 +32,7 @@ public enum ConditionType {
     IfLastChangeResolved,
     IfSecondLastChangeResolved,
 
+    /// True if the user of the condition is able to ride any available target.
     AbleToRideCard,
 
     // Trigger Conditions, checks the "Just Happened".
@@ -60,6 +61,7 @@ public enum ConditionType {
     CardDestroyedExceptByAttackOrDiscarded,
     CardDestroyedExceptByOpponent,
 
+    // Below are true for effects that just occurred (on the justHappened or lastSimultaneous depending on what's looking)
     CardPlaced,
     CardUnshrouded,
     CardActivated,

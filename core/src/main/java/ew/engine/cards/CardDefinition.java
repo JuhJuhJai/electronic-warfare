@@ -648,6 +648,66 @@ public class CardDefinition {
                 ));
             }
 
+            // Strategic trigger test
+            case 13 -> {
+                rarity = CardRarity.RARE;
+                cardArt = "Card Placeholder.jpg";
+                name = "Wind Magician";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.ATTACK;
+                attribute = CardAttribute.Wind;
+                health = 1;
+
+                placeCost = Effect.PLACE_COST("4 Material (Must be placed backline)",
+                    List.of(EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, 4)),
+                    List.of(EffectChange.of(EffectChangeType.selfPlacementEffect, Target.YourBackline()))
+                );
+
+                effects = new ArrayList<Effect>(List.of(
+                    Effect.UNSHROUD("Unshroud: Move this card left or right 1 zone.",
+                        EffectChange.of(EffectChangeType.MoveLeftOrRight, TargetType.Self, 1)),
+                    Effect.TRIGGER_STRATEGIC("Strategic, if a card targets a zone(s) in this card's lane, except this card's zone, declare this card's lane and " +
+                        "unshroud this card → change one of the targets in the declared lane to a different zone that would've been a possible target.",
+                        false,
+                        new ArrayList<Condition>(List.of(
+                            Condition.of(ConditionType.MinThings, List.of(TargetType.ZonesOnly, TargetType.ZonesInThisLane, TargetType.Targeted, TargetType.ExceptThisZone), 1)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.DeclareLane, TargetType.Self, VariableGameNum.Variable(VariableNumType.ThisCardsLanePos)),
+                            EffectChange.of(EffectChangeType.Unshroud, TargetType.Self, 1)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.ChangeToAnotherValidTarget, TargetType.TargetingZonesInDeclaredLane, 1)
+                        ))
+                    ),
+                    Effect.ACTION("""
+                        Miasma
+                        1 damage.
+                        If this attack damages a card you don't own, shroud this card.
+                        """,
+                        new ArrayList<EffectChange>(List.of(
+                            Target.pattern(
+                                new Boolean[][] {
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, true , false, true , false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false}
+                                }
+                            )
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.DamageTarget(1),
+                            EffectChange.conditional(Condition.of(ConditionType.CardDamaged, List.of(TargetType.Target, TargetType.CardsYouDontOwn), 1),
+                                EffectChangeType.Shroud, TargetType.Self, 1)
+                        ))
+                    )
+                ));
+            }
+
             default -> throw new IllegalArgumentException("Unexpected Card ID: " + cardID);
         }
         // cardArt = name + ".png";

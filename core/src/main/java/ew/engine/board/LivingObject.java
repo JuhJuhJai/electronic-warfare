@@ -18,13 +18,13 @@ public interface LivingObject {
 
     CardType getCardType();
     CardType getCardTypeInstance();
-    String getOriginalName();
+    String getName();
     String getNameInstance();
     int getHealthMax();
     /// Health max, health set to this when a card gets onto the field
     int getHealthMaxInstance();
-    /// Health on the field
-    int getHealth();
+    /// Current on the field, equal to HealthMaxInstance while off the field.
+    int getHealthInstance();
     SideID getOwner();
     SideID getOwnerInstance();
     CardAttribute getOriginalAttribute();
@@ -39,6 +39,7 @@ public interface LivingObject {
     int getQ();
     int getDeclaredNum();
     int getDeclaredName();
+    int getDeclaredLane();
     CardAttribute getDeclaredAttribute();
     Pile getDeclaredPile();
     Direction getDeclaredDirection();
@@ -91,6 +92,7 @@ public interface LivingObject {
     void setDeclaredAttribute(CardAttribute d);
     void setDeclaredPile(Pile d);
     void setDeclaredDirection(Direction d);
+    void setDeclaredLane(int lane);
     void setDeclaredChoices(List<Integer> choices);
     void addEffect(EffectInstance effect);
     void removeEffect(int effectID);

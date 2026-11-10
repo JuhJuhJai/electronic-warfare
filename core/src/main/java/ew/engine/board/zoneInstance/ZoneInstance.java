@@ -40,7 +40,7 @@ public final class ZoneInstance implements LivingObject {
 
     final int instanceID;
     final int priority;
-    SideID controller;
+    SideID user;
     boolean isNegated = false;
     boolean commanderOneVis = false;
     boolean commanderTwoVis = false;
@@ -52,10 +52,12 @@ public final class ZoneInstance implements LivingObject {
     int Qvariable = 0;
     int declaredNum = 0;
     int declaredName = 0; // x = name of the cardID associated with x in CardDefinition
+    int declaredLane = 0;
     CardAttribute declaredAttribute = null;
     Pile declaredPile = null;
     Direction declaredDirection = null;
     List<Integer> declaredChoice = new ArrayList<>(1); // for "Choose x: ..." effects.
+
 
     public String toString() { return type.toString() + " at " + position; }
 
@@ -85,13 +87,17 @@ public final class ZoneInstance implements LivingObject {
     public void removeCard(int cardID) { for (int i = 0; i < cards.size(); i++) if (cards.get(i).getInstanceID() == cardID) { cards.remove(i); break; }
         throw new IllegalStateException("Card ID to remove not found."); }
 
-    public String getOriginalName()  { return this.type.toString(); }
+    public String getName()  { return this.type.toString(); }
     public String getNameInstance()  { return this.type.toString(); }
-    public int getHealth()           { return 0; }
+    public int getHealthInstance()           { return 0; }
     public int getHealthMaxInstance() { return 0; }
-    public int getHealthMax()        { return 0; }
+    public int getHealthMax()             { return 0; }
     public SideID getOwner()         { return SideID.NEUTRAL; }
     public SideID getOwnerInstance() { return SideID.NEUTRAL; }
+    /** No one can control a zone. */
+    public SideID getController()       { return SideID.NEUTRAL; }
+    /** If a commander controls every card on a zone, they use the zone. If a zone is empty, it is neutral. */
+    public SideID getUser()             { return user; }
     public CardAttribute getOriginalAttribute() { return CardAttribute.None; }
     public CardAttribute getInstanceAttribute() { return CardAttribute.None; }
     public List<Effect> getEffects() { return new ArrayList<Effect>(0);  }
@@ -101,6 +107,7 @@ public final class ZoneInstance implements LivingObject {
     public int getQ()                   { return Qvariable; }
     public int getDeclaredNum()         { return declaredNum; }
     public int getDeclaredName()        { return declaredName; }
+    public int getDeclaredLane()        { return declaredLane; }
     public CardAttribute getDeclaredAttribute()   { return declaredAttribute; }
     public Pile getDeclaredPile()        { return declaredPile; }
     public Direction getDeclaredDirection()   { return declaredDirection; }
@@ -108,10 +115,6 @@ public final class ZoneInstance implements LivingObject {
     public List<CounterType> getCounters() { return new ArrayList<CounterType>(); }
     public boolean hasCounter(CounterType counter) { return false; }
     public boolean hasCounter(List<CounterType> counters) { return false; }
-    /** If a commander controls every card on a zone, they control the zone. If a zone is empty, it is neutral. */
-    public SideID getController() { if (cards.isEmpty()) return SideID.NEUTRAL; SideID x = SideID.NEUTRAL;
-        for (CardInstance card : cards) if (card.getController() != x && x == SideID.NEUTRAL) x = card.getController(); else return SideID.NEUTRAL; return x; }
-    public SideID getUser()             { return getController(); }
     public int getOriginalID()          { return instanceID * -1; }
     public int getInstanceID()          { return instanceID; }
     public List<TargetInstance> getTarget() { return target; }
@@ -147,12 +150,13 @@ public final class ZoneInstance implements LivingObject {
     public void removeCounter(CounterType counter, int amount) { throw new ClassCastException("Attempted to remove counter from " + this); }
     public void setPriority(int priority) { throw new ClassCastException("Attempted to set the priority of " + this); }
     public void setPosition(Position newPosition) { throw new ClassCastException("Attempted to set the position of " + this); }
-    public void setController(SideID newController) { this.controller = newController; } // remember to set this using the equation above in MATCH, after every gamestate change
-    public void setUser(SideID newUser)     { this.controller = newUser; }
+    public void setController(SideID newController) { throw new ClassCastException("Attempted to set the user of " + this); } // remember to set this using the equation above in MATCH, after every gamestate change
+    public void setUser(SideID newUser)     { this.user = newUser; }
     public void setX(int x)                 { Xvariable = x; }
     public void setQ(int q)                 { Qvariable = q; }
     public void setDeclaredNum(int d)       { declaredNum = d; }
     public void setDeclaredName(int d)      { declaredName = d; }
+    public void setDeclaredLane(int d)      { declaredLane = d; }
     public void setDeclaredAttribute(CardAttribute d) { declaredAttribute = d; }
     public void setDeclaredPile(Pile d)      { declaredPile = d; }
     public void setDeclaredDirection(Direction d) { declaredDirection = d; }

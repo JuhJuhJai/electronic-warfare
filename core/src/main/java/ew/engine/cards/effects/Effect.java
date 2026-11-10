@@ -147,13 +147,14 @@ public class Effect {
     }
 
 
-    /// A Strategic trigger may have its condition met between effects and resolve then. Normal triggers may not.
-    public static Effect TRIGGER_STRATEGIC(String effectText, boolean usableWhileShrouded, boolean usableBetweenEffects, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, usableWhileShrouded, usableBetweenEffects, EffectType.Trigger, conditions, cost, effect);
+    /// A Strategic trigger may have its condition met between changes and resolve then. Normal triggers may not.
+    /// Also adds optional.
+    public static Effect TRIGGER_STRATEGIC(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        return new Effect(effectText, usableWhileShrouded, true, EffectType.Trigger, Stream.of(List.of(Condition.OPTIONAL()), conditions).flatMap(List::stream).toList(), cost, effect);
     }
 
     public static Effect TRIGGER(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return TRIGGER_STRATEGIC(effectText, usableWhileShrouded, false, conditions, cost, effect);
+        return new Effect(effectText, usableWhileShrouded, false, EffectType.Trigger, conditions, cost, effect);
     }
 
     public static Effect TRIGGER(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
@@ -225,6 +226,7 @@ public class Effect {
 
 
     public static Effect OPTIONAL_CONTINUOUS(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        if (effect.stream().anyMatch(e -> e.duration.tickNum.getBaseValue() != 0)) throw new IllegalArgumentException("Optional Continuous effect (" + effect + ") doesn't have a duration.");
         return new Effect(effectText, usableWhileShrouded, true, EffectType.OptionalContinuous, conditions, cost, effect);
     }
 

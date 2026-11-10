@@ -11,7 +11,7 @@ import java.util.List;
 public record StateView(boolean gameGoing, int turn, Phase phase, TimingPoint timingPoint, boolean isBetweenEffects, boolean isInTriggerChain,
                         SideID winner, SideID firstOpportunity, SideID opportunityHolder, SideID firstTriggerOpportunity, SideID triggerOpportunity, SideID firstToPass,
                         List<List<GameEventView>> justHappened, List<DurationView> activeDuration,
-                        int selectedLane, List<Integer> resolvedLanes, List<EffectInstanceView> playerOneActionList, List<EffectInstanceView> playerTwoActionList) {
+                        int selectedLane, List<Integer> resolvedLanes, List<EffectInstanceView> playerOneRevealedActionList, List<EffectInstanceView> playerTwoRevealedActionList) {
     public StateView(GameState state, SideID sideFor, List<ContinuousInstance> continuous) {
         this(
             state.gameGoing, state.turn, state.phase, state.timingPoint, state.isBetweenEffects, state.isInTriggerChain,
@@ -20,8 +20,8 @@ public record StateView(boolean gameGoing, int turn, Phase phase, TimingPoint ti
                 new GameEventView(e, sideFor == SideID.ONE && e.getPlayer1Vis() || (sideFor == SideID.TWO || e.getPlayer2Vis()) || sideFor == SideID.NEUTRAL || sideFor == SideID.OMNI)).toList()).toList(),
             continuous.stream().filter(e -> (e.target() == null)).map(d -> new DurationView(d, 0)).toList(),
             state.selectedLane, state.getResolvedLanes(),
-            state.getPlayerOneActionList().stream().map(EffectInstanceView::new).toList(),
-            state.getPlayerTwoActionList().stream().map(EffectInstanceView::new).toList()
+            state.getPlayerOneChosenActionList().stream().map(EffectInstanceView::new).toList(),
+            state.getPlayerTwoChosenActionList().stream().map(EffectInstanceView::new).toList()
         );
     }
 }

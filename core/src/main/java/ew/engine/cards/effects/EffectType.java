@@ -1,7 +1,7 @@
 package ew.engine.cards.effects;
 
 public enum EffectType {
-    PlaceCost, ByEffectPlaceCost, UsingCardsPlaceCost,
+    PlaceCost,
     Unshroud,
     Placed,
     ConstantContinuous, // A continuous that ALWAYS applies (e.g. Your attacks gain 1 damage.) ("faster" than optional continuous.)

@@ -44,6 +44,7 @@ public final class CommanderInstance implements LivingObject {
     int Qvariable = 0;
     int declaredNum = 0;
     int declaredName = 0;
+    int declaredLane = 0;
     CardAttribute declaredAttribute = null;
     Pile declaredPile = null;
     Direction declaredDirection = null;
@@ -90,11 +91,11 @@ public final class CommanderInstance implements LivingObject {
     public long getPlayerCommanderID() { return playerCommanderID; }
     public int getMaterial()        { return material; }
     public LivingObject getSelf()   { return this; }
-    public String getOriginalName()         { return name; }
+    public String getName()         { return name; }
     public String getNameInstance()         { return name; }
-    public int getHealth()                  { return health; }
-    public int getHealthMaxInstance()       { return healthMaxInstance; }
+    public int getHealthInstance()                  { return health; }
     public int getHealthMax()               { return STARTING_HEALTH; }
+    public int getHealthMaxInstance()       { return healthMaxInstance; }
     public CardAttribute getOriginalAttribute() { return CardAttribute.None; }
     public CardAttribute getInstanceAttribute() { return CardAttribute.None; }
     public CardType getCardType()               { return CardType.COMMANDER; }
@@ -115,6 +116,7 @@ public final class CommanderInstance implements LivingObject {
     public int getQ()                   { return Qvariable; }
     public int getDeclaredNum()         { return declaredNum; }
     public int getDeclaredName()        { return declaredName; }
+    public int getDeclaredLane()        { return declaredLane; }
     public CardAttribute getDeclaredAttribute() { return declaredAttribute; }
     public Pile getDeclaredPile()               { return declaredPile; }
     public Direction getDeclaredDirection()     { return declaredDirection; }
@@ -209,6 +211,7 @@ public final class CommanderInstance implements LivingObject {
     public void setQ(int q)                 { Qvariable = q; }
     public void setDeclaredNum(int d)       { declaredNum = d; }
     public void setDeclaredName(int d)      { declaredName = d; }
+    public void setDeclaredLane(int d)  { declaredLane = d; }
     public void setDeclaredAttribute(CardAttribute d) { declaredAttribute = d; }
     public void setDeclaredPile(Pile d)      { declaredPile = d; }
     public void setDeclaredDirection(Direction d) { declaredDirection = d; }

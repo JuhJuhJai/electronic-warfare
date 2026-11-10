@@ -32,7 +32,7 @@ public enum EffectChangeType {
     SameFileTarget(2),           // 2+ targets: each in the same file as the first target
 
     // --- 3 Declare / Choose ---
-    DeclareNum(3), DeclareName(3), DeclareAttribute(3), DeclarePile(3), DeclareDirection(3),
+    DeclareNum(3), DeclareLane(3), DeclareName(3), DeclareAttribute(3), DeclarePile(3), DeclareDirection(3),
     DeclareRandomDirection(3),
     Choose1(3), Choose2(3), Choose3(3), RandomChoose1(3), RandomChoose2(3), RandomChoose3(3),
 
@@ -131,7 +131,9 @@ public enum EffectChangeType {
     // --- 24 Destroy ---
     Destroy(24), SendToDestroyed(24), DestroyMaterial(24),
     // --- 25 Change Control ---
+    /// Changes control, which allows the card to go back.
     GainControl(25),
+    /// Sets control, "stronger" than GainControl
     ControllerBecomesThisCardsUser(25),
     OwnerBecomesThisCardsUser(25),
     // --- 26 Add Name ---
@@ -149,7 +151,7 @@ public enum EffectChangeType {
     // --- 32 Remove Phase ---
     RemoveDrawPhase(32), RemoveBuildPhase(32), RemoveCombatPhase(32), RemoveAftermathPhase(32), RemoveCurrentPhase(32),
     // --- 33 Change Target ---
-    ChangeTarget(33),
+    ChangeToAnotherValidTarget(33),
     // --- 34 Change / Remove Name ---
     AddDoomedToName(34), AddVolcanicToName(34), RemoveName(34), CopyTargetsName(35),
     // --- 35 Change / Remove Effect ---
@@ -262,8 +264,4 @@ public enum EffectChangeType {
     public static List<EffectChangeType> fromDeclaredSimult(int simultNum) {
         return Arrays.stream(values()).filter(e -> e.getSimultNum() == simultNum).toList();
     }
-
-    /// A list of every EffectChangeType which can also be an optional continuous.
-    public final static List<EffectChangeType> optionalContinuousList = List.of(IncreaseAttackDamage, CardYouControlWouldBeNegatedDestroyThisCard,
-        YouWouldNegateACardAddThisCardToHand, ExcavateAddSiGNLtoExcavatedCardBeforeShuffle, ExcavateMore);
 }

@@ -2,6 +2,8 @@ package ew.server;
 
 import ew.engine.resolver.MatchFormat;
 import ew.playerData.Commander;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.ObjectMapper;
 
 import java.security.SecureRandom;
 import java.util.*;
@@ -15,6 +17,7 @@ public class Server {
     final SecureRandom random = new SecureRandom();
     long nextCommanderID = 1;
     long nextMatchID = 1;
+    static ObjectMapper mapper = new ObjectMapper();
 
     public Server() {
         commanderList.put(0L, new Commander(0L, "Admin"));

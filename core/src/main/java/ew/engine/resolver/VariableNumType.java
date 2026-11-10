@@ -27,6 +27,7 @@ public enum VariableNumType {
     DeclaredAttribute,
     DeclaredPile,
     DeclaredDirection,
+    DeclaredLane,
 
     // Below are types for derived values that may change automatically with the gamestate.
     // These can be displayed for the player as changing numbers.
@@ -34,8 +35,8 @@ public enum VariableNumType {
     PerUniqueDamagedTarget, // for Piranha
     PerCardThisCardUses,
     MinCardThisCardUses,
-    Precision,
-
+    UsersPrecision,
+    ThisCardsLanePos,
     ThisCardsEnergyCounters,
 
     // Below MUST resolve during resolution, as it checks something that can only happen during EffectChange

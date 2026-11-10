@@ -67,8 +67,10 @@ public final class GameState {
     // For Combat substate (selected/resolved lanes, action lists). Null while it's not the combat phase.
     public Integer selectedLane;
     List<Integer> resolvedLanes;
-    List<EffectInstance> playerOneActionList;
-    List<EffectInstance> playerTwoActionList;
+    List<EffectInstance> playerOneRemainingActionList;
+    List<EffectInstance> playerTwoRemainingActionList;
+    List<EffectInstance> playerOneChosenActionList;
+    List<EffectInstance> playerTwoChosenActionList;
 
     /** Most effects can't be used between the cost and effect of another effect, except triggers that unshroud and Continuous effects.*/
     public boolean isBetweenEffects = false;
@@ -95,8 +97,10 @@ public final class GameState {
 
     public CommanderInstance getCommander(SideID id) { return id == SideID.ONE ? playerOne : playerTwo; }
     public List<Integer> getResolvedLanes() { return resolvedLanes; }
-    public List<EffectInstance> getPlayerOneActionList() { return playerOneActionList; }
-    public List<EffectInstance> getPlayerTwoActionList() { return playerTwoActionList; }
+    public List<EffectInstance> getPlayerOneRemainingActionList() { return playerOneRemainingActionList; }
+    public List<EffectInstance> getPlayerTwoRemainingActionList() { return playerTwoRemainingActionList; }
+    public List<EffectInstance> getPlayerOneChosenActionList() { return playerOneChosenActionList; }
+    public List<EffectInstance> getPlayerTwoChosenActionList() { return playerTwoChosenActionList; }
 
     public List<Phase> getPhaseOrderInstance()   { return phaseOrderInstance; }
     public List<List<GameEvent>> getJustHappened() { return justHappened; }
@@ -111,18 +115,29 @@ public final class GameState {
     public void setSelectedLane(int laneSelection) { this.selectedLane = laneSelection; }
     public void setResolvedLanes(List<Integer> lanes) { this.resolvedLanes = lanes; }
     public void addResolvedLane(int lane) { this.resolvedLanes.add(lane); }
-    public void setPlayerOneActionList(List<EffectInstance> actionList) { this.playerOneActionList = actionList; }
-    public void setPlayerTwoActionList(List<EffectInstance> actionList) { this.playerTwoActionList = actionList; }
-    /** Removes the first action from both player's action lists. */
-    public void removeOneAction() { this.playerOneActionList.remove(0); this.playerTwoActionList.remove(0); }
+    public void setPlayerOneRemainingActionList(List<EffectInstance> actionList) { this.playerOneRemainingActionList = actionList; }
+    public void setPlayerTwoRemainingActionList(List<EffectInstance> actionList) { this.playerTwoRemainingActionList = actionList; }
+    /** Removes the first action from both player's action lists and adds it to the history of the action lists. */
+    public void removeOneAction() {
+        if (!playerOneRemainingActionList.isEmpty()) {
+            this.playerOneChosenActionList.add(playerOneRemainingActionList.get(0));
+            this.playerOneRemainingActionList.remove(0);
+        }
+        if (!playerTwoRemainingActionList.isEmpty()) {
+            this.playerTwoChosenActionList.add(playerTwoRemainingActionList.get(0));
+            this.playerTwoRemainingActionList.remove(0);
+        }
+    }
+    /** Sets every action list to null. */
+    public void clearActionList() { this.playerOneRemainingActionList = null; this.playerTwoRemainingActionList = null; this.playerTwoChosenActionList = null; this.playerOneChosenActionList = null; }
 
     public void setOriginalPhaseOrder(ArrayList<Phase> phaseOrderInstance) { this.phaseOrderInstance = phaseOrderInstance; }
     public void addJustHappened(List<GameEvent> simultaneousEffects) { justHappened.add(simultaneousEffects); }
     public void addJustHappened(GameEvent effect) { justHappened.add(List.of(effect)); }
     public void clearJustHappened() { this.justHappened = new ArrayList<>(); }
     public void setActiveDuration(List<ContinuousInstance> newEffects) { this.durationContinuous = newEffects; }
-    /** Sets selectedLane, resolvedLanes, playerOneActionList, and playerTwoActionList to null. */
-    public void resetCombatSubstate() { selectedLane = null; resolvedLanes = null; playerOneActionList = null; playerTwoActionList = null; }
+    /** Sets selectedLane, resolvedLanes, playerOneRemainingActionList, and playerTwoRemainingActionList to null. */
+    public void resetCombatSubstate() { selectedLane = null; resolvedLanes = null; playerOneRemainingActionList = null; playerTwoRemainingActionList = null; }
     public void setGameResult(List<GameResult> result) { this.gameResult = result; }
 
     /**

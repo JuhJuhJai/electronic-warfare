@@ -21,6 +21,12 @@ public enum TargetType {
     Target,
     ExceptUsersTargets,
     OccupyingTargetsZone,
+    /// Refers to everything that is being targeted by another thing
+    Targeted,
+    /// Refers to everything that is currently targeting something
+    Targeting,
+
+    TargetingZonesInDeclaredLane, // Basically exclusively for Wind Magician
 
     // Declared types also are used when a Declaration is made beforehand.
     DeclaredName,
@@ -68,6 +74,8 @@ public enum TargetType {
     CloseProductionZones,
     FarProductionZones,
 
+    ThisZone,
+    ExceptThisZone,
     ZonesAdjacentToThis,
     ZonesInThisLane,
     ZonesInThisFile,
@@ -76,6 +84,8 @@ public enum TargetType {
     ZonesToTheLeftOfThis,
     ZonesToTheRightOfThis,
 
+    TargetsZone,
+    ExceptTargetsZone,
     ZonesAdjacentToTarget,
     ZonesInTargetsLane,
     ZonesInTargetsFile,

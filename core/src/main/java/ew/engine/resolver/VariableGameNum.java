@@ -99,9 +99,9 @@ public class VariableGameNum {
         return VariableGameNum.Variable(0, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
     }
 
-    /** Sets the base value to 0, the modifier to 1, the minimum to 0 and the maximum to 99. */
+    /** Sets the base value to 0, the modifier to 0, the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(VariableNumType type) {
-        return VariableGameNum.Variable(0, type, 1, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+        return VariableGameNum.Variable(0, type, 0, VariableGameNum.ZERO(), VariableGameNum.Num(99));
     }
 
     /** When X has been defined before in the same effect, use this instead of defining X again. */
@@ -307,6 +307,10 @@ public class VariableGameNum {
                 v = user.getDeclaredDirection().toDeclared();
             }
 
+            case DeclaredLane -> {
+                v = user.getDeclaredLane();
+            }
+
             // Specific case
             case BonusOnOpponentsSide -> {
                 for (ZoneInstance zoneInstance : state.field.getSide(user.getController().opponentOf())) {
@@ -327,7 +331,7 @@ public class VariableGameNum {
                     .count());
             }
 
-            case Precision -> {
+            case UsersPrecision -> {
                 v = baseValue + state.getCommander(user.getUser()).getPrecision()
                     * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
             }
@@ -343,10 +347,18 @@ public class VariableGameNum {
             }
 
             case ThisTargetsOriginalHealth -> {
-                v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false) + target.stream().mapToInt(LivingObject::getHealth).sum();
+                v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false) + target.stream().mapToInt(LivingObject::getHealthInstance).sum();
             }
 
-            default -> throw new IllegalArgumentException("Unexpected VariableGameNum Type: " + type);
+            case ThisCardsLanePos -> {
+                v = user.getPosition().getLane() + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
+            }
+
+            case ThisCardsEnergyCounters -> {
+                v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
+            }
+
+            default -> throw new IllegalArgumentException("VariableGameNum type (" + type + ") not implemented.");
         }
 
         // --- Editing the number based on activeContinuous ---
@@ -357,7 +369,7 @@ public class VariableGameNum {
                 if (effectUsing.getEffectFrom().type == EffectType.Action) {
                     multMod /= e.getContinuousThatApplyOnObjects(target, activeContinuous, c ->
                         c.effect().getTypeInstance() == EffectChangeType.HalveDamageOnThis).size();
-                    // This means that, for the target to resolve correctly,
+                    // For the target to resolve correctly, damage must be calculated individually per target.
                 }
             }
         }

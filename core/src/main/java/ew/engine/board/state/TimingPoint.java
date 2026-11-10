@@ -57,10 +57,13 @@ public enum TimingPoint {
      */
     A2,
 
-    // Unshroud window, between the effect and cost.
-    U0;
+    /// Unshroud Window
+    U0,
+    /// Strategic Window
+    S0;
 
     public int toDeclared() {
         return this.ordinal();
     }
+    public boolean isInbetweenEffects() { return this == U0 || this == S0; }
 }
