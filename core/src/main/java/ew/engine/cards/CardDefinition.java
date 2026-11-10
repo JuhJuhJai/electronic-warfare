@@ -73,7 +73,7 @@ public class CardDefinition {
 
                 effects = new ArrayList<Effect>(Arrays.asList(
                     Effect.UNSHROUD(
-                        "Unshroud: Move this card forwards 1 zone.",
+                        "Move this card forwards 1 zone.",
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.MoveForwards, TargetType.Self, 1)
                         ))
@@ -227,7 +227,7 @@ public class CardDefinition {
 
                 effects = new ArrayList<Effect>(Arrays.asList(
                     Effect.UNSHROUD(
-                        "Unshroud: Move this card 1 zone forwards, backwards, left, or right.",
+                        "Move this card 1 zone forwards, backwards, left, or right.",
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.MoveAnyDirection, TargetType.Self, 1)
                         ))
@@ -319,7 +319,7 @@ public class CardDefinition {
 
                 effects = new ArrayList<Effect>(List.of(
                     Effect.UNSHROUD(
-                        "Unshroud: Destroy this card.",
+                        "Destroy this card.",
                         EffectChange.of(EffectChangeType.Destroy, TargetType.Self)
                     )
                 ));
@@ -665,7 +665,7 @@ public class CardDefinition {
                 );
 
                 effects = new ArrayList<Effect>(List.of(
-                    Effect.UNSHROUD("Unshroud: Move this card left or right 1 zone.",
+                    Effect.UNSHROUD("Move this card left or right 1 zone.",
                         EffectChange.of(EffectChangeType.MoveLeftOrRight, TargetType.Self, 1)),
                     Effect.TRIGGER_STRATEGIC("Strategic, if a card targets a zone(s) in this card's lane, except this card's zone, declare this card's lane and " +
                         "unshroud this card → change one of the targets in the declared lane to a different zone that would've been a possible target.",

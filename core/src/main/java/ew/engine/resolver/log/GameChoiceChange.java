@@ -30,11 +30,11 @@ public class GameChoiceChange {
         this.choiceInfo = choiceInfo;
     }
 
-    /** Chosen when the player using the change runs out of time to use it. Every choice has this as index 1. */
-    public static GameChoiceChange FAILED_USE() { return new GameChoiceChange(null, (List<LivingObject>) null, List.of(0));}
+    /// Chosen when the player using the change runs out of time to use it. Every choice has this as index 1.
+    public static GameChoiceChange FAILED_USE() { return new GameChoiceChange(null, (List<LivingObject>) null, List.of(0)); }
     public static GameChoiceChange NOT_USED() { return new GameChoiceChange(null, (List<LivingObject>) null, List.of(1)); }
     public static GameChoiceChange OPTIONAL(EffectChangeInstance effect) { return new GameChoiceChange(effect, (List<LivingObject>) null, List.of(2)); }
-    public static GameChoiceChange USE_STRATEGIC() { return new GameChoiceChange(null, (List<LivingObject>) null, List.of(3)); }
+    public static GameChoiceChange EFFECT_OPTIONAL() { return new GameChoiceChange(null, (List<LivingObject>) null, List.of(3)); }
 
 
     public boolean equals(Object other) {

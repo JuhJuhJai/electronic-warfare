@@ -6,6 +6,6 @@ import ew.engine.resolver.VariableGameNum;
 import java.util.List;
 
 public interface EffectStipulationObject extends EffectObject, ImmutableEffectStipulationObject {
-    void setTargetInstance(List<TargetType> newTargetReqs);
+    void setTargetRequirementsInstance(List<TargetType> newTargetReqs);
     void setStrengthInstance(VariableGameNum newStrength);
 }

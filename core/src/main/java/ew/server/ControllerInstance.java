@@ -1,5 +1,6 @@
 package ew.server;
 
+import ew.engine.cards.effects.SimultType;
 import ew.engine.resolver.log.GameChoice;
 import ew.engine.resolver.log.GameChoiceChange;
 import ew.playerData.Commander;
@@ -91,22 +92,26 @@ public class ControllerInstance {
      * available choices, returns a List of every choice made.
      */
     public List<GameChoiceChange> addChangeChoice(List<List<GameChoiceChange>> availableChoices) {
-        this.waitType = WaitType.ChangeChoice;
         GameChoiceChange[] changes = new GameChoiceChange[availableChoices.size()];
         // Add choices that don't need to be selected.
+        // For every choice
         for (int i = 0; i < availableChoices.size(); i++) {
-            if (availableChoices.get(i).size() == 1
-                && availableChoices.get(i).get(0).getChange().getType().getSimultNum() != 2) // Target
-                changes[i] = availableChoices.get(i).get(0);
+            if (availableChoices.get(i).size() == 1 // If there's only one choice
+                && availableChoices.get(i).get(0).getChange().getType().getSimultType() != SimultType.Target) // And that choice isn't a target
+                changes[i] = availableChoices.get(i).get(0); // Set changes for that choice
         }
 
         // Get choices that need to be selected
         List<List<GameChoiceChange>> neededChoices = new ArrayList<>();
         for (int i = 0; i < changes.length; i++) {
+            // Set needed choices for each choice that still needs to be selected
             if (changes[i] == null) neededChoices.add(availableChoices.get(i));
         }
 
+        // Set where the server sees the choice
+        this.waitType = WaitType.ChangeChoice;
         this.nextChangeChoice = neededChoices;
+        // Get response of choices
         final List<Integer> response = awaitResponse();
 
         // With the selected choices, add them back to changes

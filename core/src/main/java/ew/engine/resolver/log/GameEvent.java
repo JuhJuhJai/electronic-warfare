@@ -100,8 +100,8 @@ public class GameEvent {
     /** Returns the formatted information from this change to a player that has full information from the change. */
     public String toVisibleString() {
         return targetID <= 0 ? // if it targets the gamestate or doesn't have a target
-            change.getTypeInstance().toString()
-            : change.getTypeInstance() + " targeting " + targetName + " (" + targetID + ") with strength " + eventInfo.get(0);
+            change.toString()
+            : change + " targeting " + targetName + " (" + targetID + ") with strength " + eventInfo.get(0);
     }
 
     /* Incomplete. Must know whether to return an empty String or to return whether "something happened you have less information on"

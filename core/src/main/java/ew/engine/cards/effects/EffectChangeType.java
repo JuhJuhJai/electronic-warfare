@@ -238,17 +238,17 @@ public enum EffectChangeType {
     /// For when two+ cards are on the same zone, and one can't ride the other
     rideDestruction(0);
 
-    private final int simultNum;
+    private final SimultType simultNum;
 
     EffectChangeType(int s) {
-        this.simultNum = s;
+        this.simultNum = SimultType.get(s);
     }
 
     /**
      * The simultaneity number of this change in the Simultaneous Resolution Order (CR13.5.3).
      * 0 means the change is not part of the ordered resolution (continuous / system changes).
      */
-    public int getSimultNum() {
+    public SimultType getSimultType() {
         return simultNum;
     }
 
@@ -260,8 +260,19 @@ public enum EffectChangeType {
         };
     }
 
-    /** Returns every EffectChangeType whose SimultNum matches with the given simultNum. */
-    public static List<EffectChangeType> fromDeclaredSimult(int simultNum) {
-        return Arrays.stream(values()).filter(e -> e.getSimultNum() == simultNum).toList();
+    /** Returns every EffectChangeType whose SimultType matches with the given SimultType. */
+    public static List<EffectChangeType> fromDeclaredSimult(SimultType type) {
+        return Arrays.stream(values()).filter(e -> e.getSimultType() == type).toList();
+    }
+
+    public static List<EffectChangeType> targetsGamestate() {
+        return Arrays.asList(EffectChangeType.beginBuildPhase, EffectChangeType.endBuildPhase,
+            EffectChangeType.beginDrawPhase, EffectChangeType.endDrawPhase,
+            EffectChangeType.beginCombatPhase, EffectChangeType.endCombatPhase,
+            EffectChangeType.beginAftermathPhase, EffectChangeType.endAftermathPhase,
+            EffectChangeType.AddDrawPhase, EffectChangeType.AddBuildPhase,
+            EffectChangeType.AddCombatPhase, EffectChangeType.AddAftermathPhase,
+            EffectChangeType.RemoveDrawPhase, EffectChangeType.RemoveBuildPhase,
+            EffectChangeType.RemoveCombatPhase, EffectChangeType.RemoveAftermathPhase);
     }
 }

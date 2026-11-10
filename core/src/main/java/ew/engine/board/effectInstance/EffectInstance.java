@@ -31,6 +31,7 @@ public class EffectInstance extends Effect implements EffectObject {
     final int effectInstanceID;
     int timesUsedThisTurn = 0;
     boolean isNegated = false;
+    boolean isOptionalInstance;
     boolean usableWhileShroudedInstance;
     boolean usableBetweenEffectsInstance;
 
@@ -41,14 +42,26 @@ public class EffectInstance extends Effect implements EffectObject {
         return ((EffectInstance) other).getEffectID() == effectInstanceID;
     }
 
-    public boolean typeEquals(EffectObject other) {
-        if (!(other instanceof EffectInstance)) return false;
-        return ((EffectInstance) other).getType() == type;
-    }
-
     @Override
     public String toString() {
-        return getEffectID() + ": " + getEffectText();
+        StringBuilder builder = new StringBuilder();
+
+        if (timesUsedThisTurn != 0) builder.append("[Used: ").append(timesUsedThisTurn).append("] "); // Append uses
+        builder.append(type.toString()).append(": "); // Append type
+
+        // Append effect text (This doesn't allow for effects to have instanced text resolution and is a placeholder until then.)
+        builder.append(getEffectText());
+        /*
+        // Append conditions (there must be conditions)
+        List<String> conditions = instanceConditions.stream().map(Object::toString).toList();
+        builder.append(" (Conditions: ");
+        for (int i = 0; i < conditions.size(); i++) {
+            builder.append(conditions.get(i));
+            if (i < conditions.size() - 1) builder.append(", ");
+        }
+        builder.append(") ");
+         */
+        return builder.toString();
     }
 
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
@@ -60,6 +73,7 @@ public class EffectInstance extends Effect implements EffectObject {
     public int getEffectID() { return effectInstanceID; }
     public int getTimesUsedThisTurn() { return timesUsedThisTurn; }
     public boolean isNegated() { return isNegated; }
+    public boolean isOptionalInstance() { return isOptionalInstance; }
     public boolean isUsableBetweenEffectsInstance() { return usableBetweenEffectsInstance; }
     public boolean isUsableWhileShroudedInstance() { return usableWhileShroudedInstance; }
 
@@ -72,13 +86,14 @@ public class EffectInstance extends Effect implements EffectObject {
     public void setUser(LivingObject newUser) { this.user = newUser; }
     public void setUsableBetweenEffectsInstance(boolean usableBetweenEffects) { this.usableBetweenEffectsInstance = usableBetweenEffects; }
     public void setUsableWhileShroudedInstance(boolean usableWhileShrouded) { this.usableWhileShroudedInstance = usableWhileShrouded; }
+    public void setIsOptionalInstance(boolean optional) { this.usableWhileShroudedInstance = optional; }
 
     public boolean equals(EffectInstance other) {
         return this.getCostChanges().equals(other.getCostChanges()) && this.getEffectChanges().equals(other.getEffectChanges());
     }
 
     public EffectInstance(Effect effect, LivingObject owner, AtomicInteger nextEffectIDs) {
-        super (effect.getEffectText(), effect.isUsableWhileShrouded(), effect.isUsableBetweenEffects(), effect.getType(), effect.getConditions(), effect.getCostChanges(), effect.getEffectChanges());
+        super (effect.getEffectText(), effect.isOptional(), effect.isUsableWhileShrouded(), effect.isUsableBetweenEffects(), effect.getType(), effect.getConditions(), effect.getCostChanges(), effect.getEffectChanges());
         this.owner = owner;
         this.user = owner;
         this.effectInstanceID = nextEffectIDs.getAndIncrement();

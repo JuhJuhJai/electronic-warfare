@@ -1,6 +1,7 @@
 package ew.engine.board.effectInstance;
 
 import ew.engine.board.*;
+import ew.engine.cards.effects.ConditionType;
 import ew.engine.cards.effects.EffectChange;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.cards.effects.TargetType;
@@ -27,24 +28,53 @@ public class ImmutableEffectChangeInstance extends EffectChange implements Immut
     final EffectInstance changeFrom;
     final LivingObject user;
     final int effectInstanceID; // effectID's can conflict with living objects. They aren't living objects.
-    final int timesUsed;
+    final int timesUsedThisTurn;
     final boolean isNegated;
 
-    public boolean typeEquals(EffectObject other) {
-        if (!(other instanceof EffectChangeInstance)) return false;
-        return ((EffectChangeInstance) other).getTypeInstance() == typeInstance;
+    public String toString() {
+        StringBuilder builder = new StringBuilder();
+        if (isNegated) builder.append("[NEGATED] ");
+        if (timesUsedThisTurn != 0) builder.append("[Uses: ").append(timesUsedThisTurn).append("] ");
+        builder.append(typeInstance.toString()).append(" ").append(strengthInstance.toString()).append(" "); // Always append type and strength
+
+        List<String> conditions = instanceConditions.stream().map(Object::toString).toList();
+        if (!conditions.isEmpty()) { // It has conditions
+            builder.append("(Conditions: ");
+            for (int i = 0; i < conditions.size(); i++) {
+                builder.append(conditions.get(i));
+                if (i < conditions.size() - 1) builder.append(", ");
+            }
+            builder.append(")");
+        }
+
+        List<String> targets = targetRequirementsInstance.stream().map(Object::toString).toList();
+        if (!targets.isEmpty()) { // It has targets
+            builder.append(" on ");
+            for (int i = 0; i < targets.size(); i++) {
+                builder.append(targets.get(i));
+                if (i < targets.size() - 1) builder.append(" && ");
+            }
+        } // If it doesn't
+        else builder.append(" on the GameState");
+
+        // If it has a duration
+        if (durationInstance.getTicksOn().get(0).getType() != ConditionType.TRUE) {
+            builder.append(" for ").append(durationInstance);
+        }
+        return builder.toString();
     }
+
 
     public EffectInstance getEffectFrom() { return changeFrom; }
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectChangeType getTypeInstance() { return typeInstance; }
-    public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
+    public List<TargetType> getTargetRequirementsInstance() { return targetRequirementsInstance; }
     public VariableGameNum getStrengthInstance() { return strengthInstance; }
     public EffectDurationInstance getDurationInstance() { return durationInstance; }
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsedThisTurn() { return timesUsed; }
+    public int getTimesUsedThisTurn() { return timesUsedThisTurn; }
     public boolean isNegated() { return isNegated; }
     public EffectChangeInstance getEffectChangeFrom() { return referenceChange; }
     public boolean isCost() { return this.getEffectFrom().getInstanceCost().stream().anyMatch(c -> c.getEffectID() == this.effectInstanceID); }
@@ -63,10 +93,10 @@ public class ImmutableEffectChangeInstance extends EffectChange implements Immut
         this.user = reference.getUser();
         this.effectInstanceID = reference.getEffectID();
         this.typeInstance = reference.getTypeInstance();
-        this.targetRequirementsInstance = List.copyOf(reference.getTargetInstance());
+        this.targetRequirementsInstance = List.copyOf(reference.getTargetRequirementsInstance());
         this.strengthInstance = VariableGameNum.Copy(reference.getStrengthInstance());
         this.durationInstance = new EffectDurationInstance(reference.getDurationInstance());
-        this.timesUsed = reference.getTimesUsedThisTurn();
+        this.timesUsedThisTurn = reference.getTimesUsedThisTurn();
         this.isNegated = reference.isNegated();
         this.isUsableBetweenEffectsInstance = reference.isUsableBetweenEffectsInstance();
         this.isUsableWhileShroudedInstance = reference.isUsableWhileShroudedInstance();

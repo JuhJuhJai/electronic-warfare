@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface ImmutableEffectObject {
     boolean equals(Object other);
-    boolean typeEquals(EffectObject other);
+
     int hashCode();
     String toString();
 

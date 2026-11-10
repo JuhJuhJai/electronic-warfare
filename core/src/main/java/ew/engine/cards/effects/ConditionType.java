@@ -44,8 +44,6 @@ public enum ConditionType {
     CombatPhaseEnds,
     AftermathPhaseBegins,
     AftermathPhaseEnds,
-    /** Must be the last condition for any effect. */
-    Strategic, // The player chose to use it.
 
     PhaseBegins,
     PhaseEnds,

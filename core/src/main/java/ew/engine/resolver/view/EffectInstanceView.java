@@ -8,7 +8,7 @@ public record EffectInstanceView(int effectID, String view, List<ConditionView> 
     public EffectInstanceView(EffectInstance check) {
         this(
             check.getEffectID(),
-            check.toString(), // Includes the conditions on the effect.
+            check.toString(),
             check.getInstanceConditions().stream().map(ConditionView::new).toList(),
             check.getInstanceCost().stream().map(EffectChangeView::new).toList(),
             check.getInstanceEffectChanges().stream().map(EffectChangeView::new).toList()

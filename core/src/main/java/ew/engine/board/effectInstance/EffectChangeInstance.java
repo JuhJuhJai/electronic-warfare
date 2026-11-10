@@ -1,10 +1,7 @@
 package ew.engine.board.effectInstance;
 
 import ew.engine.board.*;
-import ew.engine.cards.effects.Condition;
-import ew.engine.cards.effects.EffectChange;
-import ew.engine.cards.effects.EffectChangeType;
-import ew.engine.cards.effects.TargetType;
+import ew.engine.cards.effects.*;
 import ew.engine.resolver.VariableGameNum;
 
 import java.util.ArrayList;
@@ -22,7 +19,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     final EffectInstance effectChangeFrom;
     LivingObject user;
     final int effectInstanceID; // effectID's can conflict with living objects. They aren't living objects.
-    int timesUsed = 0;
+    int timesUsedThisTurn = 0;
     boolean isNegated = false;
 
     @Override
@@ -30,10 +27,37 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
         if (!(other instanceof EffectChangeInstance)) return false;
         return ((EffectChangeInstance) other).getEffectID() == effectInstanceID;
     }
+    public String toString() {
+        StringBuilder builder = new StringBuilder();
+        if (isNegated) builder.append("[NEGATED] ");
+        if (timesUsedThisTurn != 0) builder.append("[Uses: ").append(timesUsedThisTurn).append("] ");
+        builder.append(typeInstance.toString()).append(" ").append(strengthInstance.toString()).append(" "); // Always append type and strength
 
-    public boolean typeEquals(EffectObject other) {
-        if (!(other instanceof EffectChangeInstance)) return false;
-        return ((EffectChangeInstance) other).getTypeInstance() == typeInstance;
+        List<String> conditions = instanceConditions.stream().map(Object::toString).toList();
+        if (!conditions.isEmpty()) { // It has conditions
+            builder.append("(Conditions: ");
+            for (int i = 0; i < conditions.size(); i++) {
+                builder.append(conditions.get(i));
+                if (i < conditions.size() - 1) builder.append(", ");
+            }
+            builder.append(")");
+        }
+
+        List<String> targets = targetRequirementsInstance.stream().map(Object::toString).toList();
+        if (!targets.isEmpty()) { // It has targets
+            builder.append(" on ");
+            for (int i = 0; i < targets.size(); i++) {
+                builder.append(targets.get(i));
+                if (i < targets.size() - 1) builder.append(" && ");
+            }
+        } // If it doesn't
+        else builder.append(" on the GameState");
+
+        // If it has a duration
+        if (durationInstance.getTicksOn().get(0).getType() != ConditionType.TRUE) {
+            builder.append(" for ").append(durationInstance);
+        }
+        return builder.toString();
     }
 
     public boolean equalsType(EffectChangeInstance other) {
@@ -43,13 +67,13 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
     public EffectInstance getEffectFrom() { return effectChangeFrom; }
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectChangeType getTypeInstance() { return typeInstance; }
-    public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
+    public List<TargetType> getTargetRequirementsInstance() { return targetRequirementsInstance; }
     public VariableGameNum getStrengthInstance() { return strengthInstance; }
     public EffectDurationInstance getDurationInstance() { return durationInstance; }
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsedThisTurn() { return timesUsed; }
+    public int getTimesUsedThisTurn() { return timesUsedThisTurn; }
     public boolean isNegated() { return isNegated; }
     public EffectChangeInstance getEffectChangeFrom() { return this; }
     public boolean isCost() { return this.getEffectFrom().getInstanceCost().contains(this); }
@@ -58,11 +82,11 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
     public void setTypeInstance(EffectChangeType effectChangeType) { this.typeInstance = effectChangeType; }
-    public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
+    public void setTargetRequirementsInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
     public void setStrengthInstance(VariableGameNum newStrength) { this.strengthInstance = newStrength; }
     public void setDurationInstance(EffectDurationInstance newDuration) { this.durationInstance = newDuration; }
-    public void incrementTimesUsed() { ++timesUsed; }
-    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsed = timesUsedThisTurn; }
+    public void incrementTimesUsed() { ++timesUsedThisTurn; }
+    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsedThisTurn = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
 
@@ -99,7 +123,7 @@ public final class EffectChangeInstance extends EffectChange implements EffectSt
             instanceConditions.add(new ConditionInstance(condition));
         }
         this.durationInstance = new EffectDurationInstance(copyChange.getDurationInstance());
-        this.timesUsed = copyChange.getTimesUsedThisTurn();
+        this.timesUsedThisTurn = copyChange.getTimesUsedThisTurn();
         this.isNegated = copyChange.isNegated;
     }
 }

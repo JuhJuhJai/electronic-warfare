@@ -19,7 +19,7 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
     final EffectChangeInstance effectChangeFrom;
     LivingObject user;
     final int effectInstanceID;
-    int timesUsed = 0;
+    int timesUsedThisTurn = 0;
     boolean isNegated = false;
 
     @Override
@@ -27,20 +27,52 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
         if (!(other instanceof EffectDurationInstance)) return false;
         return ((EffectDurationInstance) other).getEffectID() == effectInstanceID;
     }
-    public boolean typeEquals(EffectObject other) {
-        if (!(other instanceof EffectDurationInstance)) return false;
-        return ((EffectDurationInstance) other).getTicksOnInstance() == ticksInstance;
+
+    public String toString() {
+        if (ticksInstance.get(0).typeInstance == ConditionType.TRUE) return "";
+        StringBuilder builder = new StringBuilder();
+
+        builder.append("Ticks [").append(strengthInstance).append("] ");
+        List<String> ticks = ticksInstance.stream().map(Object::toString).toList();
+        builder.append("(Occurs: ");
+        for (int i = 0; i < ticks.size(); i++) {
+            builder.append(ticks.get(i));
+            if (i < ticks.size() - 1) builder.append(", ");
+        }
+        builder.append(")");
+
+        List<String> conditions = instanceConditions.stream().map(Object::toString).toList();
+        if (!conditions.isEmpty()) { // It has conditions
+            builder.append("(Ends if: ");
+            for (int i = 0; i < conditions.size(); i++) {
+                builder.append(conditions.get(i));
+                if (i < conditions.size() - 1) builder.append(", ");
+            }
+            builder.append(")");
+        }
+
+        List<String> targets = targetRequirementsInstance.stream().map(Object::toString).toList();
+        if (!targets.isEmpty()) { // It has targets
+            builder.append(" checks ");
+            for (int i = 0; i < targets.size(); i++) {
+                builder.append(targets.get(i));
+                if (i < targets.size() - 1) builder.append(" && ");
+            }
+        } // If it doesn't
+        else builder.append(" on the GameState");
+
+        return builder.toString();
     }
 
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectInstance getEffectFrom() { return effectChangeFrom.getEffectFrom(); }
     public List<ConditionInstance> getTicksOnInstance() { return ticksInstance; }
-    public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
+    public List<TargetType> getTargetRequirementsInstance() { return targetRequirementsInstance; }
     public VariableGameNum getStrengthInstance() { return strengthInstance; }
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsedThisTurn() { return timesUsed; }
+    public int getTimesUsedThisTurn() { return timesUsedThisTurn; }
     public boolean isNegated() { return isNegated; }
     public EffectChangeInstance getEffectChangeFrom() { return effectChangeFrom; }
     public boolean isCost() {
@@ -53,11 +85,11 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
     public boolean isUsableWhileShroudedInstance() { return effectChangeFrom.isUsableWhileShroudedInstance(); }
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
-    public void incrementTimesUsed() { ++timesUsed; }
-    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsed = timesUsedThisTurn; }
+    public void incrementTimesUsed() { ++timesUsedThisTurn; }
+    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsedThisTurn = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
-    public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
+    public void setTargetRequirementsInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
     public void setStrengthInstance(VariableGameNum newStrength) { this.strengthInstance = newStrength; }
 
     public EffectDurationInstance(EffectDuration duration, LivingObject owner, AtomicInteger nextEffectIDs, EffectChangeInstance changeFrom) {
@@ -79,14 +111,14 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
 
     public EffectDurationInstance(EffectDurationInstance copyInstance) {
         super(copyInstance.getDurationCondition(), copyInstance.getTicksOn(), copyInstance.getStrength());
-        this.targetRequirementsInstance = copyInstance.getTargetInstance();
+        this.targetRequirementsInstance = copyInstance.getTargetRequirementsInstance();
         this.strengthInstance = copyInstance.getStrengthInstance();
         this.ticksInstance = copyInstance.getTicksOnInstance();
         this.owner = copyInstance.getOwner();
         this.user = copyInstance.getUser();
         this.instanceConditions = copyInstance.getInstanceConditions();
         this.effectInstanceID = copyInstance.getEffectID();
-        this.timesUsed = copyInstance.getTimesUsedThisTurn();
+        this.timesUsedThisTurn = copyInstance.getTimesUsedThisTurn();
         this.isNegated = copyInstance.isNegated();
         this.effectChangeFrom = copyInstance.getEffectChangeFrom();
     }

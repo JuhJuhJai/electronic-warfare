@@ -66,6 +66,7 @@ public class FullGameStateView {
         this.info = new FullStateInfo(visibleCommanders, visibleZones, visibleCards, visibleState);
     }
 
+    /// Returns every duration that targets the given LivingObject
     private static List<DurationView> i(Engine engine, LivingObject view, List<ContinuousInstance> duration) {
         return engine.getContinuousThatApplyOnObject(view, duration).stream().map(c -> new DurationView(c, view.getInstanceID())).toList();
     }
