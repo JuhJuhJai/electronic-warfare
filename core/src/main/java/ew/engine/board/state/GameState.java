@@ -82,14 +82,14 @@ public final class GameState {
         this.playerOne = new CommanderInstance(goingFirst, nextLivingID, nextEffectID);
         for (Map.Entry<CardStored, Integer> entry : goingFirstDeck.getCards().entrySet()) {
             for (int i = entry.getValue(); i > 0; i--) {
-                playerOne.getDeck().contents.add(new CardInstance(playerOne, entry.getKey(), nextLivingID, nextEffectID));
+                playerOne.getDeck().contents.add(CardInstance.of(playerOne, entry.getKey(), nextLivingID, nextEffectID));
             }
         }
 
         this.playerTwo = new CommanderInstance(goingSecond, nextLivingID, nextEffectID);
         for (Map.Entry<CardStored, Integer> entry : goingSecondDeck.getCards().entrySet()) {
             for (int i = entry.getValue(); i > 0; i--) {
-                playerTwo.getDeck().contents.add(new CardInstance(playerTwo, entry.getKey(), nextLivingID, nextEffectID));
+                playerTwo.getDeck().contents.add(CardInstance.of(playerTwo, entry.getKey(), nextLivingID, nextEffectID));
             }
         }
         field = new Field(nextLivingID);

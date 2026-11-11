@@ -18,6 +18,9 @@ import java.util.stream.Stream;
  */
 public final class CommanderInstance implements LivingObject {
 
+    private final static List<AffectingType> affecting = List.of(AffectingType.Commander, AffectingType.CardOrCommander);
+    public List<AffectingType> affects() { return affecting; }
+
     final long playerCommanderID;
 
     public static final int STARTING_HEALTH = 20;

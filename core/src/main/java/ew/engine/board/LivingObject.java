@@ -4,6 +4,7 @@ import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.*;
 import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardType;
+import ew.engine.cards.effects.AffectingType;
 import ew.engine.cards.effects.Effect;
 
 import java.util.List;
@@ -15,6 +16,7 @@ public interface LivingObject {
     boolean equals(Object other);
     int hashCode();
     String toString();
+    List<AffectingType> affects();
 
     CardType getCardType();
     CardType getCardTypeInstance();

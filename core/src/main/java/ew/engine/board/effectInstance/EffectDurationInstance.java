@@ -10,6 +10,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Class that saves the duration of effectChanges that have a duration. */
 public final class EffectDurationInstance extends EffectDuration implements EffectStipulationObject {
+    private final static List<AffectingType> affecting = List.of(AffectingType.Duration);
+    public List<AffectingType> affects() { return affecting; }
+
     List<ConditionInstance> instanceConditions;
     List<ConditionInstance> ticksInstance;
     List<TargetType> targetRequirementsInstance;

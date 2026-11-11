@@ -1,10 +1,7 @@
 package ew.engine.board.effectInstance;
 
 import ew.engine.board.*;
-import ew.engine.cards.effects.ConditionType;
-import ew.engine.cards.effects.EffectChange;
-import ew.engine.cards.effects.EffectChangeType;
-import ew.engine.cards.effects.TargetType;
+import ew.engine.cards.effects.*;
 import ew.engine.resolver.VariableGameNum;
 
 import java.util.ArrayList;
@@ -15,6 +12,9 @@ import java.util.List;
  * Has all getter functions from EffectChangeInstance
  */
 public class ImmutableEffectChangeInstance extends EffectChange implements ImmutableEffectStipulationObject {
+    private final static List<AffectingType> affecting = List.of(AffectingType.EffectChange);
+    public List<AffectingType> affects() { return affecting; }
+
     final EffectChangeType typeInstance;
     final List<TargetType> targetRequirementsInstance;
     final VariableGameNum strengthInstance;

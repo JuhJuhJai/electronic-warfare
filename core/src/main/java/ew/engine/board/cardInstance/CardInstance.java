@@ -8,6 +8,7 @@ import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardRarity;
 import ew.engine.cards.CardType;
+import ew.engine.cards.effects.AffectingType;
 import ew.engine.cards.effects.Effect;
 import ew.playerData.CardModifier;
 import ew.playerData.CardStored;
@@ -25,6 +26,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * {@code GameState.view(PlayerId)}) is built by asking each card for its viewer-visible form.
  */
 public final class CardInstance implements LivingObject {
+    private final static List<AffectingType> affecting = List.of(AffectingType.Card, AffectingType.CardOrCommander);
+    public List<AffectingType> affects() { return affecting; }
+
     final int cardID;
     final CardRarity rarity;
     final String cardArt;
@@ -85,8 +89,16 @@ public final class CardInstance implements LivingObject {
 
     CardInstance thisCardsRider = null;
 
-    public CardInstance(CommanderInstance owner, CardStored card, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
-        CardDefinition reference = new CardDefinition(card.cardID());
+    public static CardInstance of(CommanderInstance owner, CardStored card, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
+        return new CardInstance(owner, CardDefinition.defineFromID(card.cardID()), card.modifier(), nextCardIDs, nextEffectIDs);
+    }
+
+    /// Sets CardModifier to normal, which is the modifier for cards made during the course of the game.
+    public static CardInstance token(CommanderInstance owner, CardDefinition newCard, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
+        return new CardInstance(owner, newCard, CardModifier.NORMAL, nextCardIDs, nextEffectIDs);
+    }
+
+    private CardInstance(CommanderInstance owner, CardDefinition reference, CardModifier mod, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
         this.cardID = reference.cardID;
         this.rarity = reference.rarity;
         this.cardArt = reference.cardArt;
@@ -112,48 +124,10 @@ public final class CardInstance implements LivingObject {
         this.position = owner.getSide() == SideID.ONE ?
             Position.Pile(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().contents.size())
             : Position.Pile(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().contents.size());
-        this.modifier = card.modifier();
+        this.modifier = mod;
         this.cardInstanceId = this.cardPriority = nextCardIDs.getAndIncrement();
         this.instancedPlaceCost = new EffectInstance(placeCost, this, nextEffectIDs);
         for (Effect effect : effects) instancedEffects.add(new EffectInstance(effect, this, nextEffectIDs));
-    }
-
-    /** Used for cards that are made during the duration of the game, usually tokens. */
-    private CardInstance(CommanderInstance owner, int cardDefinitionID, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
-        CardDefinition reference = new CardDefinition(cardDefinitionID);
-        this.cardID = reference.cardID;
-        this.rarity = reference.rarity;
-        this.cardArt = reference.cardArt;
-        this.name = reference.name;
-        this.type = reference.type;
-        this.attribute = reference.attribute;
-        this.healthMax = reference.health;
-        this.isOriginallyToken = reference.isToken;
-        this.isDecisive = reference.isDecisive;
-        this.placeCost = reference.placeCost;
-        this.effects = reference.effects;
-
-        this.typeInstance = type;
-        this.healthInstance = healthMax;
-        this.attributeInstance = attribute;
-        this.nameInstance = name;
-        this.isTokenInstance = isOriginallyToken;
-        this.isDecisiveInstance = isDecisive;
-
-        this.owner = owner;
-        this.ownerInstance = owner.getUser();
-        this.user = owner.getSide();
-        this.position = owner.getSide() == SideID.ONE ?
-            Position.Pile(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().contents.size())
-            : Position.Pile(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().contents.size());
-        this.modifier = CardModifier.NORMAL;
-        this.cardInstanceId = this.cardPriority = nextCardIDs.getAndIncrement();
-        this.instancedPlaceCost = new EffectInstance(placeCost, this, nextEffectIDs);
-        for (Effect effect : effects) instancedEffects.add(new EffectInstance(effect, this, nextEffectIDs));
-    }
-
-    public static CardInstance TOKEN(CommanderInstance owner, int cardDefinitionID, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
-        return new CardInstance(owner, cardDefinitionID, nextCardIDs, nextEffectIDs);
     }
 
     public LivingObject getSelf() { return this; }

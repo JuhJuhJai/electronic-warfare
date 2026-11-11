@@ -169,39 +169,58 @@ public enum EffectChangeType {
 
     // --- Continuous effects ---
     // Simult num represents which Type the continuous affects:
-    // (-1 state) (-2 LivingObject) (-3 EffectInstance) (-4 ConditionInstance on the Effect) (-5 EffectChange) (-6 Variable Game Num)
-    Production(-1),
-    /// Refers only to being not usable to place other cards
+    // (0 state)
+    // Only the phase is altered. Those are in the simultaneous resolution order.
 
-    NotUsable(-2),
-    NotTargetable(-2),
-    NotPlaceable(-2),
-    NotDamageable(-2),
-    IncreaseHandSize(-2), // On a commander
+
+    // -(CommanderInstance)-
+    Production(0),
+    IncreaseHandSize(0),
+
+    // -(Card)-
+    NotPlaceable(0),
     /// Should never be written by itself, should only be defined implicitly using Effect.RIDEABLE
-    Rideable(-2),
+    Rideable(0),
 
+    // -(Zone)-
+    CannotMoveOntoZone(0),
+
+    // -(Card And Commander)-
+    /// Refers only to being not usable to place other cards
+    NotUsable(0),
+    NotTargetable(0),
+    NotDamageable(0),
+
+
+    // -(Living Object)- (I'm not sure what would actually reasonably affect all 3.
+
+
+    // -(EffectInstance)-
     /// Adds an EffectChange to the end of the effect that adds SiGNL to excavated
-    ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(-3),
-    IncreaseAttackDamage(-3), // If it mentions the type that it affects, then it's scope is EffectInstance.
+    ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(0),
+    IncreaseAttackDamage(0), // If it mentions the type that it affects, then it's scope is EffectInstance.
     // Adds that it can be used in [position] - doesn't replace the normal activation position
-    TriggersCanBeUsedInHand(-3),
-    ActivatableCanBeUsedInHand(-3),
-    WhileDestroyedActivatableAlsoUsableWhileDiscarded(-3),
-    RemoveNonMaterialPlacementRequirement(-3),
+    TriggersCanBeUsedInHand(0),
+    ActivatableCanBeUsedInHand(0),
+    WhileDestroyedActivatableAlsoUsableWhileDiscarded(0),
+    RemoveNonMaterialPlacementRequirement(0),
 
-    OneLessRequiredInOpenField(-4),
-    DamagingCardRequirementAutoMet(-4),
+    // -(ConditionInstance)-
+    OneLessRequiredInOpenField(0),
+    DamagingCardRequirementAutoMet(0),
 
-    EditOpenMindTokenToBeForAnyToken(-5),
-    ExcavateMore(-5),
-    YouWouldNegateACardAddThisCardToHand(-5),
-    CardYouControlWouldBeNegatedDestroyThisCard(-5),
+    // -(EffectChange)-
+    EditOpenMindTokenToBeForAnyToken(0),
+    ExcavateMore(0),
+    YouWouldNegateACardAddThisCardToHand(0),
+    CardYouControlWouldBeNegatedDestroyThisCard(0),
 
+    // -(Variable Game Num)-
     // "Variable Game Num" refers to continuous that are checked for by variable game num as they resolve,
-    // the engine does not check these. VariableGameNum may be edited by the continuous above.
-    // The difference here is that there's no visible sign to change on the object - but things targeting it are affected.
-    HalveDamageOnThis(-6),
+    // checked by getNum. This is only useful for effects that change variable game num based on what the
+    // effect using them does, rather than what the effect is.
+    HalveDamageOnThis(0),
+
 
     // --- System Game Flow Changes (all begin with a lowercase letter) ---
     matchStart(0), matchEnd(0), surrender(0), disconnect(0),

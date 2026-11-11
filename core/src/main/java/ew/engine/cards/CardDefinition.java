@@ -8,7 +8,23 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public class CardDefinition {
+public enum CardDefinition {
+    EmptyCard,
+    PikeTrooper,
+    BombardWagon,
+    IronSmelter,
+    SolarCollector,
+    Piranha,
+    BackroomDealer,
+    ConspiracyToken,
+    Gadget,
+    RawAllConsumer,
+    Plantsheep,
+    Raptor,
+    TradeElephant,
+    WindMagician,
+    ;
+
     public final int cardID;
     public final CardRarity rarity;
     public final String cardArt;
@@ -21,12 +37,10 @@ public class CardDefinition {
     public final Effect placeCost;
     public final List<Effect> effects;
 
-    public CardDefinition(int cardID) {
-        this.cardID = cardID;
-        switch(cardID) {
-            case 0 -> {
+    CardDefinition() {
+        switch(name()) {
+            case "EmptyCard" -> {
                 rarity = CardRarity.COMMON;
-                cardArt = "Card Placeholder.jpg";
                 name = "Empty Card";
                 isToken = false;
                 isDecisive = false;
@@ -59,9 +73,8 @@ public class CardDefinition {
                 ));
             }
 
-            case 1 -> {
+            case "PikeTrooper" -> {
                 rarity = CardRarity.COMMON;
-                cardArt = "Card Placeholder.jpg";
                 name = "Pike Trooper";
                 isToken = false;
                 isDecisive = false;
@@ -105,9 +118,8 @@ public class CardDefinition {
                 ));
             }
 
-            case 2 -> {
+            case "BombardWagon" -> {
                 rarity = CardRarity.COMMON;
-                cardArt = "Card Placeholder.jpg";
                 name = "Bombard Wagon";
                 isToken = false;
                 isDecisive = false;
@@ -142,9 +154,8 @@ public class CardDefinition {
                 ));
             }
 
-            case 3 -> {
+            case "IronSmelter" -> {
                 rarity = CardRarity.COMMON;
-                cardArt = "Card Placeholder.jpg";
                 name = "Iron Smelter";
                 isToken = false;
                 isDecisive = false;
@@ -170,9 +181,8 @@ public class CardDefinition {
                 ));
             }
 
-            case 4 -> {
+            case "SolarCollector" -> {
                 rarity = CardRarity.COMMON;
-                cardArt = "Card Placeholder.jpg";
                 name = "Solar Collector";
                 isToken = false;
                 isDecisive = false;
@@ -213,9 +223,8 @@ public class CardDefinition {
                 ));
             }
 
-            case 5 -> {
+            case "Piranha" -> {
                 rarity = CardRarity.COMMON;
-                cardArt = "Card Placeholder.jpg";
                 name = "Piranha";
                 isToken = false;
                 isDecisive = false;
@@ -273,9 +282,8 @@ public class CardDefinition {
                 ));
             }
 
-            case 6 -> {
+            case "BackroomDealer" -> {
                 rarity = CardRarity.RARE;
-                cardArt = "Card Placeholder.jpg";
                 name = "Backroom Dealer";
                 isToken = false;
                 isDecisive = false;
@@ -305,9 +313,8 @@ public class CardDefinition {
                 ));
             }
 
-            case 7 -> {
+            case "ConspiracyToken" -> {
                 rarity = CardRarity.TOKEN;
-                cardArt = "Card Placeholder.jpg";
                 name = "Conspiracy Token";
                 isToken = true;
                 isDecisive = false;
@@ -325,9 +332,8 @@ public class CardDefinition {
                 ));
             }
 
-            case 8 -> {
+            case "Gadget" -> {
                 rarity = CardRarity.COMMON;
-                cardArt = "Card Placeholder.jpg";
                 name = "Gadget";
                 isToken = false;
                 isDecisive = false;
@@ -365,9 +371,8 @@ public class CardDefinition {
             }
 
             // To test a place cost that isn't just material, and also a discard of two things, and also 2 choices.
-            case 9 -> {
+            case "RawAllConsumer" -> {
                 rarity = CardRarity.RARE;
-                cardArt = "Card Placeholder.jpg";
                 name = "Raw All-Consumer";
                 isToken = false;
                 isDecisive = false;
@@ -440,9 +445,8 @@ public class CardDefinition {
             }
 
             // I don't want to have to change the resolving system later for rituals, so I'm just implementing one now.
-            case 10 -> {
+            case "Plantsheep" -> {
                 rarity = CardRarity.COMMON;
-                cardArt = "Card Placeholder.jpg";
                 name = "Plantsheep";
                 isToken = false;
                 isDecisive = false;
@@ -536,9 +540,8 @@ public class CardDefinition {
             }
 
             // Rideable card test 1
-            case 11 -> {
+            case "Raptor" -> {
                 rarity = CardRarity.COMMON;
-                cardArt = "Card Placeholder.jpg";
                 name = "Raptor";
                 isToken = false;
                 isDecisive = false;
@@ -578,9 +581,8 @@ public class CardDefinition {
             }
 
             // Rideable card test 2
-            case 12 -> {
+            case "TradeElephant" -> {
                 rarity = CardRarity.COMMON;
-                cardArt = "Card Placeholder.jpg";
                 name = "Trade Elephant";
                 isToken = false;
                 isDecisive = false;
@@ -649,9 +651,8 @@ public class CardDefinition {
             }
 
             // Strategic trigger test
-            case 13 -> {
+            case "WindMagician" -> {
                 rarity = CardRarity.RARE;
-                cardArt = "Card Placeholder.jpg";
                 name = "Wind Magician";
                 isToken = false;
                 isDecisive = false;
@@ -708,38 +709,46 @@ public class CardDefinition {
                 ));
             }
 
-            default -> throw new IllegalArgumentException("Unexpected Card ID: " + cardID);
+            default -> throw new IllegalArgumentException("Card not implemented: " + name());
         }
+        this.cardID = ordinal();
+        cardArt = "Card Placeholder.jpg";
         // cardArt = name + ".png";
     }
 
-    /** Returns a token's cardID based on its referenced EffectChangeType */
-    public static int getTokenID(EffectChangeType tokenPlacement) {
+    public int toInt() {
+        return this.ordinal();
+    }
+    public static CardDefinition defineFromID(int cardID) {
+        try {
+            return values()[cardID];
+        } catch (IllegalArgumentException ignored) {
+            throw new IllegalArgumentException("CardID (" + cardID + ") doesn't match to any card.");
+        }
+    }
+
+    /** Returns a token's CardDefinition based on its referenced EffectChangeType */
+    public static CardDefinition getTokenID(EffectChangeType tokenPlacement) {
         return switch(tokenPlacement) {
-            case PlaceConspiracyToken -> 7;
+            case PlaceConspiracyToken -> ConspiracyToken;
             default -> throw new IllegalArgumentException("Token type (" + tokenPlacement.toString().substring(5) + ") not yet implemented.");
         };
     }
 
-    public static String integerToName(int name) {
+    public static String integerToName(int cardID) {
         try {
-            return new CardDefinition(name).name;
+            return values()[cardID].name;
         } catch (IllegalArgumentException ignored) {
-            throw new IllegalArgumentException("Invalid cardID (" + name + ") for integerToName");
+            throw new IllegalArgumentException("Invalid cardID (" + cardID + ") for integerToName");
         }
     }
 
-    /// Really inefficient. Should REALLY be in a database.
     public static int nameToInteger(String name) {
         CardDefinition check;
-        for (int i = 0; i < maxID(); i++) {
-            check = new CardDefinition(i);
+        for (int i = 0; i < values().length; i++) {
+            check = values()[i];
             if (check.name.equals(name)) return i;
         }
-        throw new IllegalArgumentException("Invalid cardID (" + name + ") for integerToName");
-    }
-
-    public static int maxID() {
-        return 12;
+        throw new IllegalArgumentException("Invalid card name (" + name + ") for integerToName");
     }
 }

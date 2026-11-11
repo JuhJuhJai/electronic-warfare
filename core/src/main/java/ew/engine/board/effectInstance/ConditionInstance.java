@@ -1,6 +1,7 @@
 package ew.engine.board.effectInstance;
 
 import ew.engine.board.LivingObject;
+import ew.engine.cards.effects.AffectingType;
 import ew.engine.cards.effects.Condition;
 import ew.engine.cards.effects.ConditionType;
 import ew.engine.cards.effects.TargetType;
@@ -19,6 +20,9 @@ public class ConditionInstance extends Condition implements EffectStipulationObj
 
      *  Getters provided for each.
      */
+
+    private final static List<AffectingType> affecting = List.of(AffectingType.ConditionInstance);
+    public List<AffectingType> affects() { return affecting; }
 
     final LivingObject owner;
     final EffectInstance changeFrom;

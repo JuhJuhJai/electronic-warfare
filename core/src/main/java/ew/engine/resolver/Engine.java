@@ -248,6 +248,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         resolveGameChange(List.of(List.of(change)), events);
         resolveAfterChange(events);
         resolveLogAdding(events);
+        state.checkLegalGamestate();
     }
 
     // systemChange below are used when other system change must call another effect.
@@ -258,29 +259,26 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
     private void systemRecursiveChange(EffectChangeType changeType, List<Integer> choiceInfo, List<GameEvent> prevLog) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
-        resolveGameChange(List.of(List.of(
-            new GameChoiceChange(
+        systemRecursiveChange(new GameChoiceChange(
                 effectChange,
                 List.of(),
-                choiceInfo))), prevLog);
+                choiceInfo), prevLog);
     }
 
     private void systemRecursiveChange(EffectChangeType changeType, LivingObject target, List<Integer> choiceInfo, List<GameEvent> prevLog) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
-        resolveGameChange(List.of(List.of(
-            new GameChoiceChange(
+        systemRecursiveChange(new GameChoiceChange(
                 effectChange,
                 List.of(target),
-                choiceInfo))), prevLog);
+                choiceInfo), prevLog);
     }
 
     private void systemRecursiveChange(EffectChangeType changeType, List<? extends LivingObject> targets, List<Integer> choiceInfo, List<GameEvent> prevLog) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, state.getNextEffectID(), null);
-        resolveGameChange(List.of(List.of(
-            new GameChoiceChange(
+        systemRecursiveChange(new GameChoiceChange(
                 effectChange,
                 targets,
-                choiceInfo))), prevLog);
+                choiceInfo), prevLog);
     }
 
     /**
@@ -1244,12 +1242,12 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
             for (ConditionInstance condition : e.getInstanceConditions()) {
                 resolveNegation(condition, lastSimultaneous, c);
-                resolveEffectConditionInstanceContinuous(condition, lastSimultaneous, c);
+                resolveEffectInstanceContinuous(condition, lastSimultaneous, c);
             }
             for (EffectChangeInstance change : Stream.of(e.getInstanceCost(), e.getInstanceEffectChanges())
                 .flatMap(List::stream).toList()) {
                 resolveNegation(change, lastSimultaneous, c);
-                resolveEffectChangeInstanceContinuous(change, lastSimultaneous, c);
+                resolveEffectInstanceContinuous(change, lastSimultaneous, c);
             }
         }
     }
@@ -1262,101 +1260,82 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     // A note - since these are done via system recursive change, if you wanted to find *when* the card gained the effect,
     // you would look for the EffectChangeType done on the things that doesn't have an owner - is a system change.
     /// Adds / removes effects from an EffectChange using activeContinuous.
-    private void resolveEffectChangeInstanceContinuous(EffectChangeInstance check, List<GameEvent> eventList, List<ContinuousInstance> activeContinuous) {
+    private void resolveEffectInstanceContinuous(EffectObject c, List<GameEvent> eventList, List<ContinuousInstance> activeContinuous) {
+        if (c instanceof EffectInstance e) {
+            if (c.getUser().hasCounter(CounterType.Frozen)) e.setNegation(true);
+        }
         // If the effect from is negated, then the change is negated.
-        if (check.getEffectFrom().isNegated()) check.setNegation(true);
+        if (c.getEffectFrom().isNegated()) c.setNegation(true);
 
-        final List<ContinuousInstance> changes = getEffectChangeContinuous(check, activeContinuous);
+        final List<ContinuousInstance> changes = getContinuousThatApplyOnEffect(c, activeContinuous);
         for (ContinuousInstance change : changes) {
-            switch (change.effect().getType()) {
-                case EditOpenMindTokenToBeForAnyToken -> {
-                    systemRecursiveChange(EffectChangeType.EditOpenMindTokenToBeForAnyToken, change.effect().getUser(),
-                        List.of(check.getEffectID()), // EffectID of the effectChange to change (TargetType in effectChange OpenMindToken -> Token)
-                        eventList
-                    );
+            final EffectChangeType type = change.effect().getType();
+            switch (type) {
+                case EditOpenMindTokenToBeForAnyToken, // (TargetType in effectChange OpenMindToken -> Token)
+                     OneLessRequiredInOpenField, // EffectID of the condition to change (lower check's strength by 1)
+                     DamagingCardRequirementAutoMet, // EffectID of the condition to change (Change typeInstance to TRUE)
+                     WhileDestroyedActivatableAlsoUsableWhileDiscarded, // EffectID of the Effect to change (while destroyed -> while destroyed / discarded)
+                     TriggersCanBeUsedInHand, // EffectID of the Effect to change (Position Condition Before -> condition / On Field)
+                     ActivatableCanBeUsedInHand, // EffectID of the Effect to change (Position Condition Before -> condition / On Field)
+                     IncreaseAttackDamage // EffectID of the Effect to change (increase base strength)
+                    -> {
+                    if (switch (type) {
+                        case EditOpenMindTokenToBeForAnyToken ->
+                            (c instanceof EffectInstance check
+                                && check.getInstanceConditions().stream().anyMatch(condition -> condition.getTarget().contains(TargetType.OpenMindToken)))
+                        || (c instanceof ConditionInstance cond
+                            && cond.getTarget().contains(TargetType.OpenMindToken))
+                        || (c instanceof EffectChangeInstance eff
+                                && eff.getTargetRequirementsInstance().contains(TargetType.OpenMindToken));
+                        case OneLessRequiredInOpenField ->
+                            (c instanceof ConditionInstance check)
+                                && check.getType() == ConditionType.MinThings
+                                && check.getTargetRequirementsInstance().contains(TargetType.OpenFieldZones);
+                        case DamagingCardRequirementAutoMet ->
+                            (c instanceof ConditionInstance check)
+                                && check.getType() == ConditionType.CardDamaged;
+                        case WhileDestroyedActivatableAlsoUsableWhileDiscarded ->
+                            (c instanceof EffectInstance check)
+                                && check.getInstanceConditions().stream()
+                                .anyMatch(condition ->
+                                    new HashSet<>(condition.getTargetRequirementsInstance())
+                                        .containsAll(List.of(TargetType.Self, TargetType.CardsInDestroyedPile)));
+                        case TriggersCanBeUsedInHand ->
+                            (c instanceof EffectInstance check)
+                                && check.type == EffectType.Trigger
+                                && check.getInstanceConditions().stream()
+                                .noneMatch(condition ->
+                                    condition.getTarget().contains(TargetType.Self)
+                                && condition.getTarget().contains(TargetType.CardsInHand));
+                        case ActivatableCanBeUsedInHand ->
+                            (c instanceof EffectInstance check)
+                                && check.type == EffectType.Trigger
+                                && check.getInstanceConditions().stream()
+                                .noneMatch(condition ->
+                                    condition.getTarget().contains(TargetType.Self)
+                                        && condition.getTarget().contains(TargetType.CardsInHand));
+                        case IncreaseAttackDamage ->
+                            isAttack(c);
+                        default -> throw new IllegalArgumentException("How did we get here?");
+                    }) {
+                        systemRecursiveChange(change.effect().getType(), change.effect().getUser(),
+                            List.of(c.getEffectID()), // If all that's needed to resolve is the EffectID
+                            eventList
+                        );
+                    }
                 }
                 case YouWouldNegateACardAddThisCardToHand -> {
-                    systemRecursiveChange(EffectChangeType.YouWouldNegateACardAddThisCardToHand, change.effect().getUser(),
-                        List.of(check.getEffectID(), // EffectID of the effectChange to change
-                            change.effect().getUser().getInstanceID()), // InstanceID of card to add to hand (Negate -> add the card to hand)
-                        eventList
-                    );
-                }
-
-                default -> throw new IllegalArgumentException("Effect Change Continuous (" + change.effect().getType() + ") is not implemented.");
-            }
-        }
-    }
-
-    /// Changes a ConditionInstance using activeContinuous.
-    private void resolveEffectConditionInstanceContinuous(ConditionInstance check, List<GameEvent> eventList, List<ContinuousInstance> activeContinuous) {
-        final List<ContinuousInstance> changes = getConditionContinuous(check, activeContinuous);
-        for (ContinuousInstance change : changes) {
-            switch (change.effect().getType()) {
-                case OneLessRequiredInOpenField -> {
-                    if (check.getType() == ConditionType.MinThings && check.getTargetRequirementsInstance().contains(TargetType.OpenFieldZones)) {
-                        systemRecursiveChange(EffectChangeType.OneLessRequiredInOpenField, change.effect().getUser(),
-                            List.of(check.getEffectID()), // EffectID of the condition to change (lower check's strength by 1)
+                    if (c instanceof EffectChangeInstance check && check.getTypeInstance().getSimultType() == SimultType.Negate) {
+                        systemRecursiveChange(EffectChangeType.YouWouldNegateACardAddThisCardToHand, change.effect().getUser(),
+                            List.of(
+                                c.getEffectID(), // EffectID of the effectChange to change
+                                change.effect().getUser().getInstanceID() // InstanceID of card to add to hand (Negate -> add the card to hand)
+                            ),
                             eventList
                         );
                     }
                 }
 
-                case DamagingCardRequirementAutoMet -> {
-                    if (check.getType() == ConditionType.CardDamaged) {
-                        systemRecursiveChange(EffectChangeType.DamagingCardRequirementAutoMet, change.effect().getUser(),
-                            List.of(check.getEffectID()), // EffectID of the condition to change (Change typeInstance to TRUE)
-                            eventList
-                        );
-                    }
-                }
-
-                default -> throw new IllegalArgumentException("Effect Continuous (" + change.effect().getType() + ") is not implemented.");
-            }
-        }
-    }
-
-    /// Changes EffectInstance based on activeConstantContinuous.
-    private void resolveEffectInstanceContinuous(EffectInstance check, List<GameEvent> eventList, List<ContinuousInstance> activeContinuous) {
-        // Frozen rule. Just negates.
-        if (check.getUser().hasCounter(CounterType.Frozen)) {
-            if (check.getType() != EffectType.Continuous) {
-                check.setNegation(true);
-            }
-        }
-
-        final List<ContinuousInstance> changes = getEffectContinuous(check, activeContinuous);
-        for (ContinuousInstance change : changes) {
-            switch (change.effect().getType()) {
-                case WhileDestroyedActivatableAlsoUsableWhileDiscarded -> {
-                    if (check.type == EffectType.Activatable && check.getInstanceConditions().stream()
-                        .anyMatch(c -> new HashSet<>(c.getTargetRequirementsInstance()).containsAll(List.of(TargetType.Self, TargetType.CardsInDestroyedPile))))
-                        systemRecursiveChange(EffectChangeType.WhileDestroyedActivatableAlsoUsableWhileDiscarded, change.effect().getUser(),
-                            List.of(check.getEffectID()), // EffectID of the Effect to change (while destroyed -> while destroyed / discarded)
-                            eventList
-                        );
-                }
-                case TriggersCanBeUsedInHand -> {
-                    if (check.type == EffectType.Trigger)
-                        systemRecursiveChange(EffectChangeType.TriggersCanBeUsedInHand, change.effect().getUser(),
-                            List.of(check.getEffectID()), // EffectID of the Effect to change (Position Condition Before -> condition / On Field)
-                            eventList
-                        );
-                }
-                case ActivatableCanBeUsedInHand -> {
-                    if (check.type == EffectType.Activatable)
-                        systemRecursiveChange(EffectChangeType.ActivatableCanBeUsedInHand, change.effect().getUser(),
-                            List.of(check.getEffectID()), // EffectID of the Effect to change (Position Condition Before -> condition / On Field)
-                            eventList
-                        );
-                }
-                case IncreaseAttackDamage -> {
-                    if (isAttack(check))
-                        systemRecursiveChange(EffectChangeType.IncreaseAttackDamage, change.effect().getUser(),
-                            List.of(check.getEffectID()), // EffectID of the Effect to change (increase base strength)
-                            eventList
-                        );
-                }
                 default -> throw new IllegalArgumentException("Effect Continuous (" + change.effect().getType() + ") is not implemented.");
             }
         }
@@ -1364,7 +1343,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
     /// Changes a LivingObject based on activeConstantContinuous.
     private void resolveLivingContinuous(LivingObject check, List<GameEvent> eventList, List<ContinuousInstance> activeContinuous) {
-        final List<ContinuousInstance> changes = getLivingContinuous(check, activeContinuous);
+        final List<ContinuousInstance> changes = getContinuousThatApplyOnObject(check, activeContinuous);
         for (ContinuousInstance change : changes) {
             switch(change.effect().getType()) {
                 case GainOverclocked -> { // Adding / removing effects is affecting the LivingObject, not the individual effect.
@@ -1461,7 +1440,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
     /** Resolves whether the given LivingObject is negated. */
     private void resolveNegation(LivingObject set, List<GameEvent> eventList, List<ContinuousInstance> activeContinuous) {
-        boolean negation = isAnyContinuousTypeOnObject(set, List.of(EffectChangeType.Negate, EffectChangeType.NegateAll), activeContinuous); // True if negated
+        boolean negation = !getContinuousThatApplyOnObject(set, activeContinuous,
+            e -> e.effect().getType().getSimultType() == SimultType.Negate).isEmpty(); // If a negation effect is on the object
         if (negation != set.isNegated()) {
             systemRecursiveChange(EffectChangeType.Negate, set, List.of(), eventList);
         }
@@ -2696,7 +2676,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                                            Predicate<LivingObject> usedFilter) {
         final List<CardInstance> tokens = new ArrayList<>();
         for (int i = 0; i < strength; i++) {
-            tokens.add(CardInstance.TOKEN(state.getCommander(change.getUser().getUser()), CardDefinition.getTokenID(change.getType()), state.getNextLivingID(), state.getNextEffectID()));
+            tokens.add(CardInstance.token(state.getCommander(change.getUser().getUser()), CardDefinition.getTokenID(change.getType()), state.getNextLivingID(), state.getNextEffectID()));
         }
 
         final List<LivingObject> usedThings = getUsableList(change.getType(), change.getUser(), activeContinuous);
@@ -3830,54 +3810,56 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         return false;
     }
 
+    /** Abbreviation without filter. */
+    public List<ContinuousInstance> getContinuousThatApplyOnEffect(EffectObject check, List<ContinuousInstance> activeContinuous) {
+        return getContinuousThatApplyOnEffect(check, activeContinuous, c -> true);
+    }
+
+    /**
+     * Returns every continuous from the list of given continuous that applies on the given EffectObject.
+     * Applies AffectingType restrictions.
+     */
+    public List<ContinuousInstance> getContinuousThatApplyOnEffect(EffectObject check, List<ContinuousInstance> activeContinuous, Predicate<ContinuousInstance> filter) {
+        return activeContinuous.stream().filter(o ->
+                // o's type can affect this object
+                (check.affects().stream().anyMatch(e -> e.contains(o.effect().getTypeInstance())))
+                    // Has no defined target, so check's user is included in the target definition
+                    && (o.target() == null && isTargetedBy(check.getUser(), o.effect(), activeContinuous))
+                    // Or has a defined target that contains check's user
+                    || o.target().contains(check.getUser()))
+            .filter(filter)
+            .toList();
+    }
+
     /** Returns whether the given EffectChange is in the given List ContinuousInstance affecting the object. */
     private boolean isContinuousTypeOnObject(LivingObject check, EffectChangeType type, List<ContinuousInstance> activeContinuous) {
         return getContinuousThatApplyOnObject(check, activeContinuous).stream().anyMatch(e -> e.effect().getType() == type);
     }
 
-    /** Returns whether any given EffectChange is in the given List ContinuousInstance affecting the object. */
-    private boolean isAnyContinuousTypeOnObject(LivingObject check, List<EffectChangeType> types, List<ContinuousInstance> activeContinuous) {
-        return getContinuousThatApplyOnObject(check, activeContinuous).stream().anyMatch(e -> types.contains(e.effect().getType()));
-    }
-
-    /**
-     * Returns every ConstantContinuous from the given list of continuous that applies on the given LivingObject,
-     * and also every effectChangeInstance with duration from the state that applies on the given LivingObject.
-     * Does not check the conditions of the continuous in the list - just checks if the livingObject fits the targetType(s),
-     * or is given as a target.
-     */
+    /** Abbreviation without filter. */
     public List<ContinuousInstance> getContinuousThatApplyOnObject(LivingObject check, List<ContinuousInstance> activeContinuous) {
         return getContinuousThatApplyOnObject(check, activeContinuous, e -> true);
     }
 
     /**
-     * Returns every ConstantContinuous from the given list of continuous that applies on the given LivingObject,
-     * and also every effectChangeInstance with duration from the state that applies on the given LivingObject.
-     * Does not check the conditions of the continuous in the list - just checks if the livingObject fits the targetType(s),
-     * or is given as a target.
+     * Returns every continuous from the given list of continuous that applies on the given LivingObject.
+     * Applies AffectingType restrictions.
      */
     public List<ContinuousInstance> getContinuousThatApplyOnObject(LivingObject check, List<ContinuousInstance> activeContinuous, Predicate<ContinuousInstance> filter) {
-        return activeContinuous.stream().filter(o ->
-                // Has no defined target, so is included in the target definition
-                (o.target() == null && isTargetedBy(check, o.effect(), activeContinuous))
-                    // Has a defined target that contains check
-                    || o.target().contains(check))
-            .filter(filter)
-            .toList();
+        return getContinuousThatApplyOnObjects(List.of(check), activeContinuous, filter);
     }
 
     /**
-     * Returns every ConstantContinuous from the given list of continuous that applies on the given LivingObject,
-     * and also every effectChangeInstance with duration from the state that applies on the given LivingObject.
-     * Does not check the conditions of the continuous in the list - just checks if the livingObject fits the targetType(s),
-     * or is given as a target.
+     * Returns every ConstantContinuous from the given list of continuous that applies on the given LivingObjects.
      */
     public List<ContinuousInstance> getContinuousThatApplyOnObjects(List<LivingObject> check, List<ContinuousInstance> activeContinuous, Predicate<ContinuousInstance> filter) {
         return activeContinuous.stream().filter(o ->
-                // Has no defined target but the List targetType includes any in the target definition
-                (o.target() == null && !findChoicesFromList(LivingObject.class, check, o.effect(), activeContinuous).isEmpty()
-                    // has a defined target that contains any in check
-                    || o.target().stream().anyMatch(check::contains)))
+                // o's type can affect this object
+                (check.stream().anyMatch(l -> l.affects().stream().anyMatch(e -> e.contains(o.effect().getTypeInstance()))
+                    // Has no defined target, so is included in the target definition
+                    && (o.target() == null && isTargetedBy(l, o.effect(), activeContinuous))
+                    // Or has a defined target that contains check
+                    || o.target().contains(l))))
             .filter(filter)
             .toList();
     }
@@ -3887,16 +3869,13 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                                                  List<ContinuousInstance> activeConstantContinuous,
                                                                  List<GameEvent> eventList) {
         if (effect == null) return activeConstantContinuous;
-        // Make a new list to return
-        // For every effect
-        for (EffectInstance chosenContinuous : state.getInstancedEffects().stream()
+        for (EffectInstance chosenContinuous : state.getInstancedEffects().stream() // For every effect
             .filter(e -> e.getType() == EffectType.Continuous && e.isOptionalInstance() // That is an optional continuous,
                 && isEffectLegal(e, activeConstantContinuous) // Legal,
-                && e.getInstanceEffectChanges().stream()
-                .anyMatch(c ->
-                    isOptionalContinuousApplicable( // and applicable
-                        new ContinuousInstance(c, List.of(effect.getUser()), getContinuousInformation(c, effect)), effect, activeConstantContinuous)))
-            .toList()) {
+                && !getContinuousThatApplyOnEffect(effect, e.getInstanceEffectChanges().stream() // and applicable to the effect
+                .map(c -> new ContinuousInstance(c, List.of(effect.getUser()), getContinuousInformation(c, effect))).toList())
+                .isEmpty()
+            ).toList()) {
 
             // If the commander chooses to use it
             if (getPlayerOption(sideIDtoController(chosenContinuous.getUser().getUser()), new GameChoice(chosenContinuous, List.of()))) {
@@ -3930,67 +3909,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         // which is a good thing.
     }
 
-    /** Returns whether the EffectChangeInstance, if it is from an optional continuous, can use used to affect the given changeableEffect, and if the continuous targets the effect's user. */
-    private boolean isOptionalContinuousApplicable(ContinuousInstance optionalContinuous, EffectObject changeableEffect, List<ContinuousInstance> activeContinuous) {
-        if (optionalContinuous.effect().getEffectFrom().getType() != EffectType.Continuous && optionalContinuous.effect().getEffectFrom().isOptionalInstance()) throw new IllegalArgumentException("Attempted to check optional conditions of non-optional effect: " + optionalContinuous);
-        if (!isTargetedBy(changeableEffect.getUser(), optionalContinuous.effect(), activeContinuous)) return false;
-
-        if (changeableEffect instanceof EffectChangeInstance e) {
-            return !getEffectChangeContinuous(e, activeContinuous).isEmpty();
-        } else if (changeableEffect instanceof ConditionInstance e) {
-            return !getConditionContinuous(e , activeContinuous).isEmpty();
-        } else if (changeableEffect instanceof EffectInstance e) {
-            return !getEffectContinuous(e, activeContinuous).isEmpty();
-        }
-
-        return false;
-    }
-
-    /// Returns every continuous from the list that affects a Condition.
-    private List<ContinuousInstance> getConditionContinuous(ConditionInstance check, List<ContinuousInstance> activeContinuous) {
-        return getContinuousThatApplyOnObject(check.getUser(), activeContinuous, e -> {
-            SimultType s = e.effect().getType().getSimultType();
-            return s == SimultType.ConditionPortionContinuous;
-        });
-    }
-
-    /// Returns every continuous from the list that affects EffectChange.
-    private List<ContinuousInstance> getEffectChangeContinuous(EffectChangeInstance check, List<ContinuousInstance> activeContinuous) {
-        return getContinuousThatApplyOnObject(check.getUser(), activeContinuous, e -> {
-            SimultType s = e.effect().getType().getSimultType();
-            return s == SimultType.EffectChangeContinuous;
-        });
-    }
-
-    /// Returns every continuous from the list that affects an EffectInstance.
-    private List<ContinuousInstance> getEffectContinuous(EffectInstance check, List<ContinuousInstance> activeContinuous) {
-        return getContinuousThatApplyOnObject(check.getUser(), activeContinuous, e -> {
-            SimultType s = e.effect().getType().getSimultType();
-            return s == SimultType.EffectInstanceContinuous;
-        });
-    }
-
-    /// Returns every continuous from the list that SPECIFICALLY affects the living object - not it's effects.
-    private List<ContinuousInstance> getLivingContinuous(LivingObject check, List<ContinuousInstance> activeContinuous) {
-        return getContinuousThatApplyOnObject(check, activeContinuous, e -> {
-            SimultType s = e.effect().getType().getSimultType();
-            return switch(e.effect().getType().getSimultType()) {
-                case LivingObjectContinuous, ChangeTarget, Change_RemoveName, Change_RemoveEffect,
-                     ChangeAttribute, Negate, AddEffect, AddName, ChangeControl, Displace, Undisplace
-                    -> true;
-                default -> false;
-            };
-        });
-    }
-
     /// Returns every continuous from the list that affects the gamestate.
     private List<ContinuousInstance> getStateContinuous(List<ContinuousInstance> activeContinuous) {
-        return activeContinuous.stream().filter(e -> {
-            return switch (e.effect().getType().getSimultType()) {
-                case StateContinuous, AddPhase, SkipPhase, RemovePhase -> true;
-                default -> false;
-            };
-        }).toList();
+        return activeContinuous.stream().filter(e ->
+            AffectingType.State.contains(e.effect().getTypeInstance())).toList();
     }
 
     /** Returns the current list of active EffectChangeInstance that are Continuous or in the list of the state's continuous with duration, except Optional Continuous. */

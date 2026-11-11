@@ -48,13 +48,6 @@ public enum SimultType {
     Change_RemoveEffect(35),
     ChangeAttribute(36),
     Negate(37),
-
-    StateContinuous(-1),
-    LivingObjectContinuous(-2),
-    EffectInstanceContinuous(-3),
-    ConditionPortionContinuous(-4),
-    EffectChangeContinuous(-5),
-    VariableGameNumContinuous(-6),
     ;
     private final int index;
     SimultType(int num) {

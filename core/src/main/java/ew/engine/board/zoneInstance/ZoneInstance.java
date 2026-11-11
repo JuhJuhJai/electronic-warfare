@@ -6,6 +6,7 @@ import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.*;
 import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardType;
+import ew.engine.cards.effects.AffectingType;
 import ew.engine.cards.effects.Effect;
 
 import java.util.ArrayList;
@@ -19,6 +20,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Because it can gain effects, it is a Living Object.
  */
 public final class ZoneInstance implements LivingObject {
+
+    private final static List<AffectingType> affecting = List.of(AffectingType.Zone);
+    public List<AffectingType> affects() { return affecting; }
 
     private final Position position;
     private final ZoneType type;

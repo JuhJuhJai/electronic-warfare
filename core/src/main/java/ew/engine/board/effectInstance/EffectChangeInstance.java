@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class EffectChangeInstance extends EffectChange implements EffectStipulationObject {
+    private final static List<AffectingType> affecting = List.of(AffectingType.EffectChange);
+    public List<AffectingType> affects() { return affecting; }
+
     EffectChangeType typeInstance;
     List<TargetType> targetRequirementsInstance;
     VariableGameNum strengthInstance;

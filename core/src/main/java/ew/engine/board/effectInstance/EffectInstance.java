@@ -1,6 +1,7 @@
 package ew.engine.board.effectInstance;
 
 import ew.engine.board.LivingObject;
+import ew.engine.cards.effects.AffectingType;
 import ew.engine.cards.effects.Condition;
 import ew.engine.cards.effects.Effect;
 import ew.engine.cards.effects.EffectChange;
@@ -21,6 +22,9 @@ public class EffectInstance extends Effect implements EffectObject {
      *
      *  <p>.equals provided as well.
      */
+
+    private final static List<AffectingType> affecting = List.of(AffectingType.EffectInstance);
+    public List<AffectingType> affects() { return affecting; }
 
     ArrayList<ConditionInstance> instanceConditions = new ArrayList<>(3);
     ArrayList<EffectChangeInstance> instanceCost = new ArrayList<>(3);
