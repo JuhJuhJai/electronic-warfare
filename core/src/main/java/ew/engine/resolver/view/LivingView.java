@@ -15,7 +15,7 @@ import java.util.List;
 public record LivingView(int healthMax, int currentHealth, int instanceID, int priority, String name, Position position, SideID owner, SideID controller,
                          List<EffectInstanceView> effects, List<CounterType> counters, List<TargetInstance> target, List<DurationView> influence,
                          int Xvariable, int Qvariable,
-                         int declaredNum, int declaredName, CardAttribute declaredAttribute, int declaredPile, int declaredLane, Direction declaredDirection, List<Integer> declaredChoices,
+                         int declaredNum, String declaredName, CardAttribute declaredAttribute, int declaredPile, int declaredLane, Direction declaredDirection, List<Integer> declaredChoices,
                          boolean isNegated, boolean isRevealed, boolean isDestroyed) {
     public LivingView(LivingObject check, boolean visible, List<DurationView> influence) {
         this(
@@ -25,7 +25,7 @@ public record LivingView(int healthMax, int currentHealth, int instanceID, int p
             visible ? check.getPriority() : -1,
             visible ? check.getNameInstance() : "",
             visible ? check.getPosition() : Position.Pile(check.getPosition().getBoardLocation(), CardRideState.NORMAL, -1),
-            visible ? check.getOwner() : SideID.OMNI,
+            visible ? check.getOriginalOwner() : SideID.OMNI,
             visible ? check.getController() : SideID.OMNI,
             visible ? check.getInstancedEffects().stream().map(EffectInstanceView::new).toList() : List.of(),
             visible ? check.getCounters() : List.of(),
@@ -34,7 +34,7 @@ public record LivingView(int healthMax, int currentHealth, int instanceID, int p
             visible ? check.getX() : -1,
             visible ? check.getQ() : -1,
             visible ? check.getDeclaredNum() : -1,
-            visible ? check.getDeclaredName() : -1,
+            visible ? check.getDeclaredName() : "",
             visible ? check.getDeclaredAttribute() : CardAttribute.None,
             visible ? check.getDeclaredPile().owner == SideID.ONE ? check.getDeclaredPile().type.toDeclared() : -check.getDeclaredPile().type.toDeclared() : 0,
             visible ? check.getDeclaredLane() : 0,

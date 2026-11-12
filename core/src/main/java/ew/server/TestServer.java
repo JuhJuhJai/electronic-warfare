@@ -7,8 +7,8 @@ public class TestServer extends Server {
     final Commander spectator;
 
     public TestServer(Commander spectator) {
-        Commander commander1 = Commander.random(1, random);
-        Commander commander2 = Commander.random(1, random);
+        Commander commander1 = Commander.random(1, "Random1", random);
+        Commander commander2 = Commander.random(1, "Random2", random);
         commanderList.put(1L, commander1);
         commanderList.put(2L, commander2);
         this.spectator = spectator;

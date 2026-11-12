@@ -1,17 +1,18 @@
 package ew.server;
 
+import ew.engine.board.SideID;
 import ew.engine.board.state.GameResult;
-import ew.engine.resolver.log.Log;
+import ew.engine.resolver.Engine;
+import ew.engine.resolver.MatchFormat;
 import ew.engine.resolver.log.GameChoice;
 import ew.engine.resolver.log.GameChoiceChange;
+import ew.engine.resolver.log.Log;
 import ew.engine.resolver.view.FullGameStateView;
-import ew.engine.board.SideID;
-import ew.engine.resolver.*;
 import ew.playerData.Commander;
 
-import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
@@ -35,14 +36,15 @@ public final class TestRoom implements Room {
         this.format = format;
         this.roomID = roomID;
         this.seed = seed;
-        RandomGenerator random = new SecureRandom(SecureRandom.getSeed(seed));
+        RandomGenerator controllerRandom = new Random(seed);
+        RandomGenerator random = new Random(seed);
         if (random.nextInt(1, 2) == 1) {
-            controller1 = new RandomControllerInstance(this, one, random);
-            controller2 = new RandomControllerInstance(this, two, random);
+            controller1 = new RandomControllerInstance(this, one, controllerRandom);
+            controller2 = new RandomControllerInstance(this, two, controllerRandom);
         }
         else {
-            controller1 = new RandomControllerInstance(this, two, random);
-            controller2 = new RandomControllerInstance(this, one, random);
+            controller1 = new RandomControllerInstance(this, two, controllerRandom);
+            controller2 = new RandomControllerInstance(this, one, controllerRandom);
         }
         this.engine = new Engine(this, roomID, format, random,
             one, one.getSavedDecks().get(one.getSelectedDeck()),

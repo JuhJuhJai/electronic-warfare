@@ -3,44 +3,39 @@ package ew.engine.board;
 import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.*;
 import ew.engine.cards.CardAttribute;
+import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.cards.effects.AffectingType;
-import ew.engine.cards.effects.Effect;
 
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /** Implemented by CardInstance, CommanderInstance, and ZoneInstance. */
 public interface LivingObject {
+    CardDefinition original();
     LivingObject getSelf();
     boolean equals(Object other);
     int hashCode();
     String toString();
     List<AffectingType> affects();
 
-    CardType getCardType();
     CardType getCardTypeInstance();
-    String getName();
     String getNameInstance();
-    int getHealthMax();
     /// Health max, health set to this when a card gets onto the field
     int getHealthMaxInstance();
     /// Current on the field, equal to HealthMaxInstance while off the field.
     int getHealthInstance();
-    SideID getOwner();
+    SideID getOriginalOwner();
     SideID getOwnerInstance();
-    CardAttribute getOriginalAttribute();
     CardAttribute getInstanceAttribute();
     List<CounterType> getCounters();
     boolean hasCounter(CounterType counter);
     boolean hasCounter(List<CounterType> counters);
-    List<Effect> getEffects();
     List<EffectInstance> getInstancedEffects();
     int getPriority();
     int getX();
     int getQ();
     int getDeclaredNum();
-    int getDeclaredName();
+    String getDeclaredName();
     int getDeclaredLane();
     CardAttribute getDeclaredAttribute();
     Pile getDeclaredPile();
@@ -48,13 +43,10 @@ public interface LivingObject {
     List<Integer> getDeclaredChoices();
     SideID getController();
     SideID getUser();
-    /// The cardID in CardDefinition
-    int getOriginalID();
-    /// The unique, immutable ID when a LivingObject is created
+    /// immutable ID, unique to every LivingObject
     int getInstanceID();
     List<TargetInstance> getTarget();
     Position getPosition();
-    Effect getPlaceCost();
     EffectInstance getInstancedPlaceCost();
     boolean getCommanderOneVis();
     boolean getCommanderTwoVis();
@@ -68,18 +60,21 @@ public interface LivingObject {
     boolean isDestroyed(); // for being destroyed on field
     boolean isExcavated();
     boolean isSearched();
-    boolean isOriginallyToken();
-    boolean isDecisive();
     boolean isTokenInstance();
     boolean isDecisiveInstance();
     boolean isOccupying();
     List<Integer> getUsedByEffectID();
 
+    /// Doesn't have any effect on the game. Is primarily for tokens.
+    void setInstancedPlaceCost(EffectInstance newPlaceCost);
+    void setInstancedEffects(List<EffectInstance> newEffects);
     void setTypeInstance(CardType newType);
-    void setName(String newName);
+    void setNameInstance(String newName);
     void setOwnerInstance(SideID newOwner);
+    /// What the health of something when it's placed on the field is set to
     void setHealthMaxInstance(int healthMaxInstance);
-    void setHealth(int healthInstance);
+    /// The health on the field
+    void setHealthInstance(int healthInstance);
     void setAttributeInstance(CardAttribute attribute);
     void addCounter(CounterType counter, int amount);
     void removeCounter(CounterType counter, int amount);
@@ -90,15 +85,12 @@ public interface LivingObject {
     void setX(int x);
     void setQ(int q);
     void setDeclaredNum(int d);
-    void setDeclaredName(int d);
+    void setDeclaredName(String d);
     void setDeclaredAttribute(CardAttribute d);
     void setDeclaredPile(Pile d);
     void setDeclaredDirection(Direction d);
     void setDeclaredLane(int lane);
     void setDeclaredChoices(List<Integer> choices);
-    void addEffect(EffectInstance effect);
-    void removeEffect(int effectID);
-    void resetEffects(AtomicInteger nextEffectIDs);
     void setCommanderOneVis(boolean vis);
     void setCommanderTwoVis(boolean vis);
     void setFaceUp(boolean faceUp);

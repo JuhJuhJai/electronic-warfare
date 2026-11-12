@@ -1,5 +1,6 @@
 package ew.engine.cards.effects;
 
+import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
 
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ public class Condition {
     final ConditionType type;
     final List<TargetType> targetType; // Multiple targets indicates more stipulations checked cards must meet
     final VariableGameNum check;
+    final int originalID;
 
     public List<Condition> getCheckConditions() {
         return conditions;
@@ -27,8 +29,10 @@ public class Condition {
     public VariableGameNum getCheck() {
         return check;
     }
+    public int getOriginalID() { return originalID; }
 
     protected Condition(List<Condition> checkConditions, ConditionType type, List<TargetType> targetType, VariableGameNum check) {
+        this.originalID = CardDefinition.getNextOriginalEffectID();
         this.conditions = checkConditions;
         this.type = type;
         this.targetType = targetType;

@@ -6,12 +6,13 @@ import ew.engine.cards.effects.AffectingType;
 import java.util.List;
 
 public interface ImmutableEffectObject {
-    List<AffectingType> affects();
+    List<AffectingType> affectsThis();
     boolean equals(Object other);
-
     int hashCode();
     String toString();
 
+    int getAddedBy();
+    int getOriginalID();
     EffectInstance getEffectFrom();
     LivingObject getOwner();
     LivingObject getUser();

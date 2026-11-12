@@ -1,35 +1,22 @@
 package ew.engine.board.effectInstance;
 
 import ew.engine.board.LivingObject;
-import ew.engine.cards.effects.AffectingType;
-import ew.engine.cards.effects.Condition;
-import ew.engine.cards.effects.Effect;
-import ew.engine.cards.effects.EffectChange;
+import ew.engine.cards.effects.*;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class EffectInstance extends Effect implements EffectObject {
-    /** <p>Variables from extension:
-     *     ArrayList<Condition> conditions;
-     *     ArrayList<EffectChange> cost;
-     *     ArrayList<EffectChange> effect;
-     *     EffectType type;
-     *     String effectText;
-     *     boolean usableWhileShrouded;
-     *     boolean usableBetweenEffects;
-     *
-     *  <p>.equals provided as well.
-     */
-
+public class EffectInstance implements EffectObject {
     private final static List<AffectingType> affecting = List.of(AffectingType.EffectInstance);
-    public List<AffectingType> affects() { return affecting; }
+    public List<AffectingType> affectsThis() { return affecting; }
 
+    EffectType typeInstance;
     ArrayList<ConditionInstance> instanceConditions = new ArrayList<>(3);
     ArrayList<EffectChangeInstance> instanceCost = new ArrayList<>(3);
     ArrayList<EffectChangeInstance> instanceEffectChanges = new ArrayList<>(3);
 
+    final int addedBy;
     final LivingObject owner;
     LivingObject user;
     final int effectInstanceID;
@@ -51,10 +38,10 @@ public class EffectInstance extends Effect implements EffectObject {
         StringBuilder builder = new StringBuilder();
 
         if (timesUsedThisTurn != 0) builder.append("[Used: ").append(timesUsedThisTurn).append("] "); // Append uses
-        builder.append(type.toString()).append(": "); // Append type
+        builder.append(original().type.toString()).append(": "); // Append type
 
         // Append effect text (This doesn't allow for effects to have instanced text resolution and is a placeholder until then.)
-        builder.append(getEffectText());
+        builder.append(original().getEffectText());
         /*
         // Append conditions (there must be conditions)
         List<String> conditions = instanceConditions.stream().map(Object::toString).toList();
@@ -80,10 +67,17 @@ public class EffectInstance extends Effect implements EffectObject {
     public boolean isOptionalInstance() { return isOptionalInstance; }
     public boolean isUsableBetweenEffectsInstance() { return usableBetweenEffectsInstance; }
     public boolean isUsableWhileShroudedInstance() { return usableWhileShroudedInstance; }
+    public int getAddedBy() { return addedBy; }
+    public EffectType getTypeInstance() { return typeInstance; }
+
+    final Effect original;
+    public Effect original() { return original; }
+    public int getOriginalID() { return original.getOriginalID(); }
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = (ArrayList<ConditionInstance>) conditions; }
     public void setInstanceCost(List<EffectChangeInstance> costs) { this.instanceCost = (ArrayList<EffectChangeInstance>) costs; }
     public void setInstanceEffects(List<EffectChangeInstance> effectChanges) { this.instanceEffectChanges = (ArrayList<EffectChangeInstance>) effectChanges; }
+    public void setTypeInstance(EffectType newType) { this.typeInstance = newType; }
     public void incrementTimesUsed() { ++timesUsedThisTurn; }
     public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsedThisTurn = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
@@ -92,22 +86,20 @@ public class EffectInstance extends Effect implements EffectObject {
     public void setUsableWhileShroudedInstance(boolean usableWhileShrouded) { this.usableWhileShroudedInstance = usableWhileShrouded; }
     public void setIsOptionalInstance(boolean optional) { this.usableWhileShroudedInstance = optional; }
 
-    public boolean equals(EffectInstance other) {
-        return this.getCostChanges().equals(other.getCostChanges()) && this.getEffectChanges().equals(other.getEffectChanges());
-    }
-
-    public EffectInstance(Effect effect, LivingObject owner, AtomicInteger nextEffectIDs) {
-        super (effect.getEffectText(), effect.isOptional(), effect.isUsableWhileShrouded(), effect.isUsableBetweenEffects(), effect.getType(), effect.getConditions(), effect.getCostChanges(), effect.getEffectChanges());
+    public EffectInstance(Effect effect, LivingObject owner, int addedBy, AtomicInteger nextEffectIDs) {
         this.owner = owner;
+        typeInstance = effect.getType();
+        this.original = effect;
         this.user = owner;
+        this.addedBy = addedBy;
         this.effectInstanceID = nextEffectIDs.getAndIncrement();
         this.usableWhileShroudedInstance = effect.isUsableWhileShrouded();
         this.usableBetweenEffectsInstance = effect.isUsableBetweenEffects();
         for (Condition condition : effect.getConditions()) { instanceConditions.add(
-            new ConditionInstance(condition, owner, nextEffectIDs, this)); }
+            new ConditionInstance(condition, owner, addedBy, nextEffectIDs, this)); }
         for (EffectChange effectChange : effect.getCostChanges()) { instanceCost.add(
-            new EffectChangeInstance(effectChange, owner, nextEffectIDs, this)); }
+            new EffectChangeInstance(effectChange, owner, addedBy, nextEffectIDs, this)); }
         for (EffectChange effectChange : effect.getEffectChanges()) { instanceEffectChanges.add(
-            new EffectChangeInstance(effectChange, owner, nextEffectIDs, this)); }
+            new EffectChangeInstance(effectChange, owner, addedBy, nextEffectIDs, this)); }
     }
 }

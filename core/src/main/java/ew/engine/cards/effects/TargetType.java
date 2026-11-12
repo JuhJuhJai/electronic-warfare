@@ -29,16 +29,17 @@ public enum TargetType {
     TargetingZonesInDeclaredLane, // Basically exclusively for Wind Magician
 
     // Declared types also are used when a Declaration is made beforehand.
+    /// Checks the original name declared, other declarations are instanced
     DeclaredName,
     DeclaredAttribute,
     DeclaredPile,
-    InDeclaredDirectionFromSelf, // Keeps objects which are in the
+    InDeclaredDirectionFromSelf, // Doesn't keep objects which are in the same lane/file
 
     // Targets used when target isn't explicitly stated
     /// Only targets self. Main use is when self has a Condition, like being on the field.
     Self,
     NotSelf,
-    /// Appends self to whetever the rest of the target is.
+    /// Appends self to whatever the rest of the target is.
     SelfAnd,
 
     Commanders,

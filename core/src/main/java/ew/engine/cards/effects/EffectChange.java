@@ -1,5 +1,6 @@
 package ew.engine.cards.effects;
 
+import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
 
@@ -8,17 +9,22 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 public class EffectChange {
+    private final static List<AffectingType> affecting = List.of(AffectingType.EffectChange);
+    public List<AffectingType> affectsThis() { return affecting; }
+
     final EffectChangeType type;
     final List<TargetType> targetTypes;
     final VariableGameNum strength;
     final List<Condition> changeCondition;
     final EffectDuration duration;
+    final int originalID;
 
     public List<Condition> getChangeConditions() { return changeCondition; }
     public EffectChangeType getType() { return type; }
     public List<TargetType> getTargetRequirements() { return targetTypes; }
     public VariableGameNum getStrength() { return strength; }
     public EffectDuration getDuration() { return duration; }
+    public int getOriginalID() { return originalID; }
     public String toString() {
         List<String> conditions = changeCondition.stream().map(Object::toString).toList();
         List<String> targets = targetTypes.stream().map(Object::toString).toList();
@@ -63,6 +69,7 @@ public class EffectChange {
     }
 
     protected EffectChange(List<Condition> changeCondition, EffectChangeType type, List<TargetType> targetTypes, VariableGameNum strength, EffectDuration duration) {
+        this.originalID = CardDefinition.getNextOriginalEffectID();
         this.changeCondition = changeCondition;
         this.type = type;
         this.targetTypes = targetTypes;
@@ -70,8 +77,22 @@ public class EffectChange {
         this.duration = duration;
     }
 
+    /// For system changes. Doesn't increment CardDefinition.getNextID().
+    private EffectChange(EffectChangeType type, EffectDuration duration) {
+        this.originalID = 0;
+        this.changeCondition = List.of();
+        this.type = type;
+        this.targetTypes = List.of(TargetType.Gamestate);
+        this.strength = VariableGameNum.ONE();
+        this.duration = duration;
+    }
+
+    public static EffectChange system(EffectChangeType type, EffectDuration duration) {
+        return new EffectChange(type, duration);
+    }
+
     public static EffectChange system(EffectChangeType type) {
-        return new EffectChange(List.of(), type, List.of(TargetType.Gamestate), VariableGameNum.ZERO(), EffectDuration.INSTANT());
+        return new EffectChange(type, EffectDuration.INSTANT());
     }
 
     public static EffectChange Choose(int choices, int selections) {

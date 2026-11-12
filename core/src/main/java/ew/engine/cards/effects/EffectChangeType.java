@@ -157,7 +157,9 @@ public enum EffectChangeType {
     // --- 35 Change / Remove Effect ---
     GainOverclocked(35),
     GainImmobile(35),
+    /// Cannot remove place costs
     RemoveEffect(35),
+    /// Refers to setting place cost to
     // --- 36 Change Attribute ---
     ChangeAttributeToEther(36), ChangeAttributeToTarget(36),
     // --- 37 Negate ---
@@ -176,6 +178,7 @@ public enum EffectChangeType {
     // -(CommanderInstance)-
     Production(0),
     IncreaseHandSize(0),
+    IncreaseDamagePerCardDrawn(0),
 
     // -(Card)-
     NotPlaceable(0),
@@ -206,7 +209,7 @@ public enum EffectChangeType {
     RemoveNonMaterialPlacementRequirement(0),
 
     // -(ConditionInstance)-
-    OneLessRequiredInOpenField(0),
+    LessRequiredInOpenField(0),
     DamagingCardRequirementAutoMet(0),
 
     // -(EffectChange)-

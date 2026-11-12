@@ -1,6 +1,6 @@
 package ew.engine.board.effectInstance;
 
-import ew.engine.board.*;
+import ew.engine.board.LivingObject;
 import ew.engine.cards.effects.*;
 import ew.engine.resolver.VariableGameNum;
 
@@ -9,14 +9,15 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** Class that saves the duration of effectChanges that have a duration. */
-public final class EffectDurationInstance extends EffectDuration implements EffectStipulationObject {
+public final class EffectDurationInstance implements EffectStipulationObject {
     private final static List<AffectingType> affecting = List.of(AffectingType.Duration);
-    public List<AffectingType> affects() { return affecting; }
+    public List<AffectingType> affectsThis() { return affecting; }
 
     List<ConditionInstance> instanceConditions;
     List<ConditionInstance> ticksInstance;
     List<TargetType> targetRequirementsInstance;
     VariableGameNum strengthInstance;
+    final int addedBy;
 
     final LivingObject owner;
     final EffectChangeInstance effectChangeFrom;
@@ -70,7 +71,7 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectInstance getEffectFrom() { return effectChangeFrom.getEffectFrom(); }
     public List<ConditionInstance> getTicksOnInstance() { return ticksInstance; }
-    public List<TargetType> getTargetRequirementsInstance() { return targetRequirementsInstance; }
+    public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
     public VariableGameNum getStrengthInstance() { return strengthInstance; }
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
@@ -86,25 +87,31 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
     }
     public boolean isUsableBetweenEffectsInstance() { return effectChangeFrom.isUsableBetweenEffectsInstance(); }
     public boolean isUsableWhileShroudedInstance() { return effectChangeFrom.isUsableWhileShroudedInstance(); }
+    public int getAddedBy() { return addedBy; }
+
+    final EffectDuration original;
+    public EffectDuration original() { return original; }
+    public int getOriginalID() { return original.getOriginalID(); }
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
     public void incrementTimesUsed() { ++timesUsedThisTurn; }
     public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsedThisTurn = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
-    public void setTargetRequirementsInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
+    public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
     public void setStrengthInstance(VariableGameNum newStrength) { this.strengthInstance = newStrength; }
 
-    public EffectDurationInstance(EffectDuration duration, LivingObject owner, AtomicInteger nextEffectIDs, EffectChangeInstance changeFrom) {
-        super(duration.getDurationCondition(), duration.getTicksOn(), duration.getStrength());
+    public EffectDurationInstance(EffectDuration duration, LivingObject owner, int addedBy, AtomicInteger nextEffectIDs, EffectChangeInstance changeFrom) {
+        this.original = duration;
         this.instanceConditions = new ArrayList<ConditionInstance>();
+        this.addedBy = addedBy;
         for (Condition condition : duration.getDurationCondition()) {
-            instanceConditions.add(new ConditionInstance(condition, owner, nextEffectIDs, changeFrom));
+            instanceConditions.add(new ConditionInstance(condition, owner, addedBy, nextEffectIDs, changeFrom));
         }
         this.strengthInstance = duration.getStrength();
         this.ticksInstance = new ArrayList<ConditionInstance>();
         for (Condition condition : duration.getDurationCondition()) {
-            ticksInstance.add(new ConditionInstance(condition, owner, nextEffectIDs, changeFrom));
+            ticksInstance.add(new ConditionInstance(condition, owner, addedBy, nextEffectIDs, changeFrom));
         }
         this.owner = owner;
         this.user = owner;
@@ -113,8 +120,9 @@ public final class EffectDurationInstance extends EffectDuration implements Effe
     }
 
     public EffectDurationInstance(EffectDurationInstance copyInstance) {
-        super(copyInstance.getDurationCondition(), copyInstance.getTicksOn(), copyInstance.getStrength());
-        this.targetRequirementsInstance = copyInstance.getTargetRequirementsInstance();
+        this.original = copyInstance.original();
+        this.addedBy = copyInstance.getAddedBy();
+        this.targetRequirementsInstance = copyInstance.getTargetInstance();
         this.strengthInstance = copyInstance.getStrengthInstance();
         this.ticksInstance = copyInstance.getTicksOnInstance();
         this.owner = copyInstance.getOwner();

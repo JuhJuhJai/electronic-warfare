@@ -1,6 +1,6 @@
 package ew.engine.board.effectInstance;
 
-import ew.engine.board.*;
+import ew.engine.board.LivingObject;
 import ew.engine.cards.effects.*;
 import ew.engine.resolver.VariableGameNum;
 
@@ -11,9 +11,9 @@ import java.util.List;
  * Constructed with an EffectChangeInstance, performs a deep copy, minus the EffectFrom.
  * Has all getter functions from EffectChangeInstance
  */
-public class ImmutableEffectChangeInstance extends EffectChange implements ImmutableEffectStipulationObject {
+public final class ImmutableEffectChangeInstance implements ImmutableEffectStipulationObject, ImmutableEffectChangeObject {
     private final static List<AffectingType> affecting = List.of(AffectingType.EffectChange);
-    public List<AffectingType> affects() { return affecting; }
+    public List<AffectingType> affectsThis() { return affecting; }
 
     final EffectChangeType typeInstance;
     final List<TargetType> targetRequirementsInstance;
@@ -23,6 +23,7 @@ public class ImmutableEffectChangeInstance extends EffectChange implements Immut
     final EffectChangeInstance referenceChange;
     final boolean isUsableBetweenEffectsInstance;
     final boolean isUsableWhileShroudedInstance;
+    final int addedBy;
 
     final LivingObject owner;
     final EffectInstance changeFrom;
@@ -58,7 +59,7 @@ public class ImmutableEffectChangeInstance extends EffectChange implements Immut
         else builder.append(" on the GameState");
 
         // If it has a duration
-        if (durationInstance.getTicksOn().get(0).getType() != ConditionType.TRUE) {
+        if (durationInstance.getTicksOnInstance().get(0).getTypeInstance() != ConditionType.TRUE) {
             builder.append(" for ").append(durationInstance);
         }
         return builder.toString();
@@ -68,7 +69,7 @@ public class ImmutableEffectChangeInstance extends EffectChange implements Immut
     public EffectInstance getEffectFrom() { return changeFrom; }
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public EffectChangeType getTypeInstance() { return typeInstance; }
-    public List<TargetType> getTargetRequirementsInstance() { return targetRequirementsInstance; }
+    public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
     public VariableGameNum getStrengthInstance() { return strengthInstance; }
     public EffectDurationInstance getDurationInstance() { return durationInstance; }
     public LivingObject getOwner() { return owner; }
@@ -80,10 +81,16 @@ public class ImmutableEffectChangeInstance extends EffectChange implements Immut
     public boolean isCost() { return this.getEffectFrom().getInstanceCost().stream().anyMatch(c -> c.getEffectID() == this.effectInstanceID); }
     public boolean isUsableBetweenEffectsInstance() { return isUsableBetweenEffectsInstance; }
     public boolean isUsableWhileShroudedInstance() { return isUsableWhileShroudedInstance; }
+    public int getAddedBy() { return addedBy; }
+
+    final EffectChange original;
+    public EffectChange original() { return original; }
+    public int getOriginalID() { return original.getOriginalID(); }
 
     public ImmutableEffectChangeInstance(EffectChangeInstance reference) {
-        super(reference.getChangeConditions(), reference.getType(), reference.getTargetRequirements(), reference.getStrength(), reference.getDuration());
         this.referenceChange = reference;
+        this.original = reference.original();
+        this.addedBy = reference.getAddedBy();
         this.owner = reference.getOwner();
         this.changeFrom = reference.getEffectFrom();
         this.instanceConditions = new ArrayList<>();
@@ -93,7 +100,7 @@ public class ImmutableEffectChangeInstance extends EffectChange implements Immut
         this.user = reference.getUser();
         this.effectInstanceID = reference.getEffectID();
         this.typeInstance = reference.getTypeInstance();
-        this.targetRequirementsInstance = List.copyOf(reference.getTargetRequirementsInstance());
+        this.targetRequirementsInstance = List.copyOf(reference.getTargetInstance());
         this.strengthInstance = VariableGameNum.Copy(reference.getStrengthInstance());
         this.durationInstance = new EffectDurationInstance(reference.getDurationInstance());
         this.timesUsedThisTurn = reference.getTimesUsedThisTurn();

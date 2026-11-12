@@ -7,6 +7,7 @@ import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.effectInstance.ImmutableEffectStipulationObject;
 import ew.engine.board.state.GameState;
 import ew.engine.board.zoneInstance.ZoneInstance;
+import ew.engine.cards.CardDefinition;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.cards.effects.EffectType;
 import ew.engine.resolver.log.GameEvent;
@@ -292,7 +293,7 @@ public class VariableGameNum {
             }
 
             case DeclaredName -> {
-                v = user.getDeclaredName();
+                v = CardDefinition.nameToInteger(user.getDeclaredName());
             }
 
             case DeclaredAttribute -> {
@@ -325,7 +326,7 @@ public class VariableGameNum {
                 v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false)
                     * Math.toIntExact(state.getJustHappened().stream()
                     .flatMap(List::stream)
-                    .filter(t -> t.getChange().getType() == EffectChangeType.Damage && t.getChange().getUser().equals(user) && t.getEventInfo().get(1) > 0) // 1 is how much actual damage impacted health
+                    .filter(t -> t.getChange().getTypeInstance() == EffectChangeType.Damage && t.getChange().getUser().equals(user) && t.getEventInfo().get(1) > 0) // 1 is how much actual damage impacted health
                     .map(GameEvent::getTarget)
                     .distinct()
                     .count());
@@ -366,7 +367,7 @@ public class VariableGameNum {
             // If the effect is dealing damage
             if (List.of(EffectChangeType.Damage, EffectChangeType.DamageAll).contains(change.getTypeInstance())) {
                 // From an action
-                if (effectUsing.getEffectFrom().type == EffectType.Action) {
+                if (effectUsing.getEffectFrom().getTypeInstance() == EffectType.Action) {
                     multMod /= e.getContinuousThatApplyOnObjects(target, activeContinuous, c ->
                         c.effect().getTypeInstance() == EffectChangeType.HalveDamageOnThis).size();
                     // For the target to resolve correctly, damage must be calculated individually per target.

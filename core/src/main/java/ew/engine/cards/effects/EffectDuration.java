@@ -1,5 +1,6 @@
 package ew.engine.cards.effects;
 
+import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
 
 import java.util.List;
@@ -12,6 +13,7 @@ public class EffectDuration {
     /// Condition that must be true during the duration of the effect - while false, the duration is also false, but doesn't end.
     /// E.g. "Until the end of the phase, while you control this card -> ..."
     final List<Condition> durationCondition;
+    final int originalID;
 
     public String toString() {
         StringBuilder builder = new StringBuilder();
@@ -33,75 +35,67 @@ public class EffectDuration {
     public VariableGameNum getStrength() { return tickNum; }
     public List<Condition> getTicksOn() { return ticksOn; }
     public List<Condition> getDurationCondition() { return durationCondition; }
+    public int getOriginalID() { return originalID; }
+
+    protected EffectDuration(List<Condition> durationCondition, List<Condition> ticksOn, VariableGameNum tickNum) {
+        this.ticksOn = ticksOn;
+        this.tickNum = tickNum;
+        this.durationCondition = durationCondition;
+        this.originalID = CardDefinition.getNextOriginalEffectID();
+    }
 
     public static EffectDuration INSTANT() {
         // Always ticks, tick condition is always true. Also, at zero strength, duration ends anyways.
-        return new EffectDuration(List.of(), Condition.TRUE(), VariableGameNum.ZERO());
+        return of(List.of(), Condition.TRUE(), 0);
     }
 
     public static EffectDuration FOREVER() {
         // Never ticks, tick condition is always false
-        return new EffectDuration(List.of(), Condition.FALSE(), VariableGameNum.ONE());
+        return of(Condition.FALSE(), 1);
     }
 
     public static EffectDuration EFFECT_END() {
-        return new EffectDuration(List.of(), Condition.of(ConditionType.EffectEnds, TargetType.Gamestate, 1), VariableGameNum.ONE());
+        return of(Condition.of(ConditionType.EffectEnds, TargetType.Gamestate, 1), 1);
     }
 
     public static EffectDuration PHASE_END() {
-        return new EffectDuration(List.of(), Condition.of(ConditionType.PhaseEnds, TargetType.Gamestate, 1), VariableGameNum.ONE());
+        return of(Condition.of(ConditionType.PhaseEnds, TargetType.Gamestate, 1), 1);
     }
 
     public static EffectDuration END_AFTERMATH() {
-        return new EffectDuration(List.of(), Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), VariableGameNum.ONE());
+        return of(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 1);
     }
 
-    public EffectDuration(Condition ticksOn, int tickNum) {
-        this.ticksOn = List.of(ticksOn);
-        this.tickNum = VariableGameNum.Num(tickNum);
-        this.durationCondition = List.of();
+    public static EffectDuration of(Condition ticksOn, int tickNum) {
+        return of(List.of(), List.of(ticksOn), VariableGameNum.Num(tickNum));
     }
 
-    public EffectDuration(Condition ticksOn, VariableGameNum tickNum) {
-        this.ticksOn = List.of(ticksOn);
-        this.tickNum = tickNum;
-        this.durationCondition = List.of();
+    public static EffectDuration of(Condition ticksOn, VariableGameNum tickNum) {
+        return of(List.of(), List.of(ticksOn), tickNum);
     }
 
-    public EffectDuration(List<Condition> durationCondition, Condition ticksOn, int tickNum) {
-        this.ticksOn = List.of(ticksOn);
-        this.tickNum = VariableGameNum.Num(tickNum);
-        this.durationCondition = durationCondition;
+    public static EffectDuration of(List<Condition> durationCondition, Condition ticksOn, int tickNum) {
+        return of(durationCondition, List.of(ticksOn), VariableGameNum.Num(tickNum));
     }
 
-    public EffectDuration(List<Condition> durationCondition, Condition ticksOn, VariableGameNum tickNum) {
-        this.ticksOn = List.of(ticksOn);
-        this.tickNum = tickNum;
-        this.durationCondition = durationCondition;
+    public static EffectDuration of(List<Condition> durationCondition, Condition ticksOn, VariableGameNum tickNum) {
+       return of(durationCondition, List.of(ticksOn), tickNum);
     }
 
-    public EffectDuration(List<Condition> ticksOn, int tickNum) {
-        this.ticksOn = ticksOn;
-        this.tickNum = VariableGameNum.Num(tickNum);
-        this.durationCondition = List.of();
+    public static EffectDuration of(List<Condition> ticksOn, int tickNum) {
+        return of(List.of(), ticksOn, tickNum);
     }
 
-    public EffectDuration(List<Condition> ticksOn, VariableGameNum tickNum) {
-        this.ticksOn = ticksOn;
-        this.tickNum = tickNum;
-        this.durationCondition = List.of();
+    public static EffectDuration of(List<Condition> ticksOn, VariableGameNum tickNum) {
+        return of(List.of(), ticksOn, tickNum);
     }
 
-    public EffectDuration(List<Condition> durationCondition, List<Condition> ticksOn, int tickNum) {
-        this.ticksOn = ticksOn;
-        this.tickNum = VariableGameNum.Num(tickNum);
-        this.durationCondition = durationCondition;
+    public static EffectDuration of(List<Condition> durationCondition, List<Condition> ticksOn, int tickNum) {
+        return of(durationCondition, ticksOn, VariableGameNum.Num(tickNum));
     }
 
-    public EffectDuration(List<Condition> durationCondition, List<Condition> ticksOn, VariableGameNum tickNum) {
-        this.ticksOn = ticksOn;
-        this.tickNum = tickNum;
-        this.durationCondition = durationCondition;
+    public static EffectDuration of(List<Condition> durationCondition, List<Condition> ticksOn, VariableGameNum tickNum) {
+        return new EffectDuration(durationCondition, ticksOn, tickNum);
     }
 
 }

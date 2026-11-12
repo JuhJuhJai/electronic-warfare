@@ -1,9 +1,19 @@
 package ew.playerData;
 
-import java.util.*;
+import ew.engine.cards.CardDefinition;
+import ew.engine.cards.CardType;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class Deck {
+    public final static int MIN_DECK_SIZE = 50;
+    public final static int MAX_DECK_SIZE = 75;
+    public final static int MAX_PRODUCTION_DECISIVE = 1;
+    public final static int MAX_ATTACK_DECISIVE = 1;
+
     private final long owner;
     private String name;
     private final ConcurrentHashMap<CardStored, Integer> cards;
@@ -28,6 +38,7 @@ public class Deck {
         if (cards.get(card) <= 0) cards.remove(card);
     }
 
+    /// @return The name of the deck.
     public String getName() { return name; }
     public int getSize() { return cards.size(); }
     public Map<CardStored, Integer> getCards() { return cards; }
@@ -35,13 +46,27 @@ public class Deck {
     public void changeName(String name) { this.name = name; }
 
     /**
-     * Given a card collection, return true if every card (not counting modifier)
-     * in the deck is also in the collection
+     * @return {@code true} If, given a card collection, every card
+     * (not counting modifier) in the deck is also in the collection.
      */
     public boolean allCardsOwned(CardCollection collection) {
         for (Map.Entry<CardStored, Integer> entry : collection.getStorage().entrySet()) {
             if (!cards.containsKey(entry.getKey()) || cards.get(entry.getKey()) <= 0) return false;
         }
         return true;
+    }
+
+    /// @return {@code true} if the deck is valid.
+    public boolean isValid() {
+        List<CardStored> inDeck = Collections.list(cards.keys());
+        long normalCardNum = inDeck.stream().filter(c -> !CardDefinition.defineFromID(c.cardID()).isDecisive).count();
+        if (normalCardNum < MIN_DECK_SIZE || normalCardNum > MAX_DECK_SIZE) return false;
+        List<CardDefinition> decisive = inDeck.stream()
+            .map(c -> CardDefinition.defineFromID(c.cardID()))
+            .filter(c -> c.isDecisive)
+            .toList();
+        return decisive.size() <= MAX_ATTACK_DECISIVE + MAX_PRODUCTION_DECISIVE
+            && decisive.stream().filter(c -> c.type == CardType.ATTACK).count() <= MAX_ATTACK_DECISIVE
+            && decisive.stream().filter(c -> c.type == CardType.PRODUCTION).count() <= MAX_PRODUCTION_DECISIVE;
     }
 }

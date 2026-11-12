@@ -12,6 +12,7 @@ import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.effectInstance.EffectInstance;
 import ew.engine.board.zoneInstance.ZoneInstance;
+import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.MatchFormat;
 import ew.engine.resolver.log.GameEvent;
 import ew.playerData.CardStored;
@@ -95,7 +96,11 @@ public final class GameState {
         field = new Field(nextLivingID);
     }
 
-    public CommanderInstance getCommander(SideID id) { return id == SideID.ONE ? playerOne : playerTwo; }
+    /// Returns commander 1 given 0, and commander 2 given 1.
+    public CommanderInstance getCommander(int id) { if (id == 0) return playerOne; else if (id == 1) return playerTwo;
+        else throw new IllegalArgumentException("Invalid int (" + id + ") for getCommander."); }
+    public CommanderInstance getCommander(SideID id) { if (id == SideID.ONE) return playerOne; if (id == SideID.TWO) return playerTwo;
+        else throw new IllegalArgumentException("Invalid SideID (" + id + ") for getCommander."); }
     public List<Integer> getResolvedLanes() { return resolvedLanes; }
     public List<EffectInstance> getPlayerOneRemainingActionList() { return playerOneRemainingActionList; }
     public List<EffectInstance> getPlayerTwoRemainingActionList() { return playerTwoRemainingActionList; }
@@ -242,14 +247,16 @@ public final class GameState {
         for (LivingObject check : getLivingObjects()) if (check.getInstanceID() == instanceID) return check;
         return null;
     }
-    /** Returns a List of LivingObject whose originalID is the same. Use for "Exclusive" which checks across all cards with the same type. */
-    public List<LivingObject> getOriginalLiving(int originalID) {
-        if (originalID == 0) return null;
+    /**
+     * Returns a List of LivingObject whose originalID is the same.
+     * Use for "Exclusive" which checks across all cards with the same type.
+     */
+    public List<LivingObject> getAllOriginalLiving(CardDefinition original) {
         List<LivingObject> originals = new ArrayList<>();
-        for (LivingObject check : getLivingObjects()) if (check.getOriginalID() == originalID) originals.add(check);
-        if (originals.isEmpty()) throw new IllegalArgumentException("No LivingObject exist with original ID " + originalID);
+        for (LivingObject check : getLivingObjects()) if (check.original().equals(original)) originals.add(check);
         return originals;
     }
+
     public CardInstance getCard(int cardID) {
         for (CardInstance card : getCards()) if (card.getInstanceID() == cardID) return card;
         throw new IllegalArgumentException("CardID not found: " + cardID);

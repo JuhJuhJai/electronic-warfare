@@ -1,5 +1,6 @@
 package ew.engine.cards.effects;
 
+import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
@@ -17,11 +18,15 @@ public class Effect {
     final boolean usableWhileShrouded;
     final boolean usableBetweenEffects;
     final boolean optional;
+    /// Refers to the effects in the order they were created.
+    /// The exact same effect, copied, has a different originalID.
+    final int originalID;
 
     public List<Condition> getConditions() { return conditions; }
     public List<EffectChange> getCostChanges() { return cost; }
     public List<EffectChange> getEffectChanges() { return effect; }
     public EffectType getType() { return type; }
+    public int getOriginalID() { return originalID; }
     public String getEffectText() { return effectText; }
     public boolean isUsableWhileShrouded() { return usableWhileShrouded; }
     public boolean isUsableBetweenEffects() { return usableBetweenEffects; }
@@ -35,6 +40,7 @@ public class Effect {
                    List<Condition> conditions,
                    List<EffectChange> cost,
                    List<EffectChange> effect) {
+        this.originalID = CardDefinition.getNextOriginalEffectID();
         this.effectText = effectText;
         this.optional = optional;
         this.usableWhileShrouded = usableWhileShrouded;
@@ -72,9 +78,9 @@ public class Effect {
     /** Automatically adds the selfPlacementEffect, based on the given CardType. */
     public static Effect PLACE_COST(CardType type, String effectText, List<Condition> conditions, List<EffectChange> cost) {
         return PLACE_COST(effectText, conditions, cost, List.of(
-            switch(type.getType()) {
-                case 1 -> EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyAttackZonesOnYourSide), 1);
-                case 2 -> EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyProductionZonesOnYourSide), 1);
+            switch(type) {
+                case ATTACK -> EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyAttackZonesOnYourSide), 1);
+                case PRODUCTION -> EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyProductionZonesOnYourSide), 1);
                 default -> throw new IllegalArgumentException(type + " is not valid CardType for PLACE_COST.");
             }
         ));
@@ -112,7 +118,7 @@ public class Effect {
             "whose material cost totals " + materialCostTotal + " material, then pay " + paymentPerCard + " for each card used.",
             new ArrayList<EffectChange>(List.of(
                 EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced),
-                    materialCostTotal, new EffectDuration(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 2)),
+                    materialCostTotal, EffectDuration.of(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 2)),
                 EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander,
                     VariableGameNum.Variable(VariableNumType.PerCardThisCardUses, paymentPerCard))
             ))

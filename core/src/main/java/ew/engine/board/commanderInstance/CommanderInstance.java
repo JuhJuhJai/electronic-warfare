@@ -1,14 +1,22 @@
 package ew.engine.board.commanderInstance;
 
-import ew.engine.board.*;
+import ew.engine.board.BoardLocation;
+import ew.engine.board.LivingObject;
+import ew.engine.board.Position;
+import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.effectInstance.*;
 import ew.engine.cards.CardAttribute;
+import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
-import ew.engine.cards.effects.*;
+import ew.engine.cards.effects.AffectingType;
+import ew.engine.cards.effects.Effect;
 import ew.playerData.Commander;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -17,9 +25,9 @@ import java.util.stream.Stream;
  * Everything that one commander owns: resources, hand, and off-field piles.
  */
 public final class CommanderInstance implements LivingObject {
-
     private final static List<AffectingType> affecting = List.of(AffectingType.Commander, AffectingType.CardOrCommander);
     public List<AffectingType> affects() { return affecting; }
+    public CardDefinition original() { return CardDefinition.Commander; }
 
     final long playerCommanderID;
 
@@ -46,7 +54,7 @@ public final class CommanderInstance implements LivingObject {
     int Xvariable = 0;
     int Qvariable = 0;
     int declaredNum = 0;
-    int declaredName = 0;
+    String declaredName = "";
     int declaredLane = 0;
     CardAttribute declaredAttribute = null;
     Pile declaredPile = null;
@@ -74,7 +82,8 @@ public final class CommanderInstance implements LivingObject {
         this.sideID = instanceID == 1 ? SideID.ONE : SideID.TWO;
         this.position = sideID == SideID.ONE ? Position.COMMANDER_ONE() : Position.COMMANDER_TWO();
         this.priority = instanceID;
-        for (Effect effect : effects) this.instancedEffects.add(new EffectInstance(effect, this, nextEffectIDs));
+        for (Effect effect : CardDefinition.Commander.effects)
+            this.instancedEffects.add(new EffectInstance(effect, this, 0, nextEffectIDs));
 
         hand          = new Pile(PileType.Hand, sideID, new ArrayList<>(10));
         drawPile      = new Pile(PileType.Deck, sideID, new ArrayList<>(60));
@@ -94,14 +103,10 @@ public final class CommanderInstance implements LivingObject {
     public long getPlayerCommanderID() { return playerCommanderID; }
     public int getMaterial()        { return material; }
     public LivingObject getSelf()   { return this; }
-    public String getName()         { return name; }
     public String getNameInstance()         { return name; }
     public int getHealthInstance()                  { return health; }
-    public int getHealthMax()               { return STARTING_HEALTH; }
     public int getHealthMaxInstance()       { return healthMaxInstance; }
-    public CardAttribute getOriginalAttribute() { return CardAttribute.None; }
     public CardAttribute getInstanceAttribute() { return CardAttribute.None; }
-    public CardType getCardType()               { return CardType.COMMANDER; }
     public CardType getCardTypeInstance()       { return CardType.COMMANDER; }
     public List<CounterType> getCounters()      { return counters; }
     public boolean hasCounter(CounterType counter) { return counters.contains(counter); }
@@ -112,23 +117,21 @@ public final class CommanderInstance implements LivingObject {
     /** Does NOT check cards, only returns the set number. */
     public int getBonusCollection() { return bonusCollection; }
     public boolean isPassed()         { return passed; }
-    public List<Effect> getEffects()     { return effects; }
     public List<EffectInstance> getInstancedEffects() { return instancedEffects; }
     public boolean isNegated()          { return negated; }
     public int getX()                   { return Xvariable; }
     public int getQ()                   { return Qvariable; }
     public int getDeclaredNum()         { return declaredNum; }
-    public int getDeclaredName()        { return declaredName; }
+    public String getDeclaredName()     { return declaredName; }
     public int getDeclaredLane()        { return declaredLane; }
     public CardAttribute getDeclaredAttribute() { return declaredAttribute; }
     public Pile getDeclaredPile()               { return declaredPile; }
     public Direction getDeclaredDirection()     { return declaredDirection; }
     public List<Integer> getDeclaredChoices()   { return declaredChoices; }
-    public SideID getOwner()            { return sideID; }
+    public SideID getOriginalOwner()            { return sideID; }
     public SideID getOwnerInstance()    { return sideID; }
     public SideID getController()       { return sideID; }
     public SideID getUser()             { return sideID; }
-    public int getOriginalID()          { return -1; } // Commanders have the same originalID.
     public int getInstanceID()          { return instanceID; }
     public int getPriority()            { return priority; }
     public List<TargetInstance> getTarget() { return target; }
@@ -145,12 +148,9 @@ public final class CommanderInstance implements LivingObject {
     public boolean isDestroyed()        { return isDestroyed; } // Winning the game checks isDestroyed.
     public boolean isExcavated()        { return false; }
     public boolean isSearched()         { return false; }
-    public boolean isOriginallyToken()  { return false; }
-    public boolean isDecisive()         { return false; }
     public boolean isTokenInstance()    { return false; }
     public boolean isDecisiveInstance() { return false; }
     public boolean isOccupying()        { return false; }
-    public Effect getPlaceCost() { return null; }
     public EffectInstance getInstancedPlaceCost() { return null; }
     public List<Integer> getUsedByEffectID() { return usedByEffectID; }
 
@@ -171,13 +171,16 @@ public final class CommanderInstance implements LivingObject {
             .toList();
     }
 
+    /// <p>Returns the remaining cards in the deck if numOfCards is greater than {@code drawPile.size()}.
+    /// <p>if {@code numOfCards < 0}, doesn't return any cards.
     public List<CardInstance> getCardsFromTopOfDeck(int numOfCards) {
-        if (numOfCards < 0) throw new IllegalArgumentException("Must get 0 or more cards from the top of the deck.");
-        return drawPile.contents.subList(drawPile.contents.size() - 1 - numOfCards, drawPile.contents.size() - 1);
+        if (numOfCards < 0) return List.of();
+        return drawPile.contents.subList(Math.max(drawPile.contents.size() - 1 - numOfCards, 0), Math.max(drawPile.contents.size() - 1, 0));
     }
 
-    // Low level state setters. Exceptions may be thrown for LivingObject cases that do not apply to Commanders.
-    public void setHealth(int v)         { this.health = v; }
+    // Exceptions may be thrown for LivingObject cases that do not apply to Commanders.
+    public void setInstancedEffects(List<EffectInstance> newEffects) { this.instancedEffects = newEffects; }
+    public void setHealthInstance(int v)         { this.health = v; }
     public void setHealthMaxInstance(int v) { this.healthMaxInstance = v; }
     public void setOpportunities(List<EffectInstance> newOpportunities) { this.instancedEffects = newOpportunities; }
     public void setMaterial(int v)          { this.material = v; }
@@ -201,8 +204,9 @@ public final class CommanderInstance implements LivingObject {
             }
         }
     }
+    public void setInstancedPlaceCost(EffectInstance newPlaceCost) { throw new ClassCastException("Attempted to change place cost of " + this); }
     public void setTypeInstance(CardType newType) { throw new ClassCastException("Attempted to set " + this + " CardType."); }
-    public void setName(String newName) { throw new ClassCastException("Attempted to set " + this + " name."); }
+    public void setNameInstance(String newName) { throw new ClassCastException("Attempted to set " + this + " name."); }
     public void setOwnerInstance(SideID newOwner) { throw new ClassCastException("Attempted to set " + this + "name."); }
     public void setAttributeInstance(CardAttribute attribute) { throw new ClassCastException("Attempted to set " + this + " attribute."); }
     public void setPriority(int priority) { throw new ClassCastException("Attempted to set " + this + " priority."); }
@@ -213,19 +217,13 @@ public final class CommanderInstance implements LivingObject {
     public void setX(int x)                 { Xvariable = x; }
     public void setQ(int q)                 { Qvariable = q; }
     public void setDeclaredNum(int d)       { declaredNum = d; }
-    public void setDeclaredName(int d)      { declaredName = d; }
+    public void setDeclaredName(String d)      { declaredName = d; }
     public void setDeclaredLane(int d)  { declaredLane = d; }
     public void setDeclaredAttribute(CardAttribute d) { declaredAttribute = d; }
     public void setDeclaredPile(Pile d)      { declaredPile = d; }
     public void setDeclaredDirection(Direction d) { declaredDirection = d; }
     public void setDeclaredChoices(List<Integer> choice) { declaredChoices = choice; }
-    public void addEffect(EffectInstance effect) { this.instancedEffects.add(effect); }
-    public void removeEffect(int effectID) { for (int i = 0; i < instancedEffects.size(); i++) if (instancedEffects.get(i).getEffectID() == effectID) { instancedEffects.remove(i); return; }
-        throw new IllegalArgumentException(sideID + " effect ID " + effectID + " not found to remove."); }
-    public void resetEffects(AtomicInteger nextEffectIDs) {
-        instancedEffects = new ArrayList<EffectInstance>();
-        for (Effect effect : effects) instancedEffects.add(new EffectInstance(effect, this, nextEffectIDs));
-    }
+
     //  Changing the visibility a commander has of themselves is also pretty interesting, but isn't allowed for now.
     public void setCommanderOneVis(boolean vis) { if (sideID == SideID.ONE) throw new ClassCastException("Attempted to change " + this + " visibility of themselves."); else opponentVis = vis; }
     public void setCommanderTwoVis(boolean vis) { if (sideID == SideID.ONE) opponentVis = vis; else throw new ClassCastException("Attempted to change " + this + " visibility of themselves."); }
@@ -269,7 +267,7 @@ public final class CommanderInstance implements LivingObject {
         };
         boolean wasRemoved = true;
         switch (newPosition.getBoardLocation()) {
-            case DECK_ONE, DECK_TWO -> move.accept(drawPile); // It's the match's job to shuffle after adding a card to the deck.
+            case DECK_ONE, DECK_TWO -> move.accept(drawPile); // It's the engine's job to shuffle after adding a card to the deck.
 
             case HAND_ONE, HAND_TWO -> move.accept(hand);
 
@@ -348,82 +346,4 @@ public final class CommanderInstance implements LivingObject {
         int min = Math.min(d, Math.min(x, p));
         return Math.max(0, 5 - (max - min));
     }
-
-    /**
-     * A commander's Opportunity to Play is an effect they have.
-     * The base uses for an opportunity to play, which they automatically get, are:
-     *  a) place 1 card from their hand by paying its placement cost
-     *  b) place 1 face down decisive card or face up card in their decisive deck by paying its placement cost
-     *  c) activate one Activatable effect whose activation condition is met and whose cost can be paid (not included, is an effect of the card)
-     *  d) unshroud a shrouded card they own, if it hasn’t been shrouded this turn
-     *  e) destroy a production card they control on a production zone
-     *  f) Make a card they control ride a rideable card they control.
-     */
-    public final List<Effect> effects = new ArrayList<Effect>(Arrays.asList(
-        Effect.ACTIVATABLE(
-            "Place a card from your hand.",
-            new ArrayList<Condition>(),
-            new ArrayList<EffectChange>(List.of(
-                EffectChange.of(
-                    EffectChangeType.Place,
-                    List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.PlacementCostIsMet),
-                    1)
-            ))
-        ),
-        Effect.ACTIVATABLE(
-            "Place a face down decisive card from your decisive deck.",
-            new ArrayList<Condition>(),
-            new ArrayList<EffectChange>(List.of(
-                EffectChange.of(
-                    EffectChangeType.Place,
-                    List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.DecisiveCards, TargetType.FaceDownCards, TargetType.PlacementCostIsMet),
-                    1)
-            ))
-        ),
-        Effect.ACTIVATABLE(
-            "Place a face up card from your decisive deck.",
-            new ArrayList<Condition>(),
-            new ArrayList<EffectChange>(List.of(
-                EffectChange.of(
-                    EffectChangeType.Place,
-                    List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.FaceUpCards, TargetType.PlacementCostIsMet),
-                    1)
-            ))
-        ),
-        Effect.ACTIVATABLE(
-            "Unshroud a card you control that wasn't shrouded this turn.",
-            new ArrayList<Condition>(),
-            new ArrayList<EffectChange>(List.of(
-                EffectChange.of(
-                    EffectChangeType.Unshroud,
-                    List.of(TargetType.CardsYouControl, TargetType.ShroudedCards, TargetType.CardsNotShroudedThisTurn),
-                    1)
-            ))
-        ),
-        Effect.ACTIVATABLE(
-            "Destroy a production card you control on a production zone.",
-            new ArrayList<Condition>(),
-            new ArrayList<EffectChange>(List.of(
-                EffectChange.of(
-                    EffectChangeType.Destroy,
-                    List.of(TargetType.CardsYouControl, TargetType.ProductionZones, TargetType.ProductionCards),
-                    1)
-            ))
-        ),
-        Effect.ACTIVATABLE(
-            "Make a card you control ride a rideable card adjacent to it, paying its rideable cost.",
-            new ArrayList<Condition>(List.of(
-                Condition.of(
-                    ConditionType.MinThings,
-                    List.of(TargetType.CardsYouControl, TargetType.CardsThatCanRideAnAdjacentCard),
-                    1)
-            )),
-            new ArrayList<EffectChange>(List.of(
-                EffectChange.of(
-                    EffectChangeType.RideAdjacent,
-                    List.of(TargetType.CardsYouControl, TargetType.CardsThatCanRideAnAdjacentCard),
-                    1)
-            ))
-        )
-    ));
 }

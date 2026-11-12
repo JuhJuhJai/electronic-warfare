@@ -5,5 +5,6 @@ public enum CardModifier {
     GLOSSY,
     BORDERED,
     GLOWING,
-    GOLDEN
+    GOLDEN,
+    NOT_VISIBLE
 }

@@ -1,10 +1,10 @@
 package ew.playerData;
 
-import ew.server.Server;
+import ew.engine.cards.CardDefinition;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
 import java.util.random.RandomGenerator;
 
 /** This is an information class that the server uses. */
@@ -12,7 +12,7 @@ public class Commander {
     final long playerID;
     String name;
     final CardCollection collection;
-    final ArrayList<Deck> savedDecks;
+    final List<Deck> savedDecks;
     int datagrams = 0;
     int selectedDeck = 0;
     int wins = 0;
@@ -21,17 +21,39 @@ public class Commander {
 
     /** Returns a commander which has the starter collection and starter decks. */
     public static Commander starter(long playerID, String name) {
-
+        throw new IllegalArgumentException("Not implemented.");
     }
 
-    /** Returns a commander which has a random collection of 70 cards and a deck of 40-60 cards from that collection. */
-    public static Commander random(long playerID, RandomGenerator random) {
-
+    /** Returns a commander which has a random collection of ~90 cards and a deck of 50-75 cards from that collection. */
+    public static Commander random(long playerID, String name, RandomGenerator random) {
+        CardCollection randomCollection = new CardCollection(playerID);
+        for (int i = 0 ; i < Deck.MAX_DECK_SIZE + 20;) {
+            int numToAdd = random.nextInt(1, 3);
+            i += numToAdd;
+            randomCollection.addCard(new CardStored(
+                // starts from 2 to not hit Zone or Commander
+                random.nextInt(2, CardDefinition.values().length),
+                CardModifier.NORMAL));
+        }
+        Deck deck = new Deck(playerID, name + "RandomDeck");
+        int attempts = 0;
+        do {
+            for (int i = 0; i < random.nextInt(Deck.MIN_DECK_SIZE, Deck.MIN_DECK_SIZE); i++) {
+                deck.addCard(Collections.list(randomCollection.getStorage().keys()).get(i));
+            }
+            attempts++;
+        } while (!deck.isValid() && attempts <= 10);
+        if (attempts == 10) throw new IllegalArgumentException("Real unlucky.");
+        return new Commander(playerID, name, randomCollection, List.of(deck));
     }
 
     /** Returns a commander which has a collection every card in the deck and a deck of the given deck. */
-    public static Commander givenDeck(long playerID, Deck deck) {
+    public static Commander givenDeck(long playerID, String name, Deck deck) {
+        return new Commander(playerID, name, new CardCollection(playerID, deck.getCards()), List.of(deck));
+    }
 
+    public static Commander empty(long playerID, String name) {
+        return new Commander(playerID, name, new CardCollection(playerID), new ArrayList<Deck>());
     }
 
     @Override
@@ -44,14 +66,7 @@ public class Commander {
         return name + "(" + wins + " - " + losses + " - " + draws + ")";
     }
 
-    public Commander(long playerID, String name) {
-        this.playerID = playerID;
-        this.name = name;
-        this.collection = new CardCollection(playerID);
-        this.savedDecks = new ArrayList<>();
-    }
-
-    public Commander(long playerID, String name, CardCollection collection, ArrayList<Deck> savedDecks) {
+    private Commander(long playerID, String name, CardCollection collection, List<Deck> savedDecks) {
         this.playerID = playerID;
         this.name = name;
         this.collection = collection;

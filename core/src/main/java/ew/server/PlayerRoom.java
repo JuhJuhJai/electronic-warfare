@@ -1,17 +1,18 @@
 package ew.server;
 
+import ew.engine.board.SideID;
 import ew.engine.board.state.GameResult;
-import ew.engine.resolver.log.Log;
+import ew.engine.resolver.Engine;
+import ew.engine.resolver.MatchFormat;
 import ew.engine.resolver.log.GameChoice;
 import ew.engine.resolver.log.GameChoiceChange;
+import ew.engine.resolver.log.Log;
 import ew.engine.resolver.view.FullGameStateView;
-import ew.engine.board.SideID;
-import ew.engine.resolver.*;
 import ew.playerData.Commander;
 
-import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
@@ -37,7 +38,7 @@ public final class PlayerRoom implements Room {
         this.format = format;
         this.roomID = roomID;
         this.seed = seed;
-        RandomGenerator random = new SecureRandom(SecureRandom.getSeed(seed));
+        RandomGenerator random = new Random(seed);
         if (random.nextInt(1, 2) == 1) {
             controller1 = new ControllerInstance(this, one);
             controller2 = new ControllerInstance(this, two);
