@@ -45,9 +45,10 @@ public enum SimultType {
     RemovePhase(32),
     ChangeTarget(33),
     Change_RemoveName(34),
-    Change_RemoveEffect(35),
-    ChangeAttribute(36),
-    Negate(37),
+    ChangeEffect(35),
+    RemoveEffect(36),
+    ChangeAttribute(37),
+    Negate(38),
     ;
     private final int index;
     SimultType(int num) {

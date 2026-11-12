@@ -13,7 +13,8 @@ import java.util.List;
  * 15 Swap, 16 Warp, 17 Move, 18 Gain/Lose Material, 19 Add Counters, 20 Remove Counters,
  * 21 Restore, 22 Damage, 23 Send to Decisive, 24 Destroy, 25 Change Control, 26 Add Name,
  * 27 Add Effect, 28 Unreveal, 29 Shroud, 30 Add Phase, 31 Skip Phase, 32 Remove Phase,
- * 33 Change Target, 34 Change/Remove Name, 35 Change/Remove Effect, 36 Change Attribute, 37 Negate.
+ * 33 Change Target, 34 Change/Remove Name, 35 Change Effect 36 Remove Effect, 37 Change Attribute,
+ * 38 Negate.
  */
 public enum EffectChangeType {
     // --- 1 Pay ---
@@ -154,20 +155,21 @@ public enum EffectChangeType {
     ChangeToAnotherValidTarget(33),
     // --- 34 Change / Remove Name ---
     AddDoomedToName(34), AddVolcanicToName(34), RemoveName(34), CopyTargetsName(35),
-    // --- 35 Change / Remove Effect ---
+    // --- 35 Change Effect ---
     GainOverclocked(35),
     GainImmobile(35),
+    // --- 36 Remove Effect ---
     /// Cannot remove place costs
-    RemoveEffect(35),
+    RemoveEffect(36),
     /// Refers to setting place cost to
-    // --- 36 Change Attribute ---
-    ChangeAttributeToEther(36), ChangeAttributeToTarget(36),
-    // --- 37 Negate ---
+    // --- 37 Change Attribute ---
+    ChangeAttributeToEther(37), ChangeAttributeToTarget(37),
+    // --- 38 Negate ---
     /// Negates entire living object
-    Negate(37),
-    NegateAll(37),
+    Negate(38),
+    NegateAll(38),
     /// Choose any effect of a target to negate
-    NegateEffect(37),
+    NegateEffect(38),
 
     // --- Continuous effects ---
     // Simult num represents which Type the continuous affects:
@@ -260,10 +262,10 @@ public enum EffectChangeType {
     /// For when two+ cards are on the same zone, and one can't ride the other
     rideDestruction(0);
 
-    private final SimultType simultNum;
+    private final SimultType simultaneousType;
 
     EffectChangeType(int s) {
-        this.simultNum = SimultType.get(s);
+        this.simultaneousType = SimultType.get(s);
     }
 
     /**
@@ -271,7 +273,7 @@ public enum EffectChangeType {
      * 0 means the change is not part of the ordered resolution (continuous / system changes).
      */
     public SimultType getSimultType() {
-        return simultNum;
+        return simultaneousType;
     }
 
     /** Returns whether the effectChangeType is a "Beginning" of a phase / the game. */

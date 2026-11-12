@@ -1267,12 +1267,21 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      */
     private void resolveBaseLivingState(LivingObject l, List<GameEvent> lastSimultaneous, List<ContinuousInstance> c) {
         l.setOwnerInstance(l.getOriginalOwner()); // original owner
+        l.setNegated(false);
+        // This could cause problems, I'm not sure.
+        // If UsedByEffectID needs to stay after a check for optional continuous,
+        // then this should be at resolveAfterEffect instead.
+        // l.setUsedByEffectID(List.of());
 
         if (l instanceof CardInstance card) {
             card.setAttributeInstance(card.original().attribute); // original attribute
             card.setTypeInstance(card.original().type); // original type
             card.setNameInstance(card.original().name); // original name
             card.setHealthMaxInstance(card.original().health); // original health max
+            l.setFaceUp(true);
+            l.setSearched(false);
+            l.setExcavated(false);
+            l.setRevealed(false);
             resolveCardControlUseOwner(card, lastSimultaneous, c); // Changing control and use
         } else if (l instanceof ZoneInstance) {
             l.setUser(SideID.NEUTRAL); // original user
@@ -1283,92 +1292,117 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         }
 
         // Instanced Effects
-        // First add back removed effects (To see if they get removed again)
+        // Get the EffectID that the continuous would add for AddedBy
+        List<ContinuousInstance> affecting = getContinuousThatApplyOnObject(l, c);
+
+        // First check for any removed effects
+        if (l.getInstancedPlaceCost() == null) { // If there's no place cost
+            if (affecting.stream().noneMatch( // If no current continuous are removing the original effect
+                e -> e.info().get(1) == l.original().placeCost.getOriginalID()
+            && e.effect().getTypeInstance().getSimultType() == SimultType.RemoveEffect)) {
+                // Add back the place cost
+                l.getInstancedEffects().add(new EffectInstance(l.original().placeCost, l, 0, state.getNextEffectID()));
+            }
+        }
+
         for (Effect effect : l.original().effects) {
             if (l.getInstancedEffects().stream() // If the original effect isn't present
-                .noneMatch(e -> e.getOriginalID() == effect.getOriginalID())) {
+                .noneMatch(e -> e.getOriginalID() == effect.getOriginalID())
+            && affecting.stream() // If no current continuous is removing the original effect
+                .noneMatch(e -> e.info().get(1) == effect.getOriginalID()
+                && e.effect().getTypeInstance().getSimultType() == SimultType.RemoveEffect)) {
+                // Add back the effect
                 l.getInstancedEffects().add(new EffectInstance(effect, l, 0, state.getNextEffectID()));
             }
         }
 
-        // Get the EffectID that the continuous would add for AddedBy
-        int[] affecting = getContinuousThatApplyOnObject(l, c).stream()
-            .mapToInt(cont -> cont.effect().getEffectID())
-            .toArray();
         // place cost
-        resolveBaseEffect(l.getInstancedPlaceCost(), c, affecting);
+        resolveBaseEffect(l.getInstancedPlaceCost(), affecting);
         // effect list
         for (EffectInstance e : l.getInstancedEffects()) {
-            resolveBaseEffect(e, c, affecting);
+            resolveBaseEffect(e, affecting);
         }
     }
 
     /**
-     * Given an EffectInstance, sets that effectInstance back to it's base state, without updating
-     * effects which are still given by a continuous. May remove the given EffectInstance.
-     * @param affecting a list that holds the effectID of ContinuousInstance affecting this object, for {@code getAddedBy()}.
+     * Given an EffectInstance, sets the insides of effectInstance back to it's
+     * base state, without updating effects which are still given by a continuous.
+     * @param affecting a list that holds every ContinuousInstance affecting this object, for {@code getAddedBy()}.
      */
-    private void resolveBaseEffect(EffectInstance e, List<ContinuousInstance> c, int[] affecting) {
+    private void resolveBaseEffect(EffectInstance e, List<ContinuousInstance> affecting) {
         if (e == null) return;
         LivingObject l = e.getUser();
 
-        // Check the given EffectInstance first.
-        // If not an original effect
-        if (e.getAddedBy() != 0) {
-            // And the continuous that applied it isn't present anymore
-            // (addedBy is the EffectID of the continuous that applied the effect)
-            if (Arrays.stream(affecting).noneMatch(a -> a == e.getAddedBy())) {
-                // Remove the effect
-                removeEffect(l, e); // Not a system change since the continuous just... no longer applies.
-                // Since the effect is being removed, don't need to reset the conditions / changes.
-                return;
-            }
-        }
-        for (ConditionInstance condition : e.getInstanceConditions()) {
-            if (condition.getAddedBy() != 0) {
-                if (Arrays.stream(affecting).noneMatch(a -> a == condition.getAddedBy())) {
-                    removeEffect(l, condition);
-                    continue;
-                }
-            }
-            // Since the effect wasn't removed, resolve it's base conditions.
-            resolveBaseCondition(condition, c, affecting);
-        }
+        // Conditions
+        resolveBaseEffectObject(e, affecting);
+        // Effect and Cost Portions
         for (EffectChangeInstance change : Stream.of(e.getInstanceCost(), e.getInstanceEffectChanges())
             .flatMap(List::stream).toList()) {
             if (change.getAddedBy() != 0) {
-                if (Arrays.stream(affecting).noneMatch(a -> a == change.getAddedBy())) {
+                if (affecting.stream().anyMatch(a -> a.info().get(0) == e.getAddedBy()
+                    && a.effect().getTypeInstance().getSimultType() == SimultType.RemoveEffect)) {
                     removeEffect(l, change);
                     continue;
                 }
             }
-            resolveBaseEffectChange(change, c, affecting);
+            resolveBaseEffectChange(change, affecting);
         }
     }
 
     /// Resets the insides of the ConditionInstance to their base.
-    private void resolveBaseCondition(ConditionInstance check, List<ContinuousInstance> c, int[] affecting) {
+    private void resolveBaseCondition(ConditionInstance check, List<ContinuousInstance> affecting) {
         check.setTargetInstance(check.original().getTarget());
         check.setTypeInstance(check.original().getType());
         check.setStrengthInstance(check.original().getCheck());
-        for (ConditionInstance condition : check.getInstanceConditions()) {
-            if (condition.getAddedBy() != 0) {
-                if (Arrays.stream(affecting).noneMatch(a -> a == condition.getAddedBy())) {
-                    removeEffect(check.getOwner(), condition);
-                }
-            }
-        }
-        if (!check.original().getCheckConditions()
-            .equals(check.getInstanceConditions().stream().map(ConditionInstance::original).toList())) {
-
-        }
+        resolveBaseStipulation(check, affecting);
     }
 
     /// Resets the insides of the EffectChangeInstance to their base.
-    private void resolveBaseEffectChange(EffectChangeInstance check, List<ContinuousInstance> c, int[] affecting) {
-
+    private void resolveBaseEffectChange(EffectChangeInstance check, List<ContinuousInstance> affecting) {
+        check.setTargetInstance(check.original().getTarget());
+        check.setTypeInstance(check.original().getType());
+        check.setStrengthInstance(check.original().getStrength());
+        EffectDurationInstance duration = check.getDurationInstance();
+        if (duration.getAddedBy() != 0) {
+            if (affecting.stream().anyMatch(a -> a.info().get(0) == duration.getAddedBy()
+                && a.effect().getTypeInstance().getSimultType() == SimultType.RemoveEffect)) {
+                removeEffect(check.getOwner(), duration);
+            }
+        }
+        else {
+            resolveBaseStipulation(duration, affecting);
+        }
+        resolveBaseStipulation(check, affecting);
     }
 
+    /// Doesn't do things which depend on original. Then calls resolveBaseEffectObject.
+    private void resolveBaseStipulation(EffectStipulationObject check, List<ContinuousInstance> affecting) {
+        check.setNegation(false);
+        check.setUser(check.getOwner());
+        resolveBaseEffectObject(check, affecting);
+    }
+
+    /// Resets the conditions of an EffectObject.
+    private void resolveBaseEffectObject(EffectObject check, List<ContinuousInstance> affecting) {
+        check.setNegation(false);
+        // Conditions
+        for (ConditionInstance condition : check.getInstanceConditions()) {
+            // If not an original effect
+            if (condition.getAddedBy() != 0) {
+                // And the continuous that applied it isn't present anymore
+                // (addedBy is the EffectID of the continuous that applied the effect)
+                if (affecting.stream().anyMatch(a -> a.info().get(0) == condition.getAddedBy()
+                    && a.effect().getTypeInstance().getSimultType() == SimultType.RemoveEffect)) {
+                    // Remove the effect
+                    removeEffect(check.getOwner(), condition); // Not a system change since the continuous just... no longer applies.
+                    // Since the effect is being removed, don't need to reset the conditions / changes.
+                    continue;
+                }
+            }
+            // Since the effect wasn't removed, resolve it's base conditions instead.
+            resolveBaseCondition(condition, affecting);
+        }
+    }
 
     /// Given a LivingObject, goes through and removes any PlaceCost, EffectInstance,
     /// EffectChange in the EffectInstance, or Condition the Effect or any Change with the matchingID.
@@ -4181,14 +4215,24 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     }
 
     /**
-     * Returns the list of information needed by resolveSingleChange to resolve a continuous effect.
-     * @param effectInResponse refers to the effect the continuous is being checked against, important for optional continuous. May be null.
+     * <p>Returns the list of information needed by resolveSingleChange to resolve a continuous effect.
+     * <p>{@code info.get(0)} is always the {@code effectID} of the effectInResponse, -1 if there isn't one.
+     * <p>{@code info.get(1)} is always the {@code originalID} of the effectInResponse, -1 if there isn't one.
+     * <p>{@code info.get(2+)} is arbitrary based on the change.
+     * @param effectInResponse refers to the effect the continuous is being checked against, important for
+     *                         optional continuous. May be null if there's no effect.
      * @throws IllegalArgumentException if there's no valid continuous to assign the given change to.
      */
     private List<Integer> getContinuousInformation(EffectChangeInstance change, int strength, EffectObject effectInResponse) {
         return switch(change.getTypeInstance()) {
-            case NegateEffect -> List.of(effectInResponse.getEffectID(), effectInResponse.getOriginalID());
-            case YouWouldNegateACardAddThisCardToHand -> List.of(change.getUser().getInstanceID()); // InstanceID of card to return to hand instead
+            case NegateEffect -> List.of(
+                effectInResponse.getEffectID(),
+                effectInResponse.getOriginalID()
+            );
+            case YouWouldNegateACardAddThisCardToHand -> List.of(
+                -1, -1, // Doesn't target an effect
+                change.getUser().getInstanceID() // InstanceID of card to return to hand instead
+            );
             default -> throw new IllegalArgumentException(change + " is not implemented in GetContinuousInformation.");
         };
     }

@@ -111,7 +111,7 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
         this.user = owner;
         this.effectInstanceID = nextEffectIDs.getAndIncrement();
         this.typeInstance = effectChange.getType();
-        this.targetRequirementsInstance = effectChange.getTargetRequirements();
+        this.targetRequirementsInstance = effectChange.getTarget();
         this.strengthInstance = effectChange.getStrength();
         this.instanceConditions = new ArrayList<ConditionInstance>();
         for (Condition condition : effectChange.getChangeConditions()) {
@@ -128,7 +128,7 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
         this.user = copyChange.getUser();
         this.effectInstanceID = copyChange.getEffectID();
         this.typeInstance = copyChange.original().getType();
-        this.targetRequirementsInstance = copyChange.original().getTargetRequirements();
+        this.targetRequirementsInstance = copyChange.original().getTarget();
         this.strengthInstance = copyChange.original().getStrength();
         this.instanceConditions = new ArrayList<ConditionInstance>();
         for (ConditionInstance condition : copyChange.getInstanceConditions()) {

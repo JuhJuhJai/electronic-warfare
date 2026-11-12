@@ -21,7 +21,7 @@ public class EffectChange {
 
     public List<Condition> getChangeConditions() { return changeCondition; }
     public EffectChangeType getType() { return type; }
-    public List<TargetType> getTargetRequirements() { return targetTypes; }
+    public List<TargetType> getTarget() { return targetTypes; }
     public VariableGameNum getStrength() { return strength; }
     public EffectDuration getDuration() { return duration; }
     public int getOriginalID() { return originalID; }
