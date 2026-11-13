@@ -8,12 +8,12 @@ import java.util.List;
  * <p>Every possible effect change that can affect the GameState.
  *
  * <p>Resolution order (CR13.5.3, as extended for this engine):
- * 1 Pay, 2 Target, 3 Declare/Choose, 4 Reveal, 5 Unshroud, 6 Shuffle, 7 Discard,
+ * 1 Pay, 2 Target, 3 Declare, 4 Reveal, 5 Unshroud, 6 Shuffle, 7 Discard,
  * 8 Draw/Return, 9 Place, 10 Search, 11 Excavate, 12 Displace, 13 Undisplace, 14 Ride,
  * 15 Swap, 16 Warp, 17 Move, 18 Gain/Lose Material, 19 Add Counters, 20 Remove Counters,
  * 21 Restore, 22 Damage, 23 Send to Decisive, 24 Destroy, 25 Change Control, 26 Add Name,
  * 27 Add Effect, 28 Unreveal, 29 Shroud, 30 Add Phase, 31 Skip Phase, 32 Remove Phase,
- * 33 Change Target, 34 Change/Remove Name, 35 Change Effect 36 Remove Effect, 37 Change Attribute,
+ * 33 Change Target, 34 Change/Remove Name, 35 Change/Add Effect 36 Remove Effect, 37 Change Attribute,
  * 38 Negate.
  */
 public enum EffectChangeType {
@@ -32,10 +32,9 @@ public enum EffectChangeType {
     SameLaneTarget(2),           // 2+ targets: each in the same lane as the first target
     SameFileTarget(2),           // 2+ targets: each in the same file as the first target
 
-    // --- 3 Declare / Choose ---
+    // --- 3 Declare/Choose ---
     DeclareNum(3), DeclareLane(3), DeclareName(3), DeclareAttribute(3), DeclarePile(3), DeclareDirection(3),
-    DeclareRandomDirection(3),
-    Choose1(3), Choose2(3), Choose3(3), RandomChoose1(3), RandomChoose2(3), RandomChoose3(3),
+    Choose1(3), Choose2(3), Choose3(3),
 
     // --- 4 Reveal ---
     Reveal(4),
@@ -155,7 +154,7 @@ public enum EffectChangeType {
     ChangeToAnotherValidTarget(33),
     // --- 34 Change / Remove Name ---
     AddDoomedToName(34), AddVolcanicToName(34), RemoveName(34), CopyTargetsName(35),
-    // --- 35 Change Effect ---
+    // --- 35 Change/add Effect ---
     GainOverclocked(35),
     GainImmobile(35),
     // --- 36 Remove Effect ---
@@ -290,14 +289,4 @@ public enum EffectChangeType {
         return Arrays.stream(values()).filter(e -> e.getSimultType() == type).toList();
     }
 
-    public static List<EffectChangeType> targetsGamestate() {
-        return Arrays.asList(EffectChangeType.beginBuildPhase, EffectChangeType.endBuildPhase,
-            EffectChangeType.beginDrawPhase, EffectChangeType.endDrawPhase,
-            EffectChangeType.beginCombatPhase, EffectChangeType.endCombatPhase,
-            EffectChangeType.beginAftermathPhase, EffectChangeType.endAftermathPhase,
-            EffectChangeType.AddDrawPhase, EffectChangeType.AddBuildPhase,
-            EffectChangeType.AddCombatPhase, EffectChangeType.AddAftermathPhase,
-            EffectChangeType.RemoveDrawPhase, EffectChangeType.RemoveBuildPhase,
-            EffectChangeType.RemoveCombatPhase, EffectChangeType.RemoveAftermathPhase);
-    }
 }

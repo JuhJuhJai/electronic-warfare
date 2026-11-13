@@ -12,6 +12,7 @@ import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.cards.effects.EffectType;
 import ew.engine.resolver.log.GameEvent;
 import ew.server.ControllerInstance;
+import ew.server.RandomControllerInstance;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +24,6 @@ public class VariableGameNum {
     final VariableNumType type;
     /** May multiply or add to the final result, depending on the VariableGameNumType. */
     final VariableGameNum modifier;
-    final boolean isSet;
 
     public String toString() {
         if (type != VariableNumType.Num) {
@@ -35,132 +35,134 @@ public class VariableGameNum {
         return "" + baseValue;
     }
 
-    private VariableGameNum(int baseValue, VariableNumType type, VariableGameNum modifier, VariableGameNum min, VariableGameNum max, boolean isSet) {
+    private VariableGameNum(int baseValue, VariableNumType type, VariableGameNum modifier, VariableGameNum min, VariableGameNum max) {
         this.baseValue = baseValue;
         this.min = min;
         this.max = max;
         this.type = type;
         this.modifier = modifier;
-        this.isSet = isSet;
     }
 
     public static VariableGameNum Copy(VariableGameNum copyNum) {
-        return new VariableGameNum(copyNum.baseValue, copyNum.type, copyNum.modifier, copyNum.min, copyNum.max, copyNum.isSet);
+        return new VariableGameNum(copyNum.baseValue, copyNum.type, copyNum.modifier, copyNum.min, copyNum.max);
     }
 
     public static VariableGameNum CopyDifferentType(VariableGameNum copyNum, VariableNumType newType) {
-        return new VariableGameNum(copyNum.baseValue, newType, copyNum.modifier, copyNum.min, copyNum.max, copyNum.isSet);
+        return new VariableGameNum(copyNum.baseValue, newType, copyNum.modifier, copyNum.min, copyNum.max);
     }
 
     /// Returns a new VariableGameNum with the base strength changed to the given strength.
     public static VariableGameNum CopyDifferentBase(VariableGameNum copyNum, int newBaseStrength) {
-        return new VariableGameNum(newBaseStrength, copyNum.type, copyNum.modifier, copyNum.min, copyNum.max, copyNum.isSet);
+        return new VariableGameNum(newBaseStrength, copyNum.type, copyNum.modifier, copyNum.min, copyNum.max);
     }
 
-    /** Returns the copyNum's min if it has one, VariableGameNum.ONE otherwise. */
+    /** Returns the copyNum's min if it has one, ONE otherwise. */
     public static VariableGameNum MinCopy(VariableGameNum copyNum) {
         if (copyNum.min != null) return copyNum.min;
-        return VariableGameNum.ONE();
+        return ONE();
     }
 
     public static VariableGameNum ZERO() {
-        return VariableGameNum.Num(0);
+        return Num(0);
     }
 
     public static VariableGameNum ONE() {
-        return VariableGameNum.Num(1);
+        return Num(1);
     }
 
     /** Normal num. */
     public static VariableGameNum Num(int value) {
-        return new VariableGameNum(value, VariableNumType.Num, null, null, null, true);
+        return new VariableGameNum(value, VariableNumType.Num, null, null, null);
     }
 
+    public static VariableGameNum Random(int minChoice, int maxChoice) {
+        return new VariableGameNum(minChoice, VariableNumType.RandomNum, VariableGameNum.Num(maxChoice), Num(0), Num(99));
+    }
 
     public static VariableGameNum Variable(int baseValue, VariableNumType type, VariableGameNum modifier, VariableGameNum min, VariableGameNum max) {
-        return new VariableGameNum(baseValue, type, modifier, min, max, true);
+        return new VariableGameNum(baseValue, type, modifier, min, max);
     }
 
     public static VariableGameNum Variable(int baseValue, VariableNumType type, int modifier, VariableGameNum min, VariableGameNum max) {
-        return VariableGameNum.Variable(baseValue, type, VariableGameNum.Num(modifier), min, max);
+        return Variable(baseValue, type, Num(modifier), min, max);
     }
 
     /** Sets the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(int baseValue, VariableNumType type, int modifier) {
-        return VariableGameNum.Variable(baseValue, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+        return Variable(baseValue, type, modifier, ZERO(), Num(99));
     }
 
     /** Sets the base value to 0, the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(VariableNumType type, VariableGameNum modifier) {
-        return VariableGameNum.Variable(0, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+        return Variable(0, type, modifier, ZERO(), Num(99));
     }
 
     /** Sets the base value to 0, the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(VariableNumType type, int modifier) {
-        return VariableGameNum.Variable(0, type, modifier, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+        return Variable(0, type, modifier, ZERO(), Num(99));
     }
 
     /** Sets the base value to 0, the modifier to 0, the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(VariableNumType type) {
-        return VariableGameNum.Variable(0, type, 0, VariableGameNum.ZERO(), VariableGameNum.Num(99));
+        return Variable(0, type, 0, ZERO(), Num(99));
     }
 
     /** When X has been defined before in the same effect, use this instead of defining X again. */
     public static VariableGameNum PreviousX() {
-        return new VariableGameNum(0, VariableNumType.XNum, null, null, null, false);
+        return new VariableGameNum(0, VariableNumType.PreviousX, null, null, null);
     }
 
-    public static VariableGameNum PreviousXRoundedDown() {
-        return new VariableGameNum(0, VariableNumType.XHalvedDown, null, null, null, false);
+    public static VariableGameNum PreviousXHalvedRoundedDown() {
+        return new VariableGameNum(0, VariableNumType.HalvedRoundedDown, PreviousX(), null, null);
     }
 
     public static VariableGameNum PreviousXRoundedUp() {
-        return new VariableGameNum(0, VariableNumType.XHalvedUp, null, null, null, false);
+        return new VariableGameNum(0, VariableNumType.HalvedRoundedUp, PreviousX(), null, null);
     }
 
     /** When ? has been defined before in the same effect, use this instead of defining X again. */
     public static VariableGameNum PreviousQ() {
-        return new VariableGameNum(0, VariableNumType.QNum, null, null, null, false);
+        return new VariableGameNum(0, VariableNumType.PreviousQ, null, null, null);
     }
 
     public static VariableGameNum PreviousQRoundedUp() {
-        return new VariableGameNum(0, VariableNumType.QHalvedUp, null, null, null, false);
+        return new VariableGameNum(0, VariableNumType.HalvedRoundedUp, PreviousQ(), null, null);
     }
 
     public static VariableGameNum PreviousQRoundedDown() {
-        return new VariableGameNum(0, VariableNumType.QHalvedDown, null, null, null, false);
+        return new VariableGameNum(0, VariableNumType.HalvedRoundedDown, PreviousQ(), null, null);
     }
 
     public static VariableGameNum DefineX(VariableGameNum min, VariableGameNum max) {
-        return new VariableGameNum(0, VariableNumType.XNum, null, min, max, true);
+        return new VariableGameNum(0, VariableNumType.SetAndReturnX, null, min, max);
     }
     /// Max cannot just be a number, it usually has another bound. Unless it doesn't. Sets min to 1.
     public static VariableGameNum DefineX(VariableGameNum max) {
-        return VariableGameNum.DefineX(VariableGameNum.ONE(), max);
+        return DefineX(ONE(), max);
     }
 
     public static VariableGameNum DefineXEven(VariableGameNum min, VariableGameNum max) {
-        return new VariableGameNum(0, VariableNumType.EvenXNum, null, min, max, true);
+        return new VariableGameNum(0, VariableNumType.SetAndReturnEvenX, null, min, max);
     }
 
     public static VariableGameNum DefineXEven(int min, int max) {
-        return VariableGameNum.DefineXEven(VariableGameNum.Num(min), VariableGameNum.Num(max));
+        return DefineXEven(Num(min), Num(max));
     }
 
     public static VariableGameNum DefineXOdd(VariableGameNum min, VariableGameNum max) {
-        return new VariableGameNum(0, VariableNumType.OddXNum, null, min, max, true);
+        return new VariableGameNum(0, VariableNumType.SetAndReturnOddX, null, min, max);
     }
 
     public static VariableGameNum DefineXOdd(int min, int max) {
-        return VariableGameNum.DefineXOdd(VariableGameNum.Num(min), VariableGameNum.Num(max));
+        return DefineXOdd(Num(min), Num(max));
     }
 
     public static VariableGameNum DefineQ(int baseValue, VariableGameNum modifier, VariableGameNum min, VariableGameNum max) {
-        return new VariableGameNum(baseValue, VariableNumType.QNum, modifier, min, max, true);
+        return new VariableGameNum(baseValue, VariableNumType.SetAndReturnQ, modifier, min, max);
     }
 
     public static VariableGameNum DefineQ(int baseValue, VariableGameNum modifier, int min, int max) {
-        return DefineQ(baseValue, modifier, VariableGameNum.Num(min), VariableGameNum.Num(max));
+        return DefineQ(baseValue, modifier, Num(min), Num(max));
     }
 
     /** Abbreviation for defining Q that sets the minimum to 0 and the maximum to 99 */
@@ -205,13 +207,14 @@ public class VariableGameNum {
     /**
      * Determines the value of a number.
      * May also set the declared values of the livingObject user.
+     * @param chooser should be null for effects which shouldn't be chosen.
      */
     private int getValue(Engine e,
                         ControllerInstance chooser,
                         ImmutableEffectStipulationObject effectUsing,
                         List<LivingObject> target, // May be empty
                         List<ContinuousInstance> activeContinuous,
-                        boolean firstValue) {
+                        boolean f) {
         GameState state = e.state;
         final LivingObject user = effectUsing.getUser();
         final EffectChangeInstance change = effectUsing.getEffectChangeFrom(); // May be null, meaning it's a condition.
@@ -225,9 +228,23 @@ public class VariableGameNum {
                 v = baseValue;
             }
 
-            // x. Also sets the user's x.
-            case XNum -> {
-                if (isSet) {
+            case RandomNum ->
+                v = baseValue + new RandomControllerInstance(e.room, chooser.getCommander(), e.random).addNumChoice(getRange(
+                    0,
+                    modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                    null));
+
+            case HalvedRoundedDown ->
+                v = modifier.getValue(e, chooser, effectUsing, target, activeContinuous, true) / 2;
+
+            case HalvedRoundedUp -> {
+                int i = modifier.getValue(e, chooser, effectUsing, target, activeContinuous, true);
+                if (i % 2 == 1) i++;
+                v = i;
+            }
+
+            case SetAndReturnX -> {
+                if (chooser != null) {
                     final int choice = baseValue + chooser.addNumChoice(getRange(
                         min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
@@ -236,56 +253,44 @@ public class VariableGameNum {
                     user.setX(choice);
                     v = choice;
                 }
-                else v = user.getX();
+                else v = baseValue;
+            }
+            case SetAndReturnEvenX -> {
+                if (chooser != null) {
+                    final int choice = baseValue + chooser.addNumChoice(getRange(
+                        min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                        max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                        true)
+                    );
+                    user.setX(choice);
+                    v = choice;
+                }
+                else v = baseValue;
             }
 
-            case EvenXNum -> {
-                final int choice = baseValue + chooser.addNumChoice(getRange(
-                    min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
-                    max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
-                    true)
-                );
-                user.setX(choice);
-                v = choice;
+            case SetAndReturnOddX -> {
+                if (chooser != null) {
+                    final int choice = baseValue + chooser.addNumChoice(getRange(
+                        min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                        max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                        false)
+                    );
+                    user.setX(choice);
+                    v = choice;
+                }
+                else v = baseValue;
             }
 
-            case OddXNum -> {
-                final int choice = baseValue + chooser.addNumChoice(getRange(
-                    min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
-                    max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
-                    false)
-                );
-                user.setX(choice);
-                v = choice;
-            }
-
-            case XHalvedUp -> {
-                final int x = user.getX();
-                v = x % 2 == 0? x / 2 : x / 2 + 1;
-            }
-
-            case XHalvedDown -> {
-                v = user.getX() / 2;
-            }
+            case PreviousX -> v = user.getX();
 
             // ?. Also sets the user's ?.
-            case QNum -> {
-                if (isSet) {
-                    final int gameValue = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
-                    user.setQ(gameValue);
-                    v = gameValue;
-                }
-                else v = user.getQ();
+            case SetAndReturnQ -> {
+               v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
+               user.setQ(v);
             }
 
-            case QHalvedUp -> {
-                final int q = user.getQ();
-                v = q % 2 == 0? q / 2 : q / 2 + 1;
-            }
+            case PreviousQ -> v = user.getQ();
 
-            case QHalvedDown -> {
-                v = user.getQ() / 2;
-            }
 
             // *Declaring* is an effect change type that must be used beforehand.
             case DeclaredNum -> {
@@ -326,7 +331,8 @@ public class VariableGameNum {
                 v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false)
                     * Math.toIntExact(state.getJustHappened().stream()
                     .flatMap(List::stream)
-                    .filter(t -> t.getChange().getTypeInstance() == EffectChangeType.Damage && t.getChange().getUser().equals(user) && t.getEventInfo().get(1) > 0) // 1 is how much actual damage impacted health
+                    .filter(t -> t.getChange().getTypeInstance() == EffectChangeType.Damage
+                        && t.getChange().getUser().equals(user) && t.getEventInfo().info().get(1) > 0) // 1 is how much actual damage impacted health
                     .map(GameEvent::getTarget)
                     .distinct()
                     .count());
@@ -363,7 +369,7 @@ public class VariableGameNum {
         }
 
         // --- Editing the number based on activeContinuous ---
-        if (!firstValue) { // Doesn't edit checks for min/max/modifier
+        if (!f) { // Doesn't edit checks for min/max/modifier
             // If the effect is dealing damage
             if (List.of(EffectChangeType.Damage, EffectChangeType.DamageAll).contains(change.getTypeInstance())) {
                 // From an action

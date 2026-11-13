@@ -10,7 +10,7 @@ import java.util.List;
 
 public class GameEvent {
     final ImmutableEffectChangeInstance change;
-    final List<Integer> eventInfo; // parsed in string conversion based on EffectChangeType.
+    final EventInfo eventInfo; // parsed in string conversion based on EffectChangeType.
     final int turn;
     final TimingPoint timingPoint;
     final boolean player1Vis;
@@ -21,14 +21,14 @@ public class GameEvent {
     final String targetName;
 
     public ImmutableEffectChangeInstance getChange() { return change; }
-    public List<Integer> getEventInfo() { return eventInfo; }
+    public EventInfo getEventInfo() { return eventInfo; }
     public boolean getPlayer1Vis() { return player1Vis; }
     public boolean getPlayer2Vis() { return player2Vis; }
     public int getTarget() { return targetID; }
     public int getTurn() { return turn; }
 
 
-    public GameEvent(GameState timingCheck, EffectChangeInstance change, LivingObject target, List<Integer> eventInfo, boolean player1Vis, boolean player2Vis) {
+    public GameEvent(GameState timingCheck, EffectChangeInstance change, LivingObject target, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
         this.change = new ImmutableEffectChangeInstance(change);
         this.eventInfo = eventInfo;
         this.player1Vis = player1Vis;
@@ -48,7 +48,7 @@ public class GameEvent {
     }
 
     /** Abbreviation for GameEvent with no living object target. */
-    public GameEvent(GameState timingCheck, EffectChangeInstance change, List<Integer> eventInfo, boolean player1Vis, boolean player2Vis) {
+    public GameEvent(GameState timingCheck, EffectChangeInstance change, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
         this.change = new ImmutableEffectChangeInstance(change);
         this.eventInfo = eventInfo;
         this.player1Vis = player1Vis;
@@ -64,7 +64,7 @@ public class GameEvent {
     /** Abbreviation for system changes. */
     public GameEvent(GameState timingCheck, EffectChangeInstance systemChange) {
         this.change = new ImmutableEffectChangeInstance(systemChange);
-        this.eventInfo = List.of();
+        this.eventInfo = Info.NoInfo();
         this.player1Vis = true;
         this.player2Vis = true;
         this.turn = timingCheck.turn;
@@ -78,7 +78,7 @@ public class GameEvent {
     /** Abbreviation for system changes. */
     public GameEvent(GameState timingCheck, EffectChangeInstance systemChange, List<Integer> eventInfo) {
         this.change = new ImmutableEffectChangeInstance(systemChange);
-        this.eventInfo = eventInfo;
+        this.eventInfo = Info.Anything(eventInfo);
         this.player1Vis = true;
         this.player2Vis = true;
         this.turn = timingCheck.turn;
@@ -101,7 +101,7 @@ public class GameEvent {
     public String toVisibleString() {
         return targetID <= 0 ? // if it targets the gamestate or doesn't have a target
             change.toString()
-            : change + " targeting " + targetName + " (" + targetID + ") with strength " + eventInfo.get(0);
+            : change + " targeting " + targetName + " (" + targetID + ") with strength " + eventInfo.info().get(0);
     }
 
     /* Incomplete. Must know whether to return an empty String or to return whether "something happened you have less information on"

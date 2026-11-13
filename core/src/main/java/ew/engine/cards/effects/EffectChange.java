@@ -95,20 +95,13 @@ public class EffectChange {
         return new EffectChange(type, EffectDuration.INSTANT());
     }
 
-    public static EffectChange Choose(int choices, int selections) {
+    /// @param selections the number of options they can choose
+    /// @param methodOfChoosing min and max must be within range of the corresponding checks of the choice.
+    public static EffectChange Choose(int selections, VariableGameNum methodOfChoosing) {
         return switch (selections) {
-            case 1 -> of(EffectChangeType.Choose1, TargetType.Self, VariableGameNum.Num(choices));
-            case 2 -> of(EffectChangeType.Choose2, TargetType.Self, VariableGameNum.Num(choices));
-            case 3 -> of(EffectChangeType.Choose3, TargetType.Self, VariableGameNum.Num(choices));
-            default -> throw new IllegalArgumentException("Case " + selections + " not covered in Choose.");
-        };
-    }
-
-    public static EffectChange ChooseRandom(int choices, int selections) {
-        return switch (selections) {
-            case 1 -> of(EffectChangeType.RandomChoose1, TargetType.Self, VariableGameNum.Num(choices));
-            case 2 -> of(EffectChangeType.RandomChoose2, TargetType.Self, VariableGameNum.Num(choices));
-            case 3 -> of(EffectChangeType.RandomChoose3, TargetType.Self, VariableGameNum.Num(choices));
+            case 1 -> of(EffectChangeType.Choose1, TargetType.Self, methodOfChoosing);
+            case 2 -> of(EffectChangeType.Choose2, TargetType.Self, methodOfChoosing);
+            case 3 -> of(EffectChangeType.Choose3, TargetType.Self, methodOfChoosing);
             default -> throw new IllegalArgumentException("Case " + selections + " not covered in Choose.");
         };
     }
@@ -314,14 +307,13 @@ public class EffectChange {
                 );
             }
 
-            case DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection,
-                 DeclareRandomDirection -> {
+            case DeclareNum, DeclareName, DeclareAttribute, DeclarePile, DeclareDirection -> {
                 return List.of(
                     Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canDeclare)).toList(), 1)
                 );
             }
 
-            case Choose1, RandomChoose1 -> {
+            case Choose1  -> {
                 return List.of(
                     Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(), Stream.of(TargetType.canChoose)).toList(), 1)
                 );

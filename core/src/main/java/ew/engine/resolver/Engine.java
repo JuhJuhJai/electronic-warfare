@@ -15,10 +15,7 @@ import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.cards.effects.*;
-import ew.engine.resolver.log.GameChoice;
-import ew.engine.resolver.log.GameChoiceChange;
-import ew.engine.resolver.log.GameEvent;
-import ew.engine.resolver.log.Log;
+import ew.engine.resolver.log.*;
 import ew.engine.resolver.view.FullGameStateView;
 import ew.playerData.CardModifier;
 import ew.playerData.Commander;
@@ -43,7 +40,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     final Room room;
     public final GameState state;
     final long matchID;
-    final RandomGenerator random;
+    public final RandomGenerator random;
     final MatchFormat format;
 
     /**
@@ -236,7 +233,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
     /* --- Resolution Functions --- */
     private void systemChange(EffectChangeType changeType) {
-        systemChange(changeType, List.of(), List.of());
+        systemChange(changeType, List.of(), Info.None());
     }
 
     private void systemChange(EffectChangeType changeType, LivingObject target) {
@@ -244,10 +241,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     }
 
     private void systemChange(EffectChangeType changeType, List<? extends LivingObject> targets) {
-        systemChange(changeType, targets, List.of());
+        systemChange(changeType, targets, Info.None());
     }
 
-    private void systemChange(EffectChangeType changeType, List<? extends LivingObject> targets, List<Integer> choiceInfo) {
+    private void systemChange(EffectChangeType changeType, List<? extends LivingObject> targets, ChangeInfo choiceInfo) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, 0, state.getNextEffectID(), null);
         systemChange(new GameChoiceChange(
                     effectChange,
@@ -269,15 +266,15 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         resolveGameChange(List.of(List.of(change)), prevLog);
     }
 
-    private void systemRecursiveChange(EffectChangeType changeType, List<Integer> choiceInfo, List<GameEvent> prevLog) {
+    private void systemRecursiveChange(EffectChangeType changeType, ChangeInfo choiceInfo, List<GameEvent> prevLog) {
         systemRecursiveChange(changeType, List.of(), choiceInfo, prevLog);
     }
 
-    private void systemRecursiveChange(EffectChangeType changeType, LivingObject target, List<Integer> choiceInfo, List<GameEvent> prevLog) {
+    private void systemRecursiveChange(EffectChangeType changeType, LivingObject target, ChangeInfo choiceInfo, List<GameEvent> prevLog) {
         systemRecursiveChange(changeType, List.of(target), choiceInfo, prevLog);
     }
 
-    private void systemRecursiveChange(EffectChangeType changeType, List<? extends LivingObject> targets, List<Integer> choiceInfo, List<GameEvent> prevLog) {
+    private void systemRecursiveChange(EffectChangeType changeType, List<? extends LivingObject> targets, ChangeInfo choiceInfo, List<GameEvent> prevLog) {
         final EffectChangeInstance effectChange = new EffectChangeInstance(EffectChange.system(changeType), null, 0, state.getNextEffectID(), null);
         systemRecursiveChange(new GameChoiceChange(
                 effectChange,
@@ -477,7 +474,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         final List<? extends LivingObject> changeTargets = change.getTarget();
         final LivingObject user = effectChange.getUser();
         final EffectChangeType currentType = effectChange.getTypeInstance();
-        final List<Integer> info = change.getChoiceInfo();
+        final ChangeInfo info = change.getChoiceInfo();
 
         if (change.getChange().getOwner() == null) { switch (currentType) {
             /* System Changes (Not checked for legality in performing them.) */
@@ -517,11 +514,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     commander.setMaterial(commanderNew);
 
                     eventList.add(new GameEvent(state, effectChange, commander,
-                        List.of(
-                            commanderOriginal, // Commander's original Material
-                            commanderGain,     // Commander's gained Material
-                            commanderNew       // Commander's new Material
-                        ), commander.getCommanderOneVis(), commander.getCommanderTwoVis())
+                        Info.MaterialGain(commanderOriginal, commanderGain, commanderNew),
+                        commander.getCommanderOneVis(), commander.getCommanderTwoVis())
                     );
                 }
             }
@@ -566,10 +560,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     eventList.add(new GameEvent(state,
                         effectChange,
                         obj,
-                        List.of(
-                            originalFrozenCounters, // Original number of Frozen Counters
-                            frozenCounters // New number of Frozen Counters
-                        ),
+                        Info.CounterNums(originalFrozenCounters, frozenCounters),
                         obj.getCommanderOneVis(),
                         obj.getCommanderTwoVis()
                     ));
@@ -585,10 +576,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     eventList.add(new GameEvent(state,
                         effectChange.returnAndSetTypeAndStrengthInstance(EffectChangeType.etherealDouble, VariableGameNum.Num(originalEthereal)),
                         obj,
-                        List.of(
-                            originalEthereal, // Original number of Ethereal Counters
-                            newEthereal // New number of Ethereal Counters
-                        ),
+                        Info.CounterNums(originalEthereal, newEthereal),
                         obj.getCommanderOneVis(),
                         obj.getCommanderTwoVis()
                     ));
@@ -1459,22 +1447,31 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         // First check for any removed effects
         if (l.getInstancedPlaceCost() == null) { // If there's no place cost
             if (affecting.stream().noneMatch( // If no current continuous are removing the original effect
-                e -> e.info().get(1) == l.original().placeCost.getOriginalID()
+                e -> e.info().originalID() == l.original().placeCost.getOriginalID()
             && e.effect().getTypeInstance().getSimultType() == SimultType.RemoveEffect)) {
                 // Add back the place cost
                 l.getInstancedEffects().add(new EffectInstance(l.original().placeCost, l, 0, state.getNextEffectID()));
             }
         }
 
+        // For every original effect
         for (Effect effect : l.original().effects) {
             if (l.getInstancedEffects().stream() // If the original effect isn't present
                 .noneMatch(e -> e.getOriginalID() == effect.getOriginalID())
             && affecting.stream() // If no current continuous is removing the original effect
-                .noneMatch(e -> e.info().get(1) == effect.getOriginalID()
+                .noneMatch(e -> e.info().originalID() == effect.getOriginalID()
                 && e.effect().getTypeInstance().getSimultType() == SimultType.RemoveEffect)) {
                 // Add back the effect
                 l.getInstancedEffects().add(new EffectInstance(effect, l, 0, state.getNextEffectID()));
             }
+        }
+        // Then any added effects
+        // For every change
+        for (EffectInstance change : l.getInstancedEffects()) {
+            if (l.original().effects.stream() // If there's no original effect that matches with the change
+                .noneMatch(e -> e.getOriginalID() == change.getOriginalID())
+            && affecting.stream()
+                .noneMatch(e -> ))
         }
 
         // place cost
@@ -1493,6 +1490,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     private void resolveBaseEffect(EffectInstance e, List<ContinuousInstance> affecting) {
         if (e == null) return;
         LivingObject l = e.getUser();
+        // Check for any removed conditions
 
         // Conditions
         resolveBaseEffectObject(e, affecting);
@@ -1500,7 +1498,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         for (EffectChangeInstance change : Stream.of(e.getInstanceCost(), e.getInstanceEffectChanges())
             .flatMap(List::stream).toList()) {
             if (change.getAddedBy() != 0) {
-                if (affecting.stream().anyMatch(a -> a.info().get(0) == e.getAddedBy()
+                if (affecting.stream().anyMatch(a -> a.info().effectID() == e.getAddedBy()
                     && a.effect().getTypeInstance().getSimultType() == SimultType.RemoveEffect)) {
                     removeEffect(l, change);
                     continue;
@@ -1525,7 +1523,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         check.setStrengthInstance(check.original().getStrength());
         EffectDurationInstance duration = check.getDurationInstance();
         if (duration.getAddedBy() != 0) {
-            if (affecting.stream().anyMatch(a -> a.info().get(0) == duration.getAddedBy()
+            if (affecting.stream().anyMatch(a -> a.info().effectID() == duration.getAddedBy()
                 && a.effect().getTypeInstance().getSimultType() == SimultType.RemoveEffect)) {
                 removeEffect(check.getOwner(), duration);
             }
@@ -1550,10 +1548,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         for (ConditionInstance condition : check.getInstanceConditions()) {
             // If not an original effect
             if (condition.getAddedBy() != 0) {
-                // And the continuous that applied it isn't present anymore
+                // And the continuous that originally applied it isn't present anymore
                 // (addedBy is the EffectID of the continuous that applied the effect)
-                if (affecting.stream().anyMatch(a -> a.info().get(0) == condition.getAddedBy()
-                    && a.effect().getTypeInstance().getSimultType() == SimultType.RemoveEffect)) {
+                if (affecting.stream().noneMatch(a -> a.info().effectID() == condition.getAddedBy())) {
                     // Remove the effect
                     removeEffect(check.getOwner(), condition); // Not a system change since the continuous just... no longer applies.
                     // Since the effect is being removed, don't need to reset the conditions / changes.
@@ -1712,8 +1709,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     private void resolveNegation(EffectObject set, List<GameEvent> eventList, List<ContinuousInstance> activeContinuous) {
         if (set.getEffectFrom().isNegated()) set.setNegation(true);
         boolean negation = activeContinuous.stream().anyMatch(e ->
-            e.effect().getTypeInstance() == EffectChangeType.NegateOneEffect
-            && e.info().get(0) == set.getEffectID()); // The effectID to negate
+            e.effect().getTypeInstance().getSimultType() == SimultType.Negate
+                // The thing's targeting it.
+            && e.info().effectID() == set.getEffectID());
         if (negation != set.isNegated()) {
             systemRecursiveChange(EffectChangeType.NegateOneEffect, List.of(
                 set.getEffectID() // ID of effect to negate
@@ -2061,7 +2059,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         if (change.isNegated()) return false;
         // If an effect (that doesn't target the gamestate) has no target, then it can't be performed.
         if ((changeTargets == null || changeTargets.isEmpty())
-            && EffectChangeType.targetsGamestate().stream().noneMatch(c -> c == type)) return false;
+            && !AffectingType.State.contains(type)) return false;
 
         final LivingObject user = change.getUser();
         final ControllerInstance controller = sideIDtoController(user.getUser());
@@ -2432,47 +2430,46 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * This should be the base one used.
      */
     private List<List<GameChoiceChange>> getChoiceChanges(EffectChangeInstance change, List<ContinuousInstance> activeContinuous) {
-        return getChoiceChanges(change, state.getLivingObjects(), List.of(), activeContinuous);
+        return getChoiceChanges(change, state.getLivingObjects(), activeContinuous);
     }
 
     /**
      * Abbreviation for getChoices that only generates things which target the given target, and automatically generates information.
      */
     private List<List<GameChoiceChange>> getChoiceChangesOfTarget(EffectChangeInstance change, LivingObject target, List<ContinuousInstance> activeContinuous) {
-        return getChoiceChanges(change, List.of(target), List.of(), activeContinuous);
+        return getChoiceChanges(change, List.of(target), activeContinuous);
     }
 
     /**
      * Given an EffectChangeInstance and information, converts that change into a List List GameChoiceChange
      * that represents every possible change for that effect in the order that they're done, with the given information.
      * Does not convert any effectChangeType that is used by the system.
-     * @param setInformation adds the given information to the List Integer choiceInfo in each gameChoiceChange.
      */
     private List<List<GameChoiceChange>> getChoiceChanges(EffectChangeInstance change,
                                                           List<LivingObject> wantedTargets,
-                                                          List<Integer> setInformation,
                                                           List<ContinuousInstance> activeContinuous) {
         final List<List<GameChoiceChange>> choiceList = new ArrayList<>();
 
         final ControllerInstance controller = sideIDtoController(change.getUser().getUser());
         final LivingObject user = change.getUser();
         final List<LivingObject> availableTargets = findChoicesFromList(LivingObject.class, wantedTargets, change, activeContinuous);
-        final int strength = change.getStrengthInstance().getValue(this, sideIDtoController(user.getUser()), change, user, activeContinuous);
+        final int strength;
+        strength = change.getStrengthInstance().getValue(this, sideIDtoController(user.getUser()), change, user, activeContinuous);
 
-        setChoices(choiceList, change, controller, user, availableTargets, strength, setInformation, activeContinuous);
+        setChoices(choiceList, change, controller, user, availableTargets, strength, activeContinuous);
 
         return choiceList;
     }
 
     /// Helper function for getChoices. Adds List GameChoiceChange to choiceList based on instance type of the given change.
     /// Also loops through choiceList to add additional setInformation, so should never add to the same list twice.
+    /// @param choiceList List to add choices to
     private void setChoices(List<List<GameChoiceChange>> choiceList,
                             EffectChangeInstance change,
                             ControllerInstance controller,
                             LivingObject user,
                             List<LivingObject> availableTargets,
                             int strength,
-                            List<Integer> setInformation,
                             List<ContinuousInstance> activeContinuous) {
         final EffectChangeType currentType = change.getTypeInstance();
 
@@ -2484,9 +2481,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                         new GameChoiceChange(
                             change,
                             l,
-                            List.of(
-                                strength
-                            )
+                            Info.Strength(strength)
                         )
                     ));
                 }
@@ -2522,9 +2517,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     new GameChoiceChange(
                         change,
                         availableTargets.stream().filter(c -> isDamageable(c, activeContinuous)).toList(),
-                        List.of(
-                            strength
-                        )
+                        Info.Strength(strength)
                     )
                 ));
             }
@@ -2534,9 +2527,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     new GameChoiceChange(
                         change,
                         availableTargets,
-                        List.of(
-                            strength
-                        )
+                        Info.Strength(strength)
                     )
                 ));
             }
@@ -2546,9 +2537,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     new GameChoiceChange(
                         change,
                         availableTargets.stream().filter(c -> isTargetable(c, activeContinuous)).toList(),
-                        List.of(
-                            strength
-                        )
+                        Info.Strength(strength)
                     )
                 ));
             }
@@ -2558,9 +2547,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     new GameChoiceChange(
                         change,
                         availableTargets.stream().filter(c -> isAbleToMoveAnyDirection(c, Direction.FORWARD, activeContinuous)).toList(),
-                        List.of(
-                            strength
-                        )
+                        Info.Strength(strength)
                     )
                 ));
             }
@@ -2570,9 +2557,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     new GameChoiceChange(
                         change,
                         availableTargets.stream().filter(c -> isAbleToMoveAnyDirection(c, user.getDeclaredDirection(), activeContinuous)).toList(),
-                        List.of(
-                            strength
-                        )
+                        Info.Strength(strength)
                     )
                 ));
             }
@@ -2582,9 +2567,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     new GameChoiceChange(
                         change,
                         availableTargets.stream().filter(l -> !l.isShrouded()).toList(), // Cannot shroud unshrouded targets
-                        List.of(
-                            strength
-                        )
+                        Info.Strength(strength)
                     )
                 ));
             }
@@ -2760,7 +2743,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     && getPlayerOption(sideIDtoController(change.getUser().getUser()), new GameChoiceChange(
                     change,
                     placements.stream().map(GameChoiceChange::getTarget).flatMap(List::stream).toList(),
-                    List.of()))) { // Option targets previous cards placed
+                    Info.None()))) { // Option targets previous cards placed
 
                     // Make a choice for where the player wants to place
                     GameChoiceChange choice = getPlayerChangeChoice(controller, List.of(addSinglePlacement(placements, controller,
@@ -2771,9 +2754,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                         m -> -1 * strength, // Subtracts strength from material cost of each card
                         l -> l < 0 ? 0 : l)) // Always min 0
                     ).get(0);
+                    ChangeInfo.Placement info = ChangeInfo.Placement.fromList(state, choice.getChoiceInfo().info());
                     placements.add(choice);
-                    totalMaterialPaid += choice.getChoiceInfo().get(1) // Base material cost
-                        + choice.getChoiceInfo().get(3); // Material cost increase based on cards used
+                    totalMaterialPaid += info.baseMaterial() + info.materialIncrease();
                 }
                 choiceList.add(placements);
             }
@@ -2804,9 +2787,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     choices.add(new GameChoiceChange(
                         change,
                         choice,
-                        List.of(
-                            strength
-                        )
+                        Info.Strength(strength)
                     ));
                 }
                 choiceList.add(choices);
@@ -2817,25 +2798,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     new GameChoiceChange(
                         change,
                         availableTargets, // Should only target the object that is choosing
-                        List.of(
-                            change.getStrengthInstance() // Selected Choice
-                                .getValue(this, controller, change, activeContinuous)
-                        )
+                        Info.Strength(strength)
                     )
                 ));
-            }
-
-            case RandomChoose1, DeclareRandomDirection -> {
-                choiceList.add(List.of(
-                    new GameChoiceChange(
-                        change,
-                        availableTargets, // Should only target the object that is choosing
-                        List.of(
-                            change.getStrengthInstance() // Selected random choice
-                                .getValue(this, getRandom(controller), change, activeContinuous)
-                        )
-                    ))
-                );
             }
 
             // Effects which have no option for user input once used (only targets commander).
@@ -2845,7 +2810,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                         List.of(new GameChoiceChange(
                             change,
                             commander, // Targets the using commander
-                            List.of(
+                            Info.Strength(
                                 strength
                             )
                         ))
@@ -2858,25 +2823,19 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 choiceList.add(List.of(new GameChoiceChange(
                     change,
                     (List<LivingObject>) null,
-                    List.of(
+                    Info.Strength(
                         strength
                     )
                 )));
             }
 
             case selfPlacementEffect -> {
-                choiceList.add(List.of(new GameChoiceChange(change, user, List.of(
-                    setInformation.get(0) // instanceID of zone to place on
-                ))));
+                choiceList.add(List.of(new GameChoiceChange(change, user, Info.None())));
             }
 
             default -> throw new IllegalArgumentException("Choice resolution for " + currentType + " doesn't exist. " +
                 "It is either only used by other effects during resolution, or can only be called by the System.");
         }
-        if (setInformation != null && !setInformation.isEmpty())
-            for (List<GameChoiceChange> choices : choiceList)
-                for (GameChoiceChange choice : choices)
-                    choice.addChoiceInfo(setInformation);
     }
 
     /** Returns a list of all usable EffectInstance that aren't continuous. */
@@ -2914,9 +2873,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     choices.add(new GameChoiceChange(
                         change,
                         choice,
-                        List.of(
+                        Info.StrengthInDirection(
                             strength,
-                            direction.toDeclared()
+                            direction
                         )
                     ));
                 }
@@ -3109,8 +3068,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 availableTargets, usedThings, change, payingCost, usingPlacement, totalMaterialPaid, activeContinuous, zonesToPlace,
                 placingCommander, cardFilter, usedFilter, materialReduction, materialLimit))).get(0);
             placements.add(choice);
-            totalMaterialPaid += choice.getChoiceInfo().get(2) // Actual Material Paid
-                + choice.getChoiceInfo().get(4); // Material cost increase based on cards used
+            ChangeInfo.Placement info = ChangeInfo.Placement.fromListNoTargets(choice.getChoiceInfo().info());
+            totalMaterialPaid += info.actualMaterial() + info.materialIncrease();
         }
     }
 
@@ -3158,13 +3117,13 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                             onePlacement.add(new GameChoiceChange(
                                 change,
                                 card,
-                                Stream.of(List.of(
+                                Info.Placement(
                                     zone.getInstanceID(), // instanceID of zone to place on
                                     baseMaterialNum, // Base material cost of the card, 0 if the card doesn't have a base material cost
                                     actualMaterialNum, // Actual material cost paid
-                                    usableThings.size(), // Number of cards used
-                                    materialIncrease // Total material cost increase based on cards used
-                                ), usableThings.stream().map(LivingObject::getInstanceID).toList()).flatMap(List::stream).toList() // Every used card is after.
+                                    materialIncrease, // Total material cost increase based on cards used
+                                    Info.LivingObjects(usableThings)
+                                )
                             ));
                         }
                     }
@@ -3177,12 +3136,12 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                         onePlacement.add(new GameChoiceChange(
                             change,
                             card, // Card to be placed.
-                            List.of(
+                            Info.Placement(
                                 zone.getInstanceID(), // instanceID of zone to place on
                                 baseMaterialNum, // Base material cost of the card, 0 if not paying cost
                                 actualMaterialNum, // Actual material cost paid
-                                0, // Number of cards used
-                                0 // Total material cost increase based on cards used
+                                0, // No material increase from cards used
+                                Info.NoLivingObjects() // No cards used
                             )
                         ));
                     }
@@ -3309,7 +3268,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             // Generate a list of one choice. Add active continuous checks.
             List<GameChoiceChange> oneRemoval = new ArrayList<>();
             targets.stream().filter(filter).toList().forEach(o ->
-                oneRemoval.add(new GameChoiceChange(change, o, List.of())));
+                oneRemoval.add(new GameChoiceChange(change, o, Info.None())));
 
             // Add the choice the player chooses to the given list
             oneChange.add(getPlayerChangeChoice(controller, List.of(oneRemoval)).get(0));
@@ -4132,7 +4091,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             .filter(e -> e.getTypeInstance() == EffectType.Continuous && e.isOptionalInstance() // That is an optional continuous,
                 && isEffectLegal(e, activeConstantContinuous) // Legal,
                 && !getContinuousThatApplyOnEffect(effect, e.getInstanceEffectChanges().stream() // and applicable to the effect
-                .map(c -> new ContinuousInstance(c, List.of(effect.getOwner()), List.of(effect.getOriginalID()))).toList())
+                .map(c -> new ContinuousInstance(c, List.of(effect.getOwner()),
+                    Info.ContinuousInfo(Info.None()))).toList()) // Don't need info for the check
                 .isEmpty() // (There's some effect change of the effect that applies to the given effect)
             ).toList()) {
 
@@ -4152,7 +4112,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 // If resolved is true,
                 if (resolved) { // Resolve every change in the effect portion
                     for (EffectChangeInstance change : chosenContinuous.getInstanceEffectChanges()) {
-                        List<Integer> continuousInformation = getContinuousInformation(change, change.getStrengthInstance()
+                        ChangeInfo.ContinuousInfo continuousInformation = getContinuousInformation(change, change.getStrengthInstance()
                                 .getValue(this, sideIDtoController(change.getUser().getUser()), change, allContinuous), effect);
                         resolveSingleChange(new GameChoiceChange(change, effect.getUser(), continuousInformation), eventList, activeConstantContinuous);
                         allContinuous.add(new ContinuousInstance(change, List.of(effect.getOwner()), continuousInformation));
@@ -4200,29 +4160,24 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
     /**
      * <p>Returns the list of information needed by resolveSingleChange to resolve a continuous effect.
-     * <p>{@code info.get(0)} is always the {@code effectID} of the effectInResponse, -1 if there isn't one.
-     * <p>{@code info.get(1)} is always the {@code originalID} of the effectInResponse, -1 if there isn't one.
-     * <p>{@code info.get(2+)} is arbitrary based on the change.
      * @param effectInResponse refers to the effect the continuous is being checked against, important for
      *                         optional continuous. May be null if there's no effect, which forbids some continuous.
      * @throws IllegalArgumentException if there's no valid continuous to assign the given change to.
      */
-    private List<Integer> getContinuousInformation(EffectChangeInstance change, int strength, EffectObject effectInResponse) {
+    private ChangeInfo.ContinuousInfo getContinuousInformation(EffectChangeInstance change, int strength, EffectObject effectInResponse) {
         return switch(change.getTypeInstance()) {
-            case RemoveEffect, NegateOneEffect, ExcavateAddSiGNLtoExcavatedCardBeforeShuffle -> List.of(
-                effectInResponse.getEffectID(),
-                effectInResponse.getOriginalID()
+            case RemoveEffect, NegateOneEffect, ExcavateAddSiGNLtoExcavatedCardBeforeShuffle -> Info.ContinuousInfo(
+                effectInResponse.getEffectID(), effectInResponse.getOriginalID(),
+                Info.None()
             );
-            case Negate -> List.of(
-                -1, -1 //
+            case Negate -> Info.ContinuousInfo(
+                Info.None()
             );
-            case GainOverclocked, GainImmobile -> List.of(
-                -1, -1, // Targets LivingObject.
-                strength // The number of gained effect is based on strength.
+            case GainOverclocked, GainImmobile -> Info.ContinuousInfo(
+                Info.Strength(strength)
             );
-            case YouWouldNegateACardAddThisCardToHand -> List.of(
-                -1, -1, // Doesn't target an effect
-                change.getUser().getInstanceID() // InstanceID of card to return to hand instead
+            case YouWouldNegateACardAddThisCardToHand -> Info.ContinuousInfo(
+                Info.LivingObject(change.getUser()) // InstanceID of card to return to hand instead
             );
             default -> throw new IllegalArgumentException(change + " is not implemented in GetContinuousInformation.");
         };

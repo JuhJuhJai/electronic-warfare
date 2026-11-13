@@ -490,7 +490,7 @@ public enum CardDefinition {
 
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.ChooseRandom(1, 5),
+                            EffectChange.Choose(1, VariableGameNum.Random(1, 5)),
                             EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
                             EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.MoveForwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
                             EffectChange.conditional(Condition.CHOICE3(), EffectChangeType.Draw, TargetType.Commanders, 1),
@@ -543,7 +543,7 @@ public enum CardDefinition {
                             EffectChange.of(EffectChangeType.Discard, TargetType.UsingCommander, 1)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.Choose(2, 3),
+                            EffectChange.Choose(2, VariableGameNum.),
                             EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.PlaceWithOnlyMaterialCost, TargetType.Self, 1),
                             EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.AddToHand,
                                 List.of(TargetType.CardsInDiscardPile, TargetType.CardsYouUse, TargetType.FlameCards), 1),

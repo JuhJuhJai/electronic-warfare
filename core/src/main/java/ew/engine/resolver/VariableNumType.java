@@ -2,24 +2,21 @@ package ew.engine.resolver;
 
 public enum VariableNumType {
     Num,
+    RandomNum,
+    ChosenNum,
 
-    /// x or the previously chosen x, sets the users x var
-    XNum,
-    /// set x, but the user must choose an even number
-    EvenXNum,
-    /// set x, but the user must choose an odd number
-    OddXNum,
-    /// previous x halved rounded up
-    XHalvedUp,
-    /// previous x halved rounded down
-    XHalvedDown,
+    // This type returns the Modifier halved
+    HalvedRoundedDown,
+    HalvedRoundedUp,
 
-    /// ? num, sets the user's ? var
-    QNum,
-    /// previous ? halved rounded up
-    QHalvedUp,
-    /// previous ? halved rounded down
-    QHalvedDown,
+    // On the variable effects, the modifier is a multiplier.
+    SetAndReturnX,
+    SetAndReturnEvenX,
+    SetAndReturnOddX,
+    PreviousX,
+
+    SetAndReturnQ,
+    PreviousQ,
 
     // Below are declared values which are saved in the card until being received by its respective type.
     DeclaredNum,
