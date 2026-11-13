@@ -165,11 +165,12 @@ public enum EffectChangeType {
     // --- 37 Change Attribute ---
     ChangeAttributeToEther(37), ChangeAttributeToTarget(37),
     // --- 38 Negate ---
-    /// Negates entire living object
+    /// Negates every effect of the livingObject
     Negate(38),
+    /// Negate all targets
     NegateAll(38),
-    /// Choose any effect of a target to negate
-    NegateEffect(38),
+    /// Choose a specific effect to negate
+    NegateOneEffect(38),
 
     // --- Continuous effects ---
     // Simult num represents which Type the continuous affects:

@@ -150,13 +150,13 @@ public final class GameState {
      * adds the card to the given position,
      * and updates the card's position. (There isn't ever a case the position wouldn't be updated).
      * Throws an IllegalStateException if the card wasn't removed from its original position.
-     * @param removeOriginal being set to false prevents this function from throwing.
+     * @param mustRemoveOriginal being set to false prevents this function from throwing.
      */
-    public void moveCard(CardInstance card, Position newPosition, boolean removeOriginal) throws IllegalStateException {
+    public void moveCard(CardInstance card, Position newPosition, boolean mustRemoveOriginal) throws IllegalStateException {
         if (card.getPosition().getBoardLocation() == BoardLocation.FIELD) {
             if (newPosition.getBoardLocation() == BoardLocation.FIELD) {
                 if (!field.moveCard(card, newPosition)) {
-                    if (removeOriginal) throw new IllegalStateException("Card not removed from previous field position.");
+                    if (mustRemoveOriginal) throw new IllegalStateException("Card not removed from previous field position.");
                 }
             }
             else {
@@ -170,7 +170,7 @@ public final class GameState {
                 field.moveCard(card, newPosition);
             }
             else if (!getCommander(card.getUser()).moveCard(card, newPosition)) {
-                if (removeOriginal) throw new IllegalStateException("Card not removed from original pile / hand position.");
+                if (mustRemoveOriginal) throw new IllegalStateException("Card not removed from original pile / hand position.");
             }
         }
     }
