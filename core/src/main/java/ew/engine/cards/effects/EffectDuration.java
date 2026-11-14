@@ -54,8 +54,8 @@ public class EffectDuration {
         return of(Condition.FALSE(), 1);
     }
 
-    public static EffectDuration EFFECT_END() {
-        return of(Condition.of(ConditionType.EffectEnds, TargetType.Gamestate, 1), 1);
+    public static EffectDuration END_RESOLUTION() {
+        return of(Condition.of(ConditionType.EndOfResolution, TargetType.Gamestate, 1), 1);
     }
 
     public static EffectDuration PHASE_END() {

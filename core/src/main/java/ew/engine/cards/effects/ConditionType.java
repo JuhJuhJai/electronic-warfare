@@ -35,7 +35,7 @@ public enum ConditionType {
     /// True if the user of the condition is able to ride any available target.
     AbleToRideCard,
 
-    // Trigger Conditions, checks the "Just Happened".
+    // Trigger Conditions, true when this "Just Happened"
     DrawPhaseBegins,
     DrawPhaseEnds,
     BuildPhaseBegins,
@@ -48,7 +48,8 @@ public enum ConditionType {
     PhaseBegins,
     PhaseEnds,
 
-    EffectEnds,
+    /// Where things such as Excavation and Targeting are reset.
+    EndOfResolution,
 
     CardDestroyed,
     CardDiscarded,

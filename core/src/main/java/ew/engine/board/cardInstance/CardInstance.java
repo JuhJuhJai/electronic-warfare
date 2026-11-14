@@ -12,6 +12,7 @@ import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.cards.effects.AffectingType;
 import ew.engine.cards.effects.Effect;
+import ew.engine.resolver.view.View;
 import ew.playerData.CardModifier;
 import ew.playerData.CardStored;
 
@@ -29,8 +30,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class CardInstance implements LivingObject {
     private final static List<AffectingType> affecting = List.of(AffectingType.Card, AffectingType.CardOrCommander);
-    public List<AffectingType> affects() { return affecting; }
+    public List<AffectingType> affectsThis() { return affecting; }
     public CardDefinition original() { return original; }
+    public Class<? extends View> viewClass() { return View.CardView.class; }
 
     final CardDefinition original;
     final CardModifier modifier; // for displaying the card
@@ -82,7 +84,7 @@ public final class CardInstance implements LivingObject {
     CardInstance thisCardsRider = null;
 
     public static CardInstance of(CommanderInstance owner, CardStored card, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
-        return new CardInstance(owner, CardDefinition.defineFromID(card.cardID()), card.modifier(), nextCardIDs, nextEffectIDs);
+        return new CardInstance(owner, CardDefinition.fromInt(card.cardID()), card.modifier(), nextCardIDs, nextEffectIDs);
     }
 
     /// For any card made during the course of the game.

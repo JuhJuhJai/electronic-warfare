@@ -11,19 +11,23 @@ import ew.engine.cards.CardDefinition;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.cards.effects.EffectType;
 import ew.engine.resolver.log.GameEvent;
+import ew.engine.resolver.view.View;
+import ew.engine.resolver.view.Viewable;
 import ew.server.ControllerInstance;
 import ew.server.RandomControllerInstance;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class VariableGameNum {
+public class VariableGameNum implements Viewable {
     final int baseValue;
     final VariableGameNum min;
     final VariableGameNum max;
     final VariableNumType type;
     /** May multiply or add to the final result, depending on the VariableGameNumType. */
     final VariableGameNum modifier;
+
+    public Class<? extends View> viewClass() { return View.}
 
     public String toString() {
         if (type != VariableNumType.Num) {
@@ -230,7 +234,13 @@ public class VariableGameNum {
 
             case RandomNum ->
                 v = baseValue + new RandomControllerInstance(e.room, chooser.getCommander(), e.random).addNumChoice(getRange(
-                    0,
+                    min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                    modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                    null));
+
+            case ChosenNum ->
+                v = baseValue + chooser.addNumChoice(getRange(
+                    min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                     modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                     null));
 

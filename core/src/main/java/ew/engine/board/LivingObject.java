@@ -6,17 +6,18 @@ import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.cards.effects.AffectingType;
+import ew.engine.resolver.view.Viewable;
 
 import java.util.List;
 
 /** Implemented by CardInstance, CommanderInstance, and ZoneInstance. */
-public interface LivingObject {
+public interface LivingObject extends Viewable {
     CardDefinition original();
     LivingObject getSelf();
     boolean equals(Object other);
     int hashCode();
     String toString();
-    List<AffectingType> affects();
+    List<AffectingType> affectsThis();
 
     CardType getCardTypeInstance();
     String getNameInstance();

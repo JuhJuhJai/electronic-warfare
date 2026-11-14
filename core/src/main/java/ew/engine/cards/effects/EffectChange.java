@@ -106,6 +106,11 @@ public class EffectChange {
         };
     }
 
+    public static EffectChange Choose(int selections, int maxChoice) {
+        return Choose(selections, VariableGameNum.Variable(0, VariableNumType.ChosenNum, 0,
+            VariableGameNum.Num(1), VariableGameNum.Num(maxChoice)));
+    }
+
     public static EffectChange DamageTarget(int damage) {
         return of(EffectChangeType.Damage, TargetType.Target, damage);
     }

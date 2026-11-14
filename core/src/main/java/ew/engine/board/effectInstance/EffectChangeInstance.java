@@ -22,7 +22,7 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
     final LivingObject owner;
     final EffectInstance effectChangeFrom;
     LivingObject user;
-    final int effectInstanceID; // effectID's can conflict with living objects. They aren't living objects.
+    final int effectInstanceID; // effectTargetID's can conflict with living objects. They aren't living objects.
     int timesUsedThisTurn = 0;
     boolean isNegated = false;
 

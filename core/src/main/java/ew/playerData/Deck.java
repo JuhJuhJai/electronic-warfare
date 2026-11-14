@@ -59,10 +59,10 @@ public class Deck {
     /// @return {@code true} if the deck is valid.
     public boolean isValid() {
         List<CardStored> inDeck = Collections.list(cards.keys());
-        long normalCardNum = inDeck.stream().filter(c -> !CardDefinition.defineFromID(c.cardID()).isDecisive).count();
+        long normalCardNum = inDeck.stream().filter(c -> !CardDefinition.fromInt(c.cardID()).isDecisive).count();
         if (normalCardNum < MIN_DECK_SIZE || normalCardNum > MAX_DECK_SIZE) return false;
         List<CardDefinition> decisive = inDeck.stream()
-            .map(c -> CardDefinition.defineFromID(c.cardID()))
+            .map(c -> CardDefinition.fromInt(c.cardID()))
             .filter(c -> c.isDecisive)
             .toList();
         return decisive.size() <= MAX_ATTACK_DECISIVE + MAX_PRODUCTION_DECISIVE

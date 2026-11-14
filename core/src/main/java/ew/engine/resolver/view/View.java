@@ -1,0 +1,218 @@
+package ew.engine.resolver.view;
+
+import ew.engine.board.LivingObject;
+import ew.engine.board.Position;
+import ew.engine.board.SideID;
+import ew.engine.board.cardInstance.CardInstance;
+import ew.engine.board.cardInstance.CardRideState;
+import ew.engine.board.commanderInstance.CommanderInstance;
+import ew.engine.board.effectInstance.*;
+import ew.engine.board.state.GameState;
+import ew.engine.board.state.Phase;
+import ew.engine.board.state.TimingPoint;
+import ew.engine.board.zoneInstance.ZoneInstance;
+import ew.engine.cards.CardAttribute;
+import ew.engine.resolver.info.ChangeInfo;
+import ew.engine.resolver.info.EventInfo;
+import ew.engine.resolver.log.GameEvent;
+import ew.engine.resolver.log.Log;
+import ew.playerData.CardModifier;
+
+import java.util.List;
+
+/// Holds every View record.
+public sealed interface View {
+
+
+    /// Given the information in {@code this}, the gamestate, excluding
+    /// metadata and timers, is able to be fully reconstructed.
+    /// Doesn't include the log.
+    record FullStateInfo(List<CommanderView> visibleCommanders, List<ZoneView> visibleZone, List<CardView> visibleCards,
+                         LogView log, StateView visibleState) implements View { }
+
+    record LogView(List<List<GameEventView>> events) implements View {
+        public LogView(Log log, SideID sideFor) {
+            this(
+                log.getLog().stream().map(l -> l.stream().map(e ->
+                    new GameEventView(isEventVisible(sideFor, e), e)).toList()).toList()
+            );
+        }
+    }
+
+    record StateView(boolean gameGoing, int turn, Phase phase, TimingPoint timingPoint, boolean isBetweenEffects, boolean isInTriggerChain,
+                     SideID winner, SideID firstOpportunity, SideID opportunityHolder, SideID firstTriggerOpportunity, SideID triggerOpportunity, SideID firstToPass,
+                     List<List<GameEventView>> justHappened, List<DurationView> activeDuration,
+                     int selectedLane, List<Integer> resolvedLanes,
+                     List<EffectInstanceView> playerOneRevealedActionList,
+                     List<EffectInstanceView> playerTwoRevealedActionList) implements View {
+        public StateView(GameState state, SideID sideFor, List<ContinuousInstance> continuous) {
+            this(
+                state.gameGoing, state.turn, state.phase, state.timingPoint, state.isBetweenEffects, state.isInTriggerChain,
+                state.winner, state.firstOpportunity, state.opportunityHolder, state.firstTriggerOpportunity, state.triggerOpportunity, state.firstToPass,
+                state.getJustHappened().stream().map(l -> l.stream().map(e ->
+                    new GameEventView(isEventVisible(sideFor, e), e)).toList()).toList(),
+                continuous.stream().filter(e -> (e.info().target().isEmpty())).map(DurationView::new).toList(),
+                state.selectedLane, state.getResolvedLanes(),
+                state.getPlayerOneChosenActionList().stream().map(EffectInstanceView::new).toList(),
+                state.getPlayerTwoChosenActionList().stream().map(EffectInstanceView::new).toList()
+            );
+        }
+    }
+    private static boolean isEventVisible(SideID sideFor, GameEvent e) {
+        return sideFor == SideID.ONE && e.getPlayer1Vis()
+            || (sideFor == SideID.TWO || e.getPlayer2Vis())
+            || sideFor == SideID.NEUTRAL
+            || sideFor == SideID.OMNI;
+    }
+
+    record GameEventView(String gameEvent, String name, EventInfoView info) implements View {
+        public GameEventView(boolean visible, GameEvent check) {
+            this(
+                visible ? check.toVisibleString() : check.toHiddenString(),
+                visible ? check.getChange().getTypeInstance().toString() : "",
+                new EventInfoView(check.getEventInfo(), visible)
+            );
+        }
+    }
+
+    // something something reflection on the big red dog, removing info when not visible.
+    record EventInfoView(String infoName, List<Object> info) implements View {
+        public EventInfoView(EventInfo event, boolean visible) {
+            this(
+                event.getClass().getSimpleName(),
+                visible ? : List.of()
+            );
+        }
+    }
+
+    record ChangeInfoView(String infoName, List<Object> info) implements View {
+        public ChangeInfoView(ChangeInfo change, boolean visible) {
+            this(
+                change.getClass().getSimpleName(),
+
+            );
+        }
+    }
+
+    record LivingView(int healthMax, int currentHealth, int instanceID, int originalID, int priority, String name,
+                      Position position, SideID owner, SideID controller,
+                      List<EffectInstanceView> effects, List<CounterType> counters, List<TargetInstance> target, List<DurationView> influence,
+                      int Xvariable, int Qvariable,
+                      int declaredNum, String declaredName, CardAttribute declaredAttribute, int declaredPile, int declaredLane, Direction declaredDirection, List<Integer> declaredChoices,
+                      boolean isNegated, boolean isRevealed, boolean isDestroyed) implements View {
+        public LivingView(LivingObject check, boolean visible, List<DurationView> influence) {
+            this(
+                visible ? check.getHealthMaxInstance() : -1,
+                visible ? check.getHealthInstance() : -1,
+                visible ? check.getInstanceID() : -1,
+                visible ? check.original().cardID : -1,
+                visible ? check.getPriority() : -1,
+                visible ? check.getNameInstance() : "",
+                visible ? check.getPosition() : Position.Pile(check.getPosition().getBoardLocation(), CardRideState.NORMAL, -1),
+                visible ? check.getOriginalOwner() : SideID.OMNI,
+                visible ? check.getController() : SideID.OMNI,
+                visible ? check.getInstancedEffects().stream().map(EffectInstanceView::new).toList() : List.of(),
+                visible ? check.getCounters() : List.of(),
+                visible ? check.getTarget() : List.of(),
+                visible ? influence : List.of(),
+                visible ? check.getX() : -1,
+                visible ? check.getQ() : -1,
+                visible ? check.getDeclaredNum() : -1,
+                visible ? check.getDeclaredName() : "",
+                visible ? check.getDeclaredAttribute() : CardAttribute.None,
+                visible ? check.getDeclaredPile().owner == SideID.ONE ? check.getDeclaredPile().type.toDeclared() : -check.getDeclaredPile().type.toDeclared() : 0,
+                visible ? check.getDeclaredLane() : 0,
+                visible ? check.getDeclaredDirection() : null,
+                visible ? check.getDeclaredChoices() : List.of(),
+                visible && check.isNegated(),
+                visible && check.isRevealed(),
+                visible && check.isDestroyed()
+            );
+        }
+    }
+
+
+    record CardView(LivingView l, boolean isDecisive, boolean isToken, CardAttribute attribute, CardModifier modifier,
+                    boolean faceUp, boolean shrouded, boolean shroudedThisTurn, boolean isExcavated, boolean isSearched, boolean occupiesZone,
+                    Position undisplacementPosition,
+                    int thisCardsRider) implements View {
+        public CardView(CardInstance card, LivingView l, boolean visible) {
+            this(l,
+                visible && card.isDecisiveInstance(),
+                visible && card.isTokenInstance(),
+                visible ? card.getInstanceAttribute() : CardAttribute.None,
+                visible ? card.getModifier() : CardModifier.NOT_VISIBLE,
+                visible && card.isFaceUp(),
+                visible && card.isShrouded(),
+                visible && card.wasShroudedThisTurn(),
+                visible && card.isExcavated(),
+                visible && card.isSearched(),
+                visible && card.isOccupying(),
+                visible ? card.getUndisplacementLocation() : null,
+                visible ? card.getThisCardsRider() == null ? 0 : card.getThisCardsRider().getInstanceID() : 0
+            );
+        }
+    }
+
+    record CommanderView(LivingView l, SideID sideID, int material, int collectionBase, int bonusCollection,
+                         boolean passed) implements View {
+        public CommanderView(CommanderInstance commander, LivingView l, boolean visible) {
+            this(l,
+                commander.getSide(),
+                visible ? commander.getMaterial() : 0,
+                visible ? commander.getCollectionBase() : 0,
+                visible ? commander.getBonusCollection() : 0,
+                visible && commander.isPassed()
+            );
+        }
+    }
+
+    record ZoneView(LivingView l, int occupants) implements View {
+        public ZoneView(ZoneInstance zone, LivingView l, boolean visible) {
+            this(l,
+                visible ? zone.getInstanceID() : -1
+            );
+        }
+    }
+
+    record EffectInstanceView(int effectID, String view, List<ConditionView> conditions,
+                              List<EffectChangeView> cost, List<EffectChangeView> effect) implements View {
+        public EffectInstanceView(EffectInstance check) {
+            this(
+                check.getEffectID(),
+                check.toString(),
+                check.getInstanceConditions().stream().map(ConditionView::new).toList(),
+                check.getInstanceCost().stream().map(EffectChangeView::new).toList(),
+                check.getInstanceEffectChanges().stream().map(EffectChangeView::new).toList()
+            );
+        }
+    }
+
+
+    record EffectChangeView(int effectID, String view) implements View {
+        public EffectChangeView(ImmutableEffectChangeObject check) {
+            this(
+                check.getEffectID(),
+                check.toString()
+            );
+        }
+    }
+
+
+    record ConditionView(int effectID, String view) implements View {
+        public ConditionView(ConditionInstance condition) {
+            this(
+                condition.getEffectID(),
+                condition.toString()
+            );
+        }
+    }
+
+    record DurationView(EffectChangeView change) implements View {
+        public DurationView(ContinuousInstance check) {
+            this(
+                new EffectChangeView(check.effect())
+            );
+        }
+    }
+}

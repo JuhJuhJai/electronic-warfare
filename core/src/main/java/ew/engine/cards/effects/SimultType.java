@@ -36,7 +36,7 @@ public enum SimultType {
     SendToDecisive(23),
     Destroy(24),
     ChangeControl(25),
-    AddName(26),
+    Become_ChangeUser(26),
     AddEffect(27),
     Unreveal(28),
     Shroud(29),

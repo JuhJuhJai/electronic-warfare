@@ -1,8 +1,11 @@
 package ew.engine.resolver.view;
 
 import ew.engine.board.*;
+import ew.engine.board.cardInstance.CardInstance;
+import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.state.GameState;
+import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.resolver.Engine;
 
 import java.util.List;
@@ -22,40 +25,41 @@ import java.util.List;
  * for zones.
  */
 public class FullGameStateView {
-    final FullStateInfo info;
+    final View.FullStateInfo info;
 
-    private FullStateInfo getInfo() {
+    private View.FullStateInfo getInfo() {
         return info;
     }
 
     public FullGameStateView(GameState state, SideID viewer, List<ContinuousInstance> d, Engine e) {
-        List<CommanderView> visibleCommanders;
-        List<ZoneView> visibleZones;
-        List<CardView> visibleCards;
-        StateView visibleState = new StateView(state, viewer, d);
+        final View.StateView visibleState = new View.StateView(state, viewer, d);
+        final View.LogView visibleLog = new View.LogView(e.room.getLog(), viewer);
+        final List<View.CommanderView> visibleCommanders;
+        final List<View.ZoneView> visibleZones;
+        final List<View.CardView> visibleCards;
         switch (viewer) {
             case OMNI -> {
-                visibleCommanders = state.getCommanders().stream().map(c -> new CommanderView(c, new LivingView(c, true, i(e, c, d)), true)).toList();
-                visibleZones = state.getZones().stream().map(c -> new ZoneView(c, new LivingView(c, true, i(e, c, d)), true)).toList();
-                visibleCards = state.getCards().stream().map(c -> new CardView(c, new LivingView(c, true, i(e, c, d)), true)).toList();
+                visibleCommanders = state.getCommanders().stream().map(c -> makeView(c, true, e, d)).toList();
+                visibleZones = state.getZones().stream().map(c -> makeView(c, true, e, d)).toList();
+                visibleCards = state.getCards().stream().map(c -> makeView(c, true, e, d)).toList();
             }
             case ONE -> {
-                visibleCommanders = state.getCommanders().stream().map(c -> { boolean vis = c.getCommanderOneVis(); return new CommanderView(c, new LivingView(c, vis, i(e, c, d)), vis);}).toList();
-                visibleZones = state.getZones().stream().map(c -> { boolean vis = c.getCommanderOneVis(); return new ZoneView(c, new LivingView(c, vis, i(e, c, d)), vis);}).toList();
-                visibleCards = state.getCards().stream().map(c -> { boolean vis = c.getCommanderOneVis(); return new CardView(c, new LivingView(c, vis, i(e, c, d)), vis);}).toList();
+                visibleCommanders = state.getCommanders().stream().map(c -> makeView(c, c.getCommanderOneVis(), e, d)).toList();
+                visibleZones = state.getZones().stream().map(c -> makeView(c, c.getCommanderOneVis(), e, d)).toList();
+                visibleCards = state.getCards().stream().map(c -> makeView(c, c.getCommanderOneVis(), e, d)).toList();
             }
             case TWO -> {
-                visibleCommanders = state.getCommanders().stream().map(c -> { boolean vis = c.getCommanderTwoVis(); return new CommanderView(c, new LivingView(c, vis, i(e, c, d)), vis);}).toList();
-                visibleZones = state.getZones().stream().map(c -> { boolean vis = c.getCommanderTwoVis(); return new ZoneView(c, new LivingView(c, vis, i(e, c, d)), vis);}).toList();
-                visibleCards = state.getCards().stream().map(c -> { boolean vis = c.getCommanderTwoVis(); return new CardView(c, new LivingView(c, vis, i(e, c, d)), vis);}).toList();
+                visibleCommanders = state.getCommanders().stream().map(c -> makeView(c, c.getCommanderTwoVis(), e, d)).toList();
+                visibleZones = state.getZones().stream().map(c -> makeView(c, c.getCommanderTwoVis(), e, d)).toList();
+                visibleCards = state.getCards().stream().map(c -> makeView(c, c.getCommanderTwoVis(), e, d)).toList();
             }
             case NEUTRAL -> {
-                visibleCommanders = state.getCommanders().stream().map(c -> { boolean vis = c.getCommanderOneVis() || c.getCommanderTwoVis();
-                    return new CommanderView(c, new LivingView(c, vis, i(e, c, d)), vis);}).toList();
-                visibleZones = state.getZones().stream().map(c -> { boolean vis = c.getCommanderOneVis() || c.getCommanderTwoVis();
-                    return new ZoneView(c, new LivingView(c, vis, i(e, c, d)), vis);}).toList();
-                visibleCards = state.getCards().stream().map(c -> { boolean vis = c.getCommanderOneVis() || c.getCommanderTwoVis();
-                    return new CardView(c, new LivingView(c, vis, i(e, c, d)), vis);}).toList();
+                visibleCommanders = state.getCommanders().stream().map(c ->
+                    makeView(c, c.getCommanderOneVis() || c.getCommanderTwoVis(), e, d)).toList();
+                visibleZones = state.getZones().stream().map(c ->
+                    makeView(c, c.getCommanderOneVis() || c.getCommanderTwoVis(), e, d)).toList();
+                visibleCards = state.getCards().stream().map(c ->
+                    makeView(c, c.getCommanderOneVis() || c.getCommanderTwoVis(), e, d)).toList();
             }
             default -> {
                 visibleCommanders = List.of();
@@ -63,11 +67,28 @@ public class FullGameStateView {
                 visibleCards = List.of();
             }
         }
-        this.info = new FullStateInfo(visibleCommanders, visibleZones, visibleCards, visibleState);
+        this.info = new View.FullStateInfo(
+            visibleCommanders,
+            visibleZones,
+            visibleCards,
+            visibleLog,
+            visibleState);
+    }
+    private static View.CommanderView makeView(CommanderInstance c, boolean vis, Engine e, List<ContinuousInstance> duration) {
+        return new View.CommanderView(c, living(c, vis, e, duration), vis);
+    }
+    private static View.CardView makeView(CardInstance c, boolean vis, Engine e, List<ContinuousInstance> duration) {
+        return new View.CardView(c, living(c, vis, e, duration), vis);
+    }
+    private static View.ZoneView makeView(ZoneInstance z, boolean vis, Engine e, List<ContinuousInstance> duration) {
+        return new View.ZoneView(z, living(z, vis, e, duration), vis);
+    }
+    private static View.LivingView living(LivingObject living, boolean vis, Engine e, List<ContinuousInstance> duration) {
+        return new View.LivingView(living, vis, i(e, living, duration));
     }
 
-    /// Returns every duration that targets the given LivingObject
-    private static List<DurationView> i(Engine engine, LivingObject view, List<ContinuousInstance> duration) {
-        return engine.getContinuousThatApplyOnObject(view, duration).stream().map(c -> new DurationView(c, view.getInstanceID())).toList();
+    /// Returns every duration that targets the given LivingObject.
+    private static List<View.DurationView> i(Engine engine, LivingObject view, List<ContinuousInstance> duration) {
+        return engine.getContinuousThatApplyOnObject(view, duration).stream().map(View.DurationView::new).toList();
     }
 }

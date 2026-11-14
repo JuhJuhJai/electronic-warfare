@@ -4,6 +4,7 @@ import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.cards.effects.*;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
+import ew.engine.resolver.view.Viewable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -543,7 +544,7 @@ public enum CardDefinition {
                             EffectChange.of(EffectChangeType.Discard, TargetType.UsingCommander, 1)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.Choose(2, VariableGameNum.),
+                            EffectChange.Choose(2, 3),
                             EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.PlaceWithOnlyMaterialCost, TargetType.Self, 1),
                             EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.AddToHand,
                                 List.of(TargetType.CardsInDiscardPile, TargetType.CardsYouUse, TargetType.FlameCards), 1),
@@ -853,11 +854,10 @@ public enum CardDefinition {
     static final AtomicInteger nextOriginalEffectID = new AtomicInteger(1);
     public static int getNextOriginalEffectID() { return nextOriginalEffectID.getAndIncrement(); }
 
-
     public int toInt() {
         return this.ordinal();
     }
-    public static CardDefinition defineFromID(int cardID) {
+    public static CardDefinition fromInt(int cardID) {
         try {
             return values()[cardID];
         } catch (RuntimeException ignored) {

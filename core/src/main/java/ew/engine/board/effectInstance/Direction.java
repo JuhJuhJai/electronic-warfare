@@ -17,7 +17,7 @@ public enum Direction {
         return this.ordinal();
     }
 
-    public static Direction fromDeclared(int declared) {
+    public static Direction fromInt(int declared) {
         return values()[declared];
     }
 }

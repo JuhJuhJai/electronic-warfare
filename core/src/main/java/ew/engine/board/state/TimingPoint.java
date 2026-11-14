@@ -60,7 +60,9 @@ public enum TimingPoint {
     /// Unshroud Window
     U0,
     /// Strategic Window
-    S0;
+    S0,
+    /// End of Last Resolution Window
+    E0;
 
     public int toDeclared() {
         return this.ordinal();

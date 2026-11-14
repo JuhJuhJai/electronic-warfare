@@ -5,8 +5,10 @@ import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.effectInstance.ImmutableEffectChangeInstance;
 import ew.engine.board.state.GameState;
 import ew.engine.board.state.TimingPoint;
+import ew.engine.resolver.info.Info;
+import ew.engine.resolver.info.EventInfo;
 
-import java.util.List;
+import java.util.Optional;
 
 public class GameEvent {
     final ImmutableEffectChangeInstance change;
@@ -28,14 +30,16 @@ public class GameEvent {
     public int getTurn() { return turn; }
 
 
-    public GameEvent(GameState timingCheck, EffectChangeInstance change, LivingObject target, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
+    private GameEvent(GameState timingCheck, EffectChangeInstance change, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
         this.change = new ImmutableEffectChangeInstance(change);
         this.eventInfo = eventInfo;
         this.player1Vis = player1Vis;
         this.player2Vis = player2Vis;
         this.turn = timingCheck.turn;
         this.timingPoint = timingCheck.timingPoint;
-        if (target != null) {
+        Optional<EventInfo.Target> isTarget = eventInfo.as(EventInfo.Target.class);
+        if (isTarget.isPresent()) {
+            LivingObject target = isTarget.get().object();
             this.targetID = target.getInstanceID();
             this.originalTargetName = target.original().originalName;
             this.targetName = target.getNameInstance();
@@ -47,50 +51,17 @@ public class GameEvent {
         }
     }
 
-    /** Abbreviation for GameEvent with no living object target. */
-    public GameEvent(GameState timingCheck, EffectChangeInstance change, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
-        this.change = new ImmutableEffectChangeInstance(change);
-        this.eventInfo = eventInfo;
-        this.player1Vis = player1Vis;
-        this.player2Vis = player2Vis;
-        this.turn = timingCheck.turn;
-        this.timingPoint = timingCheck.timingPoint;
-        /* No living object target. */
-        this.targetID = 0;
-        this.originalTargetName = "";
-        this.targetName = "";
+    public GameEvent of(GameState timingCheck, EffectChangeInstance change, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
+        return new GameEvent(timingCheck, change, eventInfo, player1Vis, player2Vis);
     }
 
-    /** Abbreviation for system changes. */
-    public GameEvent(GameState timingCheck, EffectChangeInstance systemChange) {
-        this.change = new ImmutableEffectChangeInstance(systemChange);
-        this.eventInfo = Info.NoInfo();
-        this.player1Vis = true;
-        this.player2Vis = true;
-        this.turn = timingCheck.turn;
-        this.timingPoint = timingCheck.timingPoint;
-        /* No living object target. */
-        this.targetID = 0;
-        this.originalTargetName = "";
-        this.targetName = "";
-    }
-
-    /** Abbreviation for system changes. */
-    public GameEvent(GameState timingCheck, EffectChangeInstance systemChange, List<Integer> eventInfo) {
-        this.change = new ImmutableEffectChangeInstance(systemChange);
-        this.eventInfo = Info.Anything(eventInfo);
-        this.player1Vis = true;
-        this.player2Vis = true;
-        this.turn = timingCheck.turn;
-        this.timingPoint = timingCheck.timingPoint;
-        /* No living object target. */
-        this.targetID = 0;
-        this.originalTargetName = "";
-        this.targetName = "";
+    /// Sets player1Vis and player2Vis to true.
+    public GameEvent system(GameState timingCheck, EffectChangeInstance systemChange, EventInfo eventInfo) {
+        return new GameEvent(timingCheck, systemChange, eventInfo, true, true);
     }
 
     public static GameEvent failed(GameState timingCheck, EffectChangeInstance failedEffect) {
-        return new GameEvent(timingCheck, failedEffect, null, null,
+        return new GameEvent(timingCheck, failedEffect, Info.noInfo(),
             failedEffect.getUser().getCommanderOneVis(), failedEffect.getUser().getCommanderTwoVis());
     }
 
@@ -99,9 +70,16 @@ public class GameEvent {
     /* Incomplete. Must change format based on the type of the change. */
     /** Returns the formatted information from this change to a player that has full information from the change. */
     public String toVisibleString() {
-        return targetID <= 0 ? // if it targets the gamestate or doesn't have a target
-            change.toString()
-            : change + " targeting " + targetName + " (" + targetID + ") with strength " + eventInfo.info().get(0);
+        StringBuilder builder = new StringBuilder();
+        builder.append(change.toString());
+
+        Optional<EventInfo.Target> isTarget = eventInfo.as(EventInfo.Target.class);
+        isTarget.ifPresent(target -> builder.append(" targeting ").append(target.object().toString()));
+
+        Optional<EventInfo.Strength> isStrength = eventInfo.as(EventInfo.Strength.class);
+        isStrength.ifPresent(strength -> builder.append(" with strength ").append(strength.strength()));
+
+        return builder.toString();
     }
 
     /* Incomplete. Must know whether to return an empty String or to return whether "something happened you have less information on"

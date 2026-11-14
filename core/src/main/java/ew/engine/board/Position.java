@@ -69,12 +69,17 @@ public class Position {
         this.location = location;
     }
 
+    /// Use when you need a position that shouldn't be anywhere. Cards removed from the game are here.
+    public static Position NOWHERE() {
+        return new Position(-1, -1, CardRideState.NORMAL, BoardLocation.REMOVED_FROM_GAME);
+    }
+
     public static Position COMMANDER_ONE() {
-        return new Position(0, 0, CardRideState.NORMAL, BoardLocation.COMMANDER_ONE);
+        return new Position(-1, -1, CardRideState.NORMAL, BoardLocation.COMMANDER_ONE);
     }
 
     public static Position COMMANDER_TWO() {
-        return new Position(0, 0, CardRideState.NORMAL, BoardLocation.COMMANDER_TWO);
+        return new Position(-1, -1, CardRideState.NORMAL, BoardLocation.COMMANDER_TWO);
     }
 
     /** Use for on field positions. Lanes and Files that are out of bounds are set to the proper FieldState. */
@@ -84,7 +89,7 @@ public class Position {
 
     /** Use for off field positions. */
     public static Position Pile(BoardLocation location, CardRideState state, int pilePosition) {
-        return new Position(pilePosition, 0, state, location);
+        return new Position(pilePosition, -1, state, location);
     }
 
     public static Position FieldChange(Position position, CardRideState newRideState) {

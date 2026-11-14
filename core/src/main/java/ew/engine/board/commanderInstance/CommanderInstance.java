@@ -11,6 +11,7 @@ import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.cards.effects.AffectingType;
 import ew.engine.cards.effects.Effect;
+import ew.engine.resolver.view.View;
 import ew.playerData.Commander;
 
 import java.util.ArrayList;
@@ -26,8 +27,9 @@ import java.util.stream.Stream;
  */
 public final class CommanderInstance implements LivingObject {
     private final static List<AffectingType> affecting = List.of(AffectingType.Commander, AffectingType.CardOrCommander);
-    public List<AffectingType> affects() { return affecting; }
+    public List<AffectingType> affectsThis() { return affecting; }
     public CardDefinition original() { return CardDefinition.Commander; }
+    public Class<? extends View> viewClass() { return View.CommanderView.class; }
 
     final long playerCommanderID;
 

@@ -5,7 +5,7 @@ import ew.engine.board.LivingObject;
 import java.util.List;
 
 public interface EffectObject extends ImmutableEffectObject {
-    /// Returned the effectID of the effect that granted this card. (0 if GameState).
+    /// Returned the effectTargetID of the effect that granted this card. (0 if GameState).
     void setInstanceConditions(List<ConditionInstance> conditions);
     void incrementTimesUsed();
     void setTimesUsedThisTurn(int timesUsedThisTurn);

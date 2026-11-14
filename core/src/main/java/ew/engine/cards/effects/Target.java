@@ -36,7 +36,7 @@ public final class Target extends EffectChange {
                  SameLaneTarget, SameFileTarget, TargetAll -> {}
             default -> throw new IllegalArgumentException("Invalid targetType for target constructor (" + targetType + ")");
         }
-        return new Target(targetType, List.of(), stipulations, numOfTargets, EffectDuration.EFFECT_END());
+        return new Target(targetType, List.of(), stipulations, numOfTargets, EffectDuration.END_RESOLUTION());
     }
 
     public static Target of(EffectChangeType targetType, TargetType stipulations, VariableGameNum numOfTargets) {
@@ -78,7 +78,7 @@ public final class Target extends EffectChange {
                  SameLaneTarget, SameFileTarget, TargetAll -> {}
             default -> throw new IllegalArgumentException("Invalid targetType for target constructor (" + targetType + ")");
         }
-        return new Target(targetType, targetCondition, stipulations, numOfTargets, EffectDuration.EFFECT_END());
+        return new Target(targetType, targetCondition, stipulations, numOfTargets, EffectDuration.END_RESOLUTION());
     }
 
     public static Target conditional(EffectChangeType targetType, Condition targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets) {
@@ -125,7 +125,7 @@ public final class Target extends EffectChange {
             condition,
             Stream.of(patternToStipulation(pattern), stipulations).flatMap(List::stream).toList(),
             numOfTargets,
-            EffectDuration.EFFECT_END());
+            EffectDuration.END_RESOLUTION());
     }
 
     public static Target pattern(EffectChangeType targetType, Condition condition, List<TargetType> stipulations, VariableGameNum numOfTargets, Boolean[][] pattern) {

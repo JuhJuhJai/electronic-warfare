@@ -25,7 +25,7 @@ public final class ConditionInstance implements EffectStipulationObject {
     final int addedBy;
 
     LivingObject user;
-    final int effectInstanceID; // effectID's can conflict with living objects. They aren't living objects.
+    final int effectInstanceID; // effectTargetID's can conflict with living objects. They aren't living objects.
     int timesUsed = 0;
     boolean isNegated = false;
 

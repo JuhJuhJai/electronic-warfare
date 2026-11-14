@@ -125,12 +125,12 @@ public final class GameState {
     /** Removes the first action from both player's action lists and adds it to the history of the action lists. */
     public void removeOneAction() {
         if (!playerOneRemainingActionList.isEmpty()) {
-            this.playerOneChosenActionList.add(playerOneRemainingActionList.get(0));
-            this.playerOneRemainingActionList.remove(0);
+            this.playerOneChosenActionList.add(playerOneRemainingActionList.getFirst());
+            this.playerOneRemainingActionList.removeFirst();
         }
         if (!playerTwoRemainingActionList.isEmpty()) {
-            this.playerTwoChosenActionList.add(playerTwoRemainingActionList.get(0));
-            this.playerTwoRemainingActionList.remove(0);
+            this.playerTwoChosenActionList.add(playerTwoRemainingActionList.getFirst());
+            this.playerTwoRemainingActionList.removeFirst();
         }
     }
     /** Sets every action list to null. */
@@ -185,7 +185,7 @@ public final class GameState {
         }
     }
 
-    /** Returns null if the effectID isn't found. */
+    /** Returns null if the effectTargetID isn't found. */
     public EffectChangeInstance getChange(int effectID) {
         try {
             return getEffectChanges().stream()
