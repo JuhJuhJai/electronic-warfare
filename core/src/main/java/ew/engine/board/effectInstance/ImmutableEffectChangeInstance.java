@@ -59,7 +59,7 @@ public final class ImmutableEffectChangeInstance implements ImmutableEffectStipu
         else builder.append(" on the GameState");
 
         // If it has a duration
-        if (durationInstance.getTicksOnInstance().get(0).getTypeInstance() != ConditionType.TRUE) {
+        if (durationInstance.getTicksOnInstance().getFirst().getTypeInstance() != ConditionType.TRUE) {
             builder.append(" for ").append(durationInstance);
         }
         return builder.toString();
@@ -68,9 +68,12 @@ public final class ImmutableEffectChangeInstance implements ImmutableEffectStipu
 
     public EffectInstance getEffectFrom() { return changeFrom; }
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
+    public List<Condition> getOriginalConditions() { return original().getChangeConditions(); }
     public EffectChangeType getTypeInstance() { return typeInstance; }
     public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
     public VariableGameNum getStrengthInstance() { return strengthInstance; }
+    public List<TargetType> getOriginalTargetInstance() { return original.getTarget(); }
+    public VariableGameNum getOriginalStrengthInstance() { return original.getStrength(); }
     public EffectDurationInstance getDurationInstance() { return durationInstance; }
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }

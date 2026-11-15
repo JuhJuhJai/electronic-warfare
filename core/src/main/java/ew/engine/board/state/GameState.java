@@ -45,7 +45,8 @@ public final class GameState {
 
     public int turn = 0;
     public Phase phase = Phase.SETUP;
-    public TimingPoint timingPoint = TimingPoint.D0;
+    public MainTimingPoint mainTimingPoint = MainTimingPoint.D0;
+    public SubTimingPoint subTimingPoint = SubTimingPoint.NONE;
     public final List<Phase> originalPhaseOrder = List.of(Phase.DRAW, Phase.BUILD, Phase.COMBAT, Phase.AFTERMATH);
     List<Phase> phaseOrderInstance = new ArrayList<>(originalPhaseOrder); // phases can be added, so this is instanced
 
@@ -283,7 +284,7 @@ public final class GameState {
      * Throws an exception if any of the following are true:
      * 1. More than 2 of the same livingObject or effect exist (have the same instanceID)
      * 2. More than 2 LivingObject have the same priority
-     * 3. More than 2 cards are in a zone or 2 cards are in a zone and aren't a rider / rode pair
+     * 3. More than 2 cards are in a zonePlacedOn or 2 cards are in a zonePlacedOn and aren't a rider / rode pair
      * 4. A card's attribute is "None"
      * 5. A card in a pile / the hand has a controller other than SideID.Neutral
      * 6. A card has the incorrect BoardPosition for where it is (e.g. a card's Position variable having HAND_ONE while its on the field.)

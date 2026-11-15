@@ -57,7 +57,7 @@ public enum TargetType {
     OnlyAttackZonesOnYourSide,
     /// Mainly used for placement effects
     OnlyProductionZonesOnYourSide,
-    // Zone targets below include the cards on the zone.
+    // Zone targets below include the cards on the zonePlacedOn.
     FieldZones,
     OccupiedZones,
     OccupyingThisZone, // Targets every card with the same onField position as this card
@@ -201,6 +201,8 @@ public enum TargetType {
     CurrentlyUsable,
     /// For cards that do something to a previous target, refers to a non-implicit target
     LastSuccessfulTarget, // E.g. place a card, and if you do, this card rides that placed card
+    /// Checks for which effect in the continuous duration this originates from, then finds it's target(s).
+    ThisDurationTarget,
 
     // PlacementCostCanBeMet excludes the card that would be placed from using itself.
     PlacementCostCanBeMetByUsersFieldCards,

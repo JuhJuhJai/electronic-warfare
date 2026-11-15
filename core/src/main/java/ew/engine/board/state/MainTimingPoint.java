@@ -1,6 +1,7 @@
 package ew.engine.board.state;
 
-public enum TimingPoint {
+/// Timing points that are based on the phases
+public enum MainTimingPoint {
     /** Begin Draw phase. */
     D0,
     /** After both commanders draw 1 card, End Draw phase. */
@@ -57,15 +58,7 @@ public enum TimingPoint {
      */
     A2,
 
-    /// Unshroud Window
-    U0,
-    /// Strategic Window
-    S0,
-    /// End of Last Resolution Window
-    E0;
-
-    public int toDeclared() {
-        return this.ordinal();
-    }
-    public boolean isInbetweenEffects() { return this == U0 || this == S0; }
+    // State's timing point is never actually set to these.
+    START_OF_GAME,
+    END_OF_GAME;
 }

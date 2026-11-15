@@ -9,12 +9,16 @@ import static ew.engine.cards.effects.EffectChangeType.*;
 /**
  * <p>Given to an EffectChangeType, determines which effects affect the given type.
  * <p>Because I didn't want the EffectChangeType page to look incredibly ugly, or to use a function on ordinal,
- * this stores the list of what each effect affects themselves. This does mean that the lookup time for finding
- * is the affecting type of something is changed to O(n) rather than O(1).
+ * this stores the list of what each effect affects themselves.
+ * @implNote EffectChangeType which don't ever have a duration don't need to be here. AffectingType checking
+ * is only done to determine the specific thing a continuous affects about a LivingObject (or the state), and
+ * doesn't affect TargetType.
  */
 public enum AffectingType {
     State(Arrays.asList(
-
+        AddDrawPhase, AddBuildPhase, AddCombatPhase, AddAftermathPhase,
+        SkipDrawPhase, SkipBuildPhase, SkipCombatPhase, SkipAftermathPhase, SkipCurrentPhase,
+        RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase, RemoveCurrentPhase
     )),
     Commander(Arrays.asList(
         Production,
@@ -23,46 +27,51 @@ public enum AffectingType {
     )),
     Card(Arrays.asList(
         NotPlaceable,
-        Rideable
+        Rideable,
+        ChangeToToken,
+        ChangeAttributeToEther, ChangeAttributeToTarget,
+        GainImmobile,
+        AddDoomedToName, AddVolcanicToName, RemoveName, CopyTargetsName,
+        Displace, DisplaceMaterial,
+        Search, Excavate
     )),
     CardOrCommander(Arrays.asList(
+        UnaffectedByFlameCounters,
         NotUsable,
         NotTargetable,
-        NotDamageable
+        NotDamageable,
+        NameCannotChange,
+        ChangeToToken,
+        GainOverclocked,
+        OwnerBecomesThisCardsUser
     )),
     Zone(Arrays.asList(
-        CannotMoveOntoZone
-    )),
-    CardOrZone(Arrays.asList(
-
+        CannotMoveOntoZone,
+        CannotPlaceOnZone
     )),
     LivingObject(Arrays.asList(
-
+        Negate, NegateAll, ChangeToAnotherValidTarget, GainAction
     )),
     EffectInstance(Arrays.asList(
+        NegateOneEffect,
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle,
-        IncreaseAttackDamage, // If it mentions the type that it affects, then it's scope is EffectInstance.
-        TriggersCanBeUsedInHand, // Since there's no target type for effect (this is the targetType), "Triggers" must be stated.
+        TriggerCanBeUsedInHand, // Since there's no target type for effect (this is the targetType), "Triggers" must be stated.
         ActivatableCanBeUsedInHand,
         WhileDestroyedActivatableAlsoUsableWhileDiscarded,
-        RemoveNonMaterialPlacementRequirement
+        RemoveNonMaterialPlacementRequirement,
+        RemovePlaceCost, RemoveEffect
     )),
     ConditionInstance(Arrays.asList(
         LessRequiredInOpenField,
         DamagingCardRequirementAutoMet
     )),
     EffectChange(Arrays.asList(
+        IncreaseAttackDamage,
         EditOpenMindTokenToBeForAnyToken,
         ExcavateMore,
         YouWouldNegateACardAddThisCardToHand,
-        CardYouControlWouldBeNegatedDestroyThisCard
-    )),
-    VariableGameNum(Arrays.asList(
+        CardYouControlWouldBeNegatedDestroyThisCard,
         HalveDamageOnThis
-    )),
-    /// Work specifically on Duration (You would choose Effect otherwise, for a Continuous that affects other continuous)
-    Duration(Arrays.asList(
-
     ));
 
     /// Throws if there's some EffectChangeType that's not included in any AffectingType.
@@ -78,7 +87,7 @@ public enum AffectingType {
             if (!found) throw new IllegalStateException("No affectingType for " + t + " exists.");
         }
     }
-    /// Returns the AffectingType the given check is included in.
+    /// Returns the AffectingTypes the given check is included in.
     public static List<AffectingType> getAffectingTypes(EffectChangeType check) {
         List<AffectingType> found = new ArrayList<>();
         for (AffectingType a : values()) {

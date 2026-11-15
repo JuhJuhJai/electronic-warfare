@@ -18,10 +18,10 @@ public class GameChoice {
     }
 
     public static GameChoice NOT_USED() { return new GameChoice(null, Info.notUsed()); }
-    public static GameChoice PASS() { return new GameChoice(null, Info.pass())); }
+    public static GameChoice PASS() { return new GameChoice(null, Info.pass()); }
 
     public boolean equals(Object other) {
         if (!(other instanceof GameChoice o)) return false;
-        return o.getEffect() == effect && o.getInitialOptions() == initialOptions;
+        return o.getEffect() == effect && o.getGivenOptions() == givenOptions;
     }
 }

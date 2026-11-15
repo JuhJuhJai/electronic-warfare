@@ -64,10 +64,13 @@ public final class ConditionInstance implements EffectStipulationObject {
     }
 
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
+    public List<Condition> getOriginalConditions() { return original().getCheckConditions(); }
     public EffectInstance getEffectFrom() { return changeFrom; }
     public ConditionType getTypeInstance() { return typeInstance; }
     public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
     public VariableGameNum getStrengthInstance() { return checkInstance; }
+    public List<TargetType> getOriginalTargetInstance() { return original.getTarget(); }
+    public VariableGameNum getOriginalStrengthInstance() { return original.getCheck(); }
     public LivingObject getOwner() { return owner; }
     public int getEffectID() { return effectInstanceID; }
     public int getTimesUsedThisTurn() { return timesUsed; }
@@ -91,45 +94,33 @@ public final class ConditionInstance implements EffectStipulationObject {
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
     public void setTypeInstance(ConditionType conditionType) { this.typeInstance = conditionType; }
-    public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
+    public void setTargetInstance(List<TargetType> newTarget) { this.targetRequirementsInstance = newTarget; }
     public void setStrengthInstance(VariableGameNum newStrength) { this.checkInstance = newStrength; }
     public void incrementTimesUsed() { ++timesUsed; }
     public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsed = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
 
-    public ConditionInstance(Condition condition, LivingObject owner, int addedBy, AtomicInteger nextEffectIDs, EffectInstance changeFrom) {
+    public ConditionInstance(Condition condition, LivingObject owner, int addedBy, AtomicInteger nextEffectIDs, EffectObject changeFrom) {
         this.owner = owner;
         this.original = condition;
         this.addedBy = addedBy;
-        this.changeFrom = changeFrom;
         this.user = owner;
         this.effectInstanceID = nextEffectIDs.getAndIncrement();
         this.typeInstance = condition.getType();
         this.targetRequirementsInstance = condition.getTarget();
         this.checkInstance = condition.getCheck();
-        this.instanceConditions = new ArrayList<ConditionInstance>();
+        this.instanceConditions = new ArrayList<>();
         for (Condition checkCondition : condition.getCheckConditions()) {
             instanceConditions.add(new ConditionInstance(checkCondition, owner, addedBy, nextEffectIDs, changeFrom));
         }
-        this.effectChangeFrom = null;
-    }
-
-    public ConditionInstance(Condition condition, LivingObject owner, int addedBy, AtomicInteger nextEffectIDs, EffectChangeInstance changeFrom) {
-        this.owner = owner;
-        this.original = condition;
-        this.addedBy = addedBy;
-        this.changeFrom = changeFrom.getEffectFrom();
-        this.user = owner;
-        this.effectInstanceID = nextEffectIDs.getAndIncrement();
-        this.typeInstance = condition.getType();
-        this.targetRequirementsInstance = condition.getTarget();
-        this.checkInstance = condition.getCheck();
-        this.instanceConditions = new ArrayList<ConditionInstance>();
-        for (Condition checkCondition : condition.getCheckConditions()) {
-            instanceConditions.add(new ConditionInstance(checkCondition, owner, addedBy, nextEffectIDs, changeFrom));
-        }
-        this.effectChangeFrom = changeFrom;
+        if (changeFrom instanceof EffectInstance e) {
+            this.changeFrom = e;
+            this.effectChangeFrom = null;
+        } else if (changeFrom instanceof EffectStipulationObject s) {
+            this.changeFrom = s.getEffectChangeFrom().getEffectFrom();
+            this.effectChangeFrom = s.getEffectChangeFrom();
+        } else throw new IllegalArgumentException(changeFrom + " is not a valid changeFrom for ConditionInstance.");
     }
 
     public ConditionInstance(ConditionInstance condition) {

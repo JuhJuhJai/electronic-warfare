@@ -4,11 +4,12 @@ import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-public class EffectChange {
+public class EffectChange implements hasOriginal {
     private final static List<AffectingType> affecting = List.of(AffectingType.EffectChange);
     public List<AffectingType> affectsThis() { return affecting; }
 
@@ -78,21 +79,29 @@ public class EffectChange {
     }
 
     /// For system changes. Doesn't increment CardDefinition.getNextID().
-    private EffectChange(EffectChangeType type, EffectDuration duration) {
+    private EffectChange(EffectChangeType type, EffectDuration duration, VariableGameNum strength) {
         this.originalID = 0;
         this.changeCondition = List.of();
         this.type = type;
         this.targetTypes = List.of(TargetType.Gamestate);
-        this.strength = VariableGameNum.ONE();
+        this.strength = strength;
         this.duration = duration;
     }
 
+    public static EffectChange system(EffectChangeType type, EffectDuration duration, int strength) {
+        return new EffectChange(type, duration, VariableGameNum.Num(strength));
+    }
+
+    public static EffectChange system(EffectChangeType type, int strength) {
+        return new EffectChange(type, EffectDuration.INSTANT(), VariableGameNum.Num(strength));
+    }
+
     public static EffectChange system(EffectChangeType type, EffectDuration duration) {
-        return new EffectChange(type, duration);
+        return new EffectChange(type, duration, VariableGameNum.ONE());
     }
 
     public static EffectChange system(EffectChangeType type) {
-        return new EffectChange(type, EffectDuration.INSTANT());
+        return new EffectChange(type, EffectDuration.INSTANT(), VariableGameNum.ONE());
     }
 
     /// @param selections the number of options they can choose

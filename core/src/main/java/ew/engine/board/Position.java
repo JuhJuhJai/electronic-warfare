@@ -46,7 +46,7 @@ public class Position {
 
     /**
      * Returns true if the check position is orthogonally adjacent to this position
-     * or the check position is on the same zone as this position, but has a different FieldState.
+     * or the check position is on the same zonePlacedOn as this position, but has a different FieldState.
      */
     public boolean isAdjacent(Position check) {
         return this.location == BoardLocation.FIELD
@@ -54,7 +54,7 @@ public class Position {
                 // The position is adjacent
                 (((this.lane == check.getLane() - 1) || (this.lane == check.getLane() + 1))
                     && ((this.file == check.getFile() - 1) || (this.file == check.getFile() + 1)))
-                    // The position is on the same zone, but with a different RideState
+                    // The position is on the same zonePlacedOn, but with a different RideState
                 || (this.lane == check.getLane()
                     && this.file == check.getFile()
                     && check.getRideState() != CardRideState.NORMAL

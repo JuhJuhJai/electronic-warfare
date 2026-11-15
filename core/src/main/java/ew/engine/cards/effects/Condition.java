@@ -10,7 +10,8 @@ import java.util.List;
  * Conditions (along with the effect's type) are what determine when an effect can be used.
  * This is an information class.
  */
-public class Condition {
+public class Condition implements hasOriginal {
+    /// The conditions for whether the condition is checked. If any of these are false, the condition is considered true.
     final List<Condition> conditions;
     final ConditionType type;
     final List<TargetType> targetType; // Multiple targets indicates more stipulations checked cards must meet

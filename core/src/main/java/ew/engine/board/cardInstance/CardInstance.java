@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * {@code GameState.view(PlayerId)}) is built by asking each card for its viewer-visible form.
  */
 public final class CardInstance implements LivingObject {
-    private final static List<AffectingType> affecting = List.of(AffectingType.Card, AffectingType.CardOrCommander);
+    private final static List<AffectingType> affecting = List.of(AffectingType.Card, AffectingType.CardOrCommander, AffectingType.LivingObject);
     public List<AffectingType> affectsThis() { return affecting; }
     public CardDefinition original() { return original; }
     public Class<? extends View> viewClass() { return View.CardView.class; }
@@ -142,9 +142,7 @@ public final class CardInstance implements LivingObject {
     public List<Integer> getDeclaredChoices() { return declaredChoice; }
     public boolean isNegated()          { return isNegated; }
     public List<CounterType> getCounters()  { return counters; }
-    public boolean hasCounter(CounterType counter) { return counters.contains(counter); }
-    /** True if any counter in the list matches with a counterType of the obj */
-    public boolean hasCounter(List<CounterType> counters) { return !counters.stream().filter(this.counters::contains).toList().isEmpty(); }    public List<TargetInstance> getTarget() { return target; }
+    public List<TargetInstance> getTarget() { return target; }
     public boolean getCommanderOneVis() { return commanderOneVis; }
     public boolean getCommanderTwoVis() { return commanderTwoVis; }
     public boolean isFaceUp()           { return faceUp; }

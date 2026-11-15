@@ -22,7 +22,7 @@ import java.util.Objects;
  * Because it can gain effects, it is a Living Object.
  */
 public final class ZoneInstance implements LivingObject {
-    private final static List<AffectingType> affecting = List.of(AffectingType.Zone);
+    private final static List<AffectingType> affecting = List.of(AffectingType.Zone, AffectingType.LivingObject);
     public List<AffectingType> affectsThis() { return affecting; }
     public CardDefinition original() { return CardDefinition.Zone; }
     public Class<? extends View> viewClass() { return View.ZoneView.class; }
@@ -33,14 +33,14 @@ public final class ZoneInstance implements LivingObject {
     private final SideID side;
 
     /**
-     * Cards physically present on this zone. Normally 0 or 1. Two cards share a zone when
+     * Cards physically present on this zonePlacedOn. Normally 0 or 1. Two cards share a zonePlacedOn when
      * one rides the other (rider + rode), and a destroyed-but-not-yet-removed card may
      * linger here alongside a freshly placed card (CR12.3.3, CR13.6.5).
      */
     private final List<CardInstance> cards = new ArrayList<>();
 
     /**
-     * Effects a zone has gained via an effect (CR3.5.3); retained until removed (CR3.5.5).
+     * Effects a zonePlacedOn has gained via an effect (CR3.5.3); retained until removed (CR3.5.5).
      * Zones never hold counters.
      */
     private List<EffectInstance> instancedEffects = new ArrayList<>();
@@ -82,7 +82,7 @@ public final class ZoneInstance implements LivingObject {
     public SideID getSide() { return side; }
     public List<CardInstance> getCards() { return cards; }
     public boolean isEmpty() { return cards.isEmpty(); }
-    /** Returns True if the zone is occupied, only checking cards on the zone for its "isOccupying" state. */
+    /** Returns True if the zonePlacedOn is occupied, only checking cards on the zonePlacedOn for its "isOccupying" state. */
     public boolean isOccupied() {
         for (CardInstance card : cards) {
             if (card.isOccupying()) return true;
@@ -98,9 +98,9 @@ public final class ZoneInstance implements LivingObject {
     public int getHealthMaxInstance() { return 0; }
     public SideID getOriginalOwner() { return SideID.NEUTRAL; }
     public SideID getOwnerInstance() { return SideID.NEUTRAL; }
-    /** No one can control a zone. */
+    /** No one can control a zonePlacedOn. */
     public SideID getController()       { return SideID.NEUTRAL; }
-    /** If a commander controls every card on a zone, they use the zone. If a zone is empty, it is neutral. */
+    /** If a commander controls every card on a zonePlacedOn, they use the zonePlacedOn. If a zonePlacedOn is empty, it is neutral. */
     public SideID getUser()             { return user; }
     public CardAttribute getInstanceAttribute() { return CardAttribute.None; }
     public List<EffectInstance> getInstancedEffects() { return instancedEffects; }
@@ -115,8 +115,6 @@ public final class ZoneInstance implements LivingObject {
     public Direction getDeclaredDirection()   { return declaredDirection; }
     public List<Integer> getDeclaredChoices()      { return declaredChoice; }
     public List<CounterType> getCounters() { return new ArrayList<CounterType>(); }
-    public boolean hasCounter(CounterType counter) { return false; }
-    public boolean hasCounter(List<CounterType> counters) { return false; }
     public int getInstanceID()          { return instanceID; }
     public List<TargetInstance> getTarget() { return target; }
     public Position getPosition()      { return position; }
@@ -171,7 +169,7 @@ public final class ZoneInstance implements LivingObject {
     public void setUndisplacementPosition(Position pos) { throw new ClassCastException("Attempted to set the undisplacement position of " + this); }
     public void setUndisplacementTime(EffectDurationInstance e) { throw new ClassCastException("Attempted to set the undisplacement time of " + this); }
     public void setNegated(boolean negated)         { this.isNegated = negated; }
-    public void setZoneOccupation(boolean occupies) { throw new ClassCastException("Attempted to set the zone occupation of " + this); }
+    public void setZoneOccupation(boolean occupies) { throw new ClassCastException("Attempted to set the zonePlacedOn occupation of " + this); }
     public void setExcavated(boolean excavated)     { throw new ClassCastException("Attempted to set the excavated state of " + this); }
     public void setSearched(boolean searched)       { throw new ClassCastException("Attempted to set the searched state of " + this); }
     public void setDestroyedState(boolean destroyed) { throw new ClassCastException("Attempted to set the destroyed state of " + this); }

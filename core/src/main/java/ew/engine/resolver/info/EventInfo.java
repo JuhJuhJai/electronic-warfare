@@ -1,6 +1,14 @@
 package ew.engine.resolver.info;
 
 import ew.engine.board.LivingObject;
+import ew.engine.board.SideID;
+import ew.engine.board.cardInstance.CardInstance;
+import ew.engine.board.commanderInstance.CommanderInstance;
+import ew.engine.board.effectInstance.ContinuousInstance;
+import ew.engine.board.effectInstance.CounterType;
+import ew.engine.board.state.MainTimingPoint;
+import ew.engine.board.state.SubTimingPoint;
+import ew.engine.board.zoneInstance.ZoneInstance;
 
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
@@ -8,8 +16,13 @@ import java.util.List;
 
 /** Class used to denote every bit of information needed to display effects. */
 public sealed interface EventInfo {
+    // Still has the searching methods because effects may look at the log.
+    /// Throws if the class being checked for is ChangeInfo, in case I accidentally swap what I'm looking for.
+    private static <T> void classCheck(Class<T> check) {if (check.isInstance(ChangeInfo.class))
+        throw new IllegalArgumentException("Cannot check EventInfo for ChangeInfo (" + check + ")"); }
     /// @return All given which are of type present in {@code this}, including {@code this}.
     default <T> List<T> allAs(Class<T> type) {
+        classCheck(type);
         List<T> found = new ArrayList<>();
         search(this, type, found);
         return found;
@@ -38,13 +51,20 @@ public sealed interface EventInfo {
 
     /// @return The first class which is present in {@code this}, or is {@code this}.
     /// If nothing is found, returns {@code Optional.empty()}.
-    default <T extends EventInfo> java.util.Optional<T> as(Class<T> type) {
+    default <T> java.util.Optional<T> as(Class<T> type) {
+        classCheck(type);
         return searchFirst(this, type);
+    }
+
+    /// @return true if {@code this} has, or is, type.
+    default <T> boolean has(Class<T> type) {
+        classCheck(type);
+        return searchFirst(this, type).isPresent();
     }
 
     /// @param value the object being checked
     /// @param type the class to find
-    private static <T extends EventInfo> java.util.Optional<T> searchFirst(Object value, Class<T> type) {
+    private static <T> java.util.Optional<T> searchFirst(Object value, Class<T> type) {
         if (type.isInstance(value)) {
             return java.util.Optional.of(type.cast(value));
         } else if (value instanceof ChangeInfo i) {
@@ -67,21 +87,35 @@ public sealed interface EventInfo {
 
     // --- Terminal Values Info ---
     record FailedUse() implements EventInfo { }
-
-    record Not_Used() implements EventInfo { }
-
+    record NotUsed() implements EventInfo { }
     record Pass() implements EventInfo { }
+
+    // --- Used by the state to signify it's by the state ---
+    record collectionGain(CommanderInstance target) implements EventInfo { }
+    record opportunitySet(SideID newOpportunityHolder) implements EventInfo { }
+    record flameHalved(LivingObject target) implements EventInfo { }
+    record etherealDouble(LivingObject target) implements EventInfo { }
+    record frozenRemoval(LivingObject target) implements EventInfo { }
 
     // --- Event Info ---
     record None() implements EventInfo { }
-
-    record CounterNums(int originalNumOfCounter, int newNumOfCounter) implements EventInfo { }
-
-    record MaterialGain(int commanderOriginal, int commanderGain, int commanderNew) implements EventInfo { }
-
-    record Target(LivingObject object) implements EventInfo { }
-
-    record Targets(List<Target> targets) implements EventInfo { }
-
     record Strength(int strength) implements EventInfo { }
+    record OnTarget(Target target, EventInfo payload) implements EventInfo { }
+    record Target(LivingObject object) implements EventInfo { }
+    record Targets(List<Target> targets) implements EventInfo { }
+    record CounterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) implements EventInfo { }
+    /// @param loss true if this is a "loss" by a rule, false if this was a willing removal.
+    record CounterRemoved(CounterType type, int originalNumOfCounter, int newNumOfCounter, boolean loss) implements EventInfo { }
+    record MaterialGain(int originalMaterial, int materialGain, int newMaterial) implements EventInfo { }
+    record MaterialPay(int originalMaterial, int materialOriginallyPaid, int materialActuallyPaid, int remainingMaterial) implements EventInfo { }
+    record Drawn(CommanderInstance drawnFor, CardInstance cardDrawn, boolean removedFromGame) implements EventInfo { }
+    record Draws(List<Drawn> drawn) implements EventInfo { }
+    record Damage(int startingDamage, int damage, int newHealth, int damageReduced, int oldFortification, int newFortification) implements EventInfo { }
+    record Restoration(int startingRestoration, int restoration, int newHealth, int restorationReduced, int oldInfection, int newInfection) implements EventInfo { }
+    record SuccessfulPlacement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<LivingObject> usedThings) implements EventInfo { }
+    record Unshroud(CardInstance target, boolean shroudedBefore, boolean shroudedAfter) implements EventInfo { }
+    record RemoveDuration(ContinuousInstance duration) implements EventInfo { }
+    record TickDuration(ContinuousInstance duration, int oldTickNum, int newTickNum) implements EventInfo { }
+    record NewMainTiming(MainTimingPoint timing, String name) implements EventInfo { }
+    record NewSubTiming(SubTimingPoint timing, String name) implements EventInfo { }
 }

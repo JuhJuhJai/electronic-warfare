@@ -20,7 +20,7 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
     final int addedBy;
 
     final LivingObject owner;
-    final EffectInstance effectChangeFrom;
+    final EffectInstance effectFrom;
     LivingObject user;
     final int effectInstanceID; // effectTargetID's can conflict with living objects. They aren't living objects.
     int timesUsedThisTurn = 0;
@@ -58,7 +58,7 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
         else builder.append(" on the GameState");
 
         // If it has a duration
-        if (durationInstance.getTicksOnInstance().get(0).getTypeInstance() != ConditionType.TRUE) {
+        if (durationInstance.getTicksOnInstance().getFirst().getTypeInstance() != ConditionType.TRUE) {
             builder.append(" for ").append(durationInstance);
         }
         return builder.toString();
@@ -68,11 +68,14 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
         return typeInstance == other.typeInstance;
     }
 
-    public EffectInstance getEffectFrom() { return effectChangeFrom; }
+    public EffectInstance getEffectFrom() { return effectFrom; }
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
+    public List<Condition> getOriginalConditions() { return original().getChangeConditions(); }
     public EffectChangeType getTypeInstance() { return typeInstance; }
     public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
     public VariableGameNum getStrengthInstance() { return strengthInstance; }
+    public List<TargetType> getOriginalTargetInstance() { return original.getTarget(); }
+    public VariableGameNum getOriginalStrengthInstance() { return original.getStrength(); }
     public EffectDurationInstance getDurationInstance() { return durationInstance; }
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
@@ -81,14 +84,13 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
     public boolean isNegated() { return isNegated; }
     public EffectChangeInstance getEffectChangeFrom() { return this; }
     public boolean isCost() { return this.getEffectFrom().getInstanceCost().contains(this); }
-    public boolean isUsableBetweenEffectsInstance() { return effectChangeFrom.isUsableBetweenEffectsInstance(); }
-    public boolean isUsableWhileShroudedInstance() { return effectChangeFrom.isUsableWhileShroudedInstance(); }
+    public boolean isUsableBetweenEffectsInstance() { return effectFrom.isUsableBetweenEffectsInstance(); }
+    public boolean isUsableWhileShroudedInstance() { return effectFrom.isUsableWhileShroudedInstance(); }
     public int getAddedBy() { return addedBy; }
 
     final EffectChange original;
     public EffectChange original() { return original; }
     public int getOriginalID() { return original.getOriginalID(); }
-
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
     public void setTypeInstance(EffectChangeType effectChangeType) { this.typeInstance = effectChangeType; }
@@ -100,14 +102,11 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
 
-    public EffectChangeInstance returnAndSetTypeInstance(EffectChangeType newType) { this.typeInstance = newType; return this; }
-    public EffectChangeInstance returnAndSetTypeAndStrengthInstance(EffectChangeType newType, VariableGameNum newStrength) { this.typeInstance = newType; this.strengthInstance = newStrength; return this; }
-
-    public EffectChangeInstance(EffectChange effectChange, LivingObject owner, int addedBy, AtomicInteger nextEffectIDs, EffectInstance effectChangeFrom) {
+    public EffectChangeInstance(EffectChange effectChange, LivingObject owner, int addedBy, AtomicInteger nextEffectIDs, EffectInstance effectFrom) {
         this.owner = owner;
         this.original = effectChange;
         this.addedBy = addedBy;
-        this.effectChangeFrom = effectChangeFrom;
+        this.effectFrom = effectFrom;
         this.user = owner;
         this.effectInstanceID = nextEffectIDs.getAndIncrement();
         this.typeInstance = effectChange.getType();
@@ -115,7 +114,7 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
         this.strengthInstance = effectChange.getStrength();
         this.instanceConditions = new ArrayList<ConditionInstance>();
         for (Condition condition : effectChange.getChangeConditions()) {
-            instanceConditions.add(new ConditionInstance(condition, owner, addedBy, nextEffectIDs, effectChangeFrom));
+            instanceConditions.add(new ConditionInstance(condition, owner, addedBy, nextEffectIDs, effectFrom));
         }
         this.durationInstance = new EffectDurationInstance(effectChange.getDuration(), owner, addedBy, nextEffectIDs, this);
     }
@@ -123,7 +122,7 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
     public EffectChangeInstance(EffectChangeInstance copyChange) {
         this.owner = copyChange.getOwner();
         this.original = copyChange.original();
-        this.effectChangeFrom = copyChange.getEffectFrom();
+        this.effectFrom = copyChange.getEffectFrom();
         this.addedBy = copyChange.getAddedBy();
         this.user = copyChange.getUser();
         this.effectInstanceID = copyChange.getEffectID();

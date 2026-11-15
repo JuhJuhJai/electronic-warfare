@@ -9,10 +9,9 @@ import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.*;
 import ew.engine.board.state.GameState;
 import ew.engine.board.state.Phase;
-import ew.engine.board.state.TimingPoint;
+import ew.engine.board.state.MainTimingPoint;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardAttribute;
-import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 import ew.engine.resolver.log.GameEvent;
 import ew.engine.resolver.log.Log;
@@ -23,10 +22,8 @@ import java.util.List;
 /// Holds every View record.
 public sealed interface View {
 
-
     /// Given the information in {@code this}, the gamestate, excluding
     /// metadata and timers, is able to be fully reconstructed.
-    /// Doesn't include the log.
     record FullStateInfo(List<CommanderView> visibleCommanders, List<ZoneView> visibleZone, List<CardView> visibleCards,
                          LogView log, StateView visibleState) implements View { }
 
@@ -34,12 +31,12 @@ public sealed interface View {
         public LogView(Log log, SideID sideFor) {
             this(
                 log.getLog().stream().map(l -> l.stream().map(e ->
-                    new GameEventView(isEventVisible(sideFor, e), e)).toList()).toList()
+                    new GameEventView(e, isEventVisible(sideFor, e))).toList()).toList()
             );
         }
     }
 
-    record StateView(boolean gameGoing, int turn, Phase phase, TimingPoint timingPoint, boolean isBetweenEffects, boolean isInTriggerChain,
+    record StateView(boolean gameGoing, int turn, Phase phase, MainTimingPoint mainTimingPoint, boolean isBetweenEffects, boolean isInTriggerChain,
                      SideID winner, SideID firstOpportunity, SideID opportunityHolder, SideID firstTriggerOpportunity, SideID triggerOpportunity, SideID firstToPass,
                      List<List<GameEventView>> justHappened, List<DurationView> activeDuration,
                      int selectedLane, List<Integer> resolvedLanes,
@@ -47,10 +44,10 @@ public sealed interface View {
                      List<EffectInstanceView> playerTwoRevealedActionList) implements View {
         public StateView(GameState state, SideID sideFor, List<ContinuousInstance> continuous) {
             this(
-                state.gameGoing, state.turn, state.phase, state.timingPoint, state.isBetweenEffects, state.isInTriggerChain,
+                state.gameGoing, state.turn, state.phase, state.mainTimingPoint, state.isBetweenEffects, state.isInTriggerChain,
                 state.winner, state.firstOpportunity, state.opportunityHolder, state.firstTriggerOpportunity, state.triggerOpportunity, state.firstToPass,
                 state.getJustHappened().stream().map(l -> l.stream().map(e ->
-                    new GameEventView(isEventVisible(sideFor, e), e)).toList()).toList(),
+                    new GameEventView(e, isEventVisible(sideFor, e))).toList()).toList(),
                 continuous.stream().filter(e -> (e.info().target().isEmpty())).map(DurationView::new).toList(),
                 state.selectedLane, state.getResolvedLanes(),
                 state.getPlayerOneChosenActionList().stream().map(EffectInstanceView::new).toList(),
@@ -59,14 +56,14 @@ public sealed interface View {
         }
     }
     private static boolean isEventVisible(SideID sideFor, GameEvent e) {
-        return sideFor == SideID.ONE && e.getPlayer1Vis()
-            || (sideFor == SideID.TWO || e.getPlayer2Vis())
+        return (sideFor == SideID.ONE && e.getPlayer1Vis())
+            || (sideFor == SideID.TWO && e.getPlayer2Vis())
             || sideFor == SideID.NEUTRAL
             || sideFor == SideID.OMNI;
     }
 
     record GameEventView(String gameEvent, String name, EventInfoView info) implements View {
-        public GameEventView(boolean visible, GameEvent check) {
+        public GameEventView(GameEvent check, boolean visible) {
             this(
                 visible ? check.toVisibleString() : check.toHiddenString(),
                 visible ? check.getChange().getTypeInstance().toString() : "",
@@ -75,21 +72,11 @@ public sealed interface View {
         }
     }
 
-    // something something reflection on the big red dog, removing info when not visible.
-    record EventInfoView(String infoName, List<Object> info) implements View {
+    record EventInfoView(String infoName, EventInfoRecord info) implements View {
         public EventInfoView(EventInfo event, boolean visible) {
             this(
-                event.getClass().getSimpleName(),
-                visible ? : List.of()
-            );
-        }
-    }
-
-    record ChangeInfoView(String infoName, List<Object> info) implements View {
-        public ChangeInfoView(ChangeInfo change, boolean visible) {
-            this(
-                change.getClass().getSimpleName(),
-
+                visible ? event.getClass().getSimpleName() : "",
+                visible ? EventInfoRecord.of(event) : new EventInfoRecord.None()
             );
         }
     }

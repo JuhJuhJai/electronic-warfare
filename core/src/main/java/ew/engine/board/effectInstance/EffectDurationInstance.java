@@ -10,12 +10,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Class that saves the duration of effectChanges that have a duration. */
 public final class EffectDurationInstance implements EffectStipulationObject {
-    private final static List<AffectingType> affecting = List.of(AffectingType.Duration);
+    private final static List<AffectingType> affecting = List.of(AffectingType.EffectChange);
     public List<AffectingType> affectsThis() { return affecting; }
 
     List<ConditionInstance> instanceConditions;
     List<ConditionInstance> ticksInstance;
-    List<TargetType> targetRequirementsInstance;
     VariableGameNum strengthInstance;
     final int addedBy;
 
@@ -33,7 +32,7 @@ public final class EffectDurationInstance implements EffectStipulationObject {
     }
 
     public String toString() {
-        if (ticksInstance.get(0).typeInstance == ConditionType.TRUE) return "";
+        if (ticksInstance.getFirst().typeInstance == ConditionType.TRUE) return "";
         StringBuilder builder = new StringBuilder();
 
         builder.append("Ticks [").append(strengthInstance).append("] ");
@@ -55,24 +54,19 @@ public final class EffectDurationInstance implements EffectStipulationObject {
             builder.append(")");
         }
 
-        List<String> targets = targetRequirementsInstance.stream().map(Object::toString).toList();
-        if (!targets.isEmpty()) { // It has targets
-            builder.append(" checks ");
-            for (int i = 0; i < targets.size(); i++) {
-                builder.append(targets.get(i));
-                if (i < targets.size() - 1) builder.append(" && ");
-            }
-        } // If it doesn't
-        else builder.append(" on the GameState");
-
         return builder.toString();
     }
 
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
+    public List<Condition> getOriginalConditions() { return original().getDurationCondition(); }
     public EffectInstance getEffectFrom() { return effectChangeFrom.getEffectFrom(); }
     public List<ConditionInstance> getTicksOnInstance() { return ticksInstance; }
-    public List<TargetType> getTargetInstance() { return targetRequirementsInstance; }
+    /// Duration do not have targetType. They have a list of condition with target type.
+    public List<TargetType> getTargetInstance() { return List.of(); }
+    /// Duration do not have targetType. They have a list of condition with target type.
+    public List<TargetType> getOriginalTargetInstance() { return List.of(); }
     public VariableGameNum getStrengthInstance() { return strengthInstance; }
+    public VariableGameNum getOriginalStrengthInstance() { return original.getStrength(); }
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }
@@ -98,7 +92,8 @@ public final class EffectDurationInstance implements EffectStipulationObject {
     public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsedThisTurn = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
-    public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
+    /// May not set the target of a duration.
+    public void setTargetInstance(List<TargetType> newTargetReqs) { throw new ClassCastException("Attempted to set target of DurationInstance " + this); }
     public void setStrengthInstance(VariableGameNum newStrength) { this.strengthInstance = newStrength; }
 
     public EffectDurationInstance(EffectDuration duration, LivingObject owner, int addedBy, AtomicInteger nextEffectIDs, EffectChangeInstance changeFrom) {
@@ -122,7 +117,6 @@ public final class EffectDurationInstance implements EffectStipulationObject {
     public EffectDurationInstance(EffectDurationInstance copyInstance) {
         this.original = copyInstance.original();
         this.addedBy = copyInstance.getAddedBy();
-        this.targetRequirementsInstance = copyInstance.getTargetInstance();
         this.strengthInstance = copyInstance.getStrengthInstance();
         this.ticksInstance = copyInstance.getTicksOnInstance();
         this.owner = copyInstance.getOwner();

@@ -5,7 +5,7 @@ import ew.engine.resolver.VariableGameNum;
 
 import java.util.List;
 
-public class EffectDuration {
+public class EffectDuration implements hasOriginal {
     /// The number of a ticks before a duration ends.
     final VariableGameNum tickNum;
     /// Condition that determines when the duration ticks.
@@ -64,6 +64,10 @@ public class EffectDuration {
 
     public static EffectDuration END_AFTERMATH() {
         return of(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 1);
+    }
+
+    public static EffectDuration UNTIL_TARGET_LEAVES_FIELD() {
+        return of(Condition.of(ConditionType.MaxThings, TargetType.ThisDurationTarget, 0), 1);
     }
 
     public static EffectDuration of(Condition ticksOn, int tickNum) {

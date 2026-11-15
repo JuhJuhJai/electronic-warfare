@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-public class Effect {
+public class Effect implements hasOriginal {
     final List<Condition> conditions;
     final List<EffectChange> cost;
     final List<EffectChange> effect;
@@ -336,7 +336,7 @@ public class Effect {
                 Condition.inPosition(TargetType.FieldZones)
             )),
             new ArrayList<EffectChange>(List.of(
-                EffectChange.of(EffectChangeType.Production, new ArrayList<TargetType>(List.of(TargetType.ControllingCommander)), production)
+                EffectChange.of(EffectChangeType.Production, TargetType.UsingCommander, production)
             )));
     }
 }

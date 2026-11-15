@@ -11,9 +11,9 @@ import java.util.List;
  * 1 Pay, 2 Target, 3 Declare, 4 Reveal, 5 Unshroud, 6 Shuffle, 7 Discard,
  * 8 Draw/Return, 9 Place, 10 Search, 11 Excavate, 12 Displace, 13 Undisplace, 14 Ride,
  * 15 Swap, 16 Warp, 17 Move, 18 Gain/Lose Material, 19 Add Counters, 20 Remove Counters,
- * 21 Restore, 22 Damage, 23 Send to Decisive, 24 Destroy, 25 Change Control, 26 Become / Change User,
+ * 21 Restore, 22 Damage, 23 Send to Decisive, 24 Destroy, 25 Change Control, 26 Become / Change User or Owner,
  * 27 Add Effect, 28 Unreveal, 29 Shroud, 30 Add Phase, 31 Skip Phase, 32 Remove Phase,
- * 33 Change Target, 34 Change/Remove Name, 35 Change/Add Effect 36 Remove Effect, 37 Change Attribute,
+ * 33 Change Owner, 34 Change/Remove Name, 35 Change Effect 36 Remove Effect, 37 Change Attribute,
  * 38 Negate.
  */
 public enum EffectChangeType {
@@ -39,7 +39,7 @@ public enum EffectChangeType {
     // --- 4 Reveal ---
     Reveal(4),
     // --- 5 Unshroud ---
-    Unshroud(5),
+    Unshroud(5), targetUnshroud(5),
     // --- 6 Shuffle ---
     Shuffle(6), ShuffleMaterial(6),
     // --- 7 Discard ---
@@ -135,11 +135,12 @@ public enum EffectChangeType {
     GainControl(25),
     /// Sets control, "stronger" than GainControl
     ControllerBecomesThisCardsUser(25),
-    OwnerBecomesThisCardsUser(25),
-    // --- 26 Become / Change User ---
+    // --- 26 Become / Change User or Owner ---
     UseActionOfCard(26),
     // --- 27 Add Effect ---
-    AddEffect(27), // Will need to be a different effectChange for every added effect.
+    GainOverclocked(35),
+    GainImmobile(35),
+    GainAction(35), // of your choice
     // --- 28 Unreveal ---
     Unreveal(28),
     // --- 29 Shroud ---
@@ -147,21 +148,21 @@ public enum EffectChangeType {
     // --- 30 Add Phase ---
     AddDrawPhase(30), AddBuildPhase(30), AddCombatPhase(30), AddAftermathPhase(30),
     // --- 31 Skip Phase ---
-    SkipDrawPhase(31), SkipBuildPhase(32), SkipCombatPhase(32), SkipAftermathPhase(32), SkipCurrentPhase(31),
+    SkipDrawPhase(31), SkipBuildPhase(31), SkipCombatPhase(31), SkipAftermathPhase(31), SkipCurrentPhase(31),
     // --- 32 Remove Phase ---
     RemoveDrawPhase(32), RemoveBuildPhase(32), RemoveCombatPhase(32), RemoveAftermathPhase(32), RemoveCurrentPhase(32),
-    // --- 33 Change Target ---
-    ChangeToAnotherValidTarget(33),
+    // --- 33 Change Owner ---
+    OwnerBecomesThisCardsUser(33),
     // --- 34 Change / Remove Name ---
     AddDoomedToName(34), AddVolcanicToName(34), RemoveName(34), CopyTargetsName(35),
-    // --- 35 Change / add Effect ---
-    GainOverclocked(35),
-    GainImmobile(35),
+    // --- 35 Change Effect ---
+    ChangeToAnotherValidTarget(35),
     // --- 36 Remove Effect ---
     /// Cannot remove place costs
     RemoveEffect(36),
     // --- 37 Change Attribute ---
     ChangeAttributeToEther(37), ChangeAttributeToTarget(37),
+    ChangeToToken(37),
     // --- 38 Negate ---
     /// Negates every effect of the livingObject
     Negate(38),
@@ -188,8 +189,10 @@ public enum EffectChangeType {
 
     // -(Zone)-
     CannotMoveOntoZone(0),
+    CannotPlaceOnZone(0),
 
     // -(Card And Commander)-
+    UnaffectedByFlameCounters(0),
     /// Refers only to being not usable to place other cards
     NotUsable(0),
     NotTargetable(0),
@@ -198,23 +201,23 @@ public enum EffectChangeType {
     NameCannotChange(0),
 
     // -(Living Object)- (I'm not sure what would actually reasonably affect all 3.
-
+    // Adds that it can be used in [position] - doesn't replace the normal activation position
+    TriggerCanBeUsedInHand(35),
+    ActivatableCanBeUsedInHand(35),
 
     // -(EffectInstance)-
     /// Adds an EffectChange to the end of the effect that adds SiGNL to excavated
     ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(0),
-    IncreaseAttackDamage(0), // If it mentions the type that it affects, then it's scope is EffectInstance.
-    // Adds that it can be used in [position] - doesn't replace the normal activation position
-    TriggersCanBeUsedInHand(0),
-    ActivatableCanBeUsedInHand(0),
     WhileDestroyedActivatableAlsoUsableWhileDiscarded(0),
     RemoveNonMaterialPlacementRequirement(0),
+    RemovePlaceCost(0), // Set to null, which needs to be considered met.
 
     // -(ConditionInstance)-
     LessRequiredInOpenField(0),
     DamagingCardRequirementAutoMet(0),
 
     // -(EffectChange)-
+    IncreaseAttackDamage(0),
     EditOpenMindTokenToBeForAnyToken(0),
     ExcavateMore(0),
     YouWouldNegateACardAddThisCardToHand(0),
@@ -246,20 +249,19 @@ public enum EffectChangeType {
 
     // --- System Resolution Changes ---
     shuffleDeck(0), shuffleHand(0),
+    setSubTimingStrategic(0), setSubTimingUnshroud(0), setSubTimingLastResolution(0), resetSubTimingPoint(0),
     /// For when a card gains more ethereal than health
     etherealDisplace(0),
     /// For when a commander gains more ethereal than health
     etherealHalve(0),
-
-    removeFromGame(0), targetUnshroud(5), tickDuration(0), removeDuration(0),
-    // //
+    removeFromGame(0), tickDuration(0), removeDuration(0),
     setController(0), setUser(0), setOwner(0), setName(0),
     /// For when a rider loses its rode card
     dismount(0),
-    /// For when a non-rider is on the same zone as a rideable card, but not because they rode normally,
+    /// For when a non-rider is on the same zonePlacedOn as a rideable card, but not because they rode normally,
     /// they can immediately ride the card instead of being destroyed.
     forcedRide(0),
-    /// For when two+ cards are on the same zone, and one can't ride the other
+    /// For when two+ cards are on the same zonePlacedOn, and one can't ride the other
     rideDestruction(0);
 
     private final SimultType simultaneousType;

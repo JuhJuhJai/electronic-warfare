@@ -1,17 +1,21 @@
 package ew.engine.resolver.log;
 
 import ew.engine.board.effectInstance.EffectChangeInstance;
+import ew.engine.board.effectInstance.ImmutableEffectChangeObject;
 import ew.engine.resolver.info.ChangeInfo;
+import ew.engine.resolver.info.Info;
 
 /** Class used to communicate the available options for the GameChoice they made */
 public class GameChoiceChange {
-    final EffectChangeInstance effect;
+    final ImmutableEffectChangeObject effect;
     ChangeInfo choiceInfo; // use changes based on the effect type of the EffectInstance. May be null.
 
-    public EffectChangeInstance getChange() { return effect; }
+    public ImmutableEffectChangeObject getChange() { return effect; }
+    /// Adds System to choice info and returns itself.
+    public GameChoiceChange toSystem() { choiceInfo = new ChangeInfo.System(choiceInfo); return this; }
     public ChangeInfo info() { return choiceInfo; }
 
-    public GameChoiceChange(EffectChangeInstance effect, ChangeInfo choiceInfo) {
+    public GameChoiceChange(ImmutableEffectChangeObject effect, ChangeInfo choiceInfo) {
         this.effect = effect;
         this.choiceInfo = choiceInfo;
     }

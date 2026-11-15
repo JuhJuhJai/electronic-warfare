@@ -43,7 +43,7 @@ public enum SimultType {
     AddPhase(30),
     SkipPhase(31),
     RemovePhase(32),
-    ChangeTarget(33),
+    ChangeOwner(33),
     Change_RemoveName(34),
     ChangeEffect(35),
     RemoveEffect(36),

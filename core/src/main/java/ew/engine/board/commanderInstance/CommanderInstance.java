@@ -26,7 +26,7 @@ import java.util.stream.Stream;
  * Everything that one commander owns: resources, hand, and off-field piles.
  */
 public final class CommanderInstance implements LivingObject {
-    private final static List<AffectingType> affecting = List.of(AffectingType.Commander, AffectingType.CardOrCommander);
+    private final static List<AffectingType> affecting = List.of(AffectingType.Commander, AffectingType.CardOrCommander, AffectingType.LivingObject);
     public List<AffectingType> affectsThis() { return affecting; }
     public CardDefinition original() { return CardDefinition.Commander; }
     public Class<? extends View> viewClass() { return View.CommanderView.class; }
@@ -111,9 +111,6 @@ public final class CommanderInstance implements LivingObject {
     public CardAttribute getInstanceAttribute() { return CardAttribute.None; }
     public CardType getCardTypeInstance()       { return CardType.COMMANDER; }
     public List<CounterType> getCounters()      { return counters; }
-    public boolean hasCounter(CounterType counter) { return counters.contains(counter); }
-    /** True if any counter in the list matches with a counterType of the obj */
-    public boolean hasCounter(List<CounterType> counters) { return !counters.stream().filter(this.counters::contains).toList().isEmpty(); }
     /** Returns the decreasing number of BASE collection. */
     public int getCollectionBase()  { return collectionBase; }
     /** Does NOT check cards, only returns the set number. */
@@ -237,7 +234,7 @@ public final class CommanderInstance implements LivingObject {
     public void setUndisplacementTime(EffectDurationInstance e) { throw new ClassCastException("Attempted to set " + this + " undisplacement time."); }
     // No cards currently negate the commander (rendering them unable to use their opportunity to play effects, except skipping, as that's not an effect).
     public void setNegated(boolean negated)         { this.negated = negated; }
-    public void setZoneOccupation(boolean occupies) { throw new ClassCastException("Attempted to change " + this + " zone occupation."); }
+    public void setZoneOccupation(boolean occupies) { throw new ClassCastException("Attempted to change " + this + " zonePlacedOn occupation."); }
     public void setExcavated(boolean excavated)     { throw new ClassCastException("Attempted to change " + this + " excavation state."); }
     public void setSearched(boolean searched)       { throw new ClassCastException("Attempted to change " + this + " searched occupation"); }
     public void setDestroyedState(boolean destroyed) { this.isDestroyed = destroyed; }

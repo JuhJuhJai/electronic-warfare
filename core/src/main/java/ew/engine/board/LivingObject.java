@@ -12,6 +12,14 @@ import java.util.List;
 
 /** Implemented by CardInstance, CommanderInstance, and ZoneInstance. */
 public interface LivingObject extends Viewable {
+    /** True if any counter in the list matches with a counterType of the obj */
+    default boolean hasCounter(List<CounterType> counters) {
+        return !counters.stream().filter(getCounters()::contains).toList().isEmpty(); }
+    default boolean hasCounter(CounterType counter) {
+        return getCounters().contains(counter); }
+    default int getCounterNum(CounterType type) {
+        return Math.toIntExact(getCounters().stream().filter(c -> c.equals(type)).count()); }
+
     CardDefinition original();
     LivingObject getSelf();
     boolean equals(Object other);
@@ -29,8 +37,6 @@ public interface LivingObject extends Viewable {
     SideID getOwnerInstance();
     CardAttribute getInstanceAttribute();
     List<CounterType> getCounters();
-    boolean hasCounter(CounterType counter);
-    boolean hasCounter(List<CounterType> counters);
     List<EffectInstance> getInstancedEffects();
     int getPriority();
     int getX();

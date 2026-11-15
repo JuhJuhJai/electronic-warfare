@@ -1,20 +1,19 @@
 package ew.engine.resolver.log;
 
 import ew.engine.board.LivingObject;
-import ew.engine.board.effectInstance.EffectChangeInstance;
-import ew.engine.board.effectInstance.ImmutableEffectChangeInstance;
+import ew.engine.board.effectInstance.ImmutableEffectChangeObject;
 import ew.engine.board.state.GameState;
-import ew.engine.board.state.TimingPoint;
+import ew.engine.board.state.MainTimingPoint;
 import ew.engine.resolver.info.Info;
 import ew.engine.resolver.info.EventInfo;
 
 import java.util.Optional;
 
 public class GameEvent {
-    final ImmutableEffectChangeInstance change;
+    final ImmutableEffectChangeObject change;
     final EventInfo eventInfo; // parsed in string conversion based on EffectChangeType.
     final int turn;
-    final TimingPoint timingPoint;
+    final MainTimingPoint mainTimingPoint;
     final boolean player1Vis;
     final boolean player2Vis;
     /* Variables defined by the livingObject target given, as opposed to copying the living object every time. */
@@ -22,7 +21,7 @@ public class GameEvent {
     final String originalTargetName;
     final String targetName;
 
-    public ImmutableEffectChangeInstance getChange() { return change; }
+    public ImmutableEffectChangeObject getChange() { return change; }
     public EventInfo getEventInfo() { return eventInfo; }
     public boolean getPlayer1Vis() { return player1Vis; }
     public boolean getPlayer2Vis() { return player2Vis; }
@@ -30,13 +29,13 @@ public class GameEvent {
     public int getTurn() { return turn; }
 
 
-    private GameEvent(GameState timingCheck, EffectChangeInstance change, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
-        this.change = new ImmutableEffectChangeInstance(change);
+    private GameEvent(GameState timingCheck, ImmutableEffectChangeObject change, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
+        this.change = change;
         this.eventInfo = eventInfo;
         this.player1Vis = player1Vis;
         this.player2Vis = player2Vis;
         this.turn = timingCheck.turn;
-        this.timingPoint = timingCheck.timingPoint;
+        this.mainTimingPoint = timingCheck.mainTimingPoint;
         Optional<EventInfo.Target> isTarget = eventInfo.as(EventInfo.Target.class);
         if (isTarget.isPresent()) {
             LivingObject target = isTarget.get().object();
@@ -51,16 +50,16 @@ public class GameEvent {
         }
     }
 
-    public GameEvent of(GameState timingCheck, EffectChangeInstance change, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
+    public static GameEvent of(GameState timingCheck, ImmutableEffectChangeObject change, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
         return new GameEvent(timingCheck, change, eventInfo, player1Vis, player2Vis);
     }
 
     /// Sets player1Vis and player2Vis to true.
-    public GameEvent system(GameState timingCheck, EffectChangeInstance systemChange, EventInfo eventInfo) {
+    public static GameEvent system(GameState timingCheck, ImmutableEffectChangeObject systemChange, EventInfo eventInfo) {
         return new GameEvent(timingCheck, systemChange, eventInfo, true, true);
     }
 
-    public static GameEvent failed(GameState timingCheck, EffectChangeInstance failedEffect) {
+    public static GameEvent failed(GameState timingCheck, ImmutableEffectChangeObject failedEffect) {
         return new GameEvent(timingCheck, failedEffect, Info.noInfo(),
             failedEffect.getUser().getCommanderOneVis(), failedEffect.getUser().getCommanderTwoVis());
     }

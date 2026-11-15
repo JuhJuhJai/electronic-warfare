@@ -6,6 +6,7 @@ import ew.engine.cards.effects.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 public class EffectInstance implements EffectObject {
     private final static List<AffectingType> affecting = List.of(AffectingType.EffectInstance);
@@ -55,7 +56,31 @@ public class EffectInstance implements EffectObject {
         return builder.toString();
     }
 
+    /// Returns every EffectObject {@code this} carries, including {@code this}.
+    public List<EffectObject> everyEffectInThis() {
+        List<EffectObject> r = new ArrayList<>();
+        r.add(this);
+        for (ConditionInstance c : getInstanceConditions()) {
+            getAllCondition(r, c);
+        }
+        for (EffectChangeInstance e : Stream.of(getInstanceCost(), getInstanceEffectChanges()).flatMap(List::stream).toList()) {
+            for (ConditionInstance c : e.getInstanceConditions()) {
+                getAllCondition(r, c);
+            }
+            r.add(e);
+            r.add(e.durationInstance);
+        }
+        return r;
+    }
+    /// Since condition can have condition, this is recursive.
+    private void getAllCondition(List<EffectObject> toAddTo, ConditionInstance begin) {
+        toAddTo.add(begin);
+        for (ConditionInstance t : begin.getInstanceConditions()) {
+            getAllCondition(toAddTo, t);
+        }
+    }
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
+    public List<Condition> getOriginalConditions() { return original().getConditions(); }
     public List<EffectChangeInstance> getInstanceCost() { return instanceCost; }
     public List<EffectChangeInstance> getInstanceEffectChanges() { return instanceEffectChanges; }
     public EffectInstance getEffectFrom() { return this; }

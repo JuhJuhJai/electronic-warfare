@@ -13,4 +13,6 @@ public interface ImmutableEffectStipulationObject extends ImmutableEffectObject 
     /** Returns whether the object is in the "Cost" of its effectFrom. */
     boolean isCost();
     List<AffectingType> affectsThis();
+    List<TargetType> getOriginalTargetInstance();
+    VariableGameNum getOriginalStrengthInstance();
 }

@@ -10,24 +10,21 @@ import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.cards.effects.EffectType;
+import ew.engine.resolver.info.EventInfo;
 import ew.engine.resolver.log.GameEvent;
-import ew.engine.resolver.view.View;
-import ew.engine.resolver.view.Viewable;
 import ew.server.ControllerInstance;
 import ew.server.RandomControllerInstance;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class VariableGameNum implements Viewable {
+public class VariableGameNum {
     final int baseValue;
     final VariableGameNum min;
     final VariableGameNum max;
     final VariableNumType type;
     /** May multiply or add to the final result, depending on the VariableGameNumType. */
     final VariableGameNum modifier;
-
-    public Class<? extends View> viewClass() { return View.}
 
     public String toString() {
         if (type != VariableNumType.Num) {
@@ -342,7 +339,8 @@ public class VariableGameNum implements Viewable {
                     * Math.toIntExact(state.getJustHappened().stream()
                     .flatMap(List::stream)
                     .filter(t -> t.getChange().getTypeInstance() == EffectChangeType.Damage
-                        && t.getChange().getUser().equals(user) && t.getEventInfo().info().get(1) > 0) // 1 is how much actual damage impacted health
+                        && t.getChange().getUser().equals(user) && t.getEventInfo().as(EventInfo.Strength.class)
+                        .map(EventInfo.Strength::strength).orElse(0) > 0) // 1 is how much actual damage impacted health
                     .map(GameEvent::getTarget)
                     .distinct()
                     .count());
