@@ -18,7 +18,10 @@ import ew.engine.cards.effects.*;
 import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 import ew.engine.resolver.info.Info;
-import ew.engine.resolver.log.*;
+import ew.engine.resolver.log.GameChoice;
+import ew.engine.resolver.log.GameChoiceChange;
+import ew.engine.resolver.log.GameEvent;
+import ew.engine.resolver.log.Log;
 import ew.engine.resolver.view.FullGameStateView;
 import ew.playerData.CardModifier;
 import ew.playerData.Commander;
@@ -357,7 +360,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         }
 
         // Don't want to clear justHappened if the phase was skipped, since there's still events to be done
-        if (SkipNumPhases == 0) state.clearJustHappened();
+        if (!(SkipNumPhases >= 0)) state.clearJustHappened();
         state.isInTriggerChain = false;
     }
 
@@ -369,9 +372,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     /**
      * Given a List EffectInstance, attempts to resolve every EffectChange for the cost and effect of that effectInstance,
      * as well as the resulting EffectInstance that may be made legal as a result of the effectChange resolution.
-     * Calls resolveAfterEffect after itself.
      * Does not check initially given effects for legality.
-     * @param first When first is true, performs the End Of Last Resolution window bat the end of the effect.
+     * @param first When first is true, performs the End Of Last Resolution window at the end of the effect.
      */
     private void resolveEffects(List<EffectInstance> allSimultaneousEffects, boolean first) {
         if (allSimultaneousEffects.isEmpty()) return;
@@ -459,7 +461,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         List<GameEvent> lastSimultaneous = new ArrayList<>();
 
         systemRecursiveChange(EffectChangeType.setSubTimingLastResolution, Info.None(), lastSimultaneous);
+        for (LivingObject l : state.getLivingObjects()) {
 
+        }
 
         resolveAfterChangeDuration(lastSimultaneous);
 
@@ -491,7 +495,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * Given a List List gameChoiceChange in priority order,
      * where the first List is every Simultaneous Effect,
      * and the second List holds a single change,
-     * resolves that change's effect on the gamestate and adds events to the log which include information from that event,
+     * resolves that change's effect on the GameState and adds events to the log which include information from that event,
      * to be used for String conversion.
      * All changes passed to this event are resolved.
      * Do not pass choice generation to this function - that would resolve every possible choice.
@@ -1420,8 +1424,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     private int getDrawDamageMultiplier(CommanderInstance drawing, List<ContinuousInstance> activeContinuous) {
         return 2 + getContinuousThatApplyOnObject(drawing, activeContinuous,
             e -> e.effect().getTypeInstance() == EffectChangeType.IncreaseDamagePerCardDrawn)
-            .stream().mapToInt(e -> e.info().as(ChangeInfo.Strength.class)
-                .map(ChangeInfo.Strength::strength).orElse(0)).sum();
+            .stream().mapToInt(e -> e.info().strengthOr0()).sum();
     }
 
     /**

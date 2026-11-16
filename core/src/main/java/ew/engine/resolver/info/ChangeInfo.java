@@ -1,7 +1,6 @@
 package ew.engine.resolver.info;
 
 import ew.engine.board.LivingObject;
-import ew.engine.board.Position;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.ContinuousInstance;
@@ -9,8 +8,10 @@ import ew.engine.board.effectInstance.Direction;
 import ew.engine.board.effectInstance.ImmutableEffectObject;
 import ew.engine.board.zoneInstance.ZoneInstance;
 
+import java.lang.reflect.Method;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -46,17 +47,13 @@ public sealed interface ChangeInfo {
         if (type.isInstance(value)) {
             found.add(type.cast(value));
         } else if (value instanceof ChangeInfo i) {
-            try {
-                for (RecordComponent rc : i.getClass().getRecordComponents()) {
-                    search(rc.getAccessor().invoke(i), type, found);
-                }
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalArgumentException("Could not read: " + i.getClass().getSimpleName(), e);
+            for (Object component : Accessors.valuesOf(i)) {
+                search(component, type, found);
             }
-        } else if (value instanceof List<?> i) {
-            for (Object o : i) {
-                search(o, type, found);
-            }
+        } else if (value instanceof List<?> list) {
+            for (Object o : list) search(o, type, found);
+        } else if (value instanceof Optional<?> opt) {
+            opt.ifPresent(o -> search(o, type, found));
         }
     }
 
@@ -77,23 +74,48 @@ public sealed interface ChangeInfo {
     /// @param type the class to find
     private static <T> Optional<T> searchFirst(Object value, Class<T> type) {
         if (type.isInstance(value)) {
-            return java.util.Optional.of(type.cast(value));
+            return Optional.of(type.cast(value));
         } else if (value instanceof ChangeInfo i) {
-            try {
-                for (RecordComponent rc : i.getClass().getRecordComponents()) {
-                    java.util.Optional<T> found = searchFirst(rc.getAccessor().invoke(i), type);
-                    if (found.isPresent()) return found;
-                }
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalArgumentException("Could not read: " + i.getClass().getSimpleName(), e);
-            }
-        } else if (value instanceof List<?> i) {
-            for (Object o : i) {
-                java.util.Optional<T> found = searchFirst(o, type);
+            for (Object component : Accessors.valuesOf(i)) {
+                Optional<T> found = searchFirst(component, type);
                 if (found.isPresent()) return found;
             }
+        } else if (value instanceof List<?> list) {
+            for (Object o : list) {
+                Optional<T> found = searchFirst(o, type);
+                if (found.isPresent()) return found;
+            }
+        } else if (value instanceof Optional<?> opt) {
+            opt.ifPresent(o -> searchFirst(o, type));
+            // in searchFirst: return searchFirst(opt.orElse(null), type)
         }
-        return java.util.Optional.empty();
+        return Optional.empty();
+    }
+
+    /// Per-class cache of record accessor methods (structure only, never values).
+    final class Accessors {
+        private Accessors() { }
+        private static final ClassValue<Method[]> CACHE = new ClassValue<>() {
+            @Override protected Method[] computeValue(Class<?> type) {
+                return Arrays.stream(type.getRecordComponents())
+                    .map(RecordComponent::getAccessor)
+                    .toArray(Method[]::new);
+            }
+        };
+
+        /// Reads every component value of the given record, in declaration order.
+        static Object[] valuesOf(ChangeInfo info) {
+            Method[] accessors = CACHE.get(info.getClass());
+            Object[] values = new Object[accessors.length];
+            try {
+                for (int i = 0; i < accessors.length; i++) {
+                    values[i] = accessors[i].invoke(info);
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalArgumentException("Could not read: " + info.getClass().getSimpleName(), e);
+            }
+            return values;
+        }
     }
 
     // --- Unspecified ---
