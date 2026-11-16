@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-public class EffectChange implements hasOriginal {
+public class EffectChange implements hasOriginal, isOriginal {
     private final static List<AffectingType> affecting = List.of(AffectingType.EffectChange);
     public List<AffectingType> affectsThis() { return affecting; }
 

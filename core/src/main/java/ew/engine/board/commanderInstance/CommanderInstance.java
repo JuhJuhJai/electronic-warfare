@@ -108,7 +108,7 @@ public final class CommanderInstance implements LivingObject {
     public String getNameInstance()         { return name; }
     public int getHealthInstance()                  { return health; }
     public int getHealthMaxInstance()       { return healthMaxInstance; }
-    public CardAttribute getInstanceAttribute() { return CardAttribute.None; }
+    public CardAttribute getInstanceAttribute() { return CardAttribute.none; }
     public CardType getCardTypeInstance()       { return CardType.COMMANDER; }
     public List<CounterType> getCounters()      { return counters; }
     /** Returns the decreasing number of BASE collection. */

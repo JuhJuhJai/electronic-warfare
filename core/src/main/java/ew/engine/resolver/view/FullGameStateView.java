@@ -25,11 +25,7 @@ import java.util.List;
  * for zones.
  */
 public class FullGameStateView {
-    final View.FullStateInfo info;
-
-    private View.FullStateInfo getInfo() {
-        return info;
-    }
+    final public View.FullStateInfo info;
 
     public FullGameStateView(GameState state, SideID viewer, List<ContinuousInstance> d, Engine e) {
         final View.StateView visibleState = new View.StateView(state, viewer, d);

@@ -102,7 +102,7 @@ public final class ZoneInstance implements LivingObject {
     public SideID getController()       { return SideID.NEUTRAL; }
     /** If a commander controls every card on a zonePlacedOn, they use the zonePlacedOn. If a zonePlacedOn is empty, it is neutral. */
     public SideID getUser()             { return user; }
-    public CardAttribute getInstanceAttribute() { return CardAttribute.None; }
+    public CardAttribute getInstanceAttribute() { return CardAttribute.none; }
     public List<EffectInstance> getInstancedEffects() { return instancedEffects; }
     public int getPriority() { return priority; }
     public int getX()                   { return Xvariable; }

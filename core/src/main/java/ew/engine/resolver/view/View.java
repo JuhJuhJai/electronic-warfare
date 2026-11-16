@@ -106,7 +106,7 @@ public sealed interface View {
                 visible ? check.getQ() : -1,
                 visible ? check.getDeclaredNum() : -1,
                 visible ? check.getDeclaredName() : "",
-                visible ? check.getDeclaredAttribute() : CardAttribute.None,
+                visible ? check.getDeclaredAttribute() : CardAttribute.none,
                 visible ? check.getDeclaredPile().owner == SideID.ONE ? check.getDeclaredPile().type.toDeclared() : -check.getDeclaredPile().type.toDeclared() : 0,
                 visible ? check.getDeclaredLane() : 0,
                 visible ? check.getDeclaredDirection() : null,
@@ -119,15 +119,17 @@ public sealed interface View {
     }
 
 
-    record CardView(LivingView l, boolean isDecisive, boolean isToken, CardAttribute attribute, CardModifier modifier,
+    record CardView(LivingView l, EffectInstanceView placeCost,
+                    boolean isDecisive, boolean isToken, CardAttribute attribute, CardModifier modifier,
                     boolean faceUp, boolean shrouded, boolean shroudedThisTurn, boolean isExcavated, boolean isSearched, boolean occupiesZone,
                     Position undisplacementPosition,
                     int thisCardsRider) implements View {
         public CardView(CardInstance card, LivingView l, boolean visible) {
             this(l,
+                visible ? new EffectInstanceView(card.getInstancedPlaceCost()) : null,
                 visible && card.isDecisiveInstance(),
                 visible && card.isTokenInstance(),
-                visible ? card.getInstanceAttribute() : CardAttribute.None,
+                visible ? card.getInstanceAttribute() : CardAttribute.none,
                 visible ? card.getModifier() : CardModifier.NOT_VISIBLE,
                 visible && card.isFaceUp(),
                 visible && card.isShrouded(),

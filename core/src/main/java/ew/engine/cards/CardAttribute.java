@@ -1,7 +1,7 @@
 package ew.engine.cards;
 
 public enum CardAttribute {
-    None,
+    none,
     Human,
     Machine,
     Rock,

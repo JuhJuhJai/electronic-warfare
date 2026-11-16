@@ -5,7 +5,7 @@ import ew.engine.resolver.VariableGameNum;
 
 import java.util.List;
 
-public class EffectDuration implements hasOriginal {
+public class EffectDuration implements hasOriginal, isOriginal {
     /// The number of a ticks before a duration ends.
     final VariableGameNum tickNum;
     /// Condition that determines when the duration ticks.

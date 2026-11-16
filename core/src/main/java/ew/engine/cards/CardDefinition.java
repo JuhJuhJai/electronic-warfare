@@ -4,33 +4,30 @@ import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.cards.effects.*;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
-import ew.engine.resolver.view.Viewable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public enum CardDefinition {
-    Zone,
-    Commander,
+    Commander(1),
+    Zone(2),
 
-    ConspiracyToken,
-    TreeToken,
+    ConspiracyToken(7),
+    TreeToken(14),
 
-    EmptyCard,
-    PikeTrooper,
-    BombardWagon,
-    IronSmelter,
-    SolarCollector,
-    Piranha,
-    BackroomDealer,
-    Gadget,
-    RawAllConsumer,
-    Plantsheep,
-    Raptor,
-    TradeElephant,
-    WindMagician,
+    EmptyCard(0),
+    PikeTrooper(1),
+    BombardWagon(2),
+    IronSmelter(3),
+    SolarCollector(4),
+    Piranha(5),
+    BackroomDealer(6),
+    Gadget(8),
+    RawAllConsumer(9),
+    Plantsheep(10),
+    Raptor(11),
+    TradeElephant(12),
+    WindMagician(13),
     ;
 
     public final String originalName;
@@ -46,14 +43,15 @@ public enum CardDefinition {
     public final Effect placeCost;
     public final List<Effect> effects;
 
-    CardDefinition() {
+    CardDefinition(int id) {
+        this.cardID = id;
         originalName = name();
         switch(name()) {
             case "Commander" -> {
                 rarity = CardRarity.COMMON;
                 name = "Commander";
                 type = CardType.COMMANDER;
-                attribute = CardAttribute.None;
+                attribute = CardAttribute.none;
                 health = CommanderInstance.STARTING_HEALTH;
                 isToken = false;
                 isDecisive = false;
@@ -66,7 +64,7 @@ public enum CardDefinition {
                  *  b) place 1 face down decisive card or face up card in their decisive deck by paying its placement cost
                  *  c) activate one Activatable effect whose activation condition is met and whose cost can be paid (not included, is an effect of the card)
                  *  d) unshroud a shrouded card they own, if it hasn’t been shrouded this turn
-                 *  e) destroy a production card they control on a production zonePlacedOn
+                 *  e) destroy a production card they control on a production zone
                  *  f) make a card they control ride a rideable card they control adjacent to it.
                  */
                 effects = new ArrayList<Effect>(Arrays.asList(
@@ -111,7 +109,7 @@ public enum CardDefinition {
                         ))
                     ),
                     Effect.ACTIVATABLE(
-                        "Destroy a production card you control on a production zonePlacedOn.",
+                        "Destroy a production card you control on a production zone.",
                         new ArrayList<Condition>(),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(
@@ -142,7 +140,7 @@ public enum CardDefinition {
                 name = "Zone";
                 rarity = CardRarity.COMMON;
                 type = CardType.ZONE;
-                attribute = CardAttribute.None;
+                attribute = CardAttribute.none;
                 health = 0;
                 isToken = false;
                 isDecisive = false;
@@ -197,7 +195,7 @@ public enum CardDefinition {
 
                 effects = new ArrayList<Effect>(Arrays.asList(
                     Effect.UNSHROUD(
-                        "Move this card forwards 1 zonePlacedOn.",
+                        "Move this card forwards 1 zone.",
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.MoveForwards, TargetType.Self, 1)
                         ))
@@ -347,13 +345,13 @@ public enum CardDefinition {
 
                 effects = new ArrayList<Effect>(Arrays.asList(
                     Effect.UNSHROUD(
-                        "Move this card 1 zonePlacedOn forwards, backwards, left, or right.",
+                        "Move this card 1 zone forwards, backwards, left, or right.",
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.MoveAnyDirection, TargetType.Self, 1)
                         ))
                     ),
                     Effect.FIELD_TRIGGER(
-                        "If the combat phase begins, remove 1 Tide Counter from this card → move this card forwards or backwards 1 zonePlacedOn.",
+                        "If the combat phase begins, remove 1 Tide Counter from this card → move this card forwards or backwards 1 zone.",
                         new ArrayList<Condition>(List.of(
                             Condition.Timing(ConditionType.CombatPhaseBegins)
                         )),
@@ -407,7 +405,7 @@ public enum CardDefinition {
                 effects = new ArrayList<Effect>(Arrays.asList(
                     Effect.PRODUCTION(2),
                     Effect.FIELD_ACTIVATABLE(
-                        "While you control a shrouded card in attack zonePlacedOn(s), pay 3 material → " +
+                        "While you control a shrouded card in attack zone(s), pay 3 material → " +
                             "place a shrouded Conspiracy Token, then you can secretly swap the positions of " +
                             "two shrouded cards you own in attack zones.",
                         new ArrayList<Condition>(List.of(
@@ -480,8 +478,8 @@ public enum CardDefinition {
                 effects = new ArrayList<Effect>(List.of(
                     Effect.FIELD_ACTIVATABLE(
                         "Once per turn → " +
-                            "randomly choose 1: (1) Move a machine card you control backwards 1 zonePlacedOn. (2) Move a machine card" +
-                            "you control forwards 1 zonePlacedOn. (3) Both players draw 1 card. (4) Draw 1 card from your opponent's deck." +
+                            "randomly choose 1: (1) Move a machine card you control backwards 1 zone. (2) Move a machine card" +
+                            "you control forwards 1 zone. (3) Both players draw 1 card. (4) Draw 1 card from your opponent's deck." +
                             "(5) Return this card to the hand, and if you do, place a machine card from your hand, except this card" +
                             "paying its place cost minus 2.",
                         new ArrayList<Condition>(List.of(
@@ -689,7 +687,7 @@ public enum CardDefinition {
                     Effect.RIDEABLE(2),
                     Effect.ACTION("""
                             Chew Charge
-                            If a card you don't control is in front of this card → move this card forwards 1 zonePlacedOn.
+                            If a card you don't control is in front of this card → move this card forwards 1 zone.
                             1 damage.
                             """,
                         new ArrayList<EffectChange>(List.of(
@@ -800,10 +798,10 @@ public enum CardDefinition {
                 );
 
                 effects = new ArrayList<Effect>(List.of(
-                    Effect.UNSHROUD("Move this card left or right 1 zonePlacedOn.",
+                    Effect.UNSHROUD("Move this card left or right 1 zone.",
                         EffectChange.of(EffectChangeType.MoveLeftOrRight, TargetType.Self, 1)),
-                    Effect.TRIGGER_STRATEGIC("Strategic, if a card targets a zonePlacedOn(s) in this card's lane, except this card's zonePlacedOn, declare this card's lane and " +
-                        "unshroud this card → change one of the targets in the declared lane to a different zonePlacedOn that would've been a possible target.",
+                    Effect.TRIGGER_STRATEGIC("Strategic, if a card targets a zone(s) in this card's lane, except this card's zone, declare this card's lane and " +
+                        "unshroud this card → change one of the targets in the declared lane to a different zone that would've been a possible target.",
                         false,
                         new ArrayList<Condition>(List.of(
                             Condition.of(ConditionType.MinThings, List.of(TargetType.ZonesOnly, TargetType.ZonesInThisLane, TargetType.Targeted, TargetType.ExceptThisZone), 1)
@@ -845,7 +843,6 @@ public enum CardDefinition {
 
             default -> throw new IllegalArgumentException("Card not implemented: " + name());
         }
-        this.cardID = ordinal();
         cardArt = "Card Placeholder.jpg";
         // cardArt = name + ".png";
     }
@@ -853,16 +850,21 @@ public enum CardDefinition {
     /// Used by the constructors to make an originalID for every effect.
     static final AtomicInteger nextOriginalEffectID = new AtomicInteger(1);
     public static int getNextOriginalEffectID() { return nextOriginalEffectID.getAndIncrement(); }
-
-    public int toInt() {
-        return this.ordinal();
+    private static final Map<Integer, CardDefinition> cards = new HashMap<>();
+    static {
+        for (CardDefinition def : values()) {
+            if (cards.put(def.cardID, def) != null)
+                throw new IllegalStateException("Duplicate cardID " + def.cardID);
+        }
     }
     public static CardDefinition fromInt(int cardID) {
-        try {
-            return values()[cardID];
-        } catch (RuntimeException ignored) {
-            throw new RuntimeException("CardID (" + cardID + ") doesn't match to any card.");
-        }
+        CardDefinition def = cards.get(cardID);
+        if (def == null) throw new IllegalArgumentException("No card for ID " + cardID);
+        return def;
+    }
+
+    public int toInt() {
+        return this.cardID;
     }
 
     /** Returns a token's CardDefinition based on its referenced EffectChangeType */
@@ -870,15 +872,13 @@ public enum CardDefinition {
         return switch(tokenPlacement) {
             case PlaceConspiracyToken -> ConspiracyToken;
             case PlaceTreeToken -> TreeToken;
-            default -> throw new IllegalArgumentException("Token type (" + tokenPlacement.toString().substring(5) + ") not yet implemented.");
+            default -> throw new IllegalArgumentException("Token type (" + tokenPlacement + ") not yet implemented.");
         };
     }
 
     public static int nameToInteger(String name) {
-        CardDefinition check;
         for (int i = 0; i < values().length; i++) {
-            check = values()[i];
-            if (check.name.equals(name)) return i;
+            if (values()[i].name.equals(name)) return i;
         }
         throw new IllegalArgumentException("Invalid card name (" + name + ") for integerToName");
     }

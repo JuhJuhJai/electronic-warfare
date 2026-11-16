@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-public class Effect implements hasOriginal {
+public class Effect implements hasOriginal, isOriginal {
     final List<Condition> conditions;
     final List<EffectChange> cost;
     final List<EffectChange> effect;

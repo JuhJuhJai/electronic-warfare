@@ -120,6 +120,7 @@ public class EffectInstance implements EffectObject {
         this.effectInstanceID = nextEffectIDs.getAndIncrement();
         this.usableWhileShroudedInstance = effect.isUsableWhileShrouded();
         this.usableBetweenEffectsInstance = effect.isUsableBetweenEffects();
+        this.isOptionalInstance = effect.isOptional();
         for (Condition condition : effect.getConditions()) { instanceConditions.add(
             new ConditionInstance(condition, owner, addedBy, nextEffectIDs, this)); }
         for (EffectChange effectChange : effect.getCostChanges()) { instanceCost.add(

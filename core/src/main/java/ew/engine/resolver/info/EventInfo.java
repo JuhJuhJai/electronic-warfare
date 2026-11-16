@@ -110,8 +110,8 @@ public sealed interface EventInfo {
     record MaterialPay(int originalMaterial, int materialOriginallyPaid, int materialActuallyPaid, int remainingMaterial) implements EventInfo { }
     record Drawn(CommanderInstance drawnFor, CardInstance cardDrawn, boolean removedFromGame) implements EventInfo { }
     record Draws(List<Drawn> drawn) implements EventInfo { }
-    record Damage(int startingDamage, int damage, int newHealth, int damageReduced, int oldFortification, int newFortification) implements EventInfo { }
-    record Restoration(int startingRestoration, int restoration, int newHealth, int restorationReduced, int oldInfection, int newInfection) implements EventInfo { }
+    record Damage(int startingDamage, int damage, int newHealth, int damageReduced) implements EventInfo { }
+    record Restoration(int startingRestoration, int restoration, int newHealth, int infectionReduction) implements EventInfo { }
     record SuccessfulPlacement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<LivingObject> usedThings) implements EventInfo { }
     record Unshroud(CardInstance target, boolean shroudedBefore, boolean shroudedAfter) implements EventInfo { }
     record RemoveDuration(ContinuousInstance duration) implements EventInfo { }

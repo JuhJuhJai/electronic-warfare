@@ -111,10 +111,10 @@ public interface Info {
     static EventInfo.Drawn drawn(CommanderInstance drawnFor, CardInstance drawn, boolean removedFromGame) {
         return new EventInfo.Drawn(drawnFor, drawn, removedFromGame); }
     static EventInfo.Draws draws(List<EventInfo.Drawn> drawn) { return new EventInfo.Draws(drawn); }
-    static EventInfo.Damage damage(int startingDamage, int damage, int newHealth, int damageReduced, int oldFortification, int newFortification) {
-        return new EventInfo.Damage(startingDamage, damage, newHealth, damageReduced, oldFortification, newFortification); }
-    static EventInfo.Restoration restoration(int startingRestoration, int restoration, int newHealth, int restorationReduced, int oldInfection, int newInfection) {
-        return new EventInfo.Restoration(startingRestoration, restoration, newHealth, restorationReduced, oldInfection, newInfection); }
+    static EventInfo.Damage damage(int startingDamage, int damage, int newHealth, int fortificationReduction) {
+        return new EventInfo.Damage(startingDamage, damage, newHealth, fortificationReduction); }
+    static EventInfo.Restoration restoration(int startingRestoration, int restoration, int newHealth, int infectionReduction) {
+        return new EventInfo.Restoration(startingRestoration, restoration, newHealth, infectionReduction); }
     static EventInfo.SuccessfulPlacement placement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<LivingObject> usedCards) {
         return new EventInfo.SuccessfulPlacement(cardPlaced, zonePlacedOn, usedCards); }
     static EventInfo.Unshroud unshroud(CardInstance target, boolean shroudedBefore, boolean shroudedAfter) {

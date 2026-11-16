@@ -32,8 +32,11 @@ import java.util.stream.Stream;
  */
 public final class GameState {
 
-    public final AtomicInteger nextLivingID = new AtomicInteger(1); // gamestate is 0, commander 1 is 1, commander 2 is 2
+    /// gamestate is 0, commander 1 is 1, commander 2 is 2
+    public final AtomicInteger nextLivingID = new AtomicInteger(1);
+    /// No effect can be ID 0.
     public final AtomicInteger nextEffectID = new AtomicInteger(1);
+    /// No card can be Priority 0.
     public final AtomicInteger nextPriority = new AtomicInteger(1);
     public final MatchFormat format;
     public boolean gameGoing = false;

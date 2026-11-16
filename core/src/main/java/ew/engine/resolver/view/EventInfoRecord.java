@@ -38,11 +38,9 @@ public sealed interface EventInfoRecord {
             case EventInfo.Drawn a -> new Drawn(a.drawnFor().getInstanceID(), a.cardDrawn().getInstanceID(), a.removedFromGame());
             case EventInfo.Draws a -> new Draws(a.drawn().stream().map(EventInfoRecord::toDrawn).toList());
             case EventInfo.Damage a ->
-                new Damage(a.startingDamage(), a.damage(), a.newHealth(), a.damageReduced(),
-                    a.oldFortification(), a.newFortification());
+                new Damage(a.startingDamage(), a.damage(), a.newHealth(), a.damageReduced());
             case EventInfo.Restoration a ->
-                new Restoration(a.startingRestoration(), a.restoration(), a.newHealth(), a.restorationReduced(),
-                    a.oldInfection(), a.newInfection());
+                new Restoration(a.startingRestoration(), a.restoration(), a.newHealth(), a.infectionReduction());
             case EventInfo.SuccessfulPlacement a ->
                 new SuccessfulPlacement(a.cardPlaced().getInstanceID(), a.zonePlacedOn().getInstanceID(),
                     a.usedThings().stream().map(LivingObject::getInstanceID).toList());
@@ -85,8 +83,8 @@ public sealed interface EventInfoRecord {
     record MaterialPay(int originalMaterial, int materialOriginallyPaid, int materialActuallyPaid, int remainingMaterial) implements EventInfoRecord { }
     record Drawn(int drawnFor, int cardDrawn, boolean removedFromGame) implements EventInfoRecord { }
     record Draws(List<Drawn> drawn) implements EventInfoRecord { }
-    record Damage(int startingDamage, int damage, int newHealth, int damageReduced, int oldFortification, int newFortification) implements EventInfoRecord { }
-    record Restoration(int startingRestoration, int restoration, int newHealth, int restorationReduced, int oldInfection, int newInfection) implements EventInfoRecord { }
+    record Damage(int startingDamage, int damage, int newHealth, int damageReduced) implements EventInfoRecord { }
+    record Restoration(int startingRestoration, int restoration, int newHealth, int restorationReduced) implements EventInfoRecord { }
     record SuccessfulPlacement(int cardPlaced, int zonePlacedOn, List<Integer> usedThings) implements EventInfoRecord { }
     record Unshroud(int target, boolean shroudedBefore, boolean shroudedAfter) implements EventInfoRecord { }
     record RemoveDuration(int duration) implements EventInfoRecord { }

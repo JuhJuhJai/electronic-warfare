@@ -10,7 +10,7 @@ import java.util.List;
  * Conditions (along with the effect's type) are what determine when an effect can be used.
  * This is an information class.
  */
-public class Condition implements hasOriginal {
+public class Condition implements hasOriginal, isOriginal {
     /// The conditions for whether the condition is checked. If any of these are false, the condition is considered true.
     final List<Condition> conditions;
     final ConditionType type;
@@ -33,6 +33,7 @@ public class Condition implements hasOriginal {
     public int getOriginalID() { return originalID; }
 
     protected Condition(List<Condition> checkConditions, ConditionType type, List<TargetType> targetType, VariableGameNum check) {
+        if (check.getType().isChoosing()) throw new IllegalArgumentException("Conditions cannot have choosing VariableGameNum type: " + check.getType());
         this.originalID = CardDefinition.getNextOriginalEffectID();
         this.conditions = checkConditions;
         this.type = type;
