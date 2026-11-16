@@ -12,6 +12,9 @@ import ew.engine.board.state.Phase;
 import ew.engine.board.state.MainTimingPoint;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardAttribute;
+import ew.engine.cards.effects.ConditionType;
+import ew.engine.cards.effects.EffectChangeType;
+import ew.engine.cards.effects.EffectType;
 import ew.engine.resolver.info.EventInfo;
 import ew.engine.resolver.log.GameEvent;
 import ew.engine.resolver.log.Log;
@@ -95,7 +98,7 @@ public sealed interface View {
                 visible ? check.original().cardID : -1,
                 visible ? check.getPriority() : -1,
                 visible ? check.getNameInstance() : "",
-                visible ? check.getPosition() : Position.Pile(check.getPosition().getBoardLocation(), CardRideState.NORMAL, -1),
+                visible ? check.getInstancePosition() : Position.Pile(check.getInstancePosition().getBoardLocation(), CardRideState.NORMAL, -1),
                 visible ? check.getOriginalOwner() : SideID.OMNI,
                 visible ? check.getController() : SideID.OMNI,
                 visible ? check.getInstancedEffects().stream().map(EffectInstanceView::new).toList() : List.of(),
@@ -137,7 +140,7 @@ public sealed interface View {
                 visible && card.isExcavated(),
                 visible && card.isSearched(),
                 visible && card.isOccupying(),
-                visible ? card.getUndisplacementLocation() : null,
+                visible ? card.getUndisplacementPosition() : null,
                 visible ? card.getThisCardsRider() == null ? 0 : card.getThisCardsRider().getInstanceID() : 0
             );
         }
@@ -164,11 +167,12 @@ public sealed interface View {
         }
     }
 
-    record EffectInstanceView(int effectID, String view, List<ConditionView> conditions,
+    record EffectInstanceView(int effectID, EffectType type, String view, List<ConditionView> conditions,
                               List<EffectChangeView> cost, List<EffectChangeView> effect) implements View {
         public EffectInstanceView(EffectInstance check) {
             this(
                 check.getEffectID(),
+                check.getTypeInstance(),
                 check.toString(),
                 check.getInstanceConditions().stream().map(ConditionView::new).toList(),
                 check.getInstanceCost().stream().map(EffectChangeView::new).toList(),
@@ -178,20 +182,22 @@ public sealed interface View {
     }
 
 
-    record EffectChangeView(int effectID, String view) implements View {
+    record EffectChangeView(int effectID, EffectChangeType type, String view) implements View {
         public EffectChangeView(ImmutableEffectChangeObject check) {
             this(
                 check.getEffectID(),
+                check.getTypeInstance(),
                 check.toString()
             );
         }
     }
 
 
-    record ConditionView(int effectID, String view) implements View {
+    record ConditionView(int effectID, ConditionType type, String view) implements View {
         public ConditionView(ConditionInstance condition) {
             this(
                 condition.getEffectID(),
+                condition.getTypeInstance(),
                 condition.toString()
             );
         }

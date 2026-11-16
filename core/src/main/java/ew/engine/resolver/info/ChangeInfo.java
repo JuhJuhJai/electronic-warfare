@@ -1,6 +1,7 @@
 package ew.engine.resolver.info;
 
 import ew.engine.board.LivingObject;
+import ew.engine.board.Position;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.ContinuousInstance;
@@ -114,6 +115,7 @@ public sealed interface ChangeInfo {
     /// Use to signify that the change is from the system.
     record System(ChangeInfo change) implements ChangeInfo { }
 
+
     // ---EffectChange ---
     record Strength(int strength) implements ChangeInfo { }
     record LivingTarget(LivingObject target) implements ChangeInfo { }
@@ -139,4 +141,5 @@ public sealed interface ChangeInfo {
     record Placement(CardTarget cardToPlace, ZoneTarget zonePlacedOn, int baseMaterial, int actualMaterial,
                      int materialIncrease, LivingTargets usedCards) implements ChangeInfo { }
     record Name(String name) implements ChangeInfo { }
+    record Position(ew.engine.board.Position position) implements ChangeInfo { }
 }

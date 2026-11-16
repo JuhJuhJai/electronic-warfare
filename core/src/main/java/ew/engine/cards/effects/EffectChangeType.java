@@ -250,6 +250,8 @@ public enum EffectChangeType {
     // --- System Resolution Changes ---
     shuffleDeck(0), shuffleHand(0),
     setSubTimingStrategic(0), setSubTimingUnshroud(0), setSubTimingLastResolution(0), resetSubTimingPoint(0),
+    /// For when a card would undisplace onto an occupied place
+    systemDisplace(0),
     /// For when a card gains more ethereal than health
     etherealDisplace(0),
     /// For when a commander gains more ethereal than health
@@ -262,7 +264,10 @@ public enum EffectChangeType {
     /// they can immediately ride the card instead of being destroyed.
     forcedRide(0),
     /// For when two+ cards are on the same zonePlacedOn, and one can't ride the other
-    rideDestruction(0);
+    rideDestruction(0),
+    ///  For when the Max_Continuous_Resolution_Depth is reached
+    maxResolutionReached(0),
+    ;
 
     private final SimultType simultaneousType;
 

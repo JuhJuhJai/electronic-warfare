@@ -1,6 +1,7 @@
 package ew.engine.resolver.info;
 
 import ew.engine.board.LivingObject;
+import ew.engine.board.Position;
 import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.commanderInstance.CommanderInstance;
@@ -89,13 +90,19 @@ public sealed interface EventInfo {
     record FailedUse() implements EventInfo { }
     record NotUsed() implements EventInfo { }
     record Pass() implements EventInfo { }
+    record MaxResolutionReached(int resolutionNum) implements EventInfo { }
 
     // --- Used by the state to signify it's by the state ---
     record collectionGain(CommanderInstance target) implements EventInfo { }
-    record opportunitySet(SideID newOpportunityHolder) implements EventInfo { }
+    record SetOpportunity(SideID newOpportunityHolder) implements EventInfo { }
     record flameHalved(LivingObject target) implements EventInfo { }
     record etherealDouble(LivingObject target) implements EventInfo { }
+    record etherealDisplace(CardInstance target) implements EventInfo { }
+    record systemDisplace(LivingObject target) implements EventInfo { }
     record frozenRemoval(LivingObject target) implements EventInfo { }
+    record etherealHalve(LivingObject target) implements EventInfo { }
+    record aftermathDiscard(LivingObject target) implements EventInfo { }
+
 
     // --- Event Info ---
     record None() implements EventInfo { }
@@ -118,4 +125,7 @@ public sealed interface EventInfo {
     record TickDuration(ContinuousInstance duration, int oldTickNum, int newTickNum) implements EventInfo { }
     record NewMainTiming(MainTimingPoint timing, String name) implements EventInfo { }
     record NewSubTiming(SubTimingPoint timing, String name) implements EventInfo { }
+    record MoveCard(CardInstance moved, Position oldPosition, Position newPosition, Position undisplacementPosition) implements EventInfo { }
+    record HalveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfo { }
+
 }

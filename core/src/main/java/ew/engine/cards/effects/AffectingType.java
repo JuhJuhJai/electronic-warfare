@@ -53,19 +53,24 @@ public enum AffectingType {
         Negate, NegateAll, ChangeToAnotherValidTarget, GainAction
     )),
     EffectInstance(Arrays.asList(
+        Negate,
         NegateOneEffect,
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle,
         TriggerCanBeUsedInHand, // Since there's no target type for effect (this is the targetType), "Triggers" must be stated.
         ActivatableCanBeUsedInHand,
         WhileDestroyedActivatableAlsoUsableWhileDiscarded,
         RemoveNonMaterialPlacementRequirement,
-        RemovePlaceCost, RemoveEffect
+        RemovePlaceCost, RemoveEffect,
+        EditOpenMindTokenToBeForAnyToken
     )),
     ConditionInstance(Arrays.asList(
+        Negate,
         LessRequiredInOpenField,
-        DamagingCardRequirementAutoMet
+        DamagingCardRequirementAutoMet,
+        EditOpenMindTokenToBeForAnyToken
     )),
     EffectChange(Arrays.asList(
+        Negate,
         IncreaseAttackDamage,
         EditOpenMindTokenToBeForAnyToken,
         ExcavateMore,

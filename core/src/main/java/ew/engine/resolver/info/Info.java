@@ -1,6 +1,7 @@
 package ew.engine.resolver.info;
 
 import ew.engine.board.LivingObject;
+import ew.engine.board.Position;
 import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.commanderInstance.CommanderInstance;
@@ -84,6 +85,8 @@ public interface Info {
         return new ChangeInfo.StrengthInDirection(strength, direction); }
     static ChangeInfo.Name Name(String name) {
         return new ChangeInfo.Name(name); }
+    static ChangeInfo.Position Position(Position position) {
+        return new ChangeInfo.Position(position); }
 
     // --- Event Info ---
     static EventInfo.FailedUse failedUse() { return new EventInfo.FailedUse(); }
@@ -93,6 +96,8 @@ public interface Info {
         return new EventInfo.NotUsed(); }
     static EventInfo.Pass pass() {
         return new EventInfo.Pass(); }
+    static EventInfo.MaxResolutionReached maxResolutionReached(int maxResolutionNum) {
+        return new EventInfo.MaxResolutionReached(maxResolutionNum); }
     static EventInfo.Strength strength(int strength) {
         return new EventInfo.Strength(strength); }
     static EventInfo.OnTarget onTarget(LivingObject target, EventInfo effect) { return new EventInfo.OnTarget(new EventInfo.Target(target), effect); }
@@ -127,6 +132,11 @@ public interface Info {
         return new EventInfo.NewMainTiming(timing, name); }
     static EventInfo.NewSubTiming newSubTiming(SubTimingPoint timing, String name) {
         return new EventInfo.NewSubTiming(timing, name); }
-    static EventInfo.opportunitySet opportunitySet(SideID newOpportunityHolder) {
-        return new EventInfo.opportunitySet(newOpportunityHolder); }
+    static EventInfo.SetOpportunity opportunitySet(SideID newOpportunityHolder) {
+        return new EventInfo.SetOpportunity(newOpportunityHolder); }
+    /// @param undisplacementPosition Should be the same as newPosition, unless this effect has a duration.
+    static EventInfo.MoveCard moveCard(CardInstance moved, Position oldPosition, Position newPosition, Position undisplacementPosition) {
+        return new EventInfo.MoveCard(moved, oldPosition, newPosition, undisplacementPosition); }
+    static EventInfo.HalveHealth halveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) {
+        return new EventInfo.HalveHealth(target, originalHealth, newHealth, roundedUp); }
 }

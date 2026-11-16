@@ -17,7 +17,7 @@ public sealed interface EventInfoRecord {
             case EventInfo.Pass a -> new Pass();
 
             case EventInfo.collectionGain a -> new collectionGain(a.target().getInstanceID());
-            case EventInfo.opportunitySet a -> new opportunitySet(a.newOpportunityHolder());
+            case EventInfo.SetOpportunity a -> new opportunitySet(a.newOpportunityHolder());
             case EventInfo.flameHalved a -> new flameHalved(a.target().getInstanceID());
             case EventInfo.etherealDouble a -> new etherealDouble(a.target().getInstanceID());
             case EventInfo.frozenRemoval a -> new frozenRemoval(a.target().getInstanceID());

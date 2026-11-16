@@ -1,5 +1,6 @@
 package ew.engine.board;
 
+import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.*;
 import ew.engine.cards.CardAttribute;
@@ -53,7 +54,9 @@ public interface LivingObject extends Viewable {
     /// immutable ID, unique to every LivingObject
     int getInstanceID();
     List<TargetInstance> getTarget();
-    Position getPosition();
+    Position getInstancePosition();
+    /// This is the "True" position of the living object.
+    Position getUndisplacementPosition();
     EffectInstance getInstancedPlaceCost();
     boolean getCommanderOneVis();
     boolean getCommanderTwoVis();
@@ -62,8 +65,6 @@ public interface LivingObject extends Viewable {
     boolean isShrouded();
     boolean wasShroudedThisTurn();
     boolean isNegated();
-    Position getUndisplacementLocation();
-    EffectDurationInstance getUndisplacementTime();
     boolean isDestroyed(); // for being destroyed on field
     boolean isExcavated();
     boolean isSearched();
@@ -105,7 +106,6 @@ public interface LivingObject extends Viewable {
     void setShrouded(boolean shrouded);
     void setShroudedThisTurn(boolean shroudedThisTurn);
     void setUndisplacementPosition(Position pos);
-    void setUndisplacementTime(EffectDurationInstance time);
     void setNegated(boolean negated);
     void setZoneOccupation(boolean occupies);
     void setExcavated(boolean excavated);

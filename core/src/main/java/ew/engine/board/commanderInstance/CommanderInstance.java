@@ -134,7 +134,7 @@ public final class CommanderInstance implements LivingObject {
     public int getInstanceID()          { return instanceID; }
     public int getPriority()            { return priority; }
     public List<TargetInstance> getTarget() { return target; }
-    public Position getPosition()           { return position; }
+    public Position getInstancePosition()           { return position; }
     // for a commander, being visible to the other commander means they can see pile contents and material count.
     public boolean getCommanderOneVis() { return sideID == SideID.ONE || opponentVis; }
     public boolean getCommanderTwoVis() { return sideID == SideID.TWO || opponentVis; }
@@ -142,8 +142,8 @@ public final class CommanderInstance implements LivingObject {
     public boolean isRevealed()         { return revealed; }
     public boolean isShrouded()         { return false; }
     public boolean wasShroudedThisTurn() { return false; }
-    public Position getUndisplacementLocation() { return null; }
-    public EffectDurationInstance getUndisplacementTime() { return null; }
+    public Position getUndisplacementPosition() { return position; }
+
     public boolean isDestroyed()        { return isDestroyed; } // Winning the game checks isDestroyed.
     public boolean isExcavated()        { return false; }
     public boolean isSearched()         { return false; }
@@ -231,7 +231,7 @@ public final class CommanderInstance implements LivingObject {
     public void setShrouded(boolean shrouded)   { throw new ClassCastException("Attempted to shroud " + this + "."); }
     public void setShroudedThisTurn(boolean shroudedThisTurn) { throw new ClassCastException("Attempted to set whether " + this + " was shrouded this turn."); }
     public void setUndisplacementPosition(Position pos) { throw new ClassCastException("Attempted to set " + this + " undisplacement position."); }
-    public void setUndisplacementTime(EffectDurationInstance e) { throw new ClassCastException("Attempted to set " + this + " undisplacement time."); }
+
     // No cards currently negate the commander (rendering them unable to use their opportunity to play effects, except skipping, as that's not an effect).
     public void setNegated(boolean negated)         { this.negated = negated; }
     public void setZoneOccupation(boolean occupies) { throw new ClassCastException("Attempted to change " + this + " zonePlacedOn occupation."); }
@@ -258,11 +258,12 @@ public final class CommanderInstance implements LivingObject {
      * If you want to make a commander add one of their cards to the opponent, then make them add it themselves.
      * Does not change face-up face-down status of the card.
      */
-    public boolean moveCard(CardInstance card, Position newPosition) {
+    public boolean moveCard(CardInstance card, Position newPosition, Position undisplacementPosition) {
         Consumer<Pile> move = p -> {
-            removeCard(card, card.getPosition().getBoardLocation());
+            removeCard(card, card.getInstancePosition().getBoardLocation());
             p.contents.add(card);
             card.setPosition(newPosition);
+            card.setUndisplacementPosition(undisplacementPosition);
         };
         boolean wasRemoved = true;
         switch (newPosition.getBoardLocation()) {

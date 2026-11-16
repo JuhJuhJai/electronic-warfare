@@ -366,7 +366,7 @@ public class VariableGameNum {
             }
 
             case ThisCardsLanePos -> {
-                v = user.getPosition().getLane() + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
+                v = user.getInstancePosition().getLane() + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
             }
 
             case ThisCardsEnergyCounters -> {

@@ -117,7 +117,7 @@ public final class ZoneInstance implements LivingObject {
     public List<CounterType> getCounters() { return new ArrayList<CounterType>(); }
     public int getInstanceID()          { return instanceID; }
     public List<TargetInstance> getTarget() { return target; }
-    public Position getPosition()      { return position; }
+    public Position getInstancePosition()      { return position; }
     public boolean getCommanderOneVis() { return commanderOneVis; }
     public boolean getCommanderTwoVis() { return commanderTwoVis; }
     public boolean isFaceUp()           { return true; }
@@ -125,8 +125,8 @@ public final class ZoneInstance implements LivingObject {
     public boolean isShrouded()         { return false; }
     public boolean wasShroudedThisTurn() { return false; }
     public boolean isNegated()          { return isNegated; }
-    public Position getUndisplacementLocation() { return null; }
-    public EffectDurationInstance getUndisplacementTime() { return null; }
+    public Position getUndisplacementPosition() { return position; }
+
     public boolean isDestroyed()        { return false; }
     public boolean isExcavated()        { return false; }
     public boolean isSearched()         { return false; }
@@ -167,7 +167,7 @@ public final class ZoneInstance implements LivingObject {
     public void setShrouded(boolean shrouded)   { throw new ClassCastException("Attempted to set the shrouded state of " + this); }
     public void setShroudedThisTurn(boolean shroudedThisTurn) { throw new ClassCastException("Attempted to set the shroudedThisTurn of " + this); }
     public void setUndisplacementPosition(Position pos) { throw new ClassCastException("Attempted to set the undisplacement position of " + this); }
-    public void setUndisplacementTime(EffectDurationInstance e) { throw new ClassCastException("Attempted to set the undisplacement time of " + this); }
+
     public void setNegated(boolean negated)         { this.isNegated = negated; }
     public void setZoneOccupation(boolean occupies) { throw new ClassCastException("Attempted to set the zonePlacedOn occupation of " + this); }
     public void setExcavated(boolean excavated)     { throw new ClassCastException("Attempted to set the excavated state of " + this); }

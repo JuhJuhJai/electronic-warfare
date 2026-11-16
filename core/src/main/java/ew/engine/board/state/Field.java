@@ -111,7 +111,7 @@ public final class Field {
      * Checks for a valid zonePlacedOn on the field, does NOT check for occupancy.
      * Returns true if the original card was removed from the field, otherwise returns false.
      */
-    public boolean moveCard(CardInstance card, Position newPosition) {
+    public boolean moveCard(CardInstance card, Position newPosition, Position undisplacementPosition) {
         if (newPosition.getBoardLocation() != BoardLocation.FIELD
         || newPosition.getLane() < 1 || newPosition.getLane() > 5
         || newPosition.getFile() < 1 || newPosition.getFile() > 5
@@ -119,13 +119,14 @@ public final class Field {
             throw new IllegalArgumentException("Invalid zonePlacedOn for field position.");
 
         boolean wasRemoved = true;
-        try { getZoneAt(card.getPosition()).removeCard(card.getInstanceID()); }
+        try { getZoneAt(card.getInstancePosition()).removeCard(card.getInstanceID()); }
         catch (IllegalStateException e) {
             return false;
         }
 
         getZoneAt(newPosition).addCard(card);
         card.setPosition(newPosition);
+        card.setUndisplacementPosition(undisplacementPosition);
         return wasRemoved;
     }
 

@@ -154,38 +154,40 @@ public final class GameState {
      * adds the card to the given position,
      * and updates the card's position. (There isn't ever a case the position wouldn't be updated).
      * Throws an IllegalStateException if the card wasn't removed from its original position.
-     * @param mustRemoveOriginal being set to false prevents this function from throwing.
+     * @param undisplacementPosition At the end of each change, a card's position
+     *                                  is changed to it's undisplacement position. If you want to stay in
+     *                                  the moved position, then this should be {@code true}.
      */
-    public void moveCard(CardInstance card, Position newPosition, boolean mustRemoveOriginal) throws IllegalStateException {
-        if (card.getPosition().getBoardLocation() == BoardLocation.FIELD) {
+    public void moveCard(CardInstance card, Position newPosition, Position undisplacementPosition) throws IllegalStateException {
+        if (card.getInstancePosition().getBoardLocation() == BoardLocation.FIELD) {
             if (newPosition.getBoardLocation() == BoardLocation.FIELD) {
-                if (!field.moveCard(card, newPosition)) {
-                    if (mustRemoveOriginal) throw new IllegalStateException("Card not removed from previous field position.");
+                if (!field.moveCard(card, newPosition, undisplacementPosition)) {
+                    throw new IllegalStateException("Card " + card + " not removed from previous field position.");
                 }
             }
             else {
                 field.removeCard(card.getInstanceID());
-                getCommander(card.getUser()).moveCard(card, newPosition);
+                getCommander(card.getUser()).moveCard(card, newPosition, undisplacementPosition);
             }
         }
         else {
             if (newPosition.getBoardLocation() == BoardLocation.FIELD) {
-                getCommander(card.getUser()).removeCard(card, card.getPosition().getBoardLocation());
-                field.moveCard(card, newPosition);
+                getCommander(card.getUser()).removeCard(card, card.getInstancePosition().getBoardLocation());
+                field.moveCard(card, newPosition, undisplacementPosition);
             }
-            else if (!getCommander(card.getUser()).moveCard(card, newPosition)) {
-                if (mustRemoveOriginal) throw new IllegalStateException("Card not removed from original pile / hand position.");
+            else if (!getCommander(card.getUser()).moveCard(card, newPosition, undisplacementPosition)) {
+                throw new IllegalStateException("Card " + card + " not removed from original pile / hand position.");
             }
         }
     }
 
     /** Removes the given card from the game. It just removes the card. */
     public void removeFromGame(CardInstance card) {
-        if (card.getPosition().getBoardLocation() == BoardLocation.FIELD) {
+        if (card.getInstancePosition().getBoardLocation() == BoardLocation.FIELD) {
             field.removeCard(card.getInstanceID());
         }
         else {
-            getCommander(card.getUser()).removeCard(card, card.getPosition().getBoardLocation());
+            getCommander(card.getUser()).removeCard(card, card.getInstancePosition().getBoardLocation());
         }
     }
 
@@ -321,16 +323,16 @@ public final class GameState {
     /// Throws an exception if the board has invalid zones.
     private void checkZones() {
         for (ZoneInstance zone : getZones()) {
-            ZoneInstance checkZone = new ZoneInstance(zone.getPosition(), zone.getType(), zone.getSide(), zone.getInstanceID());
+            ZoneInstance checkZone = new ZoneInstance(zone.getInstancePosition(), zone.getType(), zone.getSide(), zone.getInstanceID());
             zone.getCards().forEach(checkZone::addCard);
             checkZone.getCards().removeIf(cardInstance -> !cardInstance.isOccupying());
             if (checkZone.getCards().size() > 2) throw new IllegalStateException("Zone " + checkZone + " has more than two cards.");
             if (checkZone.getCards().size() == 2) {
-                if (checkZone.getCards().get(0).getPosition().getRideState() == CardRideState.RIDER)
-                    if (!(checkZone.getCards().get(1).getPosition().getRideState() == CardRideState.RODE))
+                if (checkZone.getCards().get(0).getInstancePosition().getRideState() == CardRideState.RIDER)
+                    if (!(checkZone.getCards().get(1).getInstancePosition().getRideState() == CardRideState.RODE))
                         throw new IllegalStateException("Zone " + checkZone + " hsa a rider without a rode card.");
-                else if (checkZone.getCards().get(0).getPosition().getRideState() == CardRideState.RODE)
-                    if (!(checkZone.getCards().get(1).getPosition().getRideState() == CardRideState.RIDER))
+                else if (checkZone.getCards().get(0).getInstancePosition().getRideState() == CardRideState.RODE)
+                    if (!(checkZone.getCards().get(1).getInstancePosition().getRideState() == CardRideState.RIDER))
                         throw new IllegalStateException("Zone " + checkZone + " has a rode card without a rider.");
                 else throw new IllegalStateException("Zone " + checkZone + " has 2 cards without a rider or rode card.");
             }

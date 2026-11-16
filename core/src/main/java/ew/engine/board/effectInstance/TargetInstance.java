@@ -17,11 +17,11 @@ public class TargetInstance {
 
     /** Return if check is targeted by this. Checks this class's knownTargetID and the check's BoardLocation, not lane and file position. */
     public boolean isOffFieldTarget(LivingObject check) {
-        return knownTargetID == check.getInstanceID() && target.getBoardLocation() == check.getPosition().getBoardLocation();
+        return knownTargetID == check.getInstanceID() && target.getBoardLocation() == check.getInstancePosition().getBoardLocation();
     }
 
     /** Return if check is targeted by this, including its Lane, File, Board Location, and CardField State. Does NOT check instanceID. */
-    public boolean isOnFieldTarget(LivingObject check) { return target == check.getPosition(); }
+    public boolean isOnFieldTarget(LivingObject check) { return target == check.getInstancePosition(); }
 
     public TargetInstance(Position target, int knownTargetID) {
         this.target = target;

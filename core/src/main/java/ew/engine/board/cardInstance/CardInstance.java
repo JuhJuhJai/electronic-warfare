@@ -52,6 +52,7 @@ public final class CardInstance implements LivingObject {
     SideID user;
     ArrayList<CounterType> counters = new ArrayList<>();
     Position position;
+    Position undisplacementPosition;
     boolean commanderOneVis = false;
     boolean commanderTwoVis = false;
     boolean faceUp = false;
@@ -65,8 +66,6 @@ public final class CardInstance implements LivingObject {
     boolean isSearched = false;
     boolean isDecisiveInstance;
     boolean isTokenInstance;
-    Position undisplacementPosition = null;
-    EffectDurationInstance undisplacementTime = null;
     List<Integer> usedByEffectID;
 
     List<TargetInstance> target = new ArrayList<>();
@@ -105,9 +104,10 @@ public final class CardInstance implements LivingObject {
         this.owner = owner;
         this.ownerInstance = owner.getUser();
         this.user = owner.getSide();
-        this.position = owner.getSide() == SideID.ONE ?
+        this.undisplacementPosition = owner.getSide() == SideID.ONE ?
             Position.Pile(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().contents.size())
             : Position.Pile(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().contents.size());
+        this.position = undisplacementPosition;
         this.modifier = mod;
         this.cardInstanceId = this.cardPriority = nextCardIDs.getAndIncrement();
         this.instancedPlaceCost = new EffectInstance(reference.placeCost, this, 0, nextEffectIDs);
@@ -121,7 +121,7 @@ public final class CardInstance implements LivingObject {
     public String getNameInstance()     { return nameInstance; }
     public List<EffectInstance> getInstancedEffects() { return instancedEffects; }
     public EffectInstance getInstancedPlaceCost() { return instancedPlaceCost; }
-    public Position getPosition()       { return position; }
+    public Position getInstancePosition()       { return position; }
     public int getHealthMaxInstance()   { return healthMaxInstance; }
     public int getHealthInstance()              { return healthInstance; }
     public CardAttribute getInstanceAttribute() { return attributeInstance; }
@@ -149,8 +149,8 @@ public final class CardInstance implements LivingObject {
     public boolean isRevealed()         { return revealed; }
     public boolean isShrouded()         { return shrouded; }
     public boolean wasShroudedThisTurn() { return shroudedThisTurn; }
-    public Position getUndisplacementLocation() { return undisplacementPosition; }
-    public EffectDurationInstance getUndisplacementTime() { return undisplacementTime; }
+    public Position getUndisplacementPosition() { return undisplacementPosition; }
+
     public boolean isDestroyed()        { return isDestroyed; }
     public boolean isExcavated()        { return isExcavated; }
     public boolean isSearched()         { return isSearched; }
@@ -207,7 +207,7 @@ public final class CardInstance implements LivingObject {
     public void setShrouded(boolean shrouded)       { this.shrouded = shrouded; }
     public void setShroudedThisTurn(boolean shroudedThisTurn) { this.shroudedThisTurn = shroudedThisTurn; }
     public void setUndisplacementPosition(Position pos) { this.undisplacementPosition = pos; }
-    public void setUndisplacementTime(EffectDurationInstance undisplacementTime) { this.undisplacementTime = undisplacementTime; }
+
     public void setNegated(boolean negated)         { this.isNegated = negated; }
     public void setZoneOccupation(boolean occupies) { this.occupiesZone = occupies; }
     public void setExcavated(boolean excavated)     { this.isExcavated = excavated; }
