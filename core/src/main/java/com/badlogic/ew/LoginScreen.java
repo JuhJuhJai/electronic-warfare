@@ -1,7 +1,7 @@
 package com.badlogic.ew;
 
 import com.badlogic.gdx.Screen;
-import ew.server.Server;
+import ew.server.server.Server;
 
 /**
  * First screen of the application. Displayed after the application is created.

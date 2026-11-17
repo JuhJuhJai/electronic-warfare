@@ -111,4 +111,27 @@ public final class ImmutableEffectChangeInstance implements ImmutableEffectStipu
         this.isUsableBetweenEffectsInstance = reference.isUsableBetweenEffectsInstance();
         this.isUsableWhileShroudedInstance = reference.isUsableWhileShroudedInstance();
     }
+
+    /// Should never be in something that might resolve. The reference
+    public ImmutableEffectChangeInstance(ImmutableEffectChangeObject reference) {
+        this.referenceChange = null;
+        this.original = reference.original();
+        this.addedBy = reference.getAddedBy();
+        this.owner = reference.getOwner();
+        this.changeFrom = reference.getEffectFrom();
+        this.instanceConditions = new ArrayList<>();
+        for (ConditionInstance condition : reference.getInstanceConditions()) {
+            instanceConditions.add(new ConditionInstance(condition));
+        }
+        this.user = reference.getUser();
+        this.effectInstanceID = reference.getEffectID();
+        this.typeInstance = reference.getTypeInstance();
+        this.targetRequirementsInstance = List.copyOf(reference.getTargetInstance());
+        this.strengthInstance = VariableGameNum.Copy(reference.getStrengthInstance());
+        this.durationInstance = new EffectDurationInstance(reference.getDurationInstance());
+        this.timesUsedThisTurn = reference.getTimesUsedThisTurn();
+        this.isNegated = reference.isNegated();
+        this.isUsableBetweenEffectsInstance = reference.isUsableBetweenEffectsInstance();
+        this.isUsableWhileShroudedInstance = reference.isUsableWhileShroudedInstance();
+    }
 }

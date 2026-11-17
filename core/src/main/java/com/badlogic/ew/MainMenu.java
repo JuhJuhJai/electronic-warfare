@@ -2,8 +2,8 @@ package com.badlogic.ew;
 
 import com.badlogic.gdx.Game;
 import ew.playerData.Commander;
-import ew.server.Server;
-import ew.server.TestServer;
+import ew.server.server.Server;
+import ew.server.server.TestServer;
 
 import java.util.Arrays;
 

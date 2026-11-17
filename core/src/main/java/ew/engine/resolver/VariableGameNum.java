@@ -11,9 +11,11 @@ import ew.engine.cards.CardDefinition;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.cards.effects.EffectType;
 import ew.engine.resolver.info.EventInfo;
+import ew.server.controller.Chooseable;
 import ew.engine.resolver.log.GameEvent;
-import ew.server.ControllerInstance;
-import ew.server.RandomControllerInstance;
+import ew.server.controller.Controller;
+import ew.server.controller.ControllerInstance;
+import ew.server.controller.RandomControllerInstance;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -205,6 +207,21 @@ public class VariableGameNum {
         return getValue(e, chooser, effectUsing, target, activeContinuous, true);
     }
 
+    /// Returns the chooser's single choice from the {@code List<Integer>}
+    private static int getNum(Controller chooser, List<Integer> choices) {
+        return chooser.addNumChoice(List.of(choices.stream().map(Chooseable.Num::new).toList())).getFirst().num();
+    }
+
+    /// Returns the sum of the chooser's given choices
+    private static List<Integer> getNumFrom(Controller chooser, List<List<Integer>> choices) {
+        return chooser.addNumChoice(choices.stream().map(l -> l.stream().map(Chooseable.Num::new).toList()).toList())
+            .stream().map(Chooseable.Num::num).toList();
+    }
+
+    private static int getSumFrom(Controller chooser, List<List<Integer>> choices) {
+        return getNumFrom(chooser, choices).stream().mapToInt(i -> i).sum();
+    }
+
     /**
      * Determines the value of a number.
      * May also set the declared values of the livingObject user.
@@ -230,13 +247,13 @@ public class VariableGameNum {
             }
 
             case RandomNum ->
-                v = baseValue + new RandomControllerInstance(e.room, chooser.getCommander(), e.random).addNumChoice(getRange(
-                    min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
-                    modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false),
-                    null));
+                v = baseValue + getNum(new RandomControllerInstance(chooser, e.random), getRange(
+                        min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                        modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false),
+                        null)); // Since it's a list of size 1, getFirst() is fine.
 
             case ChosenNum ->
-                v = baseValue + chooser.addNumChoice(getRange(
+                v = baseValue + getNum(chooser, getRange(
                     min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                     modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                     null));
@@ -252,7 +269,7 @@ public class VariableGameNum {
 
             case SetAndReturnX -> {
                 if (chooser != null) {
-                    final int choice = baseValue + chooser.addNumChoice(getRange(
+                    final int choice = baseValue + getNum(chooser, getRange(
                         min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         null)
@@ -264,7 +281,7 @@ public class VariableGameNum {
             }
             case SetAndReturnEvenX -> {
                 if (chooser != null) {
-                    final int choice = baseValue + chooser.addNumChoice(getRange(
+                    final int choice = baseValue + getNum(chooser, getRange(
                         min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         true)
@@ -277,7 +294,7 @@ public class VariableGameNum {
 
             case SetAndReturnOddX -> {
                 if (chooser != null) {
-                    final int choice = baseValue + chooser.addNumChoice(getRange(
+                    final int choice = baseValue + getNum(chooser, getRange(
                         min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         false)

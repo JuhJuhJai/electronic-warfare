@@ -63,7 +63,7 @@ public class Commander {
     }
 
     public String toString() {
-        return name + "(" + wins + " - " + losses + " - " + draws + ")";
+        return name + " (" + wins + " - " + losses + " - " + draws + ")";
     }
 
     private Commander(long playerID, String name, CardCollection collection, List<Deck> savedDecks) {

@@ -206,7 +206,7 @@ public enum EffectChangeType {
     ActivatableCanBeUsedInHand(35),
 
     // -(EffectInstance)-
-    /// Adds an EffectChange to the end of the effect that adds SiGNL to excavated
+    /// Must have a duration of until the End Last Resolution.
     ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(0),
     WhileDestroyedActivatableAlsoUsableWhileDiscarded(0),
     RemoveNonMaterialPlacementRequirement(0),

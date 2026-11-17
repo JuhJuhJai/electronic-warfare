@@ -1,7 +1,8 @@
-package ew.server;
+package ew.server.server;
 
 import ew.engine.resolver.MatchFormat;
 import ew.playerData.Commander;
+import ew.server.room.PlayerRoom;
 
 public class TestServer extends Server {
     final Commander spectator;
@@ -21,9 +22,9 @@ public class TestServer extends Server {
         waitingRoom.add(joiningCommander);
         for (Commander commander : waitingRoom) {
             if (joiningCommander.getPlayerID() != commander.getPlayerID()) {
-                TestRoom testRoom = new TestRoom(MatchFormat.STANDARD, nextMatchID, random.nextInt(), joiningCommander, commander);
-                roomList.put(nextMatchID, testRoom);
-                testRoom.addSpectator(spectator);
+                PlayerRoom room = new PlayerRoom(MatchFormat.STANDARD, nextMatchID, random.nextInt(), joiningCommander, commander);
+                roomList.put(nextMatchID, room);
+                room.addSpectator(spectator);
                 waitingRoom.remove(joiningCommander);
                 waitingRoom.remove(commander);
                 return nextMatchID++;

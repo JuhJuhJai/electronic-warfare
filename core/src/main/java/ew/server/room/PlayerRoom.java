@@ -1,14 +1,15 @@
-package ew.server;
+package ew.server.room;
 
 import ew.engine.board.SideID;
 import ew.engine.board.state.GameResult;
 import ew.engine.resolver.Engine;
 import ew.engine.resolver.MatchFormat;
-import ew.engine.resolver.log.GameChoice;
-import ew.engine.resolver.log.GameChoiceChange;
+import ew.server.controller.Chooseable;
 import ew.engine.resolver.log.Log;
 import ew.engine.resolver.view.FullGameStateView;
 import ew.playerData.Commander;
+import ew.server.controller.Controller;
+import ew.server.controller.ControllerInstance;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,8 +29,8 @@ public final class PlayerRoom implements Room {
     boolean gameGoing = false;
     volatile List<GameResult> result = null;
 
-    final ControllerInstance controller1;
-    final ControllerInstance controller2;
+    final Controller controller1;
+    final Controller controller2;
     final List<Commander> spectators = new ArrayList<>();
 
     public String toString() { return format + " room with match between " + controller1.getCommander() + " and " + controller2.getCommander(); }
@@ -63,42 +64,33 @@ public final class PlayerRoom implements Room {
     public boolean isGameGoing() { return gameGoing; }
     public long getRoomID() { return roomID; }
     public long getSeed() { return seed; }
-    public ControllerInstance getController1() { return controller1; }
-    public ControllerInstance getController2() { return controller2; }
-    public ControllerInstance getController(long ID) throws IllegalArgumentException {
-        if (controller1.getCommander().getPlayerID() == ID) return controller1;
-        if (controller2.getCommander().getPlayerID() == ID) return controller2;
-        throw new IllegalArgumentException("No available controller in " + this + " has an ID of " + ID);
+    public Controller getController1() { return controller1; }
+    public Controller getController2() { return controller2; }
+    public Controller getController(Commander commander) {
+        final long commanderID = commander.getPlayerID();
+        if (controller1.getCommander().getPlayerID() == commanderID) return controller1;
+        if (controller2.getCommander().getPlayerID() == commanderID) return controller2;
+        throw new IllegalArgumentException("No available controller in " + this + " has an ID of " + commanderID);
     }
     public List<Commander> getSpectators() { return spectators; }
     public Log getLog()                    { return log; }
     public List<GameResult> getGameResult() { return result; }
 
     public boolean addSpectator(Commander joiningCommander) {
-        if (Stream.of(controller1, controller2).map(ControllerInstance::getCommander).anyMatch(c -> c == joiningCommander)) return false;
+        if (Stream.of(controller1, controller2).map(Controller::getCommander).anyMatch(c -> c == joiningCommander)) return false;
         spectators.add(joiningCommander);
         return true;
     }
 
-    public List<GameChoice> getNextEffect(long commanderID) {
-        if (controller1.getCommander().getPlayerID() == commanderID) return controller1.getNextChoice();
-        if (controller2.getCommander().getPlayerID() == commanderID) return controller2.getNextChoice();
+    public List<List<? extends Chooseable>> getNextChoice(Commander commander) {
+        final long commanderID = commander.getPlayerID();
+        if (controller1.getCommander().getPlayerID() == commanderID) return controller1.getPossibleChoices();
+        if (controller2.getCommander().getPlayerID() == commanderID) return controller2.getPossibleChoices();
         throw new IllegalArgumentException(commanderID + " isn't a controller in " + this);
     }
 
-    public List<List<GameChoiceChange>> getNextChange(long commanderID) {
-        if (controller1.getCommander().getPlayerID() == commanderID) return controller1.getNextChange();
-        if (controller2.getCommander().getPlayerID() == commanderID) return controller2.getNextChange();
-        throw new IllegalArgumentException(commanderID + " isn't a controller in " + this);
-    }
-
-    public List<Integer> getNextNumber(long commanderID) {
-        if (controller1.getCommander().getPlayerID() == commanderID) return controller1.getNextNumber();
-        if (controller2.getCommander().getPlayerID() == commanderID) return controller2.getNextNumber();
-        throw new IllegalArgumentException(commanderID + " isn't a controller in " + this);
-    }
-
-    public List<String> getLog(long commanderID) {
+    public List<String> getLog(Commander commander) {
+        final long commanderID = commander.getPlayerID();
         if (controller1.getCommander().getPlayerID() == commanderID) {
             return log.getLog().stream()
                 .flatMap(List::stream)
@@ -129,7 +121,8 @@ public final class PlayerRoom implements Room {
         }
         throw new IllegalArgumentException("Given commanderID (" + commanderID + ") isn't in this room.");
     }
-    public FullGameStateView getView(long commanderID) {
+    public FullGameStateView getView(Commander commander) {
+        final long commanderID = commander.getPlayerID();
         if (controller1.getCommander().getPlayerID() == commanderID) return engine.getGameView(SideID.ONE);
         if (controller2.getCommander().getPlayerID() == commanderID) return engine.getGameView(SideID.TWO);
         if (spectators.stream().map(Commander::getPlayerID).anyMatch(c -> c == commanderID))

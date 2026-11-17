@@ -57,7 +57,8 @@ public class EffectInstance implements EffectObject {
     }
 
     /// Returns every EffectObject {@code this} carries, including {@code this}.
-    public List<EffectObject> everyEffectInThis() {
+    /// Returns condition first, then the effectChange in order (with their conditions and duration each)
+    public List<EffectObject> getEveryEffectInThis() {
         List<EffectObject> r = new ArrayList<>();
         r.add(this);
         for (ConditionInstance c : getInstanceConditions()) {

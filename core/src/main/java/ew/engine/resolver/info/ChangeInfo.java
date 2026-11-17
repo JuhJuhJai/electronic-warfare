@@ -18,7 +18,7 @@ import java.util.Optional;
 /** Class used to denote every bit of information needed to resolve effects. */
 public sealed interface ChangeInfo {
     /// Throws if the class being checked for is EventInfo, in case I accidentally swap what I'm looking for.
-    static <T> void classCheck(Class<T> check) { if (check.isInstance(EventInfo.class))
+    static <T> void classCheck(Class<T> check) { if (EventInfo.class.isAssignableFrom(check))
         throw new IllegalArgumentException("Cannot check EventInfo for ChangeInfo (" + check + ")"); }
     /// Checks every LivingObject field of {@code this} for the given target.
     default <T extends LivingObject> boolean hasTarget(Class<T> given, T l) {
@@ -123,6 +123,7 @@ public sealed interface ChangeInfo {
     record NotUsed() implements ChangeInfo { }
     record EffectOptional() implements ChangeInfo { }
     record None() implements ChangeInfo { }
+    record EndLastResolution(ChangeInfo additionalInfo) implements ChangeInfo { }
 
     // For choice names
     record YesNo() implements ChangeInfo { }

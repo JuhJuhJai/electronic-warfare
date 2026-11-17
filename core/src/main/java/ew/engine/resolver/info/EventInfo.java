@@ -19,7 +19,7 @@ import java.util.List;
 public sealed interface EventInfo {
     // Still has the searching methods because effects may look at the log.
     /// Throws if the class being checked for is ChangeInfo, in case I accidentally swap what I'm looking for.
-    private static <T> void classCheck(Class<T> check) {if (check.isInstance(ChangeInfo.class))
+    private static <T> void classCheck(Class<T> check) {if (ChangeInfo.class.isAssignableFrom(check))
         throw new IllegalArgumentException("Cannot check EventInfo for ChangeInfo (" + check + ")"); }
     /// @return All given which are of type present in {@code this}, including {@code this}.
     default <T> List<T> allAs(Class<T> type) {
