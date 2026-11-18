@@ -3,11 +3,12 @@ package ew.engine.cards.effects;
 import ew.engine.resolver.VariableGameNum;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Abbreviation for the effect change type that gives a card a target.
+ * Abbreviation for the change change type that gives a card a target.
  * Stipulations represent limitations on target choices.
  * Accepts a target pattern which is converted into stipulations.
  */
@@ -52,12 +53,8 @@ public final class Target extends EffectChange {
     }
 
     // Targeting explicitly one card is a "MultiTarget" because effects could theoretically raise the number of targets, which wouldn't hold them to targeting different things.
-    public static Target of(List<TargetType> stipulations) {
-        return Target.of(EffectChangeType.MultiTarget, stipulations, VariableGameNum.ONE());
-    }
-
-    public static Target of(TargetType stipulations) {
-        return Target.of(List.of(stipulations));
+    public static Target of(TargetType... stipulations) {
+        return Target.of(EffectChangeType.MultiTarget, Arrays.asList(stipulations), VariableGameNum.ONE());
     }
 
     /** If you want a random target with multiple targets, or conditions, use "of" or "conditional" instead. */

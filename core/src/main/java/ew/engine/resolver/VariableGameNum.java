@@ -110,7 +110,7 @@ public class VariableGameNum {
         return Variable(0, type, 0, ZERO(), Num(99));
     }
 
-    /** When X has been defined before in the same effect, use this instead of defining X again. */
+    /** When X has been defined before in the same change, use this instead of defining X again. */
     public static VariableGameNum PreviousX() {
         return new VariableGameNum(0, VariableNumType.PreviousX, null, null, null);
     }
@@ -123,7 +123,7 @@ public class VariableGameNum {
         return new VariableGameNum(0, VariableNumType.HalvedRoundedUp, PreviousX(), null, null);
     }
 
-    /** When ? has been defined before in the same effect, use this instead of defining X again. */
+    /** When ? has been defined before in the same change, use this instead of defining X again. */
     public static VariableGameNum PreviousQ() {
         return new VariableGameNum(0, VariableNumType.PreviousQ, null, null, null);
     }
@@ -185,14 +185,14 @@ public class VariableGameNum {
     public int getBaseValue() { return baseValue; }
 
     public int getValue(Engine e,
-                        ControllerInstance chooser,
+                        Controller chooser,
                         ImmutableEffectStipulationObject effectUsing,
                         List<ContinuousInstance> activeContinuous) {
         return getValue(e, chooser, effectUsing, List.of(), activeContinuous, true);
     }
 
     public int getValue(Engine e,
-                        ControllerInstance chooser,
+                        Controller chooser,
                         ImmutableEffectStipulationObject effectUsing,
                         LivingObject target,
                         List<ContinuousInstance> activeContinuous) {
@@ -200,21 +200,21 @@ public class VariableGameNum {
     }
 
     public int getValue(Engine e,
-                         ControllerInstance chooser,
-                         ImmutableEffectStipulationObject effectUsing,
-                         List<LivingObject> target, // May be empty
-                         List<ContinuousInstance> activeContinuous) {
+                        Controller chooser,
+                        ImmutableEffectStipulationObject effectUsing,
+                        List<LivingObject> target, // May be empty
+                        List<ContinuousInstance> activeContinuous) {
         return getValue(e, chooser, effectUsing, target, activeContinuous, true);
     }
 
     /// Returns the chooser's single choice from the {@code List<Integer>}
     private static int getNum(Controller chooser, List<Integer> choices) {
-        return chooser.addNumChoice(List.of(choices.stream().map(Chooseable.Num::new).toList())).getFirst().num();
+        return chooser.setChoice(Chooseable.Num.class, List.of(choices.stream().map(Chooseable.Num::new).toList())).getFirst().num();
     }
 
     /// Returns the sum of the chooser's given choices
     private static List<Integer> getNumFrom(Controller chooser, List<List<Integer>> choices) {
-        return chooser.addNumChoice(choices.stream().map(l -> l.stream().map(Chooseable.Num::new).toList()).toList())
+        return chooser.setChoice(Chooseable.Num.class, choices.stream().map(l -> l.stream().map(Chooseable.Num::new).toList()).toList())
             .stream().map(Chooseable.Num::num).toList();
     }
 
@@ -228,11 +228,11 @@ public class VariableGameNum {
      * @param chooser should be null for effects which shouldn't be chosen.
      */
     private int getValue(Engine e,
-                        ControllerInstance chooser,
-                        ImmutableEffectStipulationObject effectUsing,
-                        List<LivingObject> target, // May be empty
-                        List<ContinuousInstance> activeContinuous,
-                        boolean f) {
+                         Controller chooser,
+                         ImmutableEffectStipulationObject effectUsing,
+                         List<LivingObject> target, // May be empty
+                         List<ContinuousInstance> activeContinuous,
+                         boolean f) {
         GameState state = e.state;
         final LivingObject user = effectUsing.getUser();
         final EffectChangeInstance change = effectUsing.getEffectChangeFrom(); // May be null, meaning it's a condition.
@@ -247,7 +247,7 @@ public class VariableGameNum {
             }
 
             case RandomNum ->
-                v = baseValue + getNum(new RandomControllerInstance(chooser, e.random), getRange(
+                v = baseValue + getNum(new RandomControllerInstance(chooser.getRoom(), chooser.getCommander(), e.random), getRange(
                         min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         null)); // Since it's a list of size 1, getFirst() is fine.
@@ -316,7 +316,7 @@ public class VariableGameNum {
             case PreviousQ -> v = user.getQ();
 
 
-            // *Declaring* is an effect change type that must be used beforehand.
+            // *Declaring* is an change change type that must be used beforehand.
             case DeclaredNum -> {
                 v = user.getDeclaredNum();
             }
@@ -395,7 +395,7 @@ public class VariableGameNum {
 
         // --- Editing the number based on activeContinuous ---
         if (!f) { // Doesn't edit checks for min/max/modifier
-            // If the effect is dealing damage
+            // If the change is dealing damage
             if (List.of(EffectChangeType.Damage, EffectChangeType.DamageAll).contains(change.getTypeInstance())) {
                 // From an action
                 if (effectUsing.getEffectFrom().getTypeInstance() == EffectType.Action) {

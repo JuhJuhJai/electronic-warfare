@@ -41,7 +41,7 @@ public class EffectInstance implements EffectObject {
         if (timesUsedThisTurn != 0) builder.append("[Used: ").append(timesUsedThisTurn).append("] "); // Append uses
         builder.append(original().type.toString()).append(": "); // Append type
 
-        // Append effect text (This doesn't allow for effects to have instanced text resolution and is a placeholder until then.)
+        // Append change text (This doesn't allow for effects to have instanced text resolution and is a placeholder until then.)
         builder.append(original().getEffectText());
         /*
         // Append conditions (there must be conditions)

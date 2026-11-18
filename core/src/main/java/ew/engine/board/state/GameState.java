@@ -18,6 +18,7 @@ import ew.engine.resolver.log.GameEvent;
 import ew.playerData.CardStored;
 import ew.playerData.Commander;
 import ew.playerData.Deck;
+import ew.server.controller.Chooseable;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -34,7 +35,7 @@ public final class GameState {
 
     /// gamestate is 0, commander 1 is 1, commander 2 is 2
     public final AtomicInteger nextLivingID = new AtomicInteger(1);
-    /// No effect can be ID 0.
+    /// No change can be ID 0.
     public final AtomicInteger nextEffectID = new AtomicInteger(1);
     /// No card can be Priority 0.
     public final AtomicInteger nextPriority = new AtomicInteger(1);
@@ -54,16 +55,16 @@ public final class GameState {
     List<Phase> phaseOrderInstance = new ArrayList<>(originalPhaseOrder); // phases can be added, so this is instanced
 
     /** Who receives the FIRST Opportunity to Play this turn; alternates each turn (CR6.2.1). */
-    public SideID firstOpportunity = SideID.ONE;
+    public CommanderInstance firstOpportunity;
     /** Who currently holds the Opportunity to Play during Build (CR8). */
-    public SideID opportunityHolder = SideID.NEUTRAL;
+    public CommanderInstance opportunityHolder;
     /** The current commander with a choice to do something in a Trigger Chain. Changes with each selection. */
-    public SideID triggerOpportunity; // Resets to the player who has the first opportunity
-    public SideID firstTriggerOpportunity = SideID.ONE; // There's a world where this is different from firstOpportunity.
+    public CommanderInstance triggerOpportunity; // Resets to the player who has the first opportunity
+    public CommanderInstance firstTriggerOpportunity; // There's a world where this is different from firstOpportunity.
     /** Who passed first in the final consecutive passes; picks the first lane in Combat (CR10.1.1). */
-    public SideID firstToPass = SideID.NEUTRAL;
-    public SideID winner = SideID.NEUTRAL;
-    /** What's JUST HAPPENED in the gamestate, as a list of effect changes. Applies for Triggers.
+    public CommanderInstance firstToPass = null;
+    public CommanderInstance winner = null;
+    /** What's JUST HAPPENED in the gamestate, as a list of change changes. Applies for Triggers.
      * Simultaneous Effects are put into the same list. */
     List<List<GameEvent>> justHappened;
     /** Stores effectChange that last for an amount of time. This may  */
@@ -72,12 +73,12 @@ public final class GameState {
     // For Combat substate (selected/resolved lanes, action lists). Null while it's not the combat phase.
     public Integer selectedLane;
     List<Integer> resolvedLanes;
-    List<EffectInstance> playerOneRemainingActionList;
-    List<EffectInstance> playerTwoRemainingActionList;
-    List<EffectInstance> playerOneChosenActionList;
-    List<EffectInstance> playerTwoChosenActionList;
+    List<Chooseable.GameChoice> playerOneRemainingActionList;
+    List<Chooseable.GameChoice> playerTwoRemainingActionList;
+    List<Chooseable.GameChoice> playerOneChosenActionList;
+    List<Chooseable.GameChoice> playerTwoChosenActionList;
 
-    /** Most effects can't be used between the cost and effect of another effect, except triggers that unshroud and Continuous effects.*/
+    /** Most effects can't be used between the cost and change of another change, except triggers that unshroud and Continuous effects.*/
     public boolean isBetweenEffects = false;
     public boolean isInTriggerChain = false;
 
@@ -98,6 +99,11 @@ public final class GameState {
             }
         }
         field = new Field(nextLivingID);
+
+        this.firstOpportunity = playerOne;
+        this.opportunityHolder = playerOne;
+        this.triggerOpportunity = playerOne;
+        this.firstTriggerOpportunity = playerOne;
     }
 
     /// Returns commander 1 given 0, and commander 2 given 1.
@@ -106,10 +112,10 @@ public final class GameState {
     public CommanderInstance getCommander(SideID id) { if (id == SideID.ONE) return playerOne; if (id == SideID.TWO) return playerTwo;
         else throw new IllegalArgumentException("Invalid SideID (" + id + ") for getCommander."); }
     public List<Integer> getResolvedLanes() { return resolvedLanes; }
-    public List<EffectInstance> getPlayerOneRemainingActionList() { return playerOneRemainingActionList; }
-    public List<EffectInstance> getPlayerTwoRemainingActionList() { return playerTwoRemainingActionList; }
-    public List<EffectInstance> getPlayerOneChosenActionList() { return playerOneChosenActionList; }
-    public List<EffectInstance> getPlayerTwoChosenActionList() { return playerTwoChosenActionList; }
+    public List<Chooseable.GameChoice> getPlayerOneRemainingActionList() { return playerOneRemainingActionList; }
+    public List<Chooseable.GameChoice> getPlayerTwoRemainingActionList() { return playerTwoRemainingActionList; }
+    public List<Chooseable.GameChoice> getPlayerOneChosenActionList() { return playerOneChosenActionList; }
+    public List<Chooseable.GameChoice> getPlayerTwoChosenActionList() { return playerTwoChosenActionList; }
 
     public List<Phase> getPhaseOrderInstance()   { return phaseOrderInstance; }
     public List<List<GameEvent>> getJustHappened() { return justHappened; }
@@ -120,12 +126,12 @@ public final class GameState {
     public AtomicInteger getPriority() { return nextPriority; }
     public List<GameResult> getGameResult() { return gameResult; }
 
-    public void setWinner(SideID winner)        { this.winner = winner; }
+    public void setWinner(CommanderInstance winner)        { this.winner = winner; }
     public void setSelectedLane(int laneSelection) { this.selectedLane = laneSelection; }
     public void setResolvedLanes(List<Integer> lanes) { this.resolvedLanes = lanes; }
     public void addResolvedLane(int lane) { this.resolvedLanes.add(lane); }
-    public void setPlayerOneRemainingActionList(List<EffectInstance> actionList) { this.playerOneRemainingActionList = actionList; }
-    public void setPlayerTwoRemainingActionList(List<EffectInstance> actionList) { this.playerTwoRemainingActionList = actionList; }
+    public void setPlayerOneRemainingActionList(List<Chooseable.GameChoice> actionList) { this.playerOneRemainingActionList = actionList; }
+    public void setPlayerTwoRemainingActionList(List<Chooseable.GameChoice> actionList) { this.playerTwoRemainingActionList = actionList; }
     /** Removes the first action from both player's action lists and adds it to the history of the action lists. */
     public void removeOneAction() {
         if (!playerOneRemainingActionList.isEmpty()) {
@@ -211,7 +217,7 @@ public final class GameState {
         for (EffectInstance effect : getInstancedEffects()) {
             if (effect.getEffectID() == effectID) return effect;
         }
-        throw new IllegalArgumentException("No effect has ID: " + effectID);
+        throw new IllegalArgumentException("No change has ID: " + effectID);
     }
     public List<EffectInstance> getInstancedEffects() {
         return getLivingObjects().stream()
@@ -287,7 +293,7 @@ public final class GameState {
 
     /**
      * Throws an exception if any of the following are true:
-     * 1. More than 2 of the same livingObject or effect exist (have the same instanceID)
+     * 1. More than 2 of the same livingObject or change exist (have the same instanceID)
      * 2. More than 2 LivingObject have the same priority
      * 3. More than 2 cards are in a zonePlacedOn or 2 cards are in a zonePlacedOn and aren't a rider / rode pair
      * 4. A card's attribute is "None"
@@ -311,7 +317,7 @@ public final class GameState {
             HashMap<Integer, Boolean> checkedEffects = new HashMap<>();
             for (EffectInstance check : getInstancedEffects()) {
                 if (checkedEffects.containsKey(check.getEffectID()))
-                    throw new IllegalStateException("InstanceID of " + check + " conflicts with another effect.");
+                    throw new IllegalStateException("InstanceID of " + check + " conflicts with another change.");
                 checkedEffects.put(check.getEffectID(), true);
             }
         }

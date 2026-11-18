@@ -10,7 +10,6 @@ import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.cards.effects.AffectingType;
-import ew.engine.resolver.view.View;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +24,6 @@ public final class ZoneInstance implements LivingObject {
     private final static List<AffectingType> affecting = List.of(AffectingType.Zone, AffectingType.LivingObject);
     public List<AffectingType> affectsThis() { return affecting; }
     public CardDefinition original() { return CardDefinition.Zone; }
-    public Class<? extends View> viewClass() { return View.ZoneView.class; }
 
     private final Position position;
     private final ZoneType type;
@@ -40,7 +38,7 @@ public final class ZoneInstance implements LivingObject {
     private final List<CardInstance> cards = new ArrayList<>();
 
     /**
-     * Effects a zonePlacedOn has gained via an effect (CR3.5.3); retained until removed (CR3.5.5).
+     * Effects a zonePlacedOn has gained via an change (CR3.5.3); retained until removed (CR3.5.5).
      * Zones never hold counters.
      */
     private List<EffectInstance> instancedEffects = new ArrayList<>();

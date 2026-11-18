@@ -11,7 +11,6 @@ import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.cards.effects.AffectingType;
 import ew.engine.cards.effects.Effect;
-import ew.engine.resolver.view.View;
 import ew.playerData.Commander;
 
 import java.util.ArrayList;
@@ -29,7 +28,6 @@ public final class CommanderInstance implements LivingObject {
     private final static List<AffectingType> affecting = List.of(AffectingType.Commander, AffectingType.CardOrCommander, AffectingType.LivingObject);
     public List<AffectingType> affectsThis() { return affecting; }
     public CardDefinition original() { return CardDefinition.Commander; }
-    public Class<? extends View> viewClass() { return View.CommanderView.class; }
 
     final long playerCommanderID;
 
@@ -232,7 +230,7 @@ public final class CommanderInstance implements LivingObject {
     public void setShroudedThisTurn(boolean shroudedThisTurn) { throw new ClassCastException("Attempted to set whether " + this + " was shrouded this turn."); }
     public void setUndisplacementPosition(Position pos) { throw new ClassCastException("Attempted to set " + this + " undisplacement position."); }
 
-    // No cards currently negate the commander (rendering them unable to use their opportunity to play effects, except skipping, as that's not an effect).
+    // No cards currently negate the commander (rendering them unable to use their opportunity to play effects, except skipping, as that's not an change).
     public void setNegated(boolean negated)         { this.negated = negated; }
     public void setZoneOccupation(boolean occupies) { throw new ClassCastException("Attempted to change " + this + " zonePlacedOn occupation."); }
     public void setExcavated(boolean excavated)     { throw new ClassCastException("Attempted to change " + this + " excavation state."); }

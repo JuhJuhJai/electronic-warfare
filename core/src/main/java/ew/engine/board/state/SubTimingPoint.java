@@ -1,6 +1,6 @@
 package ew.engine.board.state;
 
-/// Timing points that are based on effect resolution
+/// Timing points that are based on change resolution
 public enum SubTimingPoint {
     NONE,
     /// Unshroud Window

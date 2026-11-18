@@ -1,7 +1,7 @@
 package ew.engine.cards.effects;
 
 /**
- * Lists effect conditions that are able to be checked on a card.
+ * Lists change conditions that are able to be checked on a card.
  */
 public enum ConditionType {
     MinMaterial,
@@ -51,35 +51,16 @@ public enum ConditionType {
     /// Where things such as Excavation and Targeting are reset.
     EndOfResolution,
 
-    CardDestroyed,
-    CardDiscarded,
-    CardDisplaced,
-
-    CardDestroyedOrDiscarded,
-    CardDestroyedExceptByAttack,
-    CardDestroyedExceptByAttackOrDiscarded,
-    CardDestroyedExceptByOpponent,
-
-    // Below are true for effects that just occurred (on the justHappened or lastSimultaneous depending on what's looking)
-    CardPlaced,
-    CardUnshrouded,
-    CardActivated,
-    CardTriggered,
-    CardActed,
-
-    CardRestored,
-    CardDamaged,
-
-    // Below are conditions which are used by cards that must be placed by an effect
+    // Below are conditions which are used by cards that must be placed by an change
     // Checks for a combination of material available that equals the strength.
     MaterialAvailable,
     CountersAvailable,
     HealthAvailable,
 
-    /// Only for EffectDuration. Always returns false.
-    FALSE,
-    /// Only for EffectDuration. Always returns true.
-    TRUE,
+    /// Only for FOREVER EffectDuration. Always returns false.
+    NOT_MET,
+    /// Only for INSTANT EffectDuration. Always returns true.
+    ALWAYS_MET,
 
     /// The strength determines which value of choice is needed.
     Choice,

@@ -32,7 +32,6 @@ public final class CardInstance implements LivingObject {
     private final static List<AffectingType> affecting = List.of(AffectingType.Card, AffectingType.CardOrCommander, AffectingType.LivingObject);
     public List<AffectingType> affectsThis() { return affecting; }
     public CardDefinition original() { return original; }
-    public Class<? extends View> viewClass() { return View.CardView.class; }
 
     final CardDefinition original;
     final CardModifier modifier; // for displaying the card
@@ -66,13 +65,13 @@ public final class CardInstance implements LivingObject {
     boolean isSearched = false;
     boolean isDecisiveInstance;
     boolean isTokenInstance;
-    List<Integer> usedByEffectID;
+    List<Integer> usedByEffectID = null;
 
     List<TargetInstance> target = new ArrayList<>();
     int Xvariable = 0;
     int Qvariable = 0;
     int declaredNum = 0;
-    String declaredName = ""; // x = cardID associated with declared name in CardDefinition
+    String declaredName = null; // x = cardID associated with declared name in CardDefinition
     int declaredLane = 0;
     CardAttribute declaredAttribute = null;
     Pile declaredPile = null;

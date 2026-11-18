@@ -4,7 +4,7 @@ import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
 
-import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -47,7 +47,7 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
         }
         else builder.append(" on the GameState");
-        if (duration.getTicksOn().get(0).getType() != ConditionType.TRUE) { // Then it has a duration
+        if (duration.getTicksOn().get(0).getType() != ConditionType.ALWAYS_MET) { // Then it has a duration
             builder.append(" for ").append(duration);
         }
         return builder.toString();
@@ -120,8 +120,54 @@ public class EffectChange implements hasOriginal, isOriginal {
             VariableGameNum.Num(1), VariableGameNum.Num(maxChoice)));
     }
 
+    /// Returns a {@code DamageAll} with the {@code TargetType.Target},
+    /// so that if your action has more than 1 target, all of them are damaged.
     public static EffectChange DamageTarget(int damage) {
-        return of(EffectChangeType.Damage, TargetType.Target, damage);
+        return of(EffectChangeType.DamageAll, TargetType.Target, damage);
+    }
+    /// Using commander pats
+    public static EffectChange PayMaterial(int pay) {
+        return of(EffectChangeType.PayMaterial, TargetType.UsingCommander, pay);
+    }
+    /// Excavates the given number of cards from the deck for the using commander
+    /// until the end of the last resolution.
+    // So when implementing excavate, when it targets a commander, it must do a recursive change to
+    // do the effect on cards from the top of the deck equal to strength. OR, I can edit the choice creation
+    // to give me that list of cards, which is probably better.
+    public static EffectChange Excavate(List<Condition> conditions, EffectChangeType excavationType,
+                                        TargetType commanderTarget, int excavate) {
+        return conditional(conditions, excavationType, commanderTarget, excavate,
+            EffectDuration.of(
+                // Ends early if the target leaves the deck
+                List.of(Condition.of(ConditionType.MinThings,
+                    List.of(TargetType.ThisDurationTarget, TargetType.CardsInDeck), 1)),
+                // Ends at end of resolution
+                Condition.of(ConditionType.EndOfResolution, TargetType.Gamestate, 1), 1)
+        );
+    }
+    /// Excavates from using commander and allowing adding conditions to the excavation
+    public static EffectChange Excavate(List<Condition> conditions, int excavate) {
+        return Excavate(conditions, EffectChangeType.Excavate, TargetType.UsingCommander, excavate);
+    }
+    /// Excavates from the given commander target (Excavation chooses 1 available, to do both commanders, do excavate both)
+    public static EffectChange Excavate(TargetType commanderTarget, int excavate) {
+        return Excavate(List.of(), EffectChangeType.Excavate, commanderTarget, excavate);
+    }
+    /// Excavates from using commander
+    public static EffectChange Excavate(int excavate) {
+        return Excavate(List.of(), EffectChangeType.Excavate, TargetType.UsingCommander, 1);
+    }
+    /// Searches 1 of the given target until the end of the last resolution.
+    /// Adds the targetType of the target being in the deck.
+    public static EffectChange Search(TargetType... target) {
+        return duration(EffectChangeType.Search, Stream.of(List.of(TargetType.CardsInDeck, TargetType.CardsYouUse),
+            Arrays.asList(target)).flatMap(List::stream).toList(), 1,
+            EffectDuration.of(
+                // Ends early if the target leaves the deck
+                List.of(Condition.of(ConditionType.MinThings,
+                    List.of(TargetType.ThisDurationTarget, TargetType.CardsInDeck), 1)),
+                // Ends at end of resolution
+                Condition.of(ConditionType.EndOfResolution, TargetType.Gamestate, 1), 1));
     }
 
     public static EffectChange of(EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
@@ -235,7 +281,7 @@ public class EffectChange implements hasOriginal, isOriginal {
     }
 
     /**
-     * While every other effectChange factory automatically adds conditions to the given effect
+     * While every other effectChange factory automatically adds conditions to the given change
      * that must be true for the change to resolve, this constructor does not.
      * You can still get the base condition using the public getChangeCondition.
      */
@@ -246,7 +292,7 @@ public class EffectChange implements hasOriginal, isOriginal {
     /**
      * Returns a List of base condition that an effectChangeType must meet to resolve.
      * Allows card description to be much less verbose, and prevents mistakes in
-     * identifying effect conditions from its changes, over and over.
+     * identifying change conditions from its changes, over and over.
      */
     public static List<Condition> getChangeCondition(EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
         final VariableGameNum minStrength = VariableGameNum.MinCopy(strength);

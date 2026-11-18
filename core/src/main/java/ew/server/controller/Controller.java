@@ -8,11 +8,11 @@ import java.util.List;
 
 /// Class for any arbitrary controller.
 public interface Controller {
-    public Commander getCommander();
-    public Room getRoom();
-    public int getEffectTime();
-    public int getPhaseTime();
-    public WaitType getWaitType();
+    Commander getCommander();
+    Room getRoom();
+    int getEffectTime();
+    int getPhaseTime();
+    WaitType getWaitType();
 
     void setMaxEffectTime(int effectTime);
     void setMaxPhaseTime(int phaseTime);
@@ -20,7 +20,7 @@ public interface Controller {
     List<List<? extends Chooseable>> getPossibleChoices();
 
     /// Used by the server to deliver choices to a controller.
-    public void deliverChoice(List<Integer> choice);
+    void deliverChoice(List<Integer> choice);
 
     /// Given one type of choice, returns what is chosen.
     ///

@@ -2,11 +2,11 @@ package ew.engine.resolver.info;
 
 import ew.engine.board.LivingObject;
 import ew.engine.board.Position;
-import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.CounterType;
+import ew.engine.board.effectInstance.EffectObject;
 import ew.engine.board.state.MainTimingPoint;
 import ew.engine.board.state.SubTimingPoint;
 import ew.engine.board.zoneInstance.ZoneInstance;
@@ -90,11 +90,13 @@ public sealed interface EventInfo {
     record FailedUse() implements EventInfo { }
     record NotUsed() implements EventInfo { }
     record Pass() implements EventInfo { }
+    record OptionalDeclined() implements EventInfo { }
     record MaxResolutionReached(int resolutionNum) implements EventInfo { }
+    record CommanderUsing(CommanderInstance commander) implements EventInfo { }
 
     // --- Used by the state to signify it's by the state ---
     record collectionGain(CommanderInstance target) implements EventInfo { }
-    record SetOpportunity(SideID newOpportunityHolder) implements EventInfo { }
+    record setOpportunity(CommanderInstance newOpportunityHolder) implements EventInfo { }
     record flameHalved(LivingObject target) implements EventInfo { }
     record etherealDouble(LivingObject target) implements EventInfo { }
     record etherealDisplace(CardInstance target) implements EventInfo { }
@@ -106,10 +108,12 @@ public sealed interface EventInfo {
 
     // --- Event Info ---
     record None() implements EventInfo { }
+    record AndInfo(List<EventInfo> additional, EventInfo payload) implements EventInfo { }
     record Strength(int strength) implements EventInfo { }
     record OnTarget(Target target, EventInfo payload) implements EventInfo { }
     record Target(LivingObject object) implements EventInfo { }
     record Targets(List<Target> targets) implements EventInfo { }
+    record EffectReference(EffectObject reference) implements EventInfo { }
     record CounterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) implements EventInfo { }
     /// @param loss true if this is a "loss" by a rule, false if this was a willing removal.
     record CounterRemoved(CounterType type, int originalNumOfCounter, int newNumOfCounter, boolean loss) implements EventInfo { }

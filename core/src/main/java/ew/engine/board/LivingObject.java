@@ -1,18 +1,16 @@
 package ew.engine.board;
 
-import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.*;
 import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.cards.effects.AffectingType;
-import ew.engine.resolver.view.Viewable;
 
 import java.util.List;
 
 /** Implemented by CardInstance, CommanderInstance, and ZoneInstance. */
-public interface LivingObject extends Viewable {
+public interface LivingObject {
     /** True if any counter in the list matches with a counterType of the obj */
     default boolean hasCounter(List<CounterType> counters) {
         return !counters.stream().filter(getCounters()::contains).toList().isEmpty(); }
@@ -73,7 +71,7 @@ public interface LivingObject extends Viewable {
     boolean isOccupying();
     List<Integer> getUsedByEffectID();
 
-    /// Doesn't have any effect on the game. Is primarily for tokens.
+    /// Doesn't have any change on the game. Is primarily for tokens.
     void setInstancedPlaceCost(EffectInstance newPlaceCost);
     void setInstancedEffects(List<EffectInstance> newEffects);
     void setTypeInstance(CardType newType);

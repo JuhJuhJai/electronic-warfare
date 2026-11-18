@@ -19,6 +19,7 @@ import ew.engine.resolver.info.EventInfo;
 import ew.engine.resolver.log.GameEvent;
 import ew.engine.resolver.log.Log;
 import ew.playerData.CardModifier;
+import ew.server.controller.Chooseable;
 
 import java.util.List;
 
@@ -40,7 +41,8 @@ public sealed interface View {
     }
 
     record StateView(boolean gameGoing, int turn, Phase phase, MainTimingPoint mainTimingPoint, boolean isBetweenEffects, boolean isInTriggerChain,
-                     SideID winner, SideID firstOpportunity, SideID opportunityHolder, SideID firstTriggerOpportunity, SideID triggerOpportunity, SideID firstToPass,
+                     CommanderInstance winner, CommanderInstance firstOpportunity, CommanderInstance opportunityHolder,
+                     CommanderInstance firstTriggerOpportunity, CommanderInstance triggerOpportunity, CommanderInstance firstToPass,
                      List<List<GameEventView>> justHappened, List<DurationView> activeDuration,
                      int selectedLane, List<Integer> resolvedLanes,
                      List<EffectInstanceView> playerOneRevealedActionList,
@@ -167,16 +169,30 @@ public sealed interface View {
         }
     }
 
-    record EffectInstanceView(int effectID, EffectType type, String view, List<ConditionView> conditions,
+    record EffectInstanceView(int effectID, EffectType type, String view,
+                              EventInfoView info,
+                              List<ConditionView> conditions,
                               List<EffectChangeView> cost, List<EffectChangeView> effect) implements View {
         public EffectInstanceView(EffectInstance check) {
             this(
                 check.getEffectID(),
                 check.getTypeInstance(),
                 check.toString(),
+                new EventInfoView(new EventInfo.None(), true),
                 check.getInstanceConditions().stream().map(ConditionView::new).toList(),
                 check.getInstanceCost().stream().map(EffectChangeView::new).toList(),
                 check.getInstanceEffectChanges().stream().map(EffectChangeView::new).toList()
+            );
+        }
+        public EffectInstanceView(Chooseable.GameChoice check) {
+            this(
+                check.effect().getEffectID(),
+                check.effect().getTypeInstance(),
+                check.toString(),
+                new EventInfoView(check.info(), true),
+                check.effect().getInstanceConditions().stream().map(ConditionView::new).toList(),
+                check.effect().getInstanceCost().stream().map(EffectChangeView::new).toList(),
+                check.effect().getInstanceEffectChanges().stream().map(EffectChangeView::new).toList()
             );
         }
     }

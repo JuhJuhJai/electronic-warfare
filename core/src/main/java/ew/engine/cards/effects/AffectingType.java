@@ -9,7 +9,7 @@ import static ew.engine.cards.effects.EffectChangeType.*;
 /**
  * <p>Given to an EffectChangeType, determines which effects affect the given type.
  * <p>Because I didn't want the EffectChangeType page to look incredibly ugly, or to use a function on ordinal,
- * this stores the list of what each effect affects themselves.
+ * this stores the list of what each change affects themselves.
  * @implNote EffectChangeType which don't ever have a duration don't need to be here. AffectingType checking
  * is only done to determine the specific thing a continuous affects about a LivingObject (or the state), and
  * doesn't affect TargetType.
@@ -55,8 +55,7 @@ public enum AffectingType {
     EffectInstance(Arrays.asList(
         Negate,
         NegateOneEffect,
-        ExcavateAddSiGNLtoExcavatedCardBeforeShuffle,
-        TriggerCanBeUsedInHand, // Since there's no target type for effect (this is the targetType), "Triggers" must be stated.
+        TriggerCanBeUsedInHand, // Since there's no target type for change (this is the targetType), "Triggers" must be stated.
         ActivatableCanBeUsedInHand,
         WhileDestroyedActivatableAlsoUsableWhileDiscarded,
         RemoveNonMaterialPlacementRequirement,
@@ -74,6 +73,7 @@ public enum AffectingType {
         IncreaseAttackDamage,
         EditOpenMindTokenToBeForAnyToken,
         ExcavateMore,
+        ExcavateAddSiGNLtoExcavatedCardBeforeShuffle,
         YouWouldNegateACardAddThisCardToHand,
         CardYouControlWouldBeNegatedDestroyThisCard,
         HalveDamageOnThis

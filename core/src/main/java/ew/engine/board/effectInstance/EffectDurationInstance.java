@@ -32,7 +32,7 @@ public final class EffectDurationInstance implements EffectStipulationObject {
     }
 
     public String toString() {
-        if (ticksInstance.getFirst().typeInstance == ConditionType.TRUE) return "";
+        if (ticksInstance.getFirst().typeInstance == ConditionType.ALWAYS_MET) return "";
         StringBuilder builder = new StringBuilder();
 
         builder.append("Ticks [").append(strengthInstance).append("] ");

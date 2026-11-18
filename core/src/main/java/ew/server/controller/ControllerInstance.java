@@ -22,7 +22,7 @@ public class ControllerInstance implements Controller {
     // Some choices may be sequential and unrelated, in which case the
     volatile List<List<? extends Chooseable>> nextChoice;
     WaitType waitType = WaitType.None;
-    int effectTime = 0; // Set by the match for the length the controller can take on one specific effect
+    int effectTime = 0; // Set by the match for the length the controller can take on one specific change
     int phaseTime = 0; // Set by the match for the length the controller can take during one entire phase
     final Commander commander;
     final Room room;
@@ -73,7 +73,7 @@ public class ControllerInstance implements Controller {
                     !a.info().has(EventInfo.Pass.class);
                 case Chooseable.GameChoiceChange a ->
                     // If it's not a target change
-                    a.effect.getTypeInstance().getSimultType() != SimultType.Target;
+                    a.change().getTypeInstance().getSimultType() != SimultType.Target;
             })
                 changes.set(i, availableChoices.get(i).getFirst()); // Save the choice
         }
@@ -143,14 +143,16 @@ public class ControllerInstance implements Controller {
                 for (int i = 0; i < nextChoice.size(); i++) {
                     if (!nextChoice.get(i).isEmpty()) {
                         boolean found = false;
+                        // Attempt to find a pass choice
                         for (int b = 0; b < nextChoice.get(i).size(); b++) {
                             if (nextChoice.get(i).get(b) instanceof Chooseable.GameChoiceChange c
-                            && c.choiceInfo.has(EventInfo.Pass.class)) {
+                            && c.info().has(EventInfo.Pass.class)) {
                                 choices.add(b);
                                 found = true;
                                 break;
                             }
                         }
+                        // Otherwise make it a failed use
                         if (!found) {
                             nextChoice.set(i, List.of(Chooseable.GameChoice.FAILED_USE()));
                             choices.add(0);
@@ -161,8 +163,8 @@ public class ControllerInstance implements Controller {
             }
             // Changes cannot be passed.
             case Chooseable.GameChoiceChange a -> {
-                nextChoice = List.of(List.of(new Chooseable.GameChoiceChange(new ImmutableEffectChangeInstance(a.effect),
-                    Info.AndInfo(List.of(Info.FailedUse()), a.choiceInfo))));
+                nextChoice = List.of(List.of(new Chooseable.GameChoiceChange(new ImmutableEffectChangeInstance(a.change()),
+                    Info.AndInfo(List.of(Info.FailedUse()), a.info()))));
                 return List.of(0);
             }
             default -> throw new IllegalArgumentException("How did we get here?");

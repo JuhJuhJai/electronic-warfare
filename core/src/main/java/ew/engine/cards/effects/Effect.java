@@ -19,7 +19,7 @@ public class Effect implements hasOriginal, isOriginal {
     final boolean usableBetweenEffects;
     final boolean optional;
     /// Refers to the effects in the order they were created.
-    /// The exact same effect, copied, has a different originalID.
+    /// The exact same change, copied, has a different originalID.
     final int originalID;
 
     public List<Condition> getConditions() { return conditions; }
@@ -51,12 +51,12 @@ public class Effect implements hasOriginal, isOriginal {
         this.effect = effect;
     }
 
-    // There's a world where there's placeCost with multiple effects,
+    // There's a world where there's placeCost with multiple effects, where it's optional,
     // and where usableWhileShrouded is true (meaning it actually does occur on a shrouded placement)
     /** The selfPlacementEffect must be added manually. */
     public static Effect PLACE_COST(String effectText, boolean optional, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
         if (effect.stream().noneMatch(e -> e.getType() == EffectChangeType.selfPlacementEffect))
-            throw new IllegalArgumentException("Place cost (" + effectText + ") doesn't have the selfPlacementEffect as an effect.");
+            throw new IllegalArgumentException("Place cost (" + effectText + ") doesn't have the selfPlacementEffect as an change.");
         return new Effect(effectText, optional, usableWhileShrouded, true, EffectType.PlaceCost, conditions, cost, effect);
     }
 
@@ -91,9 +91,10 @@ public class Effect implements hasOriginal, isOriginal {
         return PLACE_COST(type, effectText, List.of(), cost);
     }
 
-    /** Abbreviation for PLACE_COST that generates effect text. */
+    /** Abbreviation for PLACE_COST that generates change text. */
     public static Effect BASIC_MATERIAL(CardType type, int placeMaterialCost) {
-        if (!(type == CardType.ATTACK || type == CardType.PRODUCTION)) throw new IllegalArgumentException("Invalid card type (" + type + ") for Basic Material Cost.");
+        if (!(type == CardType.ATTACK || type == CardType.PRODUCTION))
+            throw new IllegalArgumentException("Invalid card type (" + type + ") for Basic Material Cost.");
         return PLACE_COST(type, placeMaterialCost + " Material",
             List.of(
                 EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, placeMaterialCost)
@@ -101,20 +102,20 @@ public class Effect implements hasOriginal, isOriginal {
         );
     }
 
-    /** A token has no cost, usually. The cost, still, if any, is paid in the effect that makes the token. */
+    /** A token has no cost, usually. The cost, still, if any, is paid in the change that makes the token. */
     public static Effect TOKEN_COST() {
         return PLACE_COST("", List.of(), List.of());
     }
 
     /**
-     * Abbreviation for PLACE_COST designed for cards that must be placed by an effect which uses cards
+     * Abbreviation for PLACE_COST designed for cards that must be placed by a change which uses cards
      * and follow the multiple of 3 rule for placement cost. (Displace cards until end of next
      * aftermath whose material cost totals [x] material, then pay [x / 3] material per card used).
      */
     public static Effect RITUAL_COST(CardType type, int materialCostTotal) {
         if (!(type == CardType.ATTACK || type == CardType.PRODUCTION)) throw new IllegalArgumentException("Invalid card type (" + type + ") for Ritual Place Cost.");
         final int paymentPerCard = (materialCostTotal + 1) / 3; // +1 for proper rounding on rituals without an exact multiple of 3 for total cost
-        return PLACE_COST(type, "By an effect that uses cards, displace cards until the end of the next Aftermath Phase " +
+        return PLACE_COST(type, "By an change that uses cards, displace cards until the end of the next Aftermath Phase " +
             "whose material cost totals " + materialCostTotal + " material, then pay " + paymentPerCard + " for each card used.",
             new ArrayList<EffectChange>(List.of(
                 EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced),
@@ -228,8 +229,9 @@ public class Effect implements hasOriginal, isOriginal {
         return FIELD_ACTIVATABLE(effectText, List.of(), cost, effect);
     }
 
+    /// @param mandatory true if the effect is mandatory. Normally, Actions are marked as optional.
     public static Effect ACTION(String effectText, boolean mandatory, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, mandatory, usableWhileShrouded, false, EffectType.Action, conditions, cost, effect);
+        return new Effect(effectText, !mandatory, usableWhileShrouded, false, EffectType.Action, conditions, cost, effect);
     }
 
     public static Effect ACTION(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
@@ -240,16 +242,13 @@ public class Effect implements hasOriginal, isOriginal {
         return Effect.ACTION(effectText, false, conditions, cost, effect);
     }
 
-    // Actions don't always need conditions as the resolver already checks for the base condition of it being the combat phase and their lane being selected, while the card is on the field.
+    // Actions don't always need conditions as the resolver already checks for the base condition
+    // of it being the combat phase and their lane being selected, while the card is on the field.
     public static Effect ACTION(String effectText, List<EffectChange> cost, List<EffectChange> effect) {
         return Effect.ACTION(effectText, List.of(), cost, effect);
     }
 
-    public static Effect ACTION(String effectText, List<EffectChange> effect) {
-        return Effect.ACTION(effectText, List.of(), List.of(), effect);
-    }
-
-    /** Action abbreviation that assumes no stipulations on the pattern and generates effect text. */
+    /** Action abbreviation that assumes no stipulations on the pattern and generates change text. */
     public static Effect ACTION(String actionName, int actionDamage, Boolean[][] pattern) {
         return Effect.ACTION(actionName + " - " + actionDamage + " Damage.",
             List.of(),
@@ -259,7 +258,8 @@ public class Effect implements hasOriginal, isOriginal {
 
 
     public static Effect OPTIONAL_CONTINUOUS(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        if (effect.stream().anyMatch(e -> e.duration.tickNum.getBaseValue() != 0)) throw new IllegalArgumentException("Optional Continuous effect (" + effect + ") doesn't have a duration.");
+        if (effect.stream().anyMatch(e -> e.duration.tickNum.getBaseValue() != 0))
+            throw new IllegalArgumentException("Optional Continuous change (" + effect + ") doesn't have a duration.");
         return new Effect(effectText, true, usableWhileShrouded, true, EffectType.Continuous, conditions, cost, effect);
     }
 
@@ -268,13 +268,16 @@ public class Effect implements hasOriginal, isOriginal {
         return Effect.OPTIONAL_CONTINUOUS(effectText, false, conditions, cost, effect);
     }
 
-    public static Effect OPTIONAL_CONTINUOUS(String effectText, boolean usableWhileShrouded, EffectChange effect) {
-        return Effect.OPTIONAL_CONTINUOUS(effectText, usableWhileShrouded, List.of(Condition.inPosition(TargetType.CardsOnTheField)), List.of(), List.of(effect));
+    public static Effect FIELD_OPTIONAL_CONTINUOUS(String effectText, boolean usableWhileShrouded, int usesPerTurn, EffectChange effect) {
+        return Effect.OPTIONAL_CONTINUOUS(effectText, usableWhileShrouded, List.of(
+            Condition.inPosition(TargetType.CardsOnTheField),
+            Condition.UsesPerTurn(usesPerTurn)), List.of(), List.of(effect));
     }
 
-    public static Effect OPTIONAL_CONTINUOUS(String effectText, EffectChange effect) {
-        return Effect.OPTIONAL_CONTINUOUS(effectText, false, effect);
+    public static Effect FIELD_OPTIONAL_CONTINUOUS(String effectText, int usesPerTurn, EffectChange effect) {
+        return Effect.FIELD_OPTIONAL_CONTINUOUS(effectText, false, usesPerTurn, effect);
     }
+
 
     public static Effect CONSTANT_CONTINUOUS(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
         return new Effect(effectText, false, usableWhileShrouded, true, EffectType.Continuous, conditions, cost, effect);
@@ -302,9 +305,15 @@ public class Effect implements hasOriginal, isOriginal {
         return Effect.CONSTANT_CONTINUOUS(effectText, Condition.inPosition(TargetType.FieldZones), List.of(effect));
     }
 
+    public static Effect FIELD_CONSTANT_CONTINUOUS(String effectText, List<Condition> conditions, EffectChange effect) {
+        return Effect.CONSTANT_CONTINUOUS(effectText,
+            Stream.of(List.of(Condition.inPosition(TargetType.FieldZones)), conditions)
+                .flatMap(List::stream).toList(), List.of(effect));
+    }
+
     public static Effect RIDEABLE(String effectText, List<Condition> conditions, List<EffectChange> cost, List<TargetType> validRideable) {
-        if (!effectText.toLowerCase().contains("rideable:")) // Rideable comes after any conditions on the rideable effect
-            throw new IllegalArgumentException("Rideable effect (" + effectText + ") doesn't contain \"rideable:\"");
+        if (!effectText.toLowerCase().contains("rideable:")) // Rideable comes after any conditions on the rideable change
+            throw new IllegalArgumentException("Rideable change (" + effectText + ") doesn't contain \"rideable:\"");
         return Effect.CONSTANT_CONTINUOUS(effectText, false, conditions, cost,
             List.of(EffectChange.of(EffectChangeType.Rideable, validRideable, VariableGameNum.ONE()))); // strength doesn't matter
     }
@@ -323,7 +332,7 @@ public class Effect implements hasOriginal, isOriginal {
         return Effect.RIDEABLE(effectText, List.of(TargetType.ZonesAdjacentToThis, TargetType.Cards), cost);
     }
 
-    /** Basic rideable cost of just material. Generates effect text. */
+    /** Basic rideable cost of just material. Generates change text. */
     public static Effect RIDEABLE(int rideableMaterialCost) {
         return Effect.RIDEABLE("Rideable: pay " + rideableMaterialCost + " material.",
             List.of(EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, rideableMaterialCost)));
@@ -331,12 +340,19 @@ public class Effect implements hasOriginal, isOriginal {
 
     /** Constant Continuous production abbreviation. */
     public static Effect PRODUCTION(int production) {
-        return Effect.CONSTANT_CONTINUOUS("Production: " + production,
+        return Effect.FIELD_CONSTANT_CONTINUOUS("Production: " + production,
+            EffectChange.of(EffectChangeType.Production, TargetType.UsingCommander, production)
+        );
+    }
+
+    public static Effect OVERCLOCKED(int strength) {
+        return Effect.FIELD_TRIGGER("Overclocked " + strength + ".",
             new ArrayList<Condition>(List.of(
-                Condition.inPosition(TargetType.FieldZones)
+                Condition.of(ConditionType.MinThings, List.of(TargetType.Self, TargetType.JustUsedEffect), 1)
             )),
             new ArrayList<EffectChange>(List.of(
-                EffectChange.of(EffectChangeType.Production, TargetType.UsingCommander, production)
-            )));
+                EffectChange.of(EffectChangeType.Damage, TargetType.Self, strength)
+            ))
+        );
     }
 }

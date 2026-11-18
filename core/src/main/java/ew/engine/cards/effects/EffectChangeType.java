@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * <p>Every possible effect change that can affect the GameState.
+ * <p>Every possible change change that can affect the GameState.
  *
  * <p>Resolution order (CR13.5.3, as extended for this engine):
  * 1 Pay, 2 Target, 3 Declare, 4 Reveal, 5 Unshroud, 6 Shuffle, 7 Discard,
@@ -41,15 +41,18 @@ public enum EffectChangeType {
     // --- 5 Unshroud ---
     Unshroud(5), targetUnshroud(5),
     // --- 6 Shuffle ---
-    Shuffle(6), ShuffleMaterial(6),
+    ShuffleCard(6), ShuffleDeck(6), ShuffleMaterial(6),
     // --- 7 Discard ---
+    /// Should target the available cards in hand to discard.
     Discard(7), SendToDiscard(7), DiscardMaterial(7),
     // --- 8 Draw / return to hand ---
+    /// Should target the commander who is drawing
     Draw(8), DrawFromOpponentsDeck(8), // Every valid commander target draws strength
-    AddToHand(8), ReturnMaterialToHand(8), ReturnToHandWith1Rage(8),
+    AddToHand(8), AddToHandWith1Rage(8),
+    ReturnMaterialToHand(8),
 
     // --- 9 Place ---
-    /// As the effect portion of every PlaceCost, this effect is what actually places the card.
+    /// As the change portion of every PlaceCost, this change is what actually places the card.
     /// The target determines what types of zones the card can be placed on. Only targets zones.
     selfPlacementEffect(9),
 
@@ -75,9 +78,11 @@ public enum EffectChangeType {
     PlaceUsingHandOrWithEffect(9),
 
     // --- 10 Search ---
+    /// Do not use of() to make a search effect, it has a duration which must remain consistent given by Effect.Search().
     Search(10),
     // --- 11 Excavate ---
-    Excavate(11),
+    /// Do not call excavation directly, it has a duration which must remain consistent given by Effect.Excavate().
+    Excavate(11), ExcavateNoShuffle(11), ExcavateAll(11), ExcavateAllNoShuffle(11),
     // --- 12 Displace ---
     Displace(12), DisplaceMaterial(12),
     // --- 13 Undisplace ---
@@ -108,6 +113,8 @@ public enum EffectChangeType {
     AddDamageEcho(19), AddRestoreEcho(19), CopyEcho(19),
 
     AddRageCountersToMaterial(19),
+    /// Add SiGNL Counters is the same as any normal counter addition which adds to a single available target. This adds to every target.
+    AddAllSiGNLCounters(19),
 
     // --- 20 Remove counters ---
     RemoveCounters(20), RemoveEnergyCounters(20), RemoveBountyCounters(20), RemoveScrapCounters(20),
@@ -164,11 +171,11 @@ public enum EffectChangeType {
     ChangeAttributeToEther(37), ChangeAttributeToTarget(37),
     ChangeToToken(37),
     // --- 38 Negate ---
-    /// Negates every effect of the livingObject
+    /// Negates every change of the livingObject
     Negate(38),
     /// Negate all targets
     NegateAll(38),
-    /// Choose a specific effect to negate
+    /// Choose a specific change to negate
     NegateOneEffect(38),
 
     // --- Continuous effects ---
@@ -207,7 +214,7 @@ public enum EffectChangeType {
 
     // -(EffectInstance)-
     /// Must have a duration of until the End Last Resolution.
-    ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(0),
+    ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(19),
     WhileDestroyedActivatableAlsoUsableWhileDiscarded(0),
     RemoveNonMaterialPlacementRequirement(0),
     RemovePlaceCost(0), // Set to null, which needs to be considered met.
@@ -219,14 +226,14 @@ public enum EffectChangeType {
     // -(EffectChange)-
     IncreaseAttackDamage(0),
     EditOpenMindTokenToBeForAnyToken(0),
-    ExcavateMore(0),
-    YouWouldNegateACardAddThisCardToHand(0),
-    CardYouControlWouldBeNegatedDestroyThisCard(0),
+    ExcavateMore(11),
+    YouWouldNegateACardAddThisCardToHand(8),
+    CardYouControlWouldBeNegatedDestroyThisCard(24),
 
     // -(Variable Game Num)-
     // "Variable Game Num" refers to continuous that are checked for by variable game num as they resolve,
     // checked by getNum. This is only useful for effects that change variable game num based on what the
-    // effect using them does, rather than what the effect is.
+    // change using them does, rather than what the change is.
     HalveDamageOnThis(0),
 
 

@@ -59,7 +59,7 @@ public final class ImmutableEffectChangeInstance implements ImmutableEffectStipu
         else builder.append(" on the GameState");
 
         // If it has a duration
-        if (durationInstance.getTicksOnInstance().getFirst().getTypeInstance() != ConditionType.TRUE) {
+        if (durationInstance.getTicksOnInstance().getFirst().getTypeInstance() != ConditionType.ALWAYS_MET) {
             builder.append(" for ").append(durationInstance);
         }
         return builder.toString();

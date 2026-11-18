@@ -40,7 +40,7 @@ public class GameEvent {
         if (isTarget.isPresent()) {
             LivingObject target = isTarget.get().object();
             this.targetID = target.getInstanceID();
-            this.originalTargetName = target.original().originalName;
+            this.originalTargetName = target.original().name;
             this.targetName = target.getNameInstance();
         }
         else {
@@ -50,8 +50,14 @@ public class GameEvent {
         }
     }
 
+    /// Use to make a GameEvent of any change.
     public static GameEvent of(GameState timingCheck, ImmutableEffectChangeObject change, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
         return new GameEvent(timingCheck, change, eventInfo, player1Vis, player2Vis);
+    }
+
+    /// Variant for EffectInstance that set the change to null.
+    public static GameEvent ofEffect(GameState timingCheck, EventInfo info, boolean player1Vis, boolean player2Vis) {
+        return new GameEvent(timingCheck, null, info, player1Vis, player2Vis);
     }
 
     /// Sets player1Vis and player2Vis to true.
@@ -65,7 +71,7 @@ public class GameEvent {
     }
 
     // If the owner of the effectChangeInstance is null, then the gamestate did the change.
-    // If the eventInfo is null, then the effect failed.
+    // If the eventInfo is null, then the change failed.
     /* Incomplete. Must change format based on the type of the change. */
     /** Returns the formatted information from this change to a player that has full information from the change. */
     public String toVisibleString() {
@@ -85,6 +91,6 @@ public class GameEvent {
     (e.g. knows opponent drew a card, doesn't know what the card is. Opponent would know what the card is.) */
     /** Returns the formatter information from this change to a player that has the minimal information from the change. May be empty. */
     public String toHiddenString() {
-        return "Hidden effect from " + change.getUser();
+        return "Hidden change from " + change.getUser();
     }
 }

@@ -9,28 +9,41 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public enum CardDefinition {
-    Commander(1),
-    Zone(2),
+    Commander(0),
+    Zone(1),
+    EmptyCard(2),
 
-    ConspiracyToken(7),
-    TreeToken(14),
+    // Ordered by attribute.
+    PikeTrooper(3),
+    BackroomDealer(4),
+    ConspiracyToken(5),
+    Conscript(20),
 
-    EmptyCard(0),
-    PikeTrooper(1),
-    BombardWagon(2),
-    IronSmelter(3),
-    SolarCollector(4),
-    Piranha(5),
-    BackroomDealer(6),
-    Gadget(8),
-    RawAllConsumer(9),
-    Plantsheep(10),
-    Raptor(11),
-    TradeElephant(12),
-    WindMagician(13),
+    BombardWagon(6),
+    Gadget(10),
+
+    IronSmelter(7),
+
+    SolarCollector(8),
+    TreeToken(15),
+
+    Piranha(9),
+
+    WindMagician(11),
+
+    RawAllConsumer(12),
+
+    Raptor(13),
+    TradeElephant(14),
+
+    Plantsheep(16),
+
+    InterceptNode(17),
+    SliceSnatcher(18),
+    PacketSniffer(19),
     ;
+    // next id: 21
 
-    public final String originalName;
     public final int cardID;
     public final CardRarity rarity;
     public final String cardArt;
@@ -45,7 +58,8 @@ public enum CardDefinition {
 
     CardDefinition(int id) {
         this.cardID = id;
-        originalName = name();
+        cardArt = "Card Placeholder.jpg";
+        // cardArt = originalName + ".png";
         switch(name()) {
             case "Commander" -> {
                 rarity = CardRarity.COMMON;
@@ -62,7 +76,7 @@ public enum CardDefinition {
                  * The base uses for an opportunity to play, which they automatically get, are:
                  *  a) place 1 card from their hand by paying its placement cost
                  *  b) place 1 face down decisive card or face up card in their decisive deck by paying its placement cost
-                 *  c) activate one Activatable effect whose activation condition is met and whose cost can be paid (not included, is an effect of the card)
+                 *  c) activate one Activatable change whose activation condition is met and whose cost can be paid (not included, is an change of the card)
                  *  d) unshroud a shrouded card they own, if it hasn’t been shrouded this turn
                  *  e) destroy a production card they control on a production zone
                  *  f) make a card they control ride a rideable card they control adjacent to it.
@@ -164,7 +178,7 @@ public enum CardDefinition {
                         EffectChange.conditional(List.of(), EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Num(1))
                     )),
                     new ArrayList<EffectChange>(List.of(
-                        EffectChange.of(EffectChangeType.selfPlacementEffect, TargetType.OnlyAttackZonesOnYourSide, VariableGameNum.ONE())
+                        EffectChange.conditional(List.of(), EffectChangeType.selfPlacementEffect, TargetType.OnlyAttackZonesOnYourSide, VariableGameNum.ONE())
                     ))
                 );
 
@@ -257,7 +271,7 @@ public enum CardDefinition {
                             )
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.Damage, TargetType.Target, 1)
+                            EffectChange.DamageTarget(1)
                         ))
                     )
                 ));
@@ -280,11 +294,10 @@ public enum CardDefinition {
                         "Once per turn, if a production card you own is discarded or destroyed → gain 2 material.",
                         new ArrayList<Condition>(List.of(
                             Condition.UsesPerTurn(1),
-                            Condition.of(ConditionType.CardDestroyedOrDiscarded,
-                                List.of(TargetType.CardsYouOwn, TargetType.ProductionCards), 1)
+                            Condition.exists(TargetType.CardsJustDestroyedOrDiscarded, TargetType.CardsYouOwn, TargetType.ProductionCards)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.GainMaterial, TargetType.ControllingCommander, 2)
+                            EffectChange.of(EffectChangeType.GainMaterial, TargetType.UsingCommander, 2)
                         ))
                     )
                 ));
@@ -323,7 +336,7 @@ public enum CardDefinition {
                                         // Max is this card's num of Energy Counters
                                         VariableGameNum.ZERO(), VariableGameNum.Num(2))) // max 2
                             ),
-                            Target.of(List.of(TargetType.CardsOnTheField))
+                            Target.of(TargetType.CardsOnTheField)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.Restore, TargetType.Target, VariableGameNum.PreviousX())
@@ -383,7 +396,7 @@ public enum CardDefinition {
                             )
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.Damage, TargetType.Target, 1),
+                            EffectChange.DamageTarget(1),
                             EffectChange.of(EffectChangeType.AddTideCounters, TargetType.Self,
                                 VariableGameNum.Variable(0, VariableNumType.PerUniqueDamagedTarget, 1))
                         ))
@@ -409,14 +422,15 @@ public enum CardDefinition {
                             "place a shrouded Conspiracy Token, then you can secretly swap the positions of " +
                             "two shrouded cards you own in attack zones.",
                         new ArrayList<Condition>(List.of(
-                            Condition.of(ConditionType.MinThings, List.of(TargetType.FieldZones, TargetType.ShroudedCards, TargetType.CardsYouControl), 1)
+                            Condition.exists(TargetType.FieldZones, TargetType.ShroudedCards, TargetType.CardsYouControl)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, 3)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.PlaceConspiracyToken, List.of(TargetType.ZonesOnly, TargetType.AttackZones), 1),
-                            EffectChange.conditional(Condition.OPTIONAL(), EffectChangeType.SecretlySwap2Choices, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
+                            EffectChange.conditional(Condition.OPTIONAL(),
+                                EffectChangeType.SecretlySwap2Choices, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
                         ))
                     )
                 ));
@@ -516,7 +530,7 @@ public enum CardDefinition {
                     "6 Material and discard 2 cards.",
                     new ArrayList<EffectChange>(List.of(
                         EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Num(1)),
-                        EffectChange.of(EffectChangeType.Discard, TargetType.UsingCommander, 2)
+                        EffectChange.of(EffectChangeType.Discard, List.of(TargetType.CardsInHand, TargetType.CardsYouUse), 2)
                     ))
                 );
 
@@ -535,11 +549,11 @@ public enum CardDefinition {
                             "Choose 2 different options: (1) Place this card, only paying its material cost. " +
                             "(2) Add 1 discarded Flame card you own to your hand. (3) Draw 1 card.",
                         new ArrayList<Condition>(List.of(
-                            Condition.of(ConditionType.CardDestroyed, TargetType.Self),
+                            Condition.exists(TargetType.Self, TargetType.CardsJustDestroyed),
                             Condition.of(ConditionType.MinFlameCounters, TargetType.Self, 1)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.Discard, TargetType.UsingCommander, 1)
+                            EffectChange.of(EffectChangeType.Discard, List.of(TargetType.CardsInHand, TargetType.CardsYouUse), 1)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.Choose(2, 3),
@@ -587,7 +601,7 @@ public enum CardDefinition {
                 health = 4;
 
                 placeCost = Effect.PLACE_COST(CardType.ATTACK,
-                    "By an effect that uses cards, " +
+                    "By an change that uses cards, " +
                         "displace cards until the end of the next Aftermath Phase whose material cost totals 6 Material, " +
                         "then pay 2 material for each card used.",
                     new ArrayList<EffectChange>(List.of(
@@ -600,11 +614,8 @@ public enum CardDefinition {
                 effects = new ArrayList<Effect>(Arrays.asList(
                     Effect.PLACED(
                         "Placed: Target a card in this card's lane → the target restores 2.",
-                        new ArrayList<Condition>(List.of(
-                            Condition.of(ConditionType.MinThings, List.of(TargetType.ZonesInThisLane, TargetType.Cards), 1)
-                        )),
                         new ArrayList<EffectChange>(List.of(
-                            Target.of(List.of(TargetType.ZonesInThisLane, TargetType.Cards))
+                            Target.of(TargetType.ZonesInThisLane, TargetType.Cards)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.Restore, TargetType.Target, 2)
@@ -614,8 +625,8 @@ public enum CardDefinition {
                         "Twice per turn, if a card you control is destroyed, target a card you control → " +
                             "the target restores 1.",
                         new ArrayList<Condition>(List.of(
-                            Condition.of(ConditionType.CardDestroyed, TargetType.CardsYouControl, 1),
-                            Condition.of(ConditionType.MaxEffectPerTurn, TargetType.Self, 2)
+                            Condition.exists(TargetType.CardsJustDestroyed, TargetType.CardsYouControl),
+                            Condition.UsesPerTurn(2)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             Target.of(TargetType.CardsYouControl)
@@ -665,7 +676,7 @@ public enum CardDefinition {
                                 EffectChangeType.HalveHealthRoundedUp,
                                 TargetType.Target,
                                 1),
-                            EffectChange.of(EffectChangeType.Damage, TargetType.Target, 1)
+                            EffectChange.DamageTarget(1)
                         ))
                     )
                 ));
@@ -706,7 +717,7 @@ public enum CardDefinition {
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.conditional(Condition.CardInFrontOfThis(),
                                 EffectChangeType.MoveForwards, TargetType.Self, 1),
-                            EffectChange.of(EffectChangeType.Damage, TargetType.Target, 2)
+                            EffectChange.DamageTarget(1)
                         ))
                     )
                 ));
@@ -738,7 +749,7 @@ public enum CardDefinition {
                         "move this card left or right, and if it does, this card gains 1 Travel Counter.",
                         new ArrayList<Condition>(List.of(
                             Condition.Timing(ConditionType.CombatPhaseBegins),
-                            Condition.of(ConditionType.MinThings, Target.thisRodeCard(), 1)
+                            Condition.exists(TargetType.Self, TargetType.CardsWithARider)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.MoveLeftOrRight, TargetType.Self, 1),
@@ -775,7 +786,7 @@ public enum CardDefinition {
                             )
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.Damage, TargetType.Target, 2),
+                            EffectChange.DamageTarget(2),
                             EffectChange.conditional(Condition.TargetDestroyed(), EffectChangeType.AddTravelCounters, TargetType.Self, 1)
                         ))
                     )
@@ -804,7 +815,8 @@ public enum CardDefinition {
                         "unshroud this card → change one of the targets in the declared lane to a different zone that would've been a possible target.",
                         false,
                         new ArrayList<Condition>(List.of(
-                            Condition.of(ConditionType.MinThings, List.of(TargetType.ZonesOnly, TargetType.ZonesInThisLane, TargetType.Targeted, TargetType.ExceptThisZone), 1)
+                            Condition.inPosition(TargetType.CardsOnTheField),
+                            Condition.exists(TargetType.ZonesOnly, TargetType.ZonesInThisLane, TargetType.Targeted, TargetType.ExceptThisZone)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.DeclareLane, TargetType.Self, VariableGameNum.Variable(VariableNumType.ThisCardsLanePos)),
@@ -834,8 +846,208 @@ public enum CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.DamageTarget(1),
-                            EffectChange.conditional(Condition.of(ConditionType.CardDamaged, List.of(TargetType.Target, TargetType.CardsYouDontOwn), 1),
+                            EffectChange.conditional(Condition.exists(TargetType.Target, TargetType.CardsJustDamaged, TargetType.CardsYouDontOwn),
                                 EffectChangeType.Shroud, TargetType.Self, 1)
+                        ))
+                    )
+                ));
+            }
+
+            // Excavation test, and optional continuous test
+            case "InterceptNode" -> {
+                rarity = CardRarity.RARE;
+                name = "Intercept Node";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.PRODUCTION;
+                attribute = CardAttribute.Machine;
+                health = 5;
+
+                placeCost = Effect.BASIC_MATERIAL(CardType.PRODUCTION, 6);
+
+                effects = new ArrayList<Effect>(List.of(
+                    Effect.PLACED("Excavate 5 → add 1 SiGNL Counter to all excavated cards.",
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.Excavate(5)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.AddAllSiGNLCounters, TargetType.ExcavatedCards, 1)
+                        ))
+                    ),
+                    Effect.PRODUCTION(1),
+                    Effect.FIELD_OPTIONAL_CONTINUOUS("Once per turn, when you excavate, you can add 1 SiGNL Counter " +
+                        "to an excavated card of your choice, after the effect but before shuffling.",
+                        1,
+                        EffectChange.duration(EffectChangeType.ExcavateAddSiGNLtoExcavatedCardBeforeShuffle,
+                            TargetType.UsingCommander, 1, EffectDuration.END_RESOLUTION())
+                    ),
+                    Effect.FIELD_TRIGGER("Once per turn, if you draw a card with SiGNL Counter(s)" +
+                        "→ place that card, paying its place cost minus 2 (min 0)",
+                        new ArrayList<Condition>(List.of(
+                            Condition.UsesPerTurn(1)
+                            // Since the change checks the target, it doesn't also need to be checked for beforehand.
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.PlaceMinusStrengthMaterialMin0,
+                                List.of(TargetType.CardsJustDrawn, TargetType.CardsYouUse, TargetType.WithSiGNLCounters), 2)
+                        ))
+                    )
+                ));
+            }
+
+            // Excavation test
+            case "SliceSnatcher" -> {
+                rarity = CardRarity.COMMON;
+                name = "Slice Snatcher";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.ATTACK;
+                attribute = CardAttribute.Machine;
+                health = 3;
+
+                placeCost = Effect.PLACE_COST(CardType.ATTACK,
+                    "2 Material while you control a card that mentions \"SiGNL Counter\"",
+                    new ArrayList<Condition>(List.of(
+                        Condition.exists(TargetType.CardsYouControl, TargetType.WithSiGNLCounters)
+                    )),
+                    new ArrayList<EffectChange>(List.of(
+                        EffectChange.PayMaterial(2)
+                    ))
+                );
+
+                effects = new ArrayList<Effect>(List.of(
+                    Effect.PLACED("Excavate 3 → add 1 SiGNL Counter to all excavated cards." +
+                            "Don't shuffle the deck after this excavation.",
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.Excavate(List.of(), EffectChangeType.ExcavateNoShuffle, TargetType.UsingCommander, 3)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.AddAllSiGNLCounters, TargetType.ExcavatedCards, 1)
+                        ))
+                    ),
+                    Effect.OVERCLOCKED(1),
+                    Effect.ACTION("""
+                        Construct
+                        1 damage.
+                        If the target is destroyed, excavate 3 and add 1 excavated card with SiGNL Counter(s) to your hand.
+                        """,
+                        new ArrayList<EffectChange>(List.of(
+                            Target.pattern(
+                                new Boolean[][] {
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, true , false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, false, false, false, false}
+                                }
+                            )
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.DamageTarget(1),
+                            EffectChange.Excavate(List.of(Condition.exists(TargetType.Target, TargetType.CardsJustDestroyed)), 3),
+                            // Doesn't say "And if you do", both are conditional on the first condition
+                            EffectChange.conditional(Condition.exists(TargetType.Target, TargetType.CardsJustDestroyed),
+                                EffectChangeType.AddToHand, List.of(TargetType.ExcavatedCards, TargetType.WithSiGNLCounters), 1)
+                        ))
+                    )
+                ));
+            }
+
+            // Excavation test
+            case "PacketSniffer" -> {
+                rarity = CardRarity.RARE;
+                name = "Packet Sniffer";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.ATTACK;
+                attribute = CardAttribute.Machine;
+                health = 4;
+
+                placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 4);
+
+                effects = new ArrayList<Effect>(List.of(
+                    Effect.UNSHROUD("Target a face up card you don't control and excavate 5 from your deck or your opponent's deck " +
+                            "→ add 1 SiGNL Counter to every excavated card with the same attribute as the target.",
+                        new ArrayList<EffectChange>(List.of(
+                            Target.of(TargetType.FaceUpCards, TargetType.CardsYouDontControl),
+                            EffectChange.Excavate(List.of(), EffectChangeType.Excavate, TargetType.Commanders, 5)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.AddAllSiGNLCounters, List.of(TargetType.ExcavatedCards,
+                                TargetType.CardsWithTheSameAttributeAsTarget), 1)
+                        ))
+                    ),
+                    Effect.FIELD_ACTIVATABLE("Once per turn, excavate 5 " +
+                        "→ remove 1 SiGNL Counter from an excavated card, and if you do, shroud this card.",
+                        new ArrayList<Condition>(List.of(
+                            Condition.UsesPerTurn(1)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.Excavate(5)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.RemoveSiGNLCounters, TargetType.ExcavatedCards, 1),
+                            EffectChange.conditional(Condition.AndIfYouDo(), EffectChangeType.Shroud, TargetType.Self, 1)
+                        ))
+                    ),
+                    Effect.ACTION("""
+                        Detection
+                        Target a card adjacent to this card with a SiGNL Counter → deal 6 damage to the target and destroy this card.
+                        """,
+                        new ArrayList<EffectChange>(List.of(
+                            Target.of(TargetType.ZonesAdjacentToThis, TargetType.Cards, TargetType.WithSiGNLCounters)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.DamageTarget(6),
+                            EffectChange.of(EffectChangeType.Destroy, TargetType.Self)
+                        ))
+                    )
+                ));
+            }
+
+            case "Conscript" -> {
+                rarity = CardRarity.EPIC;
+                name = "Conscript";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.ATTACK;
+                attribute = CardAttribute.Machine;
+                health = 4;
+
+                placeCost = Effect.PLACE_COST("Discard 1 card (Must be placed 1 zone in front of a " +
+                    "human card you control) (May be placed in Open Field)",
+                    new ArrayList<EffectChange>(List.of(
+                        EffectChange.of(EffectChangeType.Discard, List.of(TargetType.CardsInHand, TargetType.CardsYouUse), 1)
+                    )),
+                    new ArrayList<EffectChange>(List.of(
+                        EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyAttackZonesOnYourSideAndOpenField,
+                            TargetType.Zones1ZoneInFrontOfHumanCardsYouControl), 1)
+                    ))
+                );
+
+                effects = new ArrayList<Effect>(List.of(
+                    Effect.PLACED("Target the card 1 zone behind this card " +
+                            "→ this card gains an action of your choice the target has. ",
+                        new ArrayList<EffectChange>(List.of(
+                            Target.of(TargetType.Zone1b, TargetType.Cards)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.duration(EffectChangeType.GainAction, TargetType.Target, 1,
+                                EffectDuration.FOREVER())
+                        ))
+                    ),
+                    Effect.FIELD_TRIGGER("If this card is destroyed, search a \"Conscript\" card " +
+                        "→ add the searched card to your hand with 1 Rage Counter.",
+                        new ArrayList<Condition>(List.of(
+                            Condition.exists(TargetType.Self, TargetType.DestroyedCards)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.Search(TargetType.Conscript)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.AddToHandWith1Rage, TargetType.SearchedCards, 1)
                         ))
                     )
                 ));
@@ -843,11 +1055,9 @@ public enum CardDefinition {
 
             default -> throw new IllegalArgumentException("Card not implemented: " + name());
         }
-        cardArt = "Card Placeholder.jpg";
-        // cardArt = name + ".png";
     }
 
-    /// Used by the constructors to make an originalID for every effect.
+    /// Used by the constructors to make an originalID for every change.
     static final AtomicInteger nextOriginalEffectID = new AtomicInteger(1);
     public static int getNextOriginalEffectID() { return nextOriginalEffectID.getAndIncrement(); }
     private static final Map<Integer, CardDefinition> cards = new HashMap<>();

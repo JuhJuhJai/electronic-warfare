@@ -2,13 +2,9 @@ package ew.engine.resolver.info;
 
 import ew.engine.board.LivingObject;
 import ew.engine.board.Position;
-import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.commanderInstance.CommanderInstance;
-import ew.engine.board.effectInstance.ContinuousInstance;
-import ew.engine.board.effectInstance.CounterType;
-import ew.engine.board.effectInstance.Direction;
-import ew.engine.board.effectInstance.ImmutableEffectObject;
+import ew.engine.board.effectInstance.*;
 import ew.engine.board.state.MainTimingPoint;
 import ew.engine.board.state.SubTimingPoint;
 import ew.engine.board.zoneInstance.ZoneInstance;
@@ -25,14 +21,6 @@ public interface Info {
         return new ChangeInfo.None(); }
     static ChangeInfo.FailedUse FailedUse() {
         return new ChangeInfo.FailedUse(); }
-    static ChangeInfo.NotUsed NotUsed() {
-        return new ChangeInfo.NotUsed(); }
-    static ChangeInfo.EffectOptional EffectOptional() {
-        return new ChangeInfo.EffectOptional(); }
-    static ChangeInfo.YesNo YesNo() {
-        return new ChangeInfo.YesNo(); }
-    static ChangeInfo.KeepPlacing KeepPlacing() {
-        return new ChangeInfo.KeepPlacing(); }
 
     static ChangeInfo.AndInfo AndInfo(List<ChangeInfo> info, ChangeInfo payload) {
         return new ChangeInfo.AndInfo(info, payload); }
@@ -89,22 +77,24 @@ public interface Info {
         return new ChangeInfo.Position(position); }
 
     // --- Event Info ---
-    static EventInfo.FailedUse failedUse() { return new EventInfo.FailedUse(); }
+    static EventInfo.AndInfo andInfo(List<EventInfo> info, EventInfo payload) {
+        return new EventInfo.AndInfo(info, payload); }
+    static EventInfo.FailedUse failedUse() {
+        return new EventInfo.FailedUse(); }
     static EventInfo.None noInfo() {
         return new EventInfo.None(); }
-    static EventInfo.NotUsed notUsed() {
-        return new EventInfo.NotUsed(); }
-    static EventInfo.Pass pass() {
-        return new EventInfo.Pass(); }
     static EventInfo.MaxResolutionReached maxResolutionReached(int maxResolutionNum) {
         return new EventInfo.MaxResolutionReached(maxResolutionNum); }
     static EventInfo.Strength strength(int strength) {
         return new EventInfo.Strength(strength); }
-    static EventInfo.OnTarget onTarget(LivingObject target, EventInfo effect) { return new EventInfo.OnTarget(new EventInfo.Target(target), effect); }
+    static EventInfo.OnTarget onTarget(LivingObject target, EventInfo effect) {
+        return new EventInfo.OnTarget(new EventInfo.Target(target), effect); }
     static EventInfo.Target target(LivingObject target) {
         return new EventInfo.Target(target); } // Doesn't need alternatives for LivingObject extension since they're converted to ID anyways.
-    static EventInfo.Targets targets(List<LivingObject> targets) { return
-        new EventInfo.Targets(targets.stream().map(EventInfo.Target::new).toList()); }
+    static EventInfo.Targets targets(List<LivingObject> targets) {
+        return new EventInfo.Targets(targets.stream().map(EventInfo.Target::new).toList()); }
+    static EventInfo.EffectReference effectReference(EffectObject reference) {
+        return new EventInfo.EffectReference(reference); }
     static EventInfo.CounterGain counterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) {
         return new EventInfo.CounterGain(type, originalNumOfCounter, newNumOfCounter); }
     static EventInfo.CounterRemoved counterRemoved(CounterType type, int originalNumOfCounter, int newNumOfCounter, boolean loss) {
@@ -132,9 +122,9 @@ public interface Info {
         return new EventInfo.NewMainTiming(timing, name); }
     static EventInfo.NewSubTiming newSubTiming(SubTimingPoint timing, String name) {
         return new EventInfo.NewSubTiming(timing, name); }
-    static EventInfo.SetOpportunity opportunitySet(SideID newOpportunityHolder) {
-        return new EventInfo.SetOpportunity(newOpportunityHolder); }
-    /// @param undisplacementPosition Should be the same as newPosition, unless this effect has a duration.
+    static EventInfo.setOpportunity opportunitySet(CommanderInstance newOpportunityHolder) {
+        return new EventInfo.setOpportunity(newOpportunityHolder); }
+    /// @param undisplacementPosition Should be the same as newPosition, unless this change has a duration.
     static EventInfo.MoveCard moveCard(CardInstance moved, Position oldPosition, Position newPosition, Position undisplacementPosition) {
         return new EventInfo.MoveCard(moved, oldPosition, newPosition, undisplacementPosition); }
     static EventInfo.HalveHealth halveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) {

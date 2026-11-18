@@ -40,39 +40,39 @@ public enum BoardLocation {
 
 
     /// This position is used only for a place that is not usable in the game.
-    public static boolean inBoard(BoardLocation location) {
-        return location == BOARD;
+    public boolean isBoard() {
+        return this == BOARD;
     }
 
-    public static boolean inField(BoardLocation location) {
-        return location == FIELD;
+    public boolean isField() {
+        return this == FIELD;
     }
 
-    public static boolean inCommander(BoardLocation location) {
-        return location == COMMANDER_ONE || location == COMMANDER_TWO;
+    public boolean isCommander() {
+        return this == COMMANDER_ONE || this == COMMANDER_TWO;
     }
 
-    public static boolean inHand(BoardLocation location) {
-        return location == HAND_ONE || location == HAND_TWO;
+    public boolean isHand() {
+        return this == HAND_ONE || this == HAND_TWO;
     }
 
-    public static boolean inDeck(BoardLocation location) {
-        return location == DECK_ONE || location == DECK_TWO;
+    public boolean isDeck() {
+        return this == DECK_ONE || this == DECK_TWO;
     }
 
-    public static boolean inDecisivePile(BoardLocation location) {
-        return location == DECISIVE_PILE_ONE || location == DECISIVE_PILE_TWO;
+    public boolean isDecisivePile() {
+        return this == DECISIVE_PILE_ONE || this == DECISIVE_PILE_TWO;
     }
 
-    public static boolean inDestroyedPile(BoardLocation location) {
-        return location == DESTROYED_PILE_ONE || location == DESTROYED_PILE_TWO;
+    public boolean isDestroyedPile() {
+        return this == DESTROYED_PILE_ONE || this == DESTROYED_PILE_TWO;
     }
 
-    public static boolean inDiscardPile(BoardLocation location) {
-        return location == DISCARD_PILE_ONE || location == DISCARD_PILE_TWO;
+    public boolean isDiscardPile() {
+        return this == DISCARD_PILE_ONE || this == DISCARD_PILE_TWO;
     }
 
-    public static boolean inDisplacedPile(BoardLocation location) {
-        return location == DISPLACED_PILE_ONE || location == DISPLACED_PILE_TWO;
+    public boolean isDisplacedPile() {
+        return this == DISPLACED_PILE_ONE || this == DISPLACED_PILE_TWO;
     }
 }

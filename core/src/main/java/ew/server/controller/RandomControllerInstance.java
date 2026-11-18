@@ -14,8 +14,8 @@ public class RandomControllerInstance implements Controller {
     final Commander commander;
     final Room room;
 
-    WaitType waitType = WaitType.None;
-    int effectTime = 0; // Set by the match for the length the controller can take on one specific effect
+    final WaitType waitType = WaitType.None;
+    int effectTime = 0; // Set by the match for the length the controller can take on one specific change
     int phaseTime = 0; // Set by the match for the length the controller can take during one entire phase
 
     public void setMaxEffectTime(int effectTime) { this.effectTime = effectTime; }
@@ -34,12 +34,6 @@ public class RandomControllerInstance implements Controller {
         return choices;
     }
 
-    public RandomControllerInstance(ControllerInstance from, RandomGenerator random) {
-        this.commander = from.getCommander();
-        this.room = from.getRoom();
-        this.random = random;
-    }
-
     public RandomControllerInstance(Room from, Commander commander, RandomGenerator random) {
         this.commander = commander;
         this.room = from;
@@ -54,6 +48,4 @@ public class RandomControllerInstance implements Controller {
     public int getEffectTime() { return effectTime; }
     public int getPhaseTime() { return phaseTime; }
     public WaitType getWaitType() { return waitType; }
-
-
 }

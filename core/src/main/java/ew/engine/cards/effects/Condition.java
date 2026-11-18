@@ -4,10 +4,11 @@ import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * Conditions (along with the effect's type) are what determine when an effect can be used.
+ * Conditions (along with the change's type) are what determine when an change can be used.
  * This is an information class.
  */
 public class Condition implements hasOriginal, isOriginal {
@@ -131,6 +132,10 @@ public class Condition implements hasOriginal, isOriginal {
         return of(type, List.of(targetType), VariableGameNum.ONE());
     }
 
+    public static Condition exists(TargetType... target) {
+        return of(ConditionType.MinThings, Arrays.asList(target), 1);
+    }
+
     public static Condition conditional(List<Condition> checkConditions, ConditionType type, List<TargetType> targetType, VariableGameNum check) {
         return new Condition(checkConditions, type, targetType, check);
     }
@@ -164,10 +169,10 @@ public class Condition implements hasOriginal, isOriginal {
     }
 
     public static Condition TRUE() {
-        return of(ConditionType.TRUE, TargetType.Self, 0);
+        return of(ConditionType.ALWAYS_MET, TargetType.Self, 0);
     }
 
     public static Condition FALSE() {
-        return of(ConditionType.FALSE, TargetType.Self, 0);
+        return of(ConditionType.NOT_MET, TargetType.Self, 0);
     }
 }

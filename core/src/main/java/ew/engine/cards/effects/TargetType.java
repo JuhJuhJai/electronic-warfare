@@ -55,6 +55,8 @@ public enum TargetType {
     ZonesOnly,
     /// Mainly used for placement effects
     OnlyAttackZonesOnYourSide,
+    /// For cards that can also be placed on Open Field
+    OnlyAttackZonesOnYourSideAndOpenField,
     /// Mainly used for placement effects
     OnlyProductionZonesOnYourSide,
     // Zone targets below include the cards on the zonePlacedOn.
@@ -98,6 +100,9 @@ public enum TargetType {
     ZonesAdjacentToThisLane, // Excludes the lane "this" is in
     ZonesAdjacentToThisFile, // Excludes the file "this" is in
 
+    // Specific targets.
+    Zones1ZoneInFrontOfHumanCardsYouControl,
+
     // Card targets
     Cards,
     CardsExceptThisCard,
@@ -126,6 +131,7 @@ public enum TargetType {
     GhoulCards,	ExceptGhoulCards,
     EtherCards,	ExceptEtherCards,
     RitualCards, ExceptRitualCards,
+    CardsWithTheSameAttributeAsTarget,
 
     FaceUpCards,
     FaceDownCards,
@@ -138,7 +144,7 @@ public enum TargetType {
     DestroyedCards, // refers to destroyed cards on the field, their isDestroyed state.
     NotDestroyedCards, // refers to cards on the field that aren't destroyed
     RidingCards,
-    RodeCards,
+    RodeCards, CardsWithARider,
 
     CardsOnTheField,
     CardsInHand,
@@ -168,8 +174,32 @@ public enum TargetType {
     CardsWithSpaceToBePlaced,
     CardsWithSpaceToBePlacedAfterUse,
 
+    ExcavatedCards,
+    SearchedCards,
+
+    // Checks "Just Happened"
+    CardsJustDestroyed,
+    CardsJustDiscarded,
+    CardsJustDisplaced,
+    CardsJustDestroyedOrDiscarded,
+    CardsJustDestroyedExceptByAttack,
+    CardsJustDestroyedExceptByAttackOrDiscarded,
+    CardsJustDestroyedExceptByOpponent,
+    CardsJustPlaced,
+    CardsJustUnshrouded,
+    JustActivated,
+    JustTriggered,
+    JustActed,
+    JustUsedEffect,
+
+    CardsJustRestored,
+    CardsJustDamaged,
+    CardsJustDrawn,
+
+
     // Named Targets
     OpenMindToken,
+    Conscript,
 
     // Things that could potentially apply to cards as well as zones
     Revealed,
@@ -196,12 +226,12 @@ public enum TargetType {
     // Placement cost checks
     PlacementCostIsMet, // by the user of the checked card
 
-    /// For cards that are used by an effect that places cards.
+    /// For cards that are used by an change that places cards.
     /// Cards that can be used are stored in the target of the card that places cards.
     CurrentlyUsable,
     /// For cards that do something to a previous target, refers to a non-implicit target
     LastSuccessfulTarget, // E.g. place a card, and if you do, this card rides that placed card
-    /// Checks for which effect in the continuous duration this originates from, then finds it's target(s).
+    /// Checks for which change in the continuous duration this originates from, then finds it's target(s).
     ThisDurationTarget,
 
     // PlacementCostCanBeMet excludes the card that would be placed from using itself.
@@ -228,7 +258,7 @@ public enum TargetType {
     isRevealable,
     isUnrevealable,
     isSwappable,
-    isMoveable, // has immobile
+    isMoveable, // doesn't have immobile
     isDestroyable,
     isDiscardable,
     isDisplaceable,

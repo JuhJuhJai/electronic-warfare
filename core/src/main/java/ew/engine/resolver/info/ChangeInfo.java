@@ -121,7 +121,6 @@ public sealed interface ChangeInfo {
     // --- Unspecified ---
     record FailedUse() implements ChangeInfo { }
     record NotUsed() implements ChangeInfo { }
-    record EffectOptional() implements ChangeInfo { }
     record None() implements ChangeInfo { }
     record EndLastResolution(ChangeInfo additionalInfo) implements ChangeInfo { }
 
@@ -157,7 +156,7 @@ public sealed interface ChangeInfo {
     record OnTarget(LivingTarget target, ChangeInfo payload) implements ChangeInfo { }
     /// @param payload Other info used on targets.
     record OnTargets(LivingTargets targets, ChangeInfo payload) implements ChangeInfo { }
-    /// @param payload Any other info the continuous may use than their effect targets.
+    /// @param payload Any other info the continuous may use than their change targets.
     record ContinuousInfo(Optional<LivingTarget> target, ChangeInfo payload) implements ChangeInfo { }
     record StrengthInDirection(Strength strength, Direction direction) implements ChangeInfo { }
     record ReturnToHandInstead(CardInstance cardToReturn) implements ChangeInfo { }

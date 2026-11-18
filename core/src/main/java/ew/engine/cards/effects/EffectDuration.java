@@ -10,7 +10,7 @@ public class EffectDuration implements hasOriginal, isOriginal {
     final VariableGameNum tickNum;
     /// Condition that determines when the duration ticks.
     final List<Condition> ticksOn;
-    /// Condition that must be true during the duration of the effect - while false, the duration is also false, but doesn't end.
+    /// Condition that must be true during the duration of the change - while false, the duration is also false, but doesn't end.
     /// E.g. "Until the end of the phase, while you control this card -> ..."
     final List<Condition> durationCondition;
     final int originalID;
