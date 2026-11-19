@@ -170,6 +170,8 @@ public enum TargetType {
     CardsThatCanMoveRight,
     CardsThatCanMoveForwardsOrBackwards,
     CardsThatCanMoveLeftOrRight,
+    /// Orthogonal
+    CardsThatCanMoveAnyDirection,
 
     CardsWithSpaceToBePlaced,
     CardsWithSpaceToBePlacedAfterUse,

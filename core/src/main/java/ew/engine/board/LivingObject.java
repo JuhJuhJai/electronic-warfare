@@ -1,7 +1,11 @@
 package ew.engine.board;
 
 import ew.engine.board.commanderInstance.Pile;
-import ew.engine.board.effectInstance.*;
+import ew.engine.board.effectInstance.CounterType;
+import ew.engine.board.effectInstance.Direction;
+import ew.engine.board.effectInstance.EffectInstance;
+import ew.engine.board.effectInstance.TargetInstance;
+import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
@@ -40,12 +44,12 @@ public interface LivingObject {
     int getPriority();
     int getX();
     int getQ();
-    int getDeclaredNum();
-    String getDeclaredName();
-    int getDeclaredLane();
-    CardAttribute getDeclaredAttribute();
-    Pile getDeclaredPile();
-    Direction getDeclaredDirection();
+    List<Integer> getDeclaredNums();
+    List<String> getDeclaredNames();
+    List<ZoneInstance> getDeclaredZones();
+    List<CardAttribute> getDeclaredAttributes();
+    List<Pile> getDeclaredPiles();
+    List<Direction> getDeclaredDirections();
     List<Integer> getDeclaredChoices();
     SideID getController();
     SideID getUser();
@@ -90,13 +94,6 @@ public interface LivingObject {
     void setUser(SideID newUser);
     void setX(int x);
     void setQ(int q);
-    void setDeclaredNum(int d);
-    void setDeclaredName(String d);
-    void setDeclaredAttribute(CardAttribute d);
-    void setDeclaredPile(Pile d);
-    void setDeclaredDirection(Direction d);
-    void setDeclaredLane(int lane);
-    void setDeclaredChoices(List<Integer> choices);
     void setCommanderOneVis(boolean vis);
     void setCommanderTwoVis(boolean vis);
     void setFaceUp(boolean faceUp);

@@ -4,8 +4,9 @@ import ew.engine.board.LivingObject;
 import ew.engine.board.effectInstance.ImmutableEffectChangeObject;
 import ew.engine.board.state.GameState;
 import ew.engine.board.state.MainTimingPoint;
-import ew.engine.resolver.info.Info;
+import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
+import ew.engine.resolver.info.Info;
 
 import java.util.Optional;
 
@@ -63,6 +64,14 @@ public class GameEvent {
     /// Sets player1Vis and player2Vis to true.
     public static GameEvent system(GameState timingCheck, ImmutableEffectChangeObject systemChange, EventInfo eventInfo) {
         return new GameEvent(timingCheck, systemChange, eventInfo, true, true);
+    }
+
+    /// Sets player1Vis and player2Vis to false, and adds {@code EventInfo.ContinuousActive} to eventInfo.
+    public static GameEvent continuous(GameState timingCheck, ImmutableEffectChangeObject continuous, ChangeInfo continuousInfo) {
+        return new GameEvent(timingCheck, continuous, new EventInfo.ContinuousActive(
+            Info.onTarget(continuousInfo.as(LivingObject.class).orElse(null),
+                Info.strength(continuousInfo.strengthOr0()))),
+            false, false);
     }
 
     public static GameEvent failed(GameState timingCheck, ImmutableEffectChangeObject failedEffect) {

@@ -9,4 +9,5 @@ public enum PileType {
     DisplacedPile;
 
     public int toDeclared() { return this.ordinal(); }
+    public static PileType fromDeclared(int pile) { return values()[pile]; }
 }

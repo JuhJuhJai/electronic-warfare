@@ -17,4 +17,5 @@ public enum CardAttribute {
 
     public boolean isCopyable() { return this.ordinal() > 0; }
     public int toDeclared() { return this.ordinal(); }
+    public static CardAttribute fromDeclared(int from) { return values()[from]; }
 }

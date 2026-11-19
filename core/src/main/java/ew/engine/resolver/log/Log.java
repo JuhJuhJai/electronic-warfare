@@ -1,5 +1,7 @@
 package ew.engine.resolver.log;
 
+import ew.engine.cards.effects.EffectChangeType;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,5 +28,20 @@ public class Log {
         return log.stream()
             .filter(e -> e.get(0).getTurn() == turn)
             .toList();
+    }
+
+    /// Returns every event from the most recent phase in {@code this} log.
+    public List<List<GameEvent>> currentPhase() {
+        int i = log.size() - 1;
+        while (i > 0) {
+            if (EffectChangeType.isBeginning(log.get(i).getFirst().getChange().getTypeInstance())) break;
+            i--;
+        }
+        final List<List<GameEvent>> events = new ArrayList<>();
+        while (i < log.size()) {
+            events.add(log.get(i));
+            i++;
+        }
+        return events;
     }
 }

@@ -7,14 +7,12 @@ import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.effectInstance.ImmutableEffectStipulationObject;
 import ew.engine.board.state.GameState;
 import ew.engine.board.zoneInstance.ZoneInstance;
-import ew.engine.cards.CardDefinition;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.cards.effects.EffectType;
 import ew.engine.resolver.info.EventInfo;
-import ew.server.controller.Chooseable;
 import ew.engine.resolver.log.GameEvent;
+import ew.server.controller.Chooseable;
 import ew.server.controller.Controller;
-import ew.server.controller.ControllerInstance;
 import ew.server.controller.RandomControllerInstance;
 
 import java.util.ArrayList;
@@ -315,30 +313,11 @@ public class VariableGameNum {
 
             case PreviousQ -> v = user.getQ();
 
-
-            // *Declaring* is an change change type that must be used beforehand.
-            case DeclaredNum -> {
-                v = user.getDeclaredNum();
+            case FirstDeclaredNum -> {
+                v = user.getDeclaredNums().getFirst();
             }
-
-            case DeclaredName -> {
-                v = CardDefinition.nameToInteger(user.getDeclaredName());
-            }
-
-            case DeclaredAttribute -> {
-                v = user.getDeclaredAttribute().toDeclared();
-            }
-
-            case DeclaredPile -> {
-                v = user.getDeclaredPile().position.getBoardLocation().toDeclared();
-            }
-
-            case DeclaredDirection -> {
-                v = user.getDeclaredDirection().toDeclared();
-            }
-
-            case DeclaredLane -> {
-                v = user.getDeclaredLane();
+            case SecondDeclaredNum -> {
+                v = user.getDeclaredNums().get(1);
             }
 
             // Specific case

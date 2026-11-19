@@ -6,10 +6,12 @@ import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.cardInstance.CardRideState;
 import ew.engine.board.commanderInstance.CommanderInstance;
+import ew.engine.board.commanderInstance.Pile;
+import ew.engine.board.commanderInstance.PileType;
 import ew.engine.board.effectInstance.*;
 import ew.engine.board.state.GameState;
-import ew.engine.board.state.Phase;
 import ew.engine.board.state.MainTimingPoint;
+import ew.engine.board.state.Phase;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardAttribute;
 import ew.engine.cards.effects.ConditionType;
@@ -90,7 +92,8 @@ public sealed interface View {
                       Position position, SideID owner, SideID controller,
                       List<EffectInstanceView> effects, List<CounterType> counters, List<TargetInstance> target, List<DurationView> influence,
                       int Xvariable, int Qvariable,
-                      int declaredNum, String declaredName, CardAttribute declaredAttribute, int declaredPile, int declaredLane, Direction declaredDirection, List<Integer> declaredChoices,
+                      List<Integer> declaredNum, List<String> declaredName, List<CardAttribute> declaredAttribute,
+                      List<PileView> declaredPiles, List<Integer> declaredZones, List<Direction> declaredDirection, List<Integer> declaredChoices,
                       boolean isNegated, boolean isRevealed, boolean isDestroyed) implements View {
         public LivingView(LivingObject check, boolean visible, List<DurationView> influence) {
             this(
@@ -109,16 +112,25 @@ public sealed interface View {
                 visible ? influence : List.of(),
                 visible ? check.getX() : -1,
                 visible ? check.getQ() : -1,
-                visible ? check.getDeclaredNum() : -1,
-                visible ? check.getDeclaredName() : "",
-                visible ? check.getDeclaredAttribute() : CardAttribute.none,
-                visible ? check.getDeclaredPile().owner == SideID.ONE ? check.getDeclaredPile().type.toDeclared() : -check.getDeclaredPile().type.toDeclared() : 0,
-                visible ? check.getDeclaredLane() : 0,
-                visible ? check.getDeclaredDirection() : null,
+                visible ? check.getDeclaredNums() : List.of(),
+                visible ? check.getDeclaredNames() : List.of(),
+                visible ? check.getDeclaredAttributes() : List.of(),
+                visible ? check.getDeclaredPiles().stream().map(PileView::new).toList() : List.of(),
+                visible ? check.getDeclaredZones().stream().map(ZoneInstance::getInstanceID).toList() : List.of(),
+                visible ? check.getDeclaredDirections() : null,
                 visible ? check.getDeclaredChoices() : List.of(),
                 visible && check.isNegated(),
                 visible && check.isRevealed(),
                 visible && check.isDestroyed()
+            );
+        }
+    }
+
+    record PileView(PileType type, SideID owner) {
+        public PileView(Pile pile) {
+            this(
+                pile.type,
+                pile.owner
             );
         }
     }

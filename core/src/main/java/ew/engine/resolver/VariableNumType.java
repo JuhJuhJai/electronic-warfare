@@ -18,13 +18,8 @@ public enum VariableNumType {
     SetAndReturnQ,
     PreviousQ,
 
-    // Declared values must be declared by their respective types beforehand.
-    DeclaredNum,
-    DeclaredName,
-    DeclaredAttribute,
-    DeclaredPile,
-    DeclaredDirection,
-    DeclaredLane,
+    FirstDeclaredNum,
+    SecondDeclaredNum,
 
     // Below are types for derived values that may change automatically with the gamestate.
     // These can be displayed for the player as changing numbers.

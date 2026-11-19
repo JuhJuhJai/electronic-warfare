@@ -33,7 +33,8 @@ public enum EffectChangeType {
     SameFileTarget(2),           // 2+ targets: each in the same file as the first target
 
     // --- 3 Declare/Choose ---
-    DeclareNum(3), DeclareLane(3), DeclareName(3), DeclareAttribute(3), DeclarePile(3), DeclareDirection(3),
+    DeclareNum(3), DeclareLane(3), DeclareName(3), DeclareAttribute(3), DeclareDirection(3),
+    DeclareOwnPile(3), DeclareOpponentsPile(3), DeclareBothPiles(3),
     Choose1(3), Choose2(3), Choose3(3),
 
     // --- 4 Reveal ---

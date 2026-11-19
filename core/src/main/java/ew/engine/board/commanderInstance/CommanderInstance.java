@@ -5,7 +5,11 @@ import ew.engine.board.LivingObject;
 import ew.engine.board.Position;
 import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
-import ew.engine.board.effectInstance.*;
+import ew.engine.board.effectInstance.CounterType;
+import ew.engine.board.effectInstance.Direction;
+import ew.engine.board.effectInstance.EffectInstance;
+import ew.engine.board.effectInstance.TargetInstance;
+import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
@@ -53,13 +57,13 @@ public final class CommanderInstance implements LivingObject {
     List<Integer> usedByEffectID;
     int Xvariable = 0;
     int Qvariable = 0;
-    int declaredNum = 0;
-    String declaredName = "";
-    int declaredLane = 0;
-    CardAttribute declaredAttribute = null;
-    Pile declaredPile = null;
-    Direction declaredDirection = null;
-    List<Integer> declaredChoices = new ArrayList<>(2);
+    final List<Integer> declaredNum = new ArrayList<>(2);
+    final List<String> declaredName = new ArrayList<>(2);
+    final List<ZoneInstance> declaredZones = new ArrayList<>(2);
+    final List<CardAttribute> declaredAttribute = new ArrayList<>(2);
+    final List<Pile> declaredPile = new ArrayList<>(2);
+    final List<Direction> declaredDirection = new ArrayList<>(2);
+    final List<Integer> declaredChoice =  new ArrayList<>(2); // for "Choose x: ..." effects.
 
     // Piles. The top of the pile is the end of the pile.
     final Pile hand;
@@ -118,13 +122,13 @@ public final class CommanderInstance implements LivingObject {
     public boolean isNegated()          { return negated; }
     public int getX()                   { return Xvariable; }
     public int getQ()                   { return Qvariable; }
-    public int getDeclaredNum()         { return declaredNum; }
-    public String getDeclaredName()     { return declaredName; }
-    public int getDeclaredLane()        { return declaredLane; }
-    public CardAttribute getDeclaredAttribute() { return declaredAttribute; }
-    public Pile getDeclaredPile()               { return declaredPile; }
-    public Direction getDeclaredDirection()     { return declaredDirection; }
-    public List<Integer> getDeclaredChoices()   { return declaredChoices; }
+    public List<Integer> getDeclaredNums()         { return declaredNum; }
+    public List<String> getDeclaredNames()        { return declaredName; }
+    public List<ZoneInstance> getDeclaredZones()        { return declaredZones; }
+    public List<CardAttribute> getDeclaredAttributes()   { return declaredAttribute; }
+    public List<Pile> getDeclaredPiles()        { return declaredPile; }
+    public List<Direction> getDeclaredDirections() { return declaredDirection; }
+    public List<Integer> getDeclaredChoices()   { return declaredChoice; }
     public SideID getOriginalOwner()            { return sideID; }
     public SideID getOwnerInstance()    { return sideID; }
     public SideID getController()       { return sideID; }
@@ -213,13 +217,6 @@ public final class CommanderInstance implements LivingObject {
     public void setUser(SideID newUser)     { throw new ClassCastException("Attempted to set " + this + " user."); }
     public void setX(int x)                 { Xvariable = x; }
     public void setQ(int q)                 { Qvariable = q; }
-    public void setDeclaredNum(int d)       { declaredNum = d; }
-    public void setDeclaredName(String d)      { declaredName = d; }
-    public void setDeclaredLane(int d)  { declaredLane = d; }
-    public void setDeclaredAttribute(CardAttribute d) { declaredAttribute = d; }
-    public void setDeclaredPile(Pile d)      { declaredPile = d; }
-    public void setDeclaredDirection(Direction d) { declaredDirection = d; }
-    public void setDeclaredChoices(List<Integer> choice) { declaredChoices = choice; }
 
     //  Changing the visibility a commander has of themselves is also pretty interesting, but isn't allowed for now.
     public void setCommanderOneVis(boolean vis) { if (sideID == SideID.ONE) throw new ClassCastException("Attempted to change " + this + " visibility of themselves."); else opponentVis = vis; }

@@ -3,10 +3,12 @@ package ew.engine.resolver.info;
 import ew.engine.board.LivingObject;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.commanderInstance.CommanderInstance;
+import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.Direction;
 import ew.engine.board.effectInstance.ImmutableEffectObject;
 import ew.engine.board.zoneInstance.ZoneInstance;
+import ew.engine.cards.CardAttribute;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.RecordComponent;
@@ -164,4 +166,12 @@ public sealed interface ChangeInfo {
                      int materialIncrease, LivingTargets usedCards) implements ChangeInfo { }
     record Name(String name) implements ChangeInfo { }
     record Position(ew.engine.board.Position position) implements ChangeInfo { }
+
+    // --- Declarations ---
+    record DeclaredAttribute(List<CardAttribute> attributes) implements ChangeInfo { }
+    record DeclaredDirection(List<Direction> directions) implements ChangeInfo { }
+    record DeclaredZones(List<ZoneInstance> zones) implements ChangeInfo { }
+    record DeclaredPile(List<Pile> piles) implements ChangeInfo { }
+    record DeclaredName(List<String> names) implements ChangeInfo { }
+    record DeclaredNum(List<Integer> nums) implements ChangeInfo { }
 }

@@ -4,12 +4,15 @@ import ew.engine.board.LivingObject;
 import ew.engine.board.Position;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.commanderInstance.CommanderInstance;
+import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.CounterType;
+import ew.engine.board.effectInstance.Direction;
 import ew.engine.board.effectInstance.EffectObject;
 import ew.engine.board.state.MainTimingPoint;
 import ew.engine.board.state.SubTimingPoint;
 import ew.engine.board.zoneInstance.ZoneInstance;
+import ew.engine.cards.CardAttribute;
 
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
@@ -104,6 +107,8 @@ public sealed interface EventInfo {
     record frozenRemoval(LivingObject target) implements EventInfo { }
     record etherealHalve(LivingObject target) implements EventInfo { }
     record aftermathDiscard(LivingObject target) implements EventInfo { }
+    /// Use to signify that the continuous is still being checked for.
+    record ContinuousActive(EventInfo continuous) implements EventInfo { }
 
 
     // --- Event Info ---
@@ -131,5 +136,13 @@ public sealed interface EventInfo {
     record NewSubTiming(SubTimingPoint timing, String name) implements EventInfo { }
     record MoveCard(CardInstance moved, Position oldPosition, Position newPosition, Position undisplacementPosition) implements EventInfo { }
     record HalveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfo { }
+    record AddSiGNLCountersAtEndResolution(CommanderInstance user, int strength) implements EventInfo { }
 
+    // --- Declarations ---
+    record DeclaredAttribute(List<CardAttribute> attributes) implements EventInfo { }
+    record DeclaredDirection(List<Direction> directions) implements EventInfo { }
+    record DeclaredZones(List<ZoneInstance> zones) implements EventInfo { }
+    record DeclaredPile(List<Pile> piles) implements EventInfo { }
+    record DeclaredName(List<String> names) implements EventInfo { }
+    record DeclaredNum(List<Integer> nums) implements EventInfo { }
 }

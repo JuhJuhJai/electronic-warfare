@@ -18,7 +18,9 @@ public enum AffectingType {
     State(Arrays.asList(
         AddDrawPhase, AddBuildPhase, AddCombatPhase, AddAftermathPhase,
         SkipDrawPhase, SkipBuildPhase, SkipCombatPhase, SkipAftermathPhase, SkipCurrentPhase,
-        RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase, RemoveCurrentPhase
+        RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase, RemoveCurrentPhase,
+
+        ExcavateAddSiGNLtoExcavatedCardBeforeShuffle
     )),
     Commander(Arrays.asList(
         Production,
@@ -50,7 +52,9 @@ public enum AffectingType {
         CannotPlaceOnZone
     )),
     LivingObject(Arrays.asList(
-        Negate, NegateAll, ChangeToAnotherValidTarget, GainAction
+        Negate, NegateAll, ChangeToAnotherValidTarget, GainAction,
+        DeclareAttribute, DeclareBothPiles, DeclareDirection, DeclareLane, DeclareName, DeclareNum,
+        DeclareOpponentsPile, DeclareOwnPile, DeclareBothPiles
     )),
     EffectInstance(Arrays.asList(
         Negate,
