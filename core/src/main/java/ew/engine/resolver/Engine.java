@@ -481,13 +481,13 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
      * <p>{@code e)} Ending duration which last until the end of last resolution;
      */
     private void resolveEndOfLastResolution() {
-        // Doesn't use allEventsInOneEffectResolution since the events o
         List<ContinuousInstance> c = getActiveContinuous(List.of());
         List<GameEvent> endSimultaneous = new ArrayList<>();
 
         systemRecursiveChange(EffectChangeType.setSubTimingLastResolution, Info.None(), endSimultaneous);
         for (LivingObject l : state.getLivingObjects()) {
             l.setUsedByEffectID(null);
+            // Shuffle check
             if (l instanceof CommanderInstance commander) {
                 // For every event was a search or excavation
                 for (GameEvent events : allEventsInOneEffectResolution.stream()
@@ -509,7 +509,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                 new ChangeInfo.EndLastResolution(addition.info()),
                                 endSimultaneous);
                         }
-                        // Then their deck
+                        // Then shuffle their deck
                         systemChange(EffectChangeType.ShuffleDeck, Info.Target(is.get()));
                         // Stop searching
                         break;
@@ -517,10 +517,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 }
             }
         }
-
-        resolveAfterChangeDuration(endSimultaneous);
         systemRecursiveChange(EffectChangeType.resetSubTimingPoint, Info.None(), endSimultaneous);
         resolveAfterChange(endSimultaneous);
+        resolveAfterChangeDuration(endSimultaneous);
         resolveLogAdding(endSimultaneous);
         allEventsInOneEffectResolution = new ArrayList<>();
     }
@@ -1596,17 +1595,26 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         // d, ride state
         resolveAfterChangeRideState(lastSimultaneous);
 
-        // a, duration
-        resolveAfterChangeDuration(lastSimultaneous);
-
-        // b, instanced attributes (including visibility)
-        resolveAfterChangeInstancedAttributes(lastSimultaneous);
+        boolean changed = false;
+        int loops = 0;
+        do {
+            // b, instanced attributes (including visibility)
+            if (resolveAfterChangeInstancedAttributes(lastSimultaneous)) changed = true;
+            // a, duration
+            if (resolveAfterChangeDuration(lastSimultaneous)) changed = true;
+            lastSimultaneous = List.of(); // To not apply continuous or duration twice for previous series of events.
+            loops++;
+            if (loops == MAX_CONTINUOUS_RESOLUTION_DEPTH) {
+                systemRecursiveChange(EffectChangeType.maxResolutionReached, Info.Strength(MAX_CONTINUOUS_RESOLUTION_DEPTH), lastSimultaneous);
+            }
+        } while (changed && loops < MAX_CONTINUOUS_RESOLUTION_DEPTH);
 
         // Check state for being illegal. This throws if so.
         state.checkLegalGamestate();
     }
 
-    private void resolveAfterChangeInstancedAttributes(List<GameEvent> lastSimultaneous) {
+    /// Returns true if any object was changed.
+    private boolean resolveAfterChangeInstancedAttributes(List<GameEvent> lastSimultaneous) {
         List<ContinuousInstance> c = getActiveContinuous(List.of(lastSimultaneous));
         resolveBaseGameState();
         // Cards always have a higher priority than zones, which have a higher priority than commanders.
@@ -1615,12 +1623,14 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
             // Reset to original state
             resolveBaseLivingState(l, lastSimultaneous, c);
         }
-        boolean notChanged = true;
-        for (int i = 1; i <= MAX_CONTINUOUS_RESOLUTION_DEPTH && notChanged; i++) {
+        boolean anyChange = false;
+        boolean changed = true;
+        for (int i = 1; i <= MAX_CONTINUOUS_RESOLUTION_DEPTH && changed; i++) {
             c = getActiveContinuous(List.of(lastSimultaneous));
             for (LivingObject l : state.getLivingObjects()) {
                 // Then to instanced state
-                if (resolveLivingObject(l, lastSimultaneous, c)) notChanged = false;
+                if (!resolveLivingObject(l, lastSimultaneous, c)) changed = false;
+                else anyChange = true;
             }
             if (i == MAX_CONTINUOUS_RESOLUTION_DEPTH) {
                 systemRecursiveChange(EffectChangeType.maxResolutionReached, Info.Strength(MAX_CONTINUOUS_RESOLUTION_DEPTH), lastSimultaneous);
@@ -1632,6 +1642,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         }
         c = getActiveContinuous(List.of(lastSimultaneous));
         resolveStateContinuous(lastSimultaneous, c);
+        return anyChange;
     }
 
     /// Resolves a LivingObject's instanced state.
@@ -1709,7 +1720,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         }
     }
 
-    private void resolveAfterChangeDuration(List<GameEvent> lastSimultaneous) {
+    /// Returns true if a duration was ticked or removed.
+    private boolean resolveAfterChangeDuration(List<GameEvent> lastSimultaneous) {
         // For every active duration
         List<ContinuousInstance> c = getActiveContinuous(List.of(lastSimultaneous));
         List<ContinuousInstance> toRemove = new ArrayList<>();
@@ -1723,6 +1735,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 toTick.add(duration);
             }
         }
+        boolean anyChange = !toRemove.isEmpty() || !toTick.isEmpty();
         for (ContinuousInstance remove : toRemove) {
             systemRecursiveChange(EffectChangeType.removeDuration,
                 Info.ContinuousReference(remove), // References change to remove from state
@@ -1733,6 +1746,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 Info.ContinuousReference(remove), // References change to remove from state
                 lastSimultaneous);
         }
+        return anyChange;
     }
 
     // Resolving Instanced State after
