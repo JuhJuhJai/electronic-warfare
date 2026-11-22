@@ -18,14 +18,14 @@ public enum AffectingType {
     State(Arrays.asList(
         AddDrawPhase, AddBuildPhase, AddCombatPhase, AddAftermathPhase,
         SkipDrawPhase, SkipBuildPhase, SkipCombatPhase, SkipAftermathPhase, SkipCurrentPhase,
-        RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase, RemoveCurrentPhase,
-
-        ExcavateAddSiGNLtoExcavatedCardBeforeShuffle
+        RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase, RemoveCurrentPhase
     )),
     Commander(Arrays.asList(
         Production,
         IncreaseHandSize,
-        IncreaseDamagePerCardDrawn
+        IncreaseDamagePerCardDrawn,
+
+        ExcavateAddSiGNLtoExcavatedCardBeforeShuffle
     )),
     Card(Arrays.asList(
         NotPlaceable,
@@ -52,14 +52,14 @@ public enum AffectingType {
         CannotPlaceOnZone
     )),
     LivingObject(Arrays.asList(
-        Negate, NegateAll, ChangeToAnotherValidTarget, GainAction,
+        Negate, NegateAll, ChangeToAnotherValidTarget, ThisGainsActionOf,
         DeclareAttribute, DeclareBothPiles, DeclareDirection, DeclareLane, DeclareName, DeclareNum,
         DeclareOpponentsPile, DeclareOwnPile, DeclareBothPiles
     )),
     EffectInstance(Arrays.asList(
         Negate,
         NegateOneEffect,
-        TriggerCanBeUsedInHand, // Since there's no target type for change (this is the targetType), "Triggers" must be stated.
+        TriggerCanBeUsedInHand,
         ActivatableCanBeUsedInHand,
         WhileDestroyedActivatableAlsoUsableWhileDiscarded,
         RemoveNonMaterialPlacementRequirement,

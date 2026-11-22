@@ -1,7 +1,7 @@
 package ew.engine.cards.effects;
 
 /**
- * Enum of target params. Names resovled in match.
+ * Enum of target params. Names resolved in match.
  * (Card, Commander, Zone, LivingObject) applies to a type of target based on its instance state.
  */
 public enum TargetType {
@@ -200,8 +200,8 @@ public enum TargetType {
 
 
     // Named Targets
-    OpenMindToken,
-    Conscript,
+    OpenMindTokenName,
+    ConscriptName,
 
     // Things that could potentially apply to cards as well as zones
     Revealed,

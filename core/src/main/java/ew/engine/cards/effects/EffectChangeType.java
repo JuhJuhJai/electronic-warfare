@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * <p>Every possible change change that can affect the GameState.
+ * <p>Every possible effect change that can affect the GameState.
  *
  * <p>Resolution order (CR13.5.3, as extended for this engine):
  * 1 Pay, 2 Target, 3 Declare, 4 Reveal, 5 Unshroud, 6 Shuffle, 7 Discard,
@@ -82,8 +82,10 @@ public enum EffectChangeType {
     /// Do not use of() to make a search effect, it has a duration which must remain consistent given by Effect.Search().
     Search(10),
     // --- 11 Excavate ---
-    /// Do not call excavation directly, it has a duration which must remain consistent given by Effect.Excavate().
-    Excavate(11), ExcavateNoShuffle(11), ExcavateAll(11), ExcavateAllNoShuffle(11),
+    /// Do not use of() to make an excavation effect, it has a duration which must remain consistent given by Effect.Excavate().
+    Excavate(11),
+    /// Must have a duration which is at least EndOfLastResolution to do anything. {@code StopExcavationShuffling()} generates this minimum duration.
+    NoShuffleAfterExcavation(11),
     // --- 12 Displace ---
     Displace(12), DisplaceMaterial(12),
     // --- 13 Undisplace ---
@@ -146,9 +148,12 @@ public enum EffectChangeType {
     // --- 26 Become / Change User or Owner ---
     UseActionOfCard(26),
     // --- 27 Add Effect ---
-    GainOverclocked(35),
-    GainImmobile(35),
-    GainAction(35), // of your choice
+    GainOverclocked(27),
+    GainImmobile(27),
+    ThisGainsActionOf(27), // of your choice if multiple
+    ThisCardGainsRandomActionOf(27),
+    /// Target self with this effect. Must have made two targets beforehand.
+    Target1GainsActionOfTarget2(27),
     // --- 28 Unreveal ---
     Unreveal(28),
     // --- 29 Shroud ---

@@ -88,8 +88,9 @@ public sealed interface ChangeInfo {
                 if (found.isPresent()) return found;
             }
         } else if (value instanceof Optional<?> opt) {
-            opt.ifPresent(o -> searchFirst(o, type));
-            // in searchFirst: return searchFirst(opt.orElse(null), type)
+            if (opt.isPresent()) {
+                return searchFirst(opt.get(), type);
+            }
         }
         return Optional.empty();
     }

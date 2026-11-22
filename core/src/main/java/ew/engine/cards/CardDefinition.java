@@ -866,7 +866,7 @@ public enum CardDefinition {
                 placeCost = Effect.BASIC_MATERIAL(CardType.PRODUCTION, 6);
 
                 effects = new ArrayList<Effect>(List.of(
-                    Effect.PLACED("Excavate 5 → add 1 SiGNL Counter to all excavated cards.",
+                    Effect.PLACED("Excavate 5 → add 1 SiGNL Counter to every excavated card.",
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.Excavate(5)
                         )),
@@ -916,13 +916,14 @@ public enum CardDefinition {
                 );
 
                 effects = new ArrayList<Effect>(List.of(
-                    Effect.PLACED("Excavate 3 → add 1 SiGNL Counter to all excavated cards." +
+                    Effect.PLACED("Excavate 3 → add 1 SiGNL Counter to every excavated card." +
                             "Don't shuffle the deck after this excavation.",
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.Excavate(List.of(), EffectChangeType.ExcavateNoShuffle, TargetType.UsingCommander, 3)
+                            EffectChange.Excavate(3)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.AddAllSiGNLCounters, TargetType.ExcavatedCards, 1)
+                            EffectChange.of(EffectChangeType.AddAllSiGNLCounters, TargetType.ExcavatedCards, 1),
+                            EffectChange.NoExcavationShuffling()
                         ))
                     ),
                     Effect.OVERCLOCKED(1),
@@ -946,7 +947,7 @@ public enum CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.DamageTarget(1),
-                            EffectChange.Excavate(List.of(Condition.exists(TargetType.Target, TargetType.CardsJustDestroyed)), 3),
+                            EffectChange.Excavate(List.of(Condition.exists(TargetType.Target, TargetType.CardsJustDestroyed)), VariableGameNum.Num(3)),
                             // Doesn't say "And if you do", both are conditional on the first condition
                             EffectChange.conditional(Condition.exists(TargetType.Target, TargetType.CardsJustDestroyed),
                                 EffectChangeType.AddToHand, List.of(TargetType.ExcavatedCards, TargetType.WithSiGNLCounters), 1)
@@ -972,7 +973,7 @@ public enum CardDefinition {
                             "→ add 1 SiGNL Counter to every excavated card with the same attribute as the target.",
                         new ArrayList<EffectChange>(List.of(
                             Target.of(TargetType.FaceUpCards, TargetType.CardsYouDontControl),
-                            EffectChange.Excavate(List.of(), EffectChangeType.Excavate, TargetType.Commanders, 5)
+                            EffectChange.Excavate(TargetType.Commanders, 5)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.AddAllSiGNLCounters, List.of(TargetType.ExcavatedCards,
@@ -1029,12 +1030,12 @@ public enum CardDefinition {
 
                 effects = new ArrayList<Effect>(List.of(
                     Effect.PLACED("Target the card 1 zone behind this card " +
-                            "→ this card gains an action of your choice the target has. ",
+                            "→ this card gains an action of your choice the target has.",
                         new ArrayList<EffectChange>(List.of(
                             Target.of(TargetType.Zone1b, TargetType.Cards)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.duration(EffectChangeType.GainAction, TargetType.Target, 1,
+                            EffectChange.duration(EffectChangeType.ThisGainsActionOf, TargetType.Target, 1,
                                 EffectDuration.FOREVER())
                         ))
                     ),
@@ -1044,7 +1045,7 @@ public enum CardDefinition {
                             Condition.exists(TargetType.Self, TargetType.DestroyedCards)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.Search(TargetType.Conscript)
+                            EffectChange.Search(TargetType.ConscriptName)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.AddToHandWith1Rage, TargetType.SearchedCards, 1)

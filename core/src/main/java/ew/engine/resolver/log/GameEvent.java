@@ -85,7 +85,7 @@ public class GameEvent {
     /** Returns the formatted information from this change to a player that has full information from the change. */
     public String toVisibleString() {
         StringBuilder builder = new StringBuilder();
-        builder.append(change.toString());
+        builder.append(change == null ? "" : change.toString());
 
         Optional<EventInfo.Target> isTarget = eventInfo.as(EventInfo.Target.class);
         isTarget.ifPresent(target -> builder.append(" targeting ").append(target.object().toString()));
@@ -100,6 +100,6 @@ public class GameEvent {
     (e.g. knows opponent drew a card, doesn't know what the card is. Opponent would know what the card is.) */
     /** Returns the formatter information from this change to a player that has the minimal information from the change. May be empty. */
     public String toHiddenString() {
-        return "Hidden change from " + change.getUser();
+        return "Hidden change from " + eventInfo.as(LivingObject.class).orElseThrow();
     }
 }

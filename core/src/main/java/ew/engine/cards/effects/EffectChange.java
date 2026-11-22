@@ -131,12 +131,9 @@ public class EffectChange implements hasOriginal, isOriginal {
     }
     /// Excavates the given number of cards from the deck for the using commander
     /// until the end of the last resolution.
-    // So when implementing excavate, when it targets a commander, it must do a recursive change to
-    // do the effect on cards from the top of the deck equal to strength. OR, I can edit the choice creation
-    // to give me that list of cards, which is probably better.
-    public static EffectChange Excavate(List<Condition> conditions, EffectChangeType excavationType,
-                                        TargetType commanderTarget, int excavate) {
-        return conditional(conditions, excavationType, commanderTarget, excavate,
+    public static EffectChange Excavate(List<Condition> conditions,
+                                        TargetType commanderTarget, VariableGameNum excavate) {
+        return conditional(conditions, EffectChangeType.Excavate, commanderTarget, excavate,
             EffectDuration.of(
                 // Ends early if the target leaves the deck
                 List.of(Condition.of(ConditionType.MinThings,
@@ -146,21 +143,35 @@ public class EffectChange implements hasOriginal, isOriginal {
         );
     }
     /// Excavates from using commander and allowing adding conditions to the excavation
-    public static EffectChange Excavate(List<Condition> conditions, int excavate) {
-        return Excavate(conditions, EffectChangeType.Excavate, TargetType.UsingCommander, excavate);
+    public static EffectChange Excavate(List<Condition> conditions, VariableGameNum excavate) {
+        return Excavate(conditions, TargetType.UsingCommander, excavate);
+    }
+    /// Excavates from the given commander target (Excavation chooses 1 available, to do both commanders, do excavate both)
+    public static EffectChange Excavate(TargetType commanderTarget, VariableGameNum excavate) {
+        return Excavate(List.of(), commanderTarget, excavate);
     }
     /// Excavates from the given commander target (Excavation chooses 1 available, to do both commanders, do excavate both)
     public static EffectChange Excavate(TargetType commanderTarget, int excavate) {
-        return Excavate(List.of(), EffectChangeType.Excavate, commanderTarget, excavate);
+        return Excavate(List.of(), commanderTarget, VariableGameNum.Num(excavate));
+    }
+    /// Excavates from using commander
+    public static EffectChange Excavate(VariableGameNum excavate) {
+        return Excavate(List.of(), TargetType.UsingCommander, excavate);
     }
     /// Excavates from using commander
     public static EffectChange Excavate(int excavate) {
-        return Excavate(List.of(), EffectChangeType.Excavate, TargetType.UsingCommander, excavate);
+        return Excavate(List.of(), TargetType.UsingCommander, VariableGameNum.Num(excavate));
+    }
+    /// @return the EffectChange to stop the excavation shuffle until the EndOfLastResolution.
+    public static EffectChange NoExcavationShuffling() {
+        return EffectChange.duration(EffectChangeType.NoShuffleAfterExcavation, TargetType.UsingCommander,
+            1, EffectDuration.END_RESOLUTION());
     }
     /// Searches 1 of the given target until the end of the last resolution.
-    /// Adds the targetType of the target being in the deck.
+    /// Adds the targetType to the resolution of the target being in the deck.
     public static EffectChange Search(TargetType... target) {
-        return duration(EffectChangeType.Search, Stream.of(List.of(TargetType.CardsInDeck, TargetType.CardsYouUse),
+        return duration(EffectChangeType.Search,
+            Stream.of(List.of(TargetType.CardsInDeck, TargetType.CardsYouUse),
             Arrays.asList(target)).flatMap(List::stream).toList(), 1,
             EffectDuration.of(
                 // Ends early if the target leaves the deck

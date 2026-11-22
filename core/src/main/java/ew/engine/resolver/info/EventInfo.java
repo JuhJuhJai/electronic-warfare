@@ -137,6 +137,8 @@ public sealed interface EventInfo {
     record MoveCard(CardInstance moved, Position oldPosition, Position newPosition, Position undisplacementPosition) implements EventInfo { }
     record HalveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfo { }
     record AddSiGNLCountersAtEndResolution(CommanderInstance user, int strength) implements EventInfo { }
+    record NoShuffleAfterExcavation(CommanderInstance user) implements EventInfo { }
+    record PreventedShuffleByContinuous(CommanderInstance prevented) implements EventInfo { }
 
     // --- Declarations ---
     record DeclaredAttribute(List<CardAttribute> attributes) implements EventInfo { }
