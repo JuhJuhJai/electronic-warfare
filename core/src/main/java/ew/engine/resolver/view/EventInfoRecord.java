@@ -48,8 +48,8 @@ public sealed interface EventInfoRecord {
                 new Unshroud(a.target().getInstanceID(), a.shroudedBefore(), a.shroudedAfter());
             case EventInfo.RemoveDuration a -> new RemoveDuration(a.duration().effect().getEffectID());
             case EventInfo.TickDuration a -> new TickDuration(a.duration().effect().getEffectID(), a.oldTickNum(), a.newTickNum());
-            case EventInfo.NewMainTiming a -> new NewMainTiming(a.timing(), a.name());
-            case EventInfo.NewSubTiming a -> new NewSubTiming(a.timing(), a.name());
+            case EventInfo.NewMainTiming a -> new NewMainTiming(a.timing());
+            case EventInfo.NewSubTiming a -> new NewSubTiming(a.timing());
         };
     }
     /// So that Draws can properly map to Drawn for it to hold.
@@ -89,6 +89,6 @@ public sealed interface EventInfoRecord {
     record Unshroud(int target, boolean shroudedBefore, boolean shroudedAfter) implements EventInfoRecord { }
     record RemoveDuration(int duration) implements EventInfoRecord { }
     record TickDuration(int duration, int oldTickNum, int newTickNum) implements EventInfoRecord { }
-    record NewMainTiming(MainTimingPoint timing, String name) implements EventInfoRecord { }
-    record NewSubTiming(SubTimingPoint timing, String name) implements EventInfoRecord { }
+    record NewMainTiming(MainTimingPoint timing) implements EventInfoRecord { }
+    record NewSubTiming(SubTimingPoint timing) implements EventInfoRecord { }
 }

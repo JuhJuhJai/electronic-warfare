@@ -616,6 +616,15 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
         if (change.info().has(ChangeInfo.System.class)) { switch (currentType) {
             /* System Changes (Not checked for legality in performing them.) */
+            // Called after a card is unsearched, unexcavated, or shuffled into the deck.
+            case shuffleDeck -> {
+
+            }
+
+            // Called after a card is added to the hand. (Info should show new positions)
+            case shuffleHand -> {
+
+            }
             // Called when the build phase begins
             case frozenRemoval -> {
                 for (LivingObject obj : changeTargets) {
