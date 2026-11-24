@@ -75,7 +75,7 @@ public class GameEvent {
     }
 
     public static GameEvent failed(GameState timingCheck, ImmutableEffectChangeObject failedEffect) {
-        return new GameEvent(timingCheck, failedEffect, Info.noInfo(),
+        return new GameEvent(timingCheck, failedEffect, Info.none(),
             failedEffect.getUser().getCommanderOneVis(), failedEffect.getUser().getCommanderTwoVis());
     }
 

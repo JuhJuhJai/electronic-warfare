@@ -81,7 +81,7 @@ public interface Info {
         return new EventInfo.AndInfo(info, payload); }
     static EventInfo.FailedUse failedUse() {
         return new EventInfo.FailedUse(); }
-    static EventInfo.None noInfo() {
+    static EventInfo.None none() {
         return new EventInfo.None(); }
     static EventInfo.MaxResolutionReached maxResolutionReached(int maxResolutionNum) {
         return new EventInfo.MaxResolutionReached(maxResolutionNum); }
@@ -118,10 +118,10 @@ public interface Info {
         return new EventInfo.RemoveDuration(duration); }
     static EventInfo.TickDuration tickDuration(ContinuousInstance duration, int oldTickNum, int newTickNum) {
         return new EventInfo.TickDuration(duration, oldTickNum, newTickNum); }
-    static EventInfo.NewMainTiming newMainTiming(MainTimingPoint timing, String name) {
-        return new EventInfo.NewMainTiming(timing, name); }
-    static EventInfo.NewSubTiming newSubTiming(SubTimingPoint timing, String name) {
-        return new EventInfo.NewSubTiming(timing, name); }
+    static EventInfo.NewMainTiming newMainTiming(MainTimingPoint timing) {
+        return new EventInfo.NewMainTiming(timing); }
+    static EventInfo.NewSubTiming newSubTiming(SubTimingPoint timing) {
+        return new EventInfo.NewSubTiming(timing); }
     static EventInfo.setOpportunity opportunitySet(CommanderInstance newOpportunityHolder) {
         return new EventInfo.setOpportunity(newOpportunityHolder); }
     /// @param undisplacementPosition Should be the same as newPosition, unless this change has a duration.

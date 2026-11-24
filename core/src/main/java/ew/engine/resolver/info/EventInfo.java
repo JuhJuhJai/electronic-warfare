@@ -132,8 +132,8 @@ public sealed interface EventInfo {
     record Unshroud(CardInstance target, boolean shroudedBefore, boolean shroudedAfter) implements EventInfo { }
     record RemoveDuration(ContinuousInstance duration) implements EventInfo { }
     record TickDuration(ContinuousInstance duration, int oldTickNum, int newTickNum) implements EventInfo { }
-    record NewMainTiming(MainTimingPoint timing, String name) implements EventInfo { }
-    record NewSubTiming(SubTimingPoint timing, String name) implements EventInfo { }
+    record NewMainTiming(MainTimingPoint timing) implements EventInfo { }
+    record NewSubTiming(SubTimingPoint timing) implements EventInfo { }
     record MoveCard(CardInstance moved, Position oldPosition, Position newPosition, Position undisplacementPosition) implements EventInfo { }
     record HalveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfo { }
     record AddSiGNLCountersAtEndResolution(CommanderInstance user, int strength) implements EventInfo { }
@@ -147,4 +147,9 @@ public sealed interface EventInfo {
     record DeclaredPile(List<Pile> piles) implements EventInfo { }
     record DeclaredName(List<String> names) implements EventInfo { }
     record DeclaredNum(List<Integer> nums) implements EventInfo { }
+
+    // --- Display ---
+    record EffectInfo(List<LivingObject> costTarget, List<LivingObject> effectTarget, EventInfo other) implements EventInfo { }
+    /// @param good being {@code true} causes the effect to display as green to the user, while {@code false} causes it to display as red.
+    record Identifier(boolean good) implements EventInfo { }
 }

@@ -42,12 +42,18 @@ public class Condition implements hasOriginal, isOriginal {
         this.check = check;
     }
 
+    /// <p> {@code ConditionType.minThings}
+    /// <p> ({@code TargetType.self}, {@code usableState})
+    /// <p> {@code 1}
     public static Condition inPosition(List<TargetType> usableState) {
         Condition condition = new Condition(List.of(), ConditionType.MinThings, new ArrayList<>(List.of(TargetType.Self)), VariableGameNum.Num(1));
         condition.getTarget().addAll(usableState);
         return condition;
     }
 
+    /// <p> {@code ConditionType.minThings}
+    /// <p> ({@code TargetType.self}, {@code usableState})
+    /// <p> {@code 1}
     public static Condition inPosition(TargetType usableState) {
         return inPosition(List.of(usableState));
     }
@@ -68,11 +74,12 @@ public class Condition implements hasOriginal, isOriginal {
         return new Condition(List.of(), ConditionType.Exclusive, List.of(TargetType.Self), VariableGameNum.Num(perTurn));
     }
 
-    /** Use only for effectChange condition. Checks whether the last change resolved. */
+    /// Only use AndIfYouDo for EffectChange Condition.
     public static Condition AndIfYouDo() {
         return new Condition(List.of(), ConditionType.IfLastChangeResolved, List.of(TargetType.Self), VariableGameNum.ONE());
     }
 
+    /// Only use optional for EffectChange Condition.
     public static Condition OPTIONAL() {
         return new Condition(List.of(), ConditionType.Optional, List.of(), VariableGameNum.ONE());
     }

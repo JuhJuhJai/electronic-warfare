@@ -64,7 +64,7 @@ public enum ConditionType {
 
     /// The strength determines which value of choice is needed.
     Choice,
-    /// Only use optional for effectChange Conditions.
+    /// Only use optional for EffectChange Conditions. Mark an effect as optional in the constructor instead.
     Optional;
 
     /** Returns true if the condition is used for cards that must use cards to place. */

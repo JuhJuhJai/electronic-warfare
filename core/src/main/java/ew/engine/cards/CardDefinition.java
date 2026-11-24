@@ -811,7 +811,7 @@ public enum CardDefinition {
                 effects = new ArrayList<Effect>(List.of(
                     Effect.UNSHROUD("Move this card left or right 1 zone.",
                         EffectChange.of(EffectChangeType.MoveLeftOrRight, TargetType.Self, 1)),
-                    Effect.TRIGGER_STRATEGIC("Strategic, if a card targets a zone(s) in this card's lane, except this card's zone, declare this card's lane and " +
+                    Effect.STRATEGIC_TRIGGER("Strategic, if a card targets a zone(s) in this card's lane, except this card's zone, declare this card's lane and " +
                         "unshroud this card → change one of the targets in the declared lane to a different zone that would've been a possible target.",
                         false,
                         new ArrayList<Condition>(List.of(
@@ -889,7 +889,8 @@ public enum CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.PlaceMinusStrengthMaterialMin0,
-                                List.of(TargetType.CardsJustDrawn, TargetType.CardsYouUse, TargetType.WithSiGNLCounters), 2)
+                                List.of(TargetType.CardsJustDrawn, TargetType.CardsYouUse, TargetType.WithSiGNLCounters),
+                                2)
                         ))
                     )
                 ));
@@ -1008,6 +1009,7 @@ public enum CardDefinition {
                 ));
             }
 
+            // Search Test
             case "Conscript" -> {
                 rarity = CardRarity.EPIC;
                 name = "Conscript";

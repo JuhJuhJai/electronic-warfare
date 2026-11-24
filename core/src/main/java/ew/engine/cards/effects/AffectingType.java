@@ -64,7 +64,9 @@ public enum AffectingType {
         WhileDestroyedActivatableAlsoUsableWhileDiscarded,
         RemoveNonMaterialPlacementRequirement,
         RemovePlaceCost, RemoveEffect,
-        EditOpenMindTokenToBeForAnyToken
+        EditOpenMindTokenToBeForAnyToken,
+        ResetTimesUsed,
+        LowerTimesUsed
     )),
     ConditionInstance(Arrays.asList(
         Negate,

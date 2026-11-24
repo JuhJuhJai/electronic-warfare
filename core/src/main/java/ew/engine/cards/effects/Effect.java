@@ -16,8 +16,9 @@ public class Effect implements hasOriginal, isOriginal {
     public final EffectType type;
     final String effectText;
     final boolean usableWhileShrouded;
-    final boolean usableBetweenEffects;
     final boolean optional;
+    /// Strategic
+    final boolean usableBetweenEffects;
     /// Refers to the effects in the order they were created.
     /// The exact same change, copied, has a different originalID.
     final int originalID;
@@ -172,8 +173,22 @@ public class Effect implements hasOriginal, isOriginal {
 
     /// A Strategic trigger may have its condition met between changes and resolve then. Normal triggers may not.
     /// Also adds optional.
-    public static Effect TRIGGER_STRATEGIC(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, true, usableWhileShrouded, true, EffectType.Trigger, Stream.of(List.of(Condition.OPTIONAL()), conditions).flatMap(List::stream).toList(), cost, effect);
+    public static Effect STRATEGIC_TRIGGER(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        return new Effect(effectText, true, usableWhileShrouded, true, EffectType.Trigger, conditions, cost, effect);
+    }
+
+    public static Effect STRATEGIC_TRIGGER(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        return STRATEGIC_TRIGGER(effectText, false, conditions, cost, effect);
+    }
+
+    /// A Strategic trigger may have its condition met between changes and resolve then. Normal triggers may not.
+    /// Also adds optional.
+    public static Effect OPTIONAL_TRIGGER(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        return new Effect(effectText, true, usableWhileShrouded, false, EffectType.Trigger, conditions, cost, effect);
+    }
+
+    public static Effect OPTIONAL_TRIGGER(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        return OPTIONAL_TRIGGER(effectText, false, conditions, cost, effect);
     }
 
     public static Effect TRIGGER(String effectText, boolean optional, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
@@ -338,13 +353,14 @@ public class Effect implements hasOriginal, isOriginal {
             List.of(EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, rideableMaterialCost)));
     }
 
-    /** Constant Continuous production abbreviation. */
+    /** Field Constant Continuous production abbreviation. */
     public static Effect PRODUCTION(int production) {
         return Effect.FIELD_CONSTANT_CONTINUOUS("Production: " + production,
             EffectChange.of(EffectChangeType.Production, TargetType.UsingCommander, production)
         );
     }
 
+    /** Field Trigger */
     public static Effect OVERCLOCKED(int strength) {
         return Effect.FIELD_TRIGGER("Overclocked " + strength + ".",
             new ArrayList<Condition>(List.of(

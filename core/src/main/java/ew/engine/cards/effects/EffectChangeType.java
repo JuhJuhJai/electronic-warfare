@@ -167,7 +167,7 @@ public enum EffectChangeType {
     // --- 33 Change Owner ---
     OwnerBecomesThisCardsUser(33),
     // --- 34 Change / Remove Name ---
-    AddDoomedToName(34), AddVolcanicToName(34), RemoveName(34), CopyTargetsName(35),
+    AddDoomedToName(34), AddVolcanicToName(34), RemoveName(34), CopyTargetsName(34),
     // --- 35 Change Effect ---
     ChangeToAnotherValidTarget(35),
     // --- 36 Remove Effect ---
@@ -194,6 +194,7 @@ public enum EffectChangeType {
     Production(0),
     IncreaseHandSize(0),
     IncreaseDamagePerCardDrawn(0),
+    Pass(0), // Prevents placement of cards they use by any means.
 
     // -(Card)-
     NotPlaceable(0),
@@ -215,8 +216,8 @@ public enum EffectChangeType {
 
     // -(Living Object)- (I'm not sure what would actually reasonably affect all 3.
     // Adds that it can be used in [position] - doesn't replace the normal activation position
-    TriggerCanBeUsedInHand(35),
-    ActivatableCanBeUsedInHand(35),
+    TriggerCanBeUsedInHand(0),
+    ActivatableCanBeUsedInHand(0),
 
     // -(EffectInstance)-
     /// Must have a duration of until the End Last Resolution.
@@ -224,6 +225,8 @@ public enum EffectChangeType {
     WhileDestroyedActivatableAlsoUsableWhileDiscarded(0),
     RemoveNonMaterialPlacementRequirement(0),
     RemovePlaceCost(0), // Set to null, which needs to be considered met.
+    /// Only works on Effect
+    ResetTimesUsed(0), LowerTimesUsed(0),
 
     // -(ConditionInstance)-
     LessRequiredInOpenField(0),
@@ -242,23 +245,22 @@ public enum EffectChangeType {
     // change using them does, rather than what the change is.
     HalveDamageOnThis(0),
 
-
     // --- System Game Flow Changes (all begin with a lowercase letter) ---
     matchStart(0), matchEnd(0), surrender(0), disconnect(0),
+    aftermathDiscard(0), frozenRemoval(0), flameRemoval(0), etherealDouble(0),
     // in turn order //
     setupAddOrDraw(0), draw4AndRetry(0), clearJustHappened(0),
 
-    gainCollectionMaterial(0), drawPhaseDraw(0),
+    newTurnSetup(0), gainCollectionMaterial(0), drawPhaseDraw(8),
         setProperOpportunity(0), beginDrawPhase(0), endDrawPhase(0),
 
-    beginBuildPhase(0), commanderOpportunity(0), pass(0), endBuildPhase(0),
+    beginBuildPhase(0), commanderOpportunity(0), endBuildPhase(0),
 
     beginCombatPhase(0), commanderLaneSelection(0), commanderActionListSelection(0),
         doNextAction(0), endCombatPhase(0),
 
-    beginAftermathPhase(0), checkForWin(0), aftermathDiscard(0),
-        commanderAftermathMovement(0), endAftermathPhase(0), frozenRemoval(0),
-        flameRemoval(0), etherealDouble(0),
+    beginAftermathPhase(0), checkForWin(0),
+        commanderAftermathMovement(0), endAftermathPhase(0),
 
     // --- System Resolution Changes ---
     shuffleDeck(0), shuffleHand(0),
