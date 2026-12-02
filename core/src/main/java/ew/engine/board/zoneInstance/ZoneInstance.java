@@ -77,7 +77,6 @@ public final class ZoneInstance implements LivingObject {
         this.priority = instanceID;
     }
 
-    public LivingObject getSelf() { return this; }
     public CardType getCardTypeInstance() { return CardType.ZONE; }
     public ZoneType getType() { return type; }
     public SideID getSide() { return side; }

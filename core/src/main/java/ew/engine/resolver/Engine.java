@@ -20,7 +20,6 @@ import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 import ew.engine.resolver.info.Info;
 import ew.engine.resolver.log.GameEvent;
-import ew.engine.resolver.log.Log;
 import ew.engine.resolver.view.FullGameStateView;
 import ew.playerData.CardModifier;
 import ew.playerData.Commander;

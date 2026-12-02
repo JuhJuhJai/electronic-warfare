@@ -106,7 +106,6 @@ public final class CommanderInstance implements LivingObject {
     public SideID getSide()         { return sideID; }
     public long getPlayerCommanderID() { return playerCommanderID; }
     public int getMaterial()        { return material; }
-    public LivingObject getSelf()   { return this; }
     public String getNameInstance()         { return name; }
     public int getHealthInstance()                  { return health; }
     public int getHealthMaxInstance()       { return healthMaxInstance; }

@@ -116,7 +116,6 @@ public final class CardInstance implements LivingObject {
     }
 
     public CardModifier getModifier() { return modifier; }
-    public LivingObject getSelf() { return this; }
     // Getters and setters for resolution purposes.
     public CardType getCardTypeInstance() { return typeInstance; }
     public String getNameInstance()     { return nameInstance; }

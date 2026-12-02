@@ -21,8 +21,6 @@ import io.github.fourlastor.construo.Target
 sourceSets.main.resources.srcDirs += [ rootProject.file('assets').path ]
 application.mainClass = 'com.badlogic.drop.lwjgl3.Lwjgl3Launcher'
 eclipse.project.name = appName + '-lwjgl3'
-java.sourceCompatibility = 21
-java.targetCompatibility = 21
 if (JavaVersion.current().isJava9Compatible()) {
         compileJava.options.release.set(21)
 }

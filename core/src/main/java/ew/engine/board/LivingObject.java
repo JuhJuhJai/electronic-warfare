@@ -22,9 +22,9 @@ public interface LivingObject {
         return getCounters().contains(counter); }
     default int getCounterNum(CounterType type) {
         return Math.toIntExact(getCounters().stream().filter(c -> c.equals(type)).count()); }
+    default LivingObject getSelf() { return this; }
 
     CardDefinition original();
-    LivingObject getSelf();
     boolean equals(Object other);
     int hashCode();
     String toString();
