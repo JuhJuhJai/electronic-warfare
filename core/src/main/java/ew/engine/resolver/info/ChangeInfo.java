@@ -95,7 +95,7 @@ public sealed interface ChangeInfo {
         return Optional.empty();
     }
 
-    /// Per-class cache of record accessor methods (structure only, never values).
+    /// Per-class cache of record accessor methods
     final class Accessors {
         private Accessors() { }
         private static final ClassValue<Method[]> CACHE = new ClassValue<>() {
@@ -131,17 +131,17 @@ public sealed interface ChangeInfo {
     record YesNo() implements ChangeInfo { }
     record KeepPlacing() implements ChangeInfo { }
 
-    // For information.
-    record AndInfo(List<ChangeInfo> info, ChangeInfo payload) implements ChangeInfo { }
+    // For additional information.
+    record AndInfo(List<ChangeInfo> info, ChangeInfo payload) implements ChangeInfo {
+        public AndInfo(ChangeInfo info, ChangeInfo payload) { this(List.of(info), payload); } }
     /// Include this in a counter removal change to signify that the EventInfo should be "Loss" rather than "Removed"
     record CounterLoss() implements ChangeInfo { }
     /// Include in a damage change to signify that it's not affected by fortification counters.
     record FortificationImmune() implements ChangeInfo { }
-    /// Use to signify that the change is from the system.
+    /// Include to signify that the change is from the system.
     record System(ChangeInfo change) implements ChangeInfo { }
 
-
-    // ---EffectChange ---
+    // --- EffectChange ---
     record Strength(int strength) implements ChangeInfo { }
     record LivingTarget(LivingObject target) implements ChangeInfo { }
     record LivingTargets(List<LivingTarget> objects) implements ChangeInfo { }

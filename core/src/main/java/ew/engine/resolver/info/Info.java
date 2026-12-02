@@ -24,6 +24,8 @@ public interface Info {
 
     static ChangeInfo.AndInfo AndInfo(List<ChangeInfo> info, ChangeInfo payload) {
         return new ChangeInfo.AndInfo(info, payload); }
+    static ChangeInfo.AndInfo AndInfo(ChangeInfo info, ChangeInfo payload) {
+        return new ChangeInfo.AndInfo(info, payload); }
     static ChangeInfo.CounterLoss CounterLoss() {
         return new ChangeInfo.CounterLoss(); }
 
@@ -78,6 +80,8 @@ public interface Info {
 
     // --- Event Info ---
     static EventInfo.AndInfo andInfo(List<EventInfo> info, EventInfo payload) {
+        return new EventInfo.AndInfo(info, payload); }
+    static EventInfo.AndInfo andInfo(EventInfo info, EventInfo payload) {
         return new EventInfo.AndInfo(info, payload); }
     static EventInfo.FailedUse failedUse() {
         return new EventInfo.FailedUse(); }

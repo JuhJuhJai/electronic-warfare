@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Creates a GameState and @return the winning commander of the game.
+ * Creates a GameState and returns the winning commander of the game.
  */
 @SuppressWarnings("BooleanMethodIsAlwaysInverted")
 public class Engine { // Engine, along with VariableGameNum, should be the only thing that enact rules from https://docs.google.com/document/d/1SiZaZUJU2aiVstrVPI6lUHv41mXre5qFFRzWFt9wrsY/edit?tab=t.0 on the GameState.
@@ -717,7 +717,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                         Info.OnTarget(obj, Info.Strength(damage)));
                     // Halve flame (rounded down)
                     effectRecursiveChange(EffectChangeType.RemoveFlameCounters, null, eventList,
-                        Info.AndInfo(List.of(Info.CounterLoss()), Info.OnTarget(obj, Info.Strength(flameToRemove))));
+                        Info.AndInfo(Info.CounterLoss(), Info.OnTarget(obj, Info.Strength(flameToRemove))));
                 }
             }
 
@@ -1301,7 +1301,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     ));
                     if (fortificationRemoved != 0) {
                         effectRecursiveChange(EffectChangeType.RemoveFortificationCounters, user, eventList,
-                            Info.AndInfo(List.of(Info.CounterLoss()), Info.OnTarget(target, Info.Strength(fortificationRemoved))));
+                            Info.AndInfo(Info.CounterLoss(), Info.OnTarget(target, Info.Strength(fortificationRemoved))));
                     }
                 }
 
@@ -1380,7 +1380,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                     ));
                     if (InfectionReduction != 0) {
                         effectRecursiveChange(EffectChangeType.RemoveInfectionCounters, user, eventList,
-                            Info.AndInfo(List.of(Info.CounterLoss()), Info.OnTarget(target, Info.Strength(InfectionReduction))));
+                            Info.AndInfo(Info.CounterLoss(), Info.OnTarget(target, Info.Strength(InfectionReduction))));
                     }
                 }
 
@@ -1944,7 +1944,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         // Otherwise resolve the change.
         for (ContinuousInstance change : affecting) {
             systemChange(change.effect().getTypeInstance(),
-                    Info.AndInfo(List.of(Info.EffectReference(c)), change.info())
+                    Info.AndInfo(Info.EffectReference(c), change.info())
             );
             changed = true; // Affecting is only true for those it WOULD change.
         }
@@ -3066,7 +3066,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     }
 
     /**
-     * Given an EffectChangeInstance and information, converts that change into a List List GameChoiceChange
+     * Given an EffectChangeInstance and information, converts that change into a {@code List<List<GameChoiceChange>>}
      * that represents every possible change for that change in the order that they're done, with the given information.
      * Does not convert any effectChangeType that is used by the system.
      */
@@ -3088,10 +3088,8 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     }
 
     /// Helper function for getChoices. Adds {@code List<GameChoiceChange} to choiceList based on instance type of the given change.
-    /// Also loops through choiceList to add payload setInformation, so should never add to the same list twice.
-    /// @param choiceList List to add choices to
-    /// @apiNote One {@code List<GameChoiceChange>} is one change. These can be sequential placements, counter removals, etc., which are
-    /// resolved sequentially.
+    /// @param choiceList Choices are added to this given {@code list}
+    /// @apiNote A {@code List<GameChoiceChange>} is one change. These can be sequential placements, counter removals, etc., which are resolved sequentially.
     private void setChoices(List<List<Chooseable.GameChoiceChange>> choiceList,
                             EffectChangeInstance change,
                             Controller controller,
@@ -3391,10 +3389,9 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                         .flatMap(List::stream).toList())
                     , activeContinuous)
                     // And the player wants to place
-                    && getPlayerOption(toController(change.getUser().getUser()), new Chooseable.GameChoiceChange(change,
-                    new ChangeInfo.KeepPlacing()))
+                    && getPlayerOption(toController(change.getUser().getUser()),
+                    new Chooseable.GameChoiceChange(change, new ChangeInfo.KeepPlacing()))
                 ) { // Option targets previous cards placed
-
                     // Make a choice for where the player wants to place
                     Chooseable.GameChoiceChange choice = getPlayerChangeChoice(controller, Collections.singletonList(
                         addSinglePlacement(placements, controller, remainingCardsToPlace,
@@ -3563,9 +3560,10 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                 CardDefinition.getTokenID(change.getTypeInstance()), CardModifier.NORMAL, state.getNextLivingID(), state.getNextEffectID()));
         }
 
+        // As I plan to have tokens that are placed using cards...
         final List<LivingObject> usedThings = getUsableList(change.getTypeInstance(), change.getUser(), activeContinuous);
 
-        // Sets "Being Used By" for each usedCard first, as I plan to have tokens that are placed using cards.
+        // Sets "Being Used By" for each usedCard
         // This is unset by resolveAfterEffect.
         for (LivingObject beingUsed : usedThings) {
             final List<Integer> alreadyBeingUsedBy = new ArrayList<>(beingUsed.getUsedByEffectID()); // List of card's current "Used By"
@@ -3574,7 +3572,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         }
 
         final List<Chooseable.GameChoiceChange> choices = new ArrayList<>();
-        setSinglePlacementChoice(choices, controller, tokens, List.of(), change, strength, true, null,
+        setSinglePlacementChoice(choices, controller, tokens, usedThings, change, strength, true, null,
             activeContinuous, zoneFilter, cardFilter, usedFilter, m -> 0, l -> l);
         return choices;
     }
@@ -3735,6 +3733,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     }
 
     /** Helper function for setSinglePlacementChoice.
+     * @apiNote Do not use directly (use {@code setSinglePlacementChoice}) unless you need control over strength.
      * @return Every choice for one placement. */
     private List<Chooseable.GameChoiceChange> addSinglePlacement(List<Chooseable.GameChoiceChange> placements,
                                                                  Controller controller,
@@ -3891,15 +3890,12 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
                                                                              int strength,
                                                                              List<LivingObject> targets,
                                                                              List<ContinuousInstance> activeContinuous) {
-        List<Chooseable.GameChoiceChange> choice = new ArrayList<>();
-        setSinglePlayerChoice(controller, choice, strength, change, targets, activeContinuous, o ->
-            choice.stream().map(c -> c.info().as(ChangeInfo.LivingTarget.class)
-                .map(l -> l.target().getInstanceID()).orElse(0))
-            .noneMatch(t -> t == o.getInstanceID()));
-        return choice;
+        return getPlayerChoiceOfUniqueChoices(controller, change, strength, targets, activeContinuous, c -> true);
     }
 
-    /** Abbreviation for getPlayerChoiceOfChoices that doesn't allow multiple of the same target to be selected, in addition to the given Predicate. */
+    /** Abbreviation for getPlayerChoiceOfChoices that doesn't allow multiple of the same target to be selected, in addition to the given Predicate.
+     * This needs to be updated to not call setSinglePlayerChoice, so that the client can choose to go back when selecting multiple options.
+     */
     private List<Chooseable.GameChoiceChange> getPlayerChoiceOfUniqueChoices(Controller controller,
                                                                              EffectChangeInstance change,
                                                                              int strength,
@@ -3926,12 +3922,11 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         return choice;
     }
 
-    /** For individual changes that can do multiple things in one choice, this function adds to oneChange
+    /** <p> For individual changes that can do multiple things in one choice, this function adds to oneChange
      * the sequential choices chosen by the controller, which follow the provided filter.
-     * The filter should check the state of oneChange.
+     * @param filter should check the state of oneChange.
      * @param strength number of choices to add
-     * @apiNote this should be used for effects which are sequential choices and would be
-     * combinatorially explosive if not resolved one at a time, like removing counters.
+     * @apiNote this should be used for effects which are sequential choices that cannot be handled by uniqueness,like removing counters.
      */
     private void setSinglePlayerChoice(Controller controller,
                                        List<Chooseable.GameChoiceChange> oneChange,
@@ -5124,20 +5119,20 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
 
     /** @return whether the predicate is met for any GameEvent over the most recent simultaneous effects. */
     private boolean justHappenedLastSimultaneous(Predicate<? super GameEvent> condition) {
-        return occursInList(currentSimultaneous(room.getLog()), condition);
+        return occursInList(currentSimultaneous(), condition);
     }
 
     /** @return the number of times the predicate is met for the most recent simultaneous effects. */
     private int justHappenedLastSimultaneousNum(Predicate<? super GameEvent> condition) {
-        return Math.toIntExact(currentSimultaneous(room.getLog()).stream().filter(condition).count());
+        return Math.toIntExact(currentSimultaneous().stream().filter(condition).count());
     }
 
-    /** @return whether the predicate is met for any GameEvent in the given List List GameEvent. */
+    /** @return whether the predicate is met for any GameEvent in the given {@code List<List<GameEvent>>}. */
     private boolean occursInGameEvents(Predicate<? super GameEvent> condition, List<List<GameEvent>> check) {
         return occursInList(check.stream().flatMap(List::stream).toList(), condition);
     }
 
-    /** @return whether the number of times the predicate is met for any GameEvent in the given List List GameEvent. */
+    /** @return whether the number of times the predicate is met for any GameEvent in the given {@code List<List<GameEvent>>}. */
     private int occursInGameEventsNum(Predicate<? super GameEvent> condition, List<List<GameEvent>> check) {
         return numOccursInList(check.stream().flatMap(List::stream).toList(), condition);
     }
@@ -5151,6 +5146,11 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     }
 
     /* --- Helper Functions --- */
+    /** @return all GameEvent from the log's most recent simultaneous event. */
+    public List<GameEvent> currentSimultaneous() {
+        return room.getLog().getLog().getLast();
+    }
+
     /** @return the Controller associated with the given SideID. */
     private Controller toController(SideID side) {
         if (side == null || side == SideID.NEUTRAL) return null;
@@ -5177,11 +5177,6 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
         return Math.toIntExact(events.stream().filter(condition).count());
     }
 
-    /** @return all GameEvent from the given log's most recent simultaneous event. */
-    public static List<GameEvent> currentSimultaneous(Log log) {
-        return log.getLog().getLast();
-    }
-
     /** @return true if some subset of values sums exactly to target, without any duplicate of values. */
     public static boolean canMakeExactSum(List<Integer> values, int target) {
         if (target <= 0) return false;
@@ -5198,21 +5193,7 @@ public class Engine { // Engine, along with VariableGameNum, should be the only 
     }
 
     /** @return An empty optional if {@code obj} does not match. */
-    public static <T> Optional<T> genericMatches(Class<T> type, T obj) {
-        return type.isInstance(obj) ? Optional.of(type.cast(obj)) : Optional.empty();
-    }
-
-    /** @return every object in the list whose class matches with the given class. */
-    public static <T> List<T> genericMatches(Class<T> type, List<T> check) {
-        List<T> matchingObjects = new ArrayList<>();
-        for (T l : check) {
-            genericMatches(type, l).ifPresent(matchingObjects::add);
-        }
-        return matchingObjects;
-    }
-
-    /** @return An empty optional if {@code obj} does not match. */
-    public static <T> Optional<T> ensureMatches(Class<T> type, LivingObject obj) {
+    public static <T extends LivingObject> Optional<T> ensureMatches(Class<T> type, LivingObject obj) {
         return type.isInstance(obj) ? Optional.of(type.cast(obj)) : Optional.empty();
     }
 

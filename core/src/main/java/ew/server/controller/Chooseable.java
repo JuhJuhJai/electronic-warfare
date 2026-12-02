@@ -11,12 +11,16 @@ public sealed interface Chooseable {
 
     default Chooseable getThis() { return this; }
 
+    /**
+     * Class used to communicate available numbers to the player.
+     * @param num represents which number is available.
+     */
     record Num(int num) implements Chooseable { }
 
     /**
-     * Class used to communicate choices to the commander. They can choose to use the change on one of the options.
-     *
+     * Class used to communicate choices to the player. They can choose to use the change on one of the options.
      * @param info Holds possible target options for display. If null, the commander doesn't need to choose a target.
+     *             Should be converted into an EventInfoRecord
      */
     record GameChoice(EffectInstance effect, EventInfo info) implements Chooseable {
         public boolean equals(Object other) {
@@ -24,15 +28,16 @@ public sealed interface Chooseable {
             return effect1 == effect && options == info;
         }
 
+        // --- Terminal Values ---
         public static GameChoice NOT_USED(Chooseable.GameChoice from) {
             return new GameChoice(null,
-                new EventInfo.AndInfo(List.of(new EventInfo.EffectReference(from.effect)),
+                new EventInfo.AndInfo(new EventInfo.EffectReference(from.effect),
                     new EventInfo.NotUsed()));
         }
 
         public static GameChoice PASS(CommanderInstance from) {
             return new GameChoice(null,
-                new EventInfo.AndInfo(List.of(new EventInfo.CommanderUsing(from)),
+                new EventInfo.AndInfo(new EventInfo.CommanderUsing(from),
                     new EventInfo.Pass()));
         }
 
@@ -42,15 +47,16 @@ public sealed interface Chooseable {
 
         public static GameChoice OPTIONAL_DECLINED(CommanderInstance from) {
             return new GameChoice(null,
-                new EventInfo.AndInfo(List.of(new EventInfo.CommanderUsing(from)),
+                new EventInfo.AndInfo(new EventInfo.CommanderUsing(from),
                     new EventInfo.OptionalDeclined()));
         }
     }
 
 
-    /** Class used to communicate the available options for the GameChoice they made */
+    /** Class used to communicate the available options for the GameChoice they made.
+     * @param info communicates the differences between each available GameChoiceChange to choose from. */
     record GameChoiceChange(ImmutableEffectChangeObject change, ChangeInfo info) implements Chooseable {
-        /// Returns a new GameChoiceChange with System added to it's info.
+        /// Returns a new GameChoiceChange with System added to its info.
         public GameChoiceChange toSystem() { return new GameChoiceChange(change, new ChangeInfo.System(info)); }
 
         public boolean equals(Object other) {
@@ -58,13 +64,14 @@ public sealed interface Chooseable {
             return effect1 == change && i == info;
         }
 
+        // --- Terminal Values ---
         /// Chosen when the player using the change runs out of time to use it. Every choice has this as index 1.
         public static GameChoiceChange FAILED_USE(ImmutableEffectObject from) {
-            return new GameChoiceChange(null, new ChangeInfo.AndInfo(
-                List.of(new ChangeInfo.EffectReference(from)), new ChangeInfo.FailedUse())); }
+            return new GameChoiceChange(null, new ChangeInfo.AndInfo(new ChangeInfo.EffectReference(from), new ChangeInfo.FailedUse())); }
+
         public static GameChoiceChange NOT_USED(ImmutableEffectObject from) {
-            return new GameChoiceChange(null, new ChangeInfo.AndInfo(
-                List.of(new ChangeInfo.EffectReference(from)), new ChangeInfo.NotUsed())); }
+            return new GameChoiceChange(null, new ChangeInfo.AndInfo(new ChangeInfo.EffectReference(from), new ChangeInfo.NotUsed())); }
+
         public static GameChoiceChange OPTIONAL(EffectChangeInstance effect) {
             return new GameChoiceChange(effect, new ChangeInfo.YesNo()); }
     }

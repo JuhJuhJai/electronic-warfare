@@ -54,8 +54,10 @@ public sealed interface EventInfoRecord {
     }
     /// So that Draws can properly map to Drawn for it to hold.
     static EventInfoRecord.Drawn toDrawn(EventInfo toView) {
-        return toView.as(EventInfo.Drawn.class).map(a ->
-            new Drawn(a.drawnFor().getInstanceID(), a.cardDrawn().getInstanceID(), a.removedFromGame())).orElseThrow();
+        return toView.as(EventInfo.Drawn.class)
+            .map(a ->
+                new Drawn(a.drawnFor().getInstanceID(), a.cardDrawn().getInstanceID(), a.removedFromGame()))
+            .orElseThrow();
     }
 
     // --- Terminal Values Info ---

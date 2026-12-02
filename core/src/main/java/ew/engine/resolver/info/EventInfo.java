@@ -113,7 +113,8 @@ public sealed interface EventInfo {
 
     // --- Event Info ---
     record None() implements EventInfo { }
-    record AndInfo(List<EventInfo> additional, EventInfo payload) implements EventInfo { }
+    record AndInfo(List<EventInfo> additional, EventInfo payload) implements EventInfo {
+        public AndInfo(EventInfo additional, EventInfo payload) { this(List.of(additional), payload); } }
     record Strength(int strength) implements EventInfo { }
     record OnTarget(Target target, EventInfo payload) implements EventInfo { }
     record Target(LivingObject object) implements EventInfo { }

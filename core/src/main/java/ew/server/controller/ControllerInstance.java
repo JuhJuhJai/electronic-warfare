@@ -164,7 +164,7 @@ public class ControllerInstance implements Controller {
             // Changes cannot be passed.
             case Chooseable.GameChoiceChange a -> {
                 nextChoice = List.of(List.of(new Chooseable.GameChoiceChange(new ImmutableEffectChangeInstance(a.change()),
-                    Info.AndInfo(List.of(Info.FailedUse()), a.info()))));
+                    Info.AndInfo(Info.FailedUse(), a.info()))));
                 return List.of(0);
             }
             default -> throw new IllegalArgumentException("How did we get here?");
