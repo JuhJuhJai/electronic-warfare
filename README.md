@@ -21,7 +21,7 @@ Electronic Warfare is a strategy card game I designed myself. It will be an onli
 
 ## Architecture
 
-![Architecture diagram](docs/architecture.png)
+![Architecture diagram](https://github.com/JuhJuhJai/electronic-warfare/blob/main/architecture.png)
 
 | Package | Responsibility |
 |---|---|
