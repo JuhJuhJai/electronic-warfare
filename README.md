@@ -1,42 +1,74 @@
 # Electronic Warfare
 
-A Java 21 [libGDX](https://libgdx.com/) project generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff).
+**A two-player digital card game built from scratch in Java 21 with [libGDX](https://libgdx.com/).**
 
-This project was generated with a template including simple application launchers and a main class extending `Game` that sets the first screen.
+> **Status: in active development (since July 2026).** The rules engine and server are the current focus; game screens and online play are next.
 
+Electronic Warfare is a strategy card game I designed myself. It will be an online, two-player, tactical card game focused on building production and deploying units across five lanes. This repository is the digital version: a full rules engine that enforces the game's rulebook, plus a server and client to play it.
 
-## Documents
-This game was made using rules from this [document](https://docs.google.com/document/d/1SiZaZUJU2aiVstrVPI6lUHv41mXre5qFFRzWFt9wrsY/edit?tab=t.0/) (private).
-- [Reference Sheet](https://docs.google.com/document/d/19DS2LbG061Gx649yVb4Ibzd81kmOYZEYzPr1OzUAi7c/edit?tab=t.0), for use during play. 
-- Video tutorial (Incomplete)
+> For those who know it, this is a Yu-Gi-Oh!-style high-interaction card game with slight economic development, played on a small simultaneous-resolution tactical battlefield rather than a conventional card-game board.
 
-## Platforms
+---
 
-- `core`: Main module with the application logic shared by all platforms.
-- `lwjgl3`: Primary desktop platform using LWJGL3; was called 'desktop' in older docs.
-- `html`: Web platform using GWT and WebGL. Supports only Java projects.
+## What's built so far
 
-## Gradle
+- **Rules engine.** Moves a match through phases and timing points, and resolves card effects, targets and conditions. It also handles continuous effects that can trigger further effects, with a depth limit so they can't loop forever.
+- **Card definitions vs. card instances.** A `CardDefinition` describes what a card *is*. A `CardInstance` is that card in a live match, holding its current health, modifiers and choices. The same card data can be reused across any number of games.
+- **Hidden information.** Each player gets their own `FullGameStateView` of the game, so they only see their own hand while the opponent's cards show as hidden. An admin view sees everything.
+- **Event log.** Every change to the game state is recorded as a `GameEvent`, filtered per viewer just like the game state.
+- **Server and rooms.** The server has a matchmaking queue that pairs players into match rooms. Rooms support spectators.
+- **Interchangeable controllers.** Every decision in a match goes through a `Controller` interface, so a human, a network client,  or the `RandomControllerInstance` can play. The random controller will be able to run test matches with no human input. 
 
-This project uses [Gradle](https://gradle.org/) to manage dependencies.
-The Gradle wrapper was included, so you can run Gradle tasks using `gradlew.bat` or `./gradlew` commands.
-Useful Gradle tasks and flags:
+## Architecture
 
-- `--continue`: when using this flag, errors will not stop the tasks from running.
-- `--daemon`: thanks to this flag, Gradle daemon will be used to run chosen tasks.
-- `--offline`: when using this flag, cached dependency archives will be used.
-- `--refresh-dependencies`: this flag forces validation of all dependencies. Useful for snapshot versions.
-- `build`: builds sources and archives of every project.
-- `cleanEclipse`: removes Eclipse project data.
-- `cleanIdea`: removes IntelliJ project data.
-- `clean`: removes `build` folders, which store compiled classes and built archives.
-- `eclipse`: generates Eclipse project data.
-- `html:dist`: compiles GWT sources. The compiled application can be found at `html/build/dist`: you can use any HTTP server to deploy it.
-- `html:superDev`: compiles GWT sources and runs the application in SuperDev mode. It will be available at [localhost:8080/html](http://localhost:8080/html). Use only during development.
-- `idea`: generates IntelliJ project data.
-- `lwjgl3:jar`: builds application's runnable jar, which can be found at `lwjgl3/build/libs`.
-- `lwjgl3:run`: starts the application.
-- `test`: runs unit tests (if any).
+![Architecture diagram](https://github.com/JuhJuhJai/electronic-warfare/blob/main/architecture.png)
 
-Note that most tasks that are not specific to a single project can be run with `name:` prefix, where the `name` should be replaced with the ID of a specific project.
-For example, `core:clean` removes `build` folder only from the `core` project.
+| Package | Responsibility |
+|---|---|
+| `com.badlogic.ew` | libGDX client: main menu, login and game screens |
+| `ew.server` | Server, matchmaking, match rooms and player controllers |
+| `ew.engine.resolver` | The `Engine`: applies the rules, plus the event log and player views |
+| `ew.engine.board` | Live game state: field, zones, commanders, piles and LivingObject |
+| `ew.engine.cards` | Card definitions and the Condition / Effect / Effect Change system |
+| `ew.playerData` | A player's commander, decks and card collection |
+
+**Only the `Engine` enforces rules.** `GameState` (in board) holds data with no legality checks, which keeps the game logic in one place.
+
+## Roadmap
+
+- [x] Game state model (field, zones, piles, cards, commanders)
+- [x] Card effect, condition and target system
+- [x] Match resolution skeleton (phases and timing points)
+- [x] Per-player views and event log
+- [x] Server, rooms and controller interface
+- [ ] Finish match resolution and choice generation (Game able to be played)
+- [ ] Unit tests for the engine
+- [ ] Game screens (board, hand, card art)
+- [ ] Online multiplayer over WebSockets
+- [ ] Matchmaking by rating
+
+## Tech stack
+
+Java 21 · libGDX (LWJGL3 desktop backend) · Gradle · Jackson · IntelliJ IDEA
+
+## Running it
+
+Requires JDK 21.
+
+```bash
+./gradlew lwjgl3:run     # launch the desktop game
+./gradlew lwjgl3:jar     # build a runnable jar in lwjgl3/build/libs
+./gradlew test           # run unit tests
+```
+
+(On Windows, use `gradlew.bat` in place of `./gradlew`.)
+
+## Game rules
+
+- [Reference Sheet](https://docs.google.com/document/d/19DS2LbG061Gx649yVb4Ibzd81kmOYZEYzPr1OzUAi7c/edit?tab=t.0): quick reference designed to be used during play
+- Full rulebook (private)
+- Video tutorial (coming soon)
+
+---
+
+*Project generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff).*
