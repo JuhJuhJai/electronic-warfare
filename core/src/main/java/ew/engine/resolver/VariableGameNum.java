@@ -321,7 +321,7 @@ public class VariableGameNum {
             }
 
             // Specific case
-            case BonusOnOpponentsSide -> {
+            case BonusForThisOnOpponentsSide -> {
                 for (ZoneInstance zoneInstance : state.field.getSide(user.getController().opponentOf())) {
                     for (CardInstance card : zoneInstance.getCards()) {
                         if (user.getInstanceID() == card.getInstanceID()) bonus = modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);

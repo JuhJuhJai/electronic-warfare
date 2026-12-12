@@ -18,11 +18,11 @@ public class Position {
     private final CardRideState fieldState;
     private final int lane;
     private final int file;
+    private final int pilePosition;
 
     public int getLane() { return lane; }
-    /** The same as lane. */
-    public int getPilePos() { return lane; }
     public int getFile() { return file; }
+    public int getPilePos() { return pilePosition; }
     public BoardLocation getBoardLocation() { return location; }
     public CardRideState getRideState() { return fieldState; }
 
@@ -65,21 +65,30 @@ public class Position {
     private Position(int lane, int file, CardRideState rideState, BoardLocation location) {
         this.lane = lane;
         this.file = file;
+        this.pilePosition = -1;
+        this.fieldState = rideState;
+        this.location = location;
+    }
+
+    private Position(int pilePosition, CardRideState rideState, BoardLocation location) {
+        this.lane = -1;
+        this.file = -1;
+        this.pilePosition = pilePosition;
         this.fieldState = rideState;
         this.location = location;
     }
 
     /// Use when you need a position that shouldn't be anywhere. Cards removed from the game are here.
     public static Position NOWHERE() {
-        return new Position(-1, -1, CardRideState.NORMAL, BoardLocation.REMOVED_FROM_GAME);
+        return new Position(-1, CardRideState.NORMAL, BoardLocation.REMOVED_FROM_GAME);
     }
 
     public static Position COMMANDER_ONE() {
-        return new Position(-1, -1, CardRideState.NORMAL, BoardLocation.COMMANDER_ONE);
+        return new Position(-1, CardRideState.NORMAL, BoardLocation.COMMANDER_ONE);
     }
 
     public static Position COMMANDER_TWO() {
-        return new Position(-1, -1, CardRideState.NORMAL, BoardLocation.COMMANDER_TWO);
+        return new Position(-1, CardRideState.NORMAL, BoardLocation.COMMANDER_TWO);
     }
 
     /** Use for on field positions. Lanes and Files that are out of bounds are set to the proper FieldState. */
@@ -89,7 +98,7 @@ public class Position {
 
     /** Use for off field positions. */
     public static Position Pile(BoardLocation location, CardRideState state, int pilePosition) {
-        return new Position(pilePosition, -1, state, location);
+        return new Position(pilePosition, state, location);
     }
 
     public static Position FieldChange(Position position, CardRideState newRideState) {

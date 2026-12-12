@@ -309,6 +309,13 @@ public class EffectChange implements hasOriginal, isOriginal {
         final VariableGameNum strengthCheck = VariableGameNum.MinCopy(strength);
         // Checks min strength for XVar effects. If the min is null, MinCopy just returns strength.
         switch(type) {
+            case selfPlacementEffect -> {
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.of(ConditionType.NotPassed, TargetType.UsingCommander)
+                );
+            }
+
             case PayMaterial -> {
                 if (strength.getType() == VariableNumType.PerCardThisCardUses)
                     return List.of(

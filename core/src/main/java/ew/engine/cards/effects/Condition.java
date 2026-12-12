@@ -118,6 +118,10 @@ public class Condition implements hasOriginal, isOriginal {
     public static Condition CardInFrontOfThis() {
         return of(ConditionType.MinThings, List.of(TargetType.ZonesInFrontOfThis, TargetType.Cards), 1); }
 
+    public static Condition Exists(TargetType... target) {
+        return of(ConditionType.MinThings, Arrays.asList(target), 1);
+    }
+
     public static Condition of(ConditionType type, List<TargetType> targetType, VariableGameNum check) {
         return new Condition(List.of(), type, targetType, check);
     }
@@ -137,10 +141,6 @@ public class Condition implements hasOriginal, isOriginal {
     /// Sets check to 1.
     public static Condition of(ConditionType type, TargetType targetType) {
         return of(type, List.of(targetType), VariableGameNum.ONE());
-    }
-
-    public static Condition exists(TargetType... target) {
-        return of(ConditionType.MinThings, Arrays.asList(target), 1);
     }
 
     public static Condition conditional(List<Condition> checkConditions, ConditionType type, List<TargetType> targetType, VariableGameNum check) {

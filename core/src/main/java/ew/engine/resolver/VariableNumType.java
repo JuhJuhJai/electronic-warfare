@@ -23,7 +23,7 @@ public enum VariableNumType {
 
     // Below are types for derived values that may change automatically with the gamestate.
     // These can be displayed for the player as changing numbers.
-    BonusOnOpponentsSide,
+    BonusForThisOnOpponentsSide,
     PerUniqueDamagedTarget, // for Piranha
     PerCardThisCardUses,
     MinCardThisCardUses,

@@ -98,6 +98,8 @@ public sealed interface EventInfo {
     record CommanderUsing(CommanderInstance commander) implements EventInfo { }
 
     // --- Used by the state to signify it's by the state ---
+    record shuffleDeck(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo {}
+    record shuffleHand(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo {}
     record collectionGain(CommanderInstance target) implements EventInfo { }
     record setOpportunity(CommanderInstance newOpportunityHolder) implements EventInfo { }
     record flameHalved(LivingObject target) implements EventInfo { }

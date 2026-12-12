@@ -35,7 +35,7 @@ public enum EffectChangeType {
     // --- 3 Declare/Choose ---
     DeclareNum(3), DeclareLane(3), DeclareName(3), DeclareAttribute(3), DeclareDirection(3),
     DeclareOwnPile(3), DeclareOpponentsPile(3), DeclareBothPiles(3),
-    Choose1(3), Choose2(3), Choose3(3),
+    Choose1(3), Choose2(3), Choose3(3), // From the
 
     // --- 4 Reveal ---
     Reveal(4),
@@ -43,6 +43,7 @@ public enum EffectChangeType {
     Unshroud(5), targetUnshroud(5),
     // --- 6 Shuffle ---
     ShuffleCard(6), ShuffleDeck(6), ShuffleMaterial(6),
+    PutOnTopOfDeck(6),
     // --- 7 Discard ---
     /// Should target the available cards in hand to discard.
     Discard(7), SendToDiscard(7), DiscardMaterial(7),

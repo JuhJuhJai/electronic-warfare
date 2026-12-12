@@ -159,7 +159,7 @@ public enum CardDefinition {
                 isToken = false;
                 isDecisive = false;
                 placeCost = null;
-                effects = List.of();
+                effects = new ArrayList<>(0); // Zones will usually not have Effect
             }
 
             case "EmptyCard" -> {
@@ -235,7 +235,7 @@ public enum CardDefinition {
                             EffectChange.of(
                                 EffectChangeType.Damage,
                                 TargetType.Target,
-                                VariableGameNum.Variable(3, VariableNumType.BonusOnOpponentsSide, 1))
+                                VariableGameNum.Variable(3, VariableNumType.BonusForThisOnOpponentsSide, 1))
                         ))
                     )
                 ));
@@ -294,7 +294,7 @@ public enum CardDefinition {
                         "Once per turn, if a production card you own is discarded or destroyed → gain 2 material.",
                         new ArrayList<Condition>(List.of(
                             Condition.UsesPerTurn(1),
-                            Condition.exists(TargetType.CardsJustDestroyedOrDiscarded, TargetType.CardsYouOwn, TargetType.ProductionCards)
+                            Condition.Exists(TargetType.CardsJustDestroyedOrDiscarded, TargetType.CardsYouOwn, TargetType.ProductionCards)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.GainMaterial, TargetType.UsingCommander, 2)
@@ -422,7 +422,7 @@ public enum CardDefinition {
                             "place a shrouded Conspiracy Token, then you can secretly swap the positions of " +
                             "two shrouded cards you own in attack zones.",
                         new ArrayList<Condition>(List.of(
-                            Condition.exists(TargetType.FieldZones, TargetType.ShroudedCards, TargetType.CardsYouControl)
+                            Condition.Exists(TargetType.FieldZones, TargetType.ShroudedCards, TargetType.CardsYouControl)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, 3)
@@ -549,7 +549,7 @@ public enum CardDefinition {
                             "Choose 2 different options: (1) Place this card, only paying its material cost. " +
                             "(2) Add 1 discarded Flame card you own to your hand. (3) Draw 1 card.",
                         new ArrayList<Condition>(List.of(
-                            Condition.exists(TargetType.Self, TargetType.CardsJustDestroyed),
+                            Condition.Exists(TargetType.Self, TargetType.CardsJustDestroyed),
                             Condition.of(ConditionType.MinFlameCounters, TargetType.Self, 1)
                         )),
                         new ArrayList<EffectChange>(List.of(
@@ -625,7 +625,7 @@ public enum CardDefinition {
                         "Twice per turn, if a card you control is destroyed, target a card you control → " +
                             "the target restores 1.",
                         new ArrayList<Condition>(List.of(
-                            Condition.exists(TargetType.CardsJustDestroyed, TargetType.CardsYouControl),
+                            Condition.Exists(TargetType.CardsJustDestroyed, TargetType.CardsYouControl),
                             Condition.UsesPerTurn(2)
                         )),
                         new ArrayList<EffectChange>(List.of(
@@ -749,7 +749,7 @@ public enum CardDefinition {
                         "move this card left or right, and if it does, this card gains 1 Travel Counter.",
                         new ArrayList<Condition>(List.of(
                             Condition.Timing(ConditionType.CombatPhaseBegins),
-                            Condition.exists(TargetType.Self, TargetType.CardsWithARider)
+                            Condition.Exists(TargetType.Self, TargetType.CardsWithARider)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.MoveLeftOrRight, TargetType.Self, 1),
@@ -816,7 +816,7 @@ public enum CardDefinition {
                         false,
                         new ArrayList<Condition>(List.of(
                             Condition.inPosition(TargetType.CardsOnTheField),
-                            Condition.exists(TargetType.ZonesOnly, TargetType.ZonesInThisLane, TargetType.Targeted, TargetType.ExceptThisZone)
+                            Condition.Exists(TargetType.ZonesOnly, TargetType.ZonesInThisLane, TargetType.Targeted, TargetType.ExceptThisZone)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.DeclareLane, TargetType.Self, VariableGameNum.Variable(VariableNumType.ThisCardsLanePos)),
@@ -846,7 +846,7 @@ public enum CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.DamageTarget(1),
-                            EffectChange.conditional(Condition.exists(TargetType.Target, TargetType.CardsJustDamaged, TargetType.CardsYouDontOwn),
+                            EffectChange.conditional(Condition.Exists(TargetType.Target, TargetType.CardsJustDamaged, TargetType.CardsYouDontOwn),
                                 EffectChangeType.Shroud, TargetType.Self, 1)
                         ))
                     )
@@ -909,7 +909,7 @@ public enum CardDefinition {
                 placeCost = Effect.PLACE_COST(CardType.ATTACK,
                     "2 Material while you control a card that mentions \"SiGNL Counter\"",
                     new ArrayList<Condition>(List.of(
-                        Condition.exists(TargetType.CardsYouControl, TargetType.WithSiGNLCounters)
+                        Condition.Exists(TargetType.CardsYouControl, TargetType.WithSiGNLCounters)
                     )),
                     new ArrayList<EffectChange>(List.of(
                         EffectChange.PayMaterial(2)
@@ -948,9 +948,9 @@ public enum CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.DamageTarget(1),
-                            EffectChange.Excavate(List.of(Condition.exists(TargetType.Target, TargetType.CardsJustDestroyed)), VariableGameNum.Num(3)),
+                            EffectChange.Excavate(List.of(Condition.Exists(TargetType.Target, TargetType.CardsJustDestroyed)), VariableGameNum.Num(3)),
                             // Doesn't say "And if you do", both are conditional on the first condition
-                            EffectChange.conditional(Condition.exists(TargetType.Target, TargetType.CardsJustDestroyed),
+                            EffectChange.conditional(Condition.Exists(TargetType.Target, TargetType.CardsJustDestroyed),
                                 EffectChangeType.AddToHand, List.of(TargetType.ExcavatedCards, TargetType.WithSiGNLCounters), 1)
                         ))
                     )
@@ -1044,7 +1044,7 @@ public enum CardDefinition {
                     Effect.FIELD_TRIGGER("If this card is destroyed, search a \"Conscript\" card " +
                         "→ add the searched card to your hand with 1 Rage Counter.",
                         new ArrayList<Condition>(List.of(
-                            Condition.exists(TargetType.Self, TargetType.DestroyedCards)
+                            Condition.Exists(TargetType.Self, TargetType.DestroyedCards)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.Search(TargetType.ConscriptName)

@@ -61,6 +61,7 @@ public final class GameState {
     /** The current commander with a choice to do something in a Trigger Chain. Changes with each selection. */
     public CommanderInstance triggerOpportunity; // Resets to the player who has the first opportunity
     public CommanderInstance firstTriggerOpportunity; // There's a world where this is different from firstOpportunity.
+    public int triggerChainLength = 0; // Set to the number of triggers chosen for the current trigger chain
     /** Who passed first in the final consecutive passes; picks the first lane in Combat (CR10.1.1). */
     public CommanderInstance firstToPass = null;
     public CommanderInstance winner = null;

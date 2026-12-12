@@ -50,11 +50,11 @@ public enum MainTimingPoint {
      */
     A1("Aftermath: Movement"),
     /**
-     * After discard down to 6 and commander destroyed deck, End Aftermath phase
+     * After discard down to 6 and commander destroyed check, End Aftermath phase
      */
     A2("Aftermath: End"),
 
-    // State's timing point is never actually set to these.
+    // Not in standard game flow
     START_OF_GAME("Start of Game"),
     END_OF_GAME("End of Game");
 

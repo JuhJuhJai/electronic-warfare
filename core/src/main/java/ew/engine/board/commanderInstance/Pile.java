@@ -1,12 +1,14 @@
 package ew.engine.board.commanderInstance;
 
 import ew.engine.board.BoardLocation;
+import ew.engine.board.LivingObject;
 import ew.engine.board.Position;
 import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.cardInstance.CardRideState;
 
 import java.util.List;
+import java.util.Random;
 
 public class Pile {
     public PileType type; // There's a world where these change. .
@@ -25,15 +27,35 @@ public class Pile {
     public void updatePosition(BoardLocation location) {
         this.position = getPosition(location);
     }
-
     public Position getPosition() {
         return position;
+    }
+    /** Shuffles using the Fisher-Yates algorithm. */
+    public void shuffle(long shuffleRandomness) {
+        Random random = new Random(shuffleRandomness);
+        for (int i = contents.size() - 1; i > 0; i--) {
+            int j = random.nextInt(i); // random index from 0 to i
+            CardInstance temp = contents.get(i);
+            contents.remove(i);
+            contents.add(i, contents.get(j));
+            contents.remove(j);
+            contents.add(j, temp);
+        }
+    }
+    /// The card is first added to the new index, then removed from its old index.
+    public void changePilePosition(CardInstance inPile, int newIndex) {
+        contents.add(newIndex, inPile);
+        for (int i = 0; i < contents.size(); i++) {
+            if (i != newIndex && contents.get(i).equals(inPile)) {
+                contents.remove(i);
+                break;
+            }
+        }
     }
 
     private Position getPosition(BoardLocation location) {
         return Position.Pile(location, CardRideState.NORMAL, -1);
     }
-
     private BoardLocation getBoardLocation() {
         if (owner == SideID.ONE)
             return switch (type) {

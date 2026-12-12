@@ -300,35 +300,6 @@ public final class CommanderInstance implements LivingObject {
     }
 
     /**
-     * Changes the position of a card in the deck based on its ID.
-     * A card's Position doesn't hold an index of where the card is in a pile, so
-     * this is the only check for deck position.
-     */
-     public void changeCardDeckPosition(int cardID, int newIndex) {
-        for (int i = 0; i < drawPile.contents.size(); i++) {
-            if (drawPile.contents.get(i).getInstanceID() == cardID) {
-                CardInstance temp = drawPile.contents.get(i);
-                drawPile.contents.remove(i);
-                drawPile.contents.add(newIndex, temp);
-                break;
-            }
-        }
-     }
-
-     /** Shuffles this commander's deck using the Fisher-Yates algorithm. */
-     public void shuffleDeck(long shuffleRandomness) {
-         Random random = new Random(shuffleRandomness);
-         for (int i = drawPile.contents.size() - 1; i > 0; i--) {
-             int j = random.nextInt(i); // random index from 0 to i
-             CardInstance temp = drawPile.contents.get(i);
-             drawPile.contents.remove(i);
-             drawPile.contents.add(i, drawPile.contents.get(j));
-             drawPile.contents.remove(j);
-             drawPile.contents.add(j, temp);
-         }
-     }
-
-    /**
      * Precision = 5 minus the largest difference among the terminator piles, min 0
      * (CR13.12.1). The terminator piles are destroyed, discarded, and displaced.
      */

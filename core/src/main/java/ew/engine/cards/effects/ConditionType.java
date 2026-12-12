@@ -57,6 +57,9 @@ public enum ConditionType {
     CountersAvailable,
     HealthAvailable,
 
+    // True when a commander (or the user ot the Condition's target) has not passed
+    NotPassed,
+
     /// Only for FOREVER EffectDuration. Always returns false.
     NOT_MET,
     /// Only for INSTANT EffectDuration. Always returns true.
