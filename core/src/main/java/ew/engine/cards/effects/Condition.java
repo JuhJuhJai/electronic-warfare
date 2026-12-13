@@ -67,11 +67,11 @@ public class Condition implements hasOriginal, isOriginal {
     }
 
     public static Condition Exclusive() {
-        return new Condition(List.of(), ConditionType.Exclusive, List.of(TargetType.Self), VariableGameNum.ONE());
+        return new Condition(List.of(), ConditionType.ExclusivePerTurn, List.of(TargetType.Self), VariableGameNum.ONE());
     }
 
     public static Condition Exclusive(int perTurn) {
-        return new Condition(List.of(), ConditionType.Exclusive, List.of(TargetType.Self), VariableGameNum.Num(perTurn));
+        return new Condition(List.of(), ConditionType.ExclusivePerTurn, List.of(TargetType.Self), VariableGameNum.Num(perTurn));
     }
 
     /// Only use AndIfYouDo for EffectChange Condition.

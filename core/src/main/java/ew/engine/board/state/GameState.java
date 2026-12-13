@@ -197,34 +197,6 @@ public final class GameState {
             getCommander(card.getUser()).removeCard(card, card.getInstancePosition().getBoardLocation());
         }
     }
-
-    /** Returns null if the effectTargetID isn't found. */
-    public EffectChangeInstance getChange(int effectID) {
-        try {
-            return getEffectChanges().stream()
-                .filter(c -> c.getEffectID() == effectID)
-                .findAny().orElseThrow();
-        } catch (NoSuchElementException e) {
-            return null;
-        }
-    }
-    public List<EffectChangeInstance> getEffectChanges() {
-        return getLivingObjects().stream()
-            .flatMap(obj -> obj.getInstancedEffects().stream().map(EffectInstance::getInstanceEffectChanges))
-            .flatMap(List::stream)
-            .toList();
-    }
-    public EffectInstance getInstancedEffect(int effectID) {
-        for (EffectInstance effect : getInstancedEffects()) {
-            if (effect.getEffectID() == effectID) return effect;
-        }
-        throw new IllegalArgumentException("No change has ID: " + effectID);
-    }
-    public List<EffectInstance> getInstancedEffects() {
-        return getLivingObjects().stream()
-            .flatMap(obj -> obj.getInstancedEffects().stream())
-            .toList();
-    }
     public List<CardInstance> getCards() {
         return Stream.of(field.getCards(), playerOne.getCards(), playerTwo.getCards())
             .flatMap(List::stream)
@@ -243,15 +215,40 @@ public final class GameState {
     }
     /** Returns LivingObjects in decreasing Priority */
     public List<LivingObject> getLivingObjects() {
+        return getLivingObjects(l -> true);
+    }
+
+    /** Returns LivingObjects in decreasing Priority */
+    public List<LivingObject> getLivingObjects(Predicate<LivingObject> filter) {
         return Stream.of(getCards(), getCommanders(), getZones())
             .flatMap(List::stream)
             .map(LivingObject::getSelf)
+            .filter(filter)
             .sorted(Comparator.comparingInt(LivingObject::getPriority).reversed())
             .toList();
     }
 
-    public List<LivingObject> getLivingObjects(Predicate<LivingObject> filter) {
-        return getLivingObjects().stream().filter(filter).toList();
+    public List<EffectChangeInstance> getEffectChanges() {
+        return getEffectChanges(e -> true);
+    }
+
+    public List<EffectChangeInstance> getEffectChanges(Predicate<EffectChangeInstance> filter) {
+        return getLivingObjects().stream()
+            .flatMap(obj -> obj.getInstancedEffects().stream().map(EffectInstance::getInstanceEffectChanges))
+            .flatMap(List::stream)
+            .filter(filter)
+            .toList();
+    }
+
+    public List<EffectInstance> getInstancedEffects() {
+        return getInstancedEffects(e -> true);
+    }
+
+    public List<EffectInstance> getInstancedEffects(Predicate<EffectInstance> filter) {
+        return getLivingObjects().stream()
+            .flatMap(obj -> obj.getInstancedEffects().stream())
+            .filter(filter)
+            .toList();
     }
 
     /** May return null. */

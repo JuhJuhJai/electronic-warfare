@@ -22,14 +22,7 @@ public final class EffectDurationInstance implements EffectStipulationObject {
     final EffectChangeInstance effectChangeFrom;
     LivingObject user;
     final int effectInstanceID;
-    int timesUsedThisTurn = 0;
     boolean isNegated = false;
-
-    @Override
-    public boolean equals(Object other) {
-        if (!(other instanceof EffectDurationInstance)) return false;
-        return ((EffectDurationInstance) other).getEffectID() == effectInstanceID;
-    }
 
     public String toString() {
         if (ticksInstance.getFirst().typeInstance == ConditionType.ALWAYS_MET) return "";
@@ -57,6 +50,16 @@ public final class EffectDurationInstance implements EffectStipulationObject {
         return builder.toString();
     }
 
+    public boolean equals(Object other) {
+        if (!(other instanceof EffectDurationInstance e)) return false;
+        return e.effectInstanceID == effectInstanceID;
+    }
+
+    public boolean originalEquals(Object other) {
+        if (!(other instanceof EffectDurationInstance e)) return false;
+        return e.original().getOriginalID() == this.original.getOriginalID();
+    }
+
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public List<Condition> getOriginalConditions() { return original().getDurationCondition(); }
     public EffectInstance getEffectFrom() { return effectChangeFrom.getEffectFrom(); }
@@ -70,7 +73,6 @@ public final class EffectDurationInstance implements EffectStipulationObject {
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsedThisTurn() { return timesUsedThisTurn; }
     public boolean isNegated() { return isNegated; }
     public EffectChangeInstance getEffectChangeFrom() { return effectChangeFrom; }
     public boolean isCost() {
@@ -88,8 +90,6 @@ public final class EffectDurationInstance implements EffectStipulationObject {
     public int getOriginalID() { return original.getOriginalID(); }
 
     public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
-    public void incrementTimesUsed() { ++timesUsedThisTurn; }
-    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsedThisTurn = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
     /// May not set the target of a duration.
@@ -123,7 +123,6 @@ public final class EffectDurationInstance implements EffectStipulationObject {
         this.user = copyInstance.getUser();
         this.instanceConditions = copyInstance.getInstanceConditions();
         this.effectInstanceID = copyInstance.getEffectID();
-        this.timesUsedThisTurn = copyInstance.getTimesUsedThisTurn();
         this.isNegated = copyInstance.isNegated();
         this.effectChangeFrom = copyInstance.getEffectChangeFrom();
     }

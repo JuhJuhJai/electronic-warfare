@@ -10,6 +10,7 @@ import java.util.List;
 public interface ImmutableEffectObject extends hasOriginal {
     List<AffectingType> affectsThis();
     boolean equals(Object other);
+    boolean originalEquals(Object other);
     int hashCode();
     String toString();
 
@@ -22,7 +23,6 @@ public interface ImmutableEffectObject extends hasOriginal {
     /// This is just for convenience. Everything else must use the specific object's {@code original()}.
     List<Condition> getOriginalConditions();
     int getEffectID();
-    int getTimesUsedThisTurn();
     boolean isNegated();
     boolean isUsableBetweenEffectsInstance();
     boolean isUsableWhileShroudedInstance();

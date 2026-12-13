@@ -12,9 +12,9 @@ import java.util.List;
  * 8 Draw/Return, 9 Place, 10 Search, 11 Excavate, 12 Displace, 13 Undisplace, 14 Ride,
  * 15 Swap, 16 Warp, 17 Move, 18 Gain/Lose Material, 19 Add Counters, 20 Remove Counters,
  * 21 Restore, 22 Damage, 23 Send to Decisive, 24 Destroy, 25 Change Control, 26 Become / Change User or Owner,
- * 27 Add Effect, 28 Unreveal, 29 Shroud, 30 Add Phase, 31 Skip Phase, 32 Remove Phase,
- * 33 Change Owner, 34 Change/Remove Name, 35 Change Effect 36 Remove Effect, 37 Change Attribute,
- * 38 Negate.
+ * 27 Add Effect, 28 Unreveal, 29 Shroud, 30 Add Phase, 31 Skip Phase, 32 Remove Phase, 33 Put,
+ * 34 Change Owner, 35 Change/Remove Name, 36 Change Effect 37 Remove Effect, 38 Change Attribute,
+ * 39 Negate.
  */
 public enum EffectChangeType {
     // --- 1 Pay ---
@@ -43,7 +43,6 @@ public enum EffectChangeType {
     Unshroud(5), targetUnshroud(5),
     // --- 6 Shuffle ---
     ShuffleCard(6), ShuffleDeck(6), ShuffleMaterial(6),
-    PutOnTopOfDeck(6),
     // --- 7 Discard ---
     /// Should target the available cards in hand to discard.
     Discard(7), SendToDiscard(7), DiscardMaterial(7),
@@ -165,25 +164,27 @@ public enum EffectChangeType {
     SkipDrawPhase(31), SkipBuildPhase(31), SkipCombatPhase(31), SkipAftermathPhase(31), SkipCurrentPhase(31),
     // --- 32 Remove Phase ---
     RemoveDrawPhase(32), RemoveBuildPhase(32), RemoveCombatPhase(32), RemoveAftermathPhase(32), RemoveCurrentPhase(32),
-    // --- 33 Change Owner ---
-    OwnerBecomesThisCardsUser(33),
-    // --- 34 Change / Remove Name ---
-    AddDoomedToName(34), AddVolcanicToName(34), RemoveName(34), CopyTargetsName(34),
-    // --- 35 Change Effect ---
-    ChangeToAnotherValidTarget(35),
-    // --- 36 Remove Effect ---
+    // --- 33 Put ---
+    PutOnTopOfDeck(33), PutOnBottomOfDeck(33),
+    // --- 34 Change Owner ---
+    OwnerBecomesThisCardsUser(34),
+    // --- 35 Change / Remove Name ---
+    AddDoomedToName(35), AddVolcanicToName(35), RemoveName(35), CopyTargetsName(35),
+    // --- 36 Change Effect ---
+    ChangeToAnotherValidTarget(36),
+    // --- 37 Remove Effect ---
     /// Cannot remove place costs
-    RemoveEffect(36),
-    // --- 37 Change Attribute ---
-    ChangeAttributeToEther(37), ChangeAttributeToTarget(37),
-    ChangeToToken(37),
-    // --- 38 Negate ---
+    RemoveEffect(37),
+    // --- 38 Change Attribute ---
+    ChangeAttributeToEther(38), ChangeAttributeToTarget(38),
+    ChangeToToken(38),
+    // --- 39 Negate ---
     /// Negates every change of the livingObject
-    Negate(38),
+    Negate(39),
     /// Negate all targets
-    NegateAll(38),
+    NegateAll(39),
     /// Choose a specific change to negate
-    NegateOneEffect(38),
+    NegateOneEffect(39),
 
     // --- Continuous effects ---
     // Simult num represents which Type the continuous affects:
@@ -195,7 +196,7 @@ public enum EffectChangeType {
     Production(0),
     IncreaseHandSize(0),
     IncreaseDamagePerCardDrawn(0),
-    Pass(0), // Prevents placement of cards they use by any means.
+    pass(0), // Prevents placement of cards they use by any means.
 
     // -(Card)-
     NotPlaceable(0),

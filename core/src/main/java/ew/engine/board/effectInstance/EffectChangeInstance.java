@@ -23,18 +23,11 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
     final EffectInstance effectFrom;
     LivingObject user;
     final int effectInstanceID; // effectTargetID's can conflict with living objects. They aren't living objects.
-    int timesUsedThisTurn = 0;
     boolean isNegated = false;
 
-    @Override
-    public boolean equals(Object other) {
-        if (!(other instanceof EffectChangeInstance)) return false;
-        return ((EffectChangeInstance) other).getEffectID() == effectInstanceID;
-    }
     public String toString() {
         StringBuilder builder = new StringBuilder();
         if (isNegated) builder.append("[NEGATED] ");
-        if (timesUsedThisTurn != 0) builder.append("[Uses: ").append(timesUsedThisTurn).append("] ");
         builder.append(typeInstance.toString()).append(" ").append(strengthInstance.toString()).append(" "); // Always append type and strength
 
         List<String> conditions = instanceConditions.stream().map(Object::toString).toList();
@@ -64,8 +57,14 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
         return builder.toString();
     }
 
-    public boolean equalsType(EffectChangeInstance other) {
-        return typeInstance == other.typeInstance;
+    public boolean equals(Object other) {
+        if (!(other instanceof EffectChangeInstance e)) return false;
+        return e.effectInstanceID == effectInstanceID;
+    }
+
+    public boolean originalEquals(Object other) {
+        if (!(other instanceof EffectChangeInstance e)) return false;
+        return e.original().getOriginalID() == this.original.getOriginalID();
     }
 
     public EffectInstance getEffectFrom() { return effectFrom; }
@@ -80,7 +79,6 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsedThisTurn() { return timesUsedThisTurn; }
     public boolean isNegated() { return isNegated; }
     public EffectChangeInstance getEffectChangeFrom() { return this; }
     public boolean isCost() { return this.getEffectFrom().getInstanceCost().contains(this); }
@@ -97,8 +95,6 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
     public void setTargetInstance(List<TargetType> newTargetReqs) { this.targetRequirementsInstance = newTargetReqs; }
     public void setStrengthInstance(VariableGameNum newStrength) { this.strengthInstance = newStrength; }
     public void setDurationInstance(EffectDurationInstance newDuration) { this.durationInstance = newDuration; }
-    public void incrementTimesUsed() { ++timesUsedThisTurn; }
-    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsedThisTurn = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
 
@@ -134,7 +130,6 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
             instanceConditions.add(new ConditionInstance(condition));
         }
         this.durationInstance = new EffectDurationInstance(copyChange.getDurationInstance());
-        this.timesUsedThisTurn = copyChange.getTimesUsedThisTurn();
         this.isNegated = copyChange.isNegated;
     }
 }
