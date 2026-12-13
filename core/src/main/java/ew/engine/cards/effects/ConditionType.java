@@ -28,7 +28,7 @@ public enum ConditionType {
 
     MaxEffectPerTurn,
     MaxEffectPerPhase,
-    Exclusive,
+    ExclusivePerTurn,
     IfLastChangeResolved,
     IfSecondLastChangeResolved,
 

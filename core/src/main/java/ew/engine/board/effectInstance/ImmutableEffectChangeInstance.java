@@ -29,13 +29,11 @@ public final class ImmutableEffectChangeInstance implements ImmutableEffectStipu
     final EffectInstance changeFrom;
     final LivingObject user;
     final int effectInstanceID; // effectTargetID's can conflict with living objects. They aren't living objects.
-    final int timesUsedThisTurn;
     final boolean isNegated;
 
     public String toString() {
         StringBuilder builder = new StringBuilder();
         if (isNegated) builder.append("[NEGATED] ");
-        if (timesUsedThisTurn != 0) builder.append("[Uses: ").append(timesUsedThisTurn).append("] ");
         builder.append(typeInstance.toString()).append(" ").append(strengthInstance.toString()).append(" "); // Always append type and strength
 
         List<String> conditions = instanceConditions.stream().map(Object::toString).toList();
@@ -65,6 +63,15 @@ public final class ImmutableEffectChangeInstance implements ImmutableEffectStipu
         return builder.toString();
     }
 
+    public boolean equals(Object other) {
+        return (other instanceof ImmutableEffectChangeInstance e)
+            && e.referenceChange.equals(referenceChange);
+    }
+
+    public boolean originalEquals(Object other) {
+        if (!(other instanceof ImmutableEffectChangeObject e)) return false;
+        return e.original().getOriginalID() == this.original.getOriginalID();
+    }
 
     public EffectInstance getEffectFrom() { return changeFrom; }
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
@@ -78,7 +85,6 @@ public final class ImmutableEffectChangeInstance implements ImmutableEffectStipu
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsedThisTurn() { return timesUsedThisTurn; }
     public boolean isNegated() { return isNegated; }
     public EffectChangeInstance getEffectChangeFrom() { return referenceChange; }
     public boolean isCost() { return this.getEffectFrom().getInstanceCost().stream().anyMatch(c -> c.getEffectID() == this.effectInstanceID); }
@@ -96,23 +102,19 @@ public final class ImmutableEffectChangeInstance implements ImmutableEffectStipu
         this.addedBy = reference.getAddedBy();
         this.owner = reference.getOwner();
         this.changeFrom = reference.getEffectFrom();
-        this.instanceConditions = new ArrayList<>();
-        for (ConditionInstance condition : reference.getInstanceConditions()) {
-            instanceConditions.add(new ConditionInstance(condition));
-        }
+        this.instanceConditions = new ArrayList<>(reference.getInstanceConditions().stream().map(ConditionInstance::new).toList());
         this.user = reference.getUser();
         this.effectInstanceID = reference.getEffectID();
         this.typeInstance = reference.getTypeInstance();
         this.targetRequirementsInstance = List.copyOf(reference.getTargetInstance());
         this.strengthInstance = VariableGameNum.Copy(reference.getStrengthInstance());
         this.durationInstance = new EffectDurationInstance(reference.getDurationInstance());
-        this.timesUsedThisTurn = reference.getTimesUsedThisTurn();
         this.isNegated = reference.isNegated();
         this.isUsableBetweenEffectsInstance = reference.isUsableBetweenEffectsInstance();
         this.isUsableWhileShroudedInstance = reference.isUsableWhileShroudedInstance();
     }
 
-    /// Should never be in something that might resolve. The reference
+    /// Should never be in something that might resolve. The reference cannot be edited.
     public ImmutableEffectChangeInstance(ImmutableEffectChangeObject reference) {
         this.referenceChange = null;
         this.original = reference.original();
@@ -129,7 +131,6 @@ public final class ImmutableEffectChangeInstance implements ImmutableEffectStipu
         this.targetRequirementsInstance = List.copyOf(reference.getTargetInstance());
         this.strengthInstance = VariableGameNum.Copy(reference.getStrengthInstance());
         this.durationInstance = new EffectDurationInstance(reference.getDurationInstance());
-        this.timesUsedThisTurn = reference.getTimesUsedThisTurn();
         this.isNegated = reference.isNegated();
         this.isUsableBetweenEffectsInstance = reference.isUsableBetweenEffectsInstance();
         this.isUsableWhileShroudedInstance = reference.isUsableWhileShroudedInstance();

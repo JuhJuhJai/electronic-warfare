@@ -26,14 +26,8 @@ public final class ConditionInstance implements EffectStipulationObject {
 
     LivingObject user;
     final int effectInstanceID; // effectTargetID's can conflict with living objects. They aren't living objects.
-    int timesUsed = 0;
     boolean isNegated = false;
 
-    @Override
-    public boolean equals(Object other) {
-        if (!(other instanceof ConditionInstance)) return false;
-        return ((ConditionInstance) other).getEffectID() == effectInstanceID;
-    }
     public String toString() {
         StringBuilder builder = new StringBuilder();
         if (isNegated) builder.append("[NEGATED] ");
@@ -63,6 +57,16 @@ public final class ConditionInstance implements EffectStipulationObject {
         return builder.toString();
     }
 
+    public boolean equals(Object other) {
+        if (!(other instanceof ConditionInstance e)) return false;
+        return e.effectInstanceID == effectInstanceID;
+    }
+
+    public boolean originalEquals(Object other) {
+        if (!(other instanceof ConditionInstance e)) return false;
+        return e.original().getOriginalID() == this.original.getOriginalID();
+    }
+
     public List<ConditionInstance> getInstanceConditions() { return instanceConditions; }
     public List<Condition> getOriginalConditions() { return original().getCheckConditions(); }
     public EffectInstance getEffectFrom() { return changeFrom; }
@@ -73,7 +77,6 @@ public final class ConditionInstance implements EffectStipulationObject {
     public VariableGameNum getOriginalStrengthInstance() { return original.getCheck(); }
     public LivingObject getOwner() { return owner; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsedThisTurn() { return timesUsed; }
     public boolean isNegated() { return isNegated; }
     public LivingObject getUser() { return user; }
     public EffectChangeInstance getEffectChangeFrom() { return effectChangeFrom; }
@@ -84,8 +87,8 @@ public final class ConditionInstance implements EffectStipulationObject {
             .toList()
             .contains(this);
     }
-    public boolean isUsableBetweenEffectsInstance() { return effectChangeFrom.isUsableBetweenEffectsInstance(); }
-    public boolean isUsableWhileShroudedInstance() { return effectChangeFrom.isUsableWhileShroudedInstance(); }
+    public boolean isUsableBetweenEffectsInstance() { return changeFrom.isUsableBetweenEffectsInstance(); }
+    public boolean isUsableWhileShroudedInstance() { return changeFrom.isUsableWhileShroudedInstance(); }
     public int getAddedBy() { return addedBy; }
 
     final Condition original;
@@ -96,8 +99,6 @@ public final class ConditionInstance implements EffectStipulationObject {
     public void setTypeInstance(ConditionType conditionType) { this.typeInstance = conditionType; }
     public void setTargetInstance(List<TargetType> newTarget) { this.targetRequirementsInstance = newTarget; }
     public void setStrengthInstance(VariableGameNum newStrength) { this.checkInstance = newStrength; }
-    public void incrementTimesUsed() { ++timesUsed; }
-    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsed = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
 
@@ -135,7 +136,6 @@ public final class ConditionInstance implements EffectStipulationObject {
         this.checkInstance = condition.original().getCheck();
         this.instanceConditions = condition.getInstanceConditions().stream().toList();
         this.effectChangeFrom = condition.getEffectChangeFrom();
-        this.timesUsed = condition.getTimesUsedThisTurn();
         this.isNegated = condition.isNegated();
     }
 }

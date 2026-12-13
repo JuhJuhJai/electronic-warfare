@@ -5,10 +5,7 @@ import ew.engine.board.Position;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.commanderInstance.Pile;
-import ew.engine.board.effectInstance.ContinuousInstance;
-import ew.engine.board.effectInstance.CounterType;
-import ew.engine.board.effectInstance.Direction;
-import ew.engine.board.effectInstance.EffectObject;
+import ew.engine.board.effectInstance.*;
 import ew.engine.board.state.MainTimingPoint;
 import ew.engine.board.state.SubTimingPoint;
 import ew.engine.board.zoneInstance.ZoneInstance;
@@ -24,7 +21,7 @@ public sealed interface EventInfo {
     /// Throws if the class being checked for is ChangeInfo, in case I accidentally swap what I'm looking for.
     private static <T> void classCheck(Class<T> check) {if (ChangeInfo.class.isAssignableFrom(check))
         throw new IllegalArgumentException("Cannot check EventInfo for ChangeInfo (" + check + ")"); }
-    /// @return All given which are of type present in {@code this}, including {@code this}.
+    /// @return All given which are of {@code type} present in {@code this}, including {@code this}.
     default <T> List<T> allAs(Class<T> type) {
         classCheck(type);
         List<T> found = new ArrayList<>();
@@ -98,8 +95,8 @@ public sealed interface EventInfo {
     record CommanderUsing(CommanderInstance commander) implements EventInfo { }
 
     // --- Used by the state to signify it's by the state ---
-    record shuffleDeck(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo {}
-    record shuffleHand(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo {}
+    record shuffleDeck(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo { }
+    record shuffleHand(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo { }
     record collectionGain(CommanderInstance target) implements EventInfo { }
     record setOpportunity(CommanderInstance newOpportunityHolder) implements EventInfo { }
     record flameHalved(LivingObject target) implements EventInfo { }
@@ -110,8 +107,7 @@ public sealed interface EventInfo {
     record etherealHalve(LivingObject target) implements EventInfo { }
     record aftermathDiscard(LivingObject target) implements EventInfo { }
     /// Use to signify that the continuous is still being checked for.
-    record ContinuousActive(EventInfo continuous) implements EventInfo { }
-
+    record continuousActive(EventInfo continuous) implements EventInfo { }
 
     // --- Event Info ---
     record None() implements EventInfo { }
@@ -121,7 +117,7 @@ public sealed interface EventInfo {
     record OnTarget(Target target, EventInfo payload) implements EventInfo { }
     record Target(LivingObject object) implements EventInfo { }
     record Targets(List<Target> targets) implements EventInfo { }
-    record EffectReference(EffectObject reference) implements EventInfo { }
+    record EffectReference(ImmutableEffectObject reference) implements EventInfo { }
     record CounterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) implements EventInfo { }
     /// @param loss true if this is a "loss" by a rule, false if this was a willing removal.
     record CounterRemoved(CounterType type, int originalNumOfCounter, int newNumOfCounter, boolean loss) implements EventInfo { }

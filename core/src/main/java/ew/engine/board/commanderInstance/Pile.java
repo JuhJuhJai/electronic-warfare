@@ -1,7 +1,6 @@
 package ew.engine.board.commanderInstance;
 
 import ew.engine.board.BoardLocation;
-import ew.engine.board.LivingObject;
 import ew.engine.board.Position;
 import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
@@ -52,9 +51,8 @@ public class Pile {
             }
         }
     }
-
     private Position getPosition(BoardLocation location) {
-        return Position.Pile(location, CardRideState.NORMAL, -1);
+        return Position.Pile(location, CardRideState.NORMAL);
     }
     private BoardLocation getBoardLocation() {
         if (owner == SideID.ONE)

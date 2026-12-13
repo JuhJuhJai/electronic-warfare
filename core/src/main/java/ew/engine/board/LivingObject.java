@@ -1,5 +1,6 @@
 package ew.engine.board;
 
+import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.Direction;
@@ -12,9 +13,11 @@ import ew.engine.cards.CardType;
 import ew.engine.cards.effects.AffectingType;
 
 import java.util.List;
+import java.util.Optional;
 
 /** Implemented by CardInstance, CommanderInstance, and ZoneInstance. */
 public interface LivingObject {
+    default LivingObject getSelf() { return this; }
     /** True if any counter in the list matches with a counterType of the obj */
     default boolean hasCounter(List<CounterType> counters) {
         return !counters.stream().filter(getCounters()::contains).toList().isEmpty(); }
@@ -22,7 +25,6 @@ public interface LivingObject {
         return getCounters().contains(counter); }
     default int getCounterNum(CounterType type) {
         return Math.toIntExact(getCounters().stream().filter(c -> c.equals(type)).count()); }
-    default LivingObject getSelf() { return this; }
 
     CardDefinition original();
     boolean equals(Object other);

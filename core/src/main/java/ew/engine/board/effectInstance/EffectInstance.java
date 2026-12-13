@@ -21,7 +21,6 @@ public class EffectInstance implements EffectObject {
     final LivingObject owner;
     LivingObject user;
     final int effectInstanceID;
-    int timesUsedThisTurn = 0;
     boolean isNegated = false;
     boolean isOptionalInstance;
     boolean usableWhileShroudedInstance;
@@ -30,20 +29,24 @@ public class EffectInstance implements EffectObject {
     /** An effectInstance's equals checks for the same InstanceID. */
     @Override
     public boolean equals(Object other) {
-        if (!(other instanceof EffectInstance)) return false;
-        return ((EffectInstance) other).getEffectID() == effectInstanceID;
+        if (!(other instanceof EffectInstance e)) return false;
+        return e.getEffectID() == effectInstanceID;
+    }
+
+    public boolean originalEquals(Object other) {
+        if (!(other instanceof EffectInstance e)) return false;
+        return e.original.getOriginalID() == this.original.getOriginalID();
     }
 
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();
 
-        if (timesUsedThisTurn != 0) builder.append("[Used: ").append(timesUsedThisTurn).append("] "); // Append uses
         builder.append(original().type.toString()).append(": "); // Append type
 
         // Append change text (This doesn't allow for effects to have instanced text resolution and is a placeholder until then.)
         builder.append(original().getEffectText());
-        /*
+
         // Append conditions (there must be conditions)
         List<String> conditions = instanceConditions.stream().map(Object::toString).toList();
         builder.append(" (Conditions: ");
@@ -52,7 +55,7 @@ public class EffectInstance implements EffectObject {
             if (i < conditions.size() - 1) builder.append(", ");
         }
         builder.append(") ");
-         */
+
         return builder.toString();
     }
 
@@ -88,7 +91,6 @@ public class EffectInstance implements EffectObject {
     public LivingObject getOwner() { return owner; }
     public LivingObject getUser() { return user; }
     public int getEffectID() { return effectInstanceID; }
-    public int getTimesUsedThisTurn() { return timesUsedThisTurn; }
     public boolean isNegated() { return isNegated; }
     public boolean isOptionalInstance() { return isOptionalInstance; }
     public boolean isUsableBetweenEffectsInstance() { return usableBetweenEffectsInstance; }
@@ -104,8 +106,6 @@ public class EffectInstance implements EffectObject {
     public void setInstanceCost(List<EffectChangeInstance> costs) { this.instanceCost = (ArrayList<EffectChangeInstance>) costs; }
     public void setInstanceEffects(List<EffectChangeInstance> effectChanges) { this.instanceEffectChanges = (ArrayList<EffectChangeInstance>) effectChanges; }
     public void setTypeInstance(EffectType newType) { this.typeInstance = newType; }
-    public void incrementTimesUsed() { ++timesUsedThisTurn; }
-    public void setTimesUsedThisTurn(int timesUsedThisTurn) { this.timesUsedThisTurn = timesUsedThisTurn; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }
     public void setUsableBetweenEffectsInstance(boolean usableBetweenEffects) { this.usableBetweenEffectsInstance = usableBetweenEffects; }

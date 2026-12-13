@@ -1,6 +1,7 @@
 package ew.engine.resolver.log;
 
 import ew.engine.board.LivingObject;
+import ew.engine.board.effectInstance.EffectInstance;
 import ew.engine.board.effectInstance.ImmutableEffectChangeObject;
 import ew.engine.board.state.GameState;
 import ew.engine.board.state.MainTimingPoint;
@@ -29,7 +30,6 @@ public class GameEvent {
     public int getTarget() { return targetID; }
     public int getTurn() { return turn; }
 
-
     private GameEvent(GameState timingCheck, ImmutableEffectChangeObject change, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
         this.change = change;
         this.eventInfo = eventInfo;
@@ -56,9 +56,9 @@ public class GameEvent {
         return new GameEvent(timingCheck, change, eventInfo, player1Vis, player2Vis);
     }
 
-    /// Variant for EffectInstance that set the change to null.
-    public static GameEvent ofEffect(GameState timingCheck, EventInfo info, boolean player1Vis, boolean player2Vis) {
-        return new GameEvent(timingCheck, null, info, player1Vis, player2Vis);
+    /// Variant for EffectInstance that set the change to nul and adds {@code of} to info.
+    public static GameEvent ofEffect(GameState timingCheck, EffectInstance of, EventInfo info, boolean player1Vis, boolean player2Vis) {
+        return new GameEvent(timingCheck, null, Info.andInfo(Info.effectReference(of), info), player1Vis, player2Vis);
     }
 
     /// Sets player1Vis and player2Vis to true.
@@ -68,7 +68,7 @@ public class GameEvent {
 
     /// Sets player1Vis and player2Vis to false, and adds {@code EventInfo.ContinuousActive} to eventInfo.
     public static GameEvent continuous(GameState timingCheck, ImmutableEffectChangeObject continuous, ChangeInfo continuousInfo) {
-        return new GameEvent(timingCheck, continuous, new EventInfo.ContinuousActive(
+        return new GameEvent(timingCheck, continuous, new EventInfo.continuousActive(
             Info.onTarget(continuousInfo.as(LivingObject.class).orElse(null),
                 Info.strength(continuousInfo.strengthOr0()))),
             false, false);
