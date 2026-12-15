@@ -24,6 +24,7 @@ public enum AffectingType {
         Production,
         IncreaseHandSize,
         IncreaseDamagePerCardDrawn,
+        pass,
 
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle
     )),

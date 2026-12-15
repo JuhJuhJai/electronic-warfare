@@ -52,7 +52,7 @@ public sealed interface View {
         public StateView(GameState state, SideID sideFor, List<ContinuousInstance> continuous) {
             this(
                 state.gameGoing, state.turn, state.phase, state.mainTimingPoint, state.isBetweenEffects, state.isInTriggerChain,
-                state.winner, state.firstOpportunity, state.opportunityHolder, state.firstTriggerOpportunity, state.triggerOpportunity, state.firstToPass,
+                state.winner, state.firstOpportunity, state.opportunityHolder, state.triggerOpportunity, state.triggerOpportunity, state.firstToPass,
                 state.getJustHappened().stream().map(l -> l.stream().map(e ->
                     new GameEventView(e, isEventVisible(sideFor, e))).toList()).toList(),
                 continuous.stream().filter(e -> (e.info().target().isEmpty())).map(DurationView::new).toList(),
@@ -103,7 +103,7 @@ public sealed interface View {
                 visible ? check.original().cardID : -1,
                 visible ? check.getPriority() : -1,
                 visible ? check.getNameInstance() : "",
-                visible ? check.getInstancePosition() : Position.Pile(check.getInstancePosition().getBoardLocation(), CardRideState.NORMAL, -1),
+                visible ? check.getInstancePosition() : Position.Pile(check.getInstancePosition().getBoardLocation(), CardRideState.NORMAL),
                 visible ? check.getOriginalOwner() : SideID.OMNI,
                 visible ? check.getController() : SideID.OMNI,
                 visible ? check.getInstancedEffects().stream().map(EffectInstanceView::new).toList() : List.of(),

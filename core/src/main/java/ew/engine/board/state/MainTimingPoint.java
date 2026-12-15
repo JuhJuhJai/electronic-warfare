@@ -3,64 +3,67 @@ package ew.engine.board.state;
 /// Timing points that are based on the phases
 public enum MainTimingPoint {
     /** Begin Draw phase. */
-    D0("Draw: Begin"),
+    D0(Phase.DRAW, "Begin"),
     /** After both commanders draw 1 card, End Draw phase. */
-    D1("Draw: End"),
+    D1(Phase.DRAW, "End"),
 
     /**
      * Start Build phase
      */
-    B0("Build: Start"),
+    B0(Phase.BUILD, "Start"),
     /**
      * After Opportunity Used
      */
-    B1("Build: After Opportunity"),
+    B1(Phase.BUILD, "After Opportunity"),
     /**
      * End Build phase
      */
-    B2("Build: End"),
+    B2(Phase.BUILD, "End"),
 
     /**
      * Start Combat phase
      */
-    C0("Combat: Start"),
+    C0(Phase.COMBAT, "Start"),
     /**
      * After Lane Selection
      */
-    C1("Combat: After Lane Selection"),
+    C1(Phase.COMBAT, "After Lane Selection"),
     /**
      * After Action Selection
      */
-    C2("Combat: Start of Action Resolution"),
+    C2(Phase.COMBAT, "Start of Action Resolution"),
     /**
      * After Each Action
      */
-    C3("Combat: After Action"),
+    C3(Phase.COMBAT, "After Action"),
     /**
      * End Combat Phase
      */
-    C4("Combat: End"),
+    C4(Phase.COMBAT, "End"),
 
     /**
      * Start Aftermath phase
      */
-    A0("Aftermath: Start"),
+    A0(Phase.AFTERMATH, "Start"),
     /**
      * After Movement
      */
-    A1("Aftermath: Movement"),
+    A1(Phase.AFTERMATH, "Movement"),
     /**
      * After discard down to 6 and commander destroyed check, End Aftermath phase
      */
-    A2("Aftermath: End"),
+    A2(Phase.AFTERMATH, "End"),
 
     // Not in standard game flow
-    START_OF_GAME("Start of Game"),
-    END_OF_GAME("End of Game");
+    START_OF_GAME(null, "Start of Game"),
+    END_OF_GAME(null, "End of Game");
 
     final String name;
-    public String toString() { return name; }
-    MainTimingPoint(String name) {
+    final Phase phase;
+    public String toString() { return phase != null ? phase + ": " + name : name; }
+    public Phase getPhase() { return phase; }
+    MainTimingPoint(Phase phase, String name) {
+        this.phase = phase;
         this.name = name;
     }
 }

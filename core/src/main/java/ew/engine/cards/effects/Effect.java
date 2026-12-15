@@ -52,6 +52,12 @@ public class Effect implements hasOriginal, isOriginal {
         this.effect = effect;
     }
 
+    public static Effect PASS() {
+        return new Effect("Pass.", true, false, false,
+            EffectType.Activatable, List.of(), List.of(),
+            List.of(EffectChange.duration(EffectChangeType.pass, TargetType.UsingCommander, 1, EffectDuration.PHASE_END())));
+    }
+
     // There's a world where there's placeCost with multiple effects, where it's optional,
     // and where usableWhileShrouded is true (meaning it actually does occur on a shrouded placement)
     /** The selfPlacementEffect must be added manually. */

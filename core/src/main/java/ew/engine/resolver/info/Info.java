@@ -126,8 +126,6 @@ public interface Info {
         return new EventInfo.NewMainTiming(timing); }
     static EventInfo.NewSubTiming newSubTiming(SubTimingPoint timing) {
         return new EventInfo.NewSubTiming(timing); }
-    static EventInfo.setOpportunity opportunitySet(CommanderInstance newOpportunityHolder) {
-        return new EventInfo.setOpportunity(newOpportunityHolder); }
     /// @param undisplacementPosition Should be the same as newPosition, unless this change has a duration.
     static EventInfo.MoveCard moveCard(CardInstance moved, Position oldPosition, Position newPosition, Position undisplacementPosition) {
         return new EventInfo.MoveCard(moved, oldPosition, newPosition, undisplacementPosition); }

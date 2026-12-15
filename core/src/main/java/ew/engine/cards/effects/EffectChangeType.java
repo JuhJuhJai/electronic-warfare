@@ -196,7 +196,6 @@ public enum EffectChangeType {
     Production(0),
     IncreaseHandSize(0),
     IncreaseDamagePerCardDrawn(0),
-    pass(0), // Prevents placement of cards they use by any means.
 
     // -(Card)-
     NotPlaceable(0),
@@ -250,16 +249,17 @@ public enum EffectChangeType {
     // --- System Game Flow Changes (all begin with a lowercase letter) ---
     matchStart(0), matchEnd(0), surrender(0), disconnect(0),
     aftermathDiscard(0), frozenRemoval(0), flameRemoval(0), etherealDouble(0),
+    clearJustHappened(0),
     // in turn order //
-    setupAddOrDraw(0), draw4AndRetry(0), clearJustHappened(0),
+    setupAddOrDraw(0), draw4AndRetry(0),
 
-    newTurnSetup(0), gainCollectionMaterial(0), drawPhaseDraw(8),
-        setProperOpportunity(0), beginDrawPhase(0), endDrawPhase(0),
+    gainCollectionMaterial(0), drawPhaseDraw(8),
+        setFirstOpportunity(0), beginDrawPhase(0), endDrawPhase(0),
 
-    beginBuildPhase(0), commanderOpportunity(0), endBuildPhase(0),
+    beginBuildPhase(0), commanderOpportunity(0), pass(0), swapOpportunity(0), endBuildPhase(0),
 
     beginCombatPhase(0), commanderLaneSelection(0), commanderActionListSelection(0),
-        doNextAction(0), endCombatPhase(0),
+        doNextAction(0), swapLaneSelector(0), endCombatPhase(0),
 
     beginAftermathPhase(0), checkForWin(0),
         commanderAftermathMovement(0), endAftermathPhase(0),

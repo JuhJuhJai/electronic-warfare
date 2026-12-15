@@ -93,12 +93,15 @@ public sealed interface EventInfo {
     record OptionalDeclined() implements EventInfo { }
     record MaxResolutionReached(int resolutionNum) implements EventInfo { }
     record CommanderUsing(CommanderInstance commander) implements EventInfo { }
+    record StartOfResolution() implements EventInfo { }
 
-    // --- Used by the state to signify it's by the state ---
+    // --- Used by the state to signify it's by game rules ---
+    /// Use to signify that the continuous is still being checked for.
+    record continuousActive(EventInfo continuous) implements EventInfo { }
     record shuffleDeck(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo { }
     record shuffleHand(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo { }
     record collectionGain(CommanderInstance target) implements EventInfo { }
-    record setOpportunity(CommanderInstance newOpportunityHolder) implements EventInfo { }
+    record setOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) implements EventInfo { }
     record flameHalved(LivingObject target) implements EventInfo { }
     record etherealDouble(LivingObject target) implements EventInfo { }
     record etherealDisplace(CardInstance target) implements EventInfo { }
@@ -106,8 +109,14 @@ public sealed interface EventInfo {
     record frozenRemoval(LivingObject target) implements EventInfo { }
     record etherealHalve(LivingObject target) implements EventInfo { }
     record aftermathDiscard(LivingObject target) implements EventInfo { }
-    /// Use to signify that the continuous is still being checked for.
-    record continuousActive(EventInfo continuous) implements EventInfo { }
+
+    record ClearJustHappened() implements EventInfo { }
+    record SwapFirstOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) implements EventInfo { }
+    record SwapOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) implements EventInfo { }
+    record SetFirstToPass(CommanderInstance firstToPass) implements EventInfo { }
+
+    record SetLaneSelector(CommanderInstance newHolder) implements EventInfo { }
+    record SetSelectedLane(int lane) implements EventInfo { }
 
     // --- Event Info ---
     record None() implements EventInfo { }
@@ -119,7 +128,7 @@ public sealed interface EventInfo {
     record Targets(List<Target> targets) implements EventInfo { }
     record EffectReference(ImmutableEffectObject reference) implements EventInfo { }
     record CounterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) implements EventInfo { }
-    /// @param loss true if this is a "loss" by a rule, false if this was a willing removal.
+    /// @param loss true if this is a "loss" by a rule (e.g. destroyed, etc.), false if this was a willing removal.
     record CounterRemoved(CounterType type, int originalNumOfCounter, int newNumOfCounter, boolean loss) implements EventInfo { }
     record MaterialGain(int originalMaterial, int materialGain, int newMaterial) implements EventInfo { }
     record MaterialPay(int originalMaterial, int materialOriginallyPaid, int materialActuallyPaid, int remainingMaterial) implements EventInfo { }

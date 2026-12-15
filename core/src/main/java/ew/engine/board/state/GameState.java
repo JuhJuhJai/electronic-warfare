@@ -42,6 +42,7 @@ public final class GameState {
     public final MatchFormat format;
     public boolean gameGoing = false;
     List<GameResult> gameResult;
+    public CommanderInstance winner = null;
 
     public final Field field;
     public final CommanderInstance playerOne;
@@ -54,24 +55,25 @@ public final class GameState {
     public final List<Phase> originalPhaseOrder = List.of(Phase.DRAW, Phase.BUILD, Phase.COMBAT, Phase.AFTERMATH);
     List<Phase> phaseOrderInstance = new ArrayList<>(originalPhaseOrder); // phases can be added, so this is instanced
 
+    /** What's JUST HAPPENED in the gamestate, as a list of change changes. Applies for Triggers.
+     * Simultaneous Effects are put into the same list. */
+    List<List<GameEvent>> justHappened = new ArrayList<>();
+    /** Stores effectChange that last for an amount of time. */
+    List<ContinuousInstance> durationContinuous = new ArrayList<>();
+
+    // For Build substate
     /** Who receives the FIRST Opportunity to Play this turn; alternates each turn (CR6.2.1). */
     public CommanderInstance firstOpportunity;
     /** Who currently holds the Opportunity to Play during Build (CR8). */
     public CommanderInstance opportunityHolder;
     /** The current commander with a choice to do something in a Trigger Chain. Changes with each selection. */
     public CommanderInstance triggerOpportunity; // Resets to the player who has the first opportunity
-    public CommanderInstance firstTriggerOpportunity; // There's a world where this is different from firstOpportunity.
     public int triggerChainLength = 0; // Set to the number of triggers chosen for the current trigger chain
     /** Who passed first in the final consecutive passes; picks the first lane in Combat (CR10.1.1). */
-    public CommanderInstance firstToPass = null;
-    public CommanderInstance winner = null;
-    /** What's JUST HAPPENED in the gamestate, as a list of change changes. Applies for Triggers.
-     * Simultaneous Effects are put into the same list. */
-    List<List<GameEvent>> justHappened;
-    /** Stores effectChange that last for an amount of time. This may  */
-    List<ContinuousInstance> durationContinuous = new ArrayList<>();
+    public CommanderInstance firstToPass;
 
-    // For Combat substate (selected/resolved lanes, action lists). Null while it's not the combat phase.
+    // For Combat substate. Null while it's not the combat phase.
+    public CommanderInstance laneSelector;
     public Integer selectedLane;
     List<Integer> resolvedLanes;
     List<Chooseable.GameChoice> playerOneRemainingActionList;
@@ -104,7 +106,6 @@ public final class GameState {
         this.firstOpportunity = playerOne;
         this.opportunityHolder = playerOne;
         this.triggerOpportunity = playerOne;
-        this.firstTriggerOpportunity = playerOne;
     }
 
     /// Returns commander 1 given 0, and commander 2 given 1.
@@ -153,7 +154,9 @@ public final class GameState {
     public void clearJustHappened() { this.justHappened = new ArrayList<>(); }
     public void setActiveDuration(List<ContinuousInstance> newEffects) { this.durationContinuous = newEffects; }
     /** Sets selectedLane, resolvedLanes, playerOneRemainingActionList, and playerTwoRemainingActionList to null. */
-    public void resetCombatSubstate() { selectedLane = null; resolvedLanes = null; playerOneRemainingActionList = null; playerTwoRemainingActionList = null; }
+    public void resetCombatSubstate() {
+        selectedLane = null; resolvedLanes = null;
+        playerOneRemainingActionList = null; playerTwoRemainingActionList = null; }
     public void setGameResult(List<GameResult> result) { this.gameResult = result; }
 
     /**

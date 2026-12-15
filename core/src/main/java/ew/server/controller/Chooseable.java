@@ -2,10 +2,12 @@ package ew.server.controller;
 
 import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.*;
+import ew.engine.cards.effects.Effect;
 import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public sealed interface Chooseable {
 
@@ -28,17 +30,18 @@ public sealed interface Chooseable {
             return effect1 == effect && options == info;
         }
 
+        /// Creates a new Pass EffectInstance for the choice, so that the {@code pass} Effect is never added to the commander.
+        public static GameChoice PASS(CommanderInstance from, AtomicInteger nextEffectID) {
+            return new GameChoice(new EffectInstance(Effect.PASS(), from, 0, nextEffectID),
+                new EventInfo.AndInfo(new EventInfo.CommanderUsing(from),
+                    new EventInfo.Pass()));
+        }
+
         // --- Terminal Values ---
         public static GameChoice NOT_USED(Chooseable.GameChoice from) {
             return new GameChoice(null,
                 new EventInfo.AndInfo(new EventInfo.EffectReference(from.effect),
                     new EventInfo.NotUsed()));
-        }
-
-        public static GameChoice PASS(CommanderInstance from) {
-            return new GameChoice(null,
-                new EventInfo.AndInfo(new EventInfo.CommanderUsing(from),
-                    new EventInfo.Pass()));
         }
 
         public static GameChoice FAILED_USE() {

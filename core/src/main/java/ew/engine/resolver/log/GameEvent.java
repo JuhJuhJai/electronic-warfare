@@ -74,9 +74,14 @@ public class GameEvent {
             false, false);
     }
 
+    /// Sets the info to {@code EventInfo.FailedUse()}
     public static GameEvent failed(GameState timingCheck, ImmutableEffectChangeObject failedEffect) {
-        return new GameEvent(timingCheck, failedEffect, Info.none(),
+        return new GameEvent(timingCheck, failedEffect, Info.failedUse(),
             failedEffect.getUser().getCommanderOneVis(), failedEffect.getUser().getCommanderTwoVis());
+    }
+
+    public static GameEvent startOfResolution(GameState timingCheck) {
+        return new GameEvent(timingCheck, null, new EventInfo.StartOfResolution(), true, true);
     }
 
     // If the owner of the effectChangeInstance is null, then the gamestate did the change.

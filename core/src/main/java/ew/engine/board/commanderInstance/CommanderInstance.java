@@ -99,24 +99,24 @@ public final class CommanderInstance implements LivingObject {
 
     @Override
     public String toString() {
-        return "Commander " + name + " side " + sideID + " with " + health + " health.";
+        return "Commander " + name + " " + sideID + " with " + health + " health.";
     }
 
     // Low level state getters.
-    public SideID getSide()         { return sideID; }
+    public SideID getSide()            { return sideID; }
     public long getPlayerCommanderID() { return playerCommanderID; }
-    public int getMaterial()        { return material; }
-    public String getNameInstance()         { return name; }
-    public int getHealthInstance()                  { return health; }
-    public int getHealthMaxInstance()       { return healthMaxInstance; }
-    public CardAttribute getInstanceAttribute() { return CardAttribute.none; }
-    public CardType getCardTypeInstance()       { return CardType.COMMANDER; }
-    public List<CounterType> getCounters()      { return counters; }
+    public int getMaterial()           { return material; }
     /** Returns the decreasing number of BASE collection. */
     public int getCollectionBase()  { return collectionBase; }
     /** Does NOT check cards, only returns the set number. */
     public int getBonusCollection() { return bonusCollection; }
     public boolean isPassed()         { return passed; }
+    public String getNameInstance()         { return name; }
+    public int getHealthInstance()          { return health; }
+    public int getHealthMaxInstance()       { return healthMaxInstance; }
+    public CardAttribute getInstanceAttribute() { return CardAttribute.none; }
+    public CardType getCardTypeInstance()       { return CardType.COMMANDER; }
+    public List<CounterType> getCounters()      { return counters; }
     public List<EffectInstance> getInstancedEffects() { return instancedEffects; }
     public boolean isNegated()          { return negated; }
     public int getX()                   { return Xvariable; }
@@ -136,7 +136,7 @@ public final class CommanderInstance implements LivingObject {
     public int getPriority()            { return priority; }
     public List<TargetInstance> getTarget() { return target; }
     public Position getInstancePosition()           { return position; }
-    // for a commander, being visible to the other commander means they can see pile contents and material count.
+    /// for a commander, being visible to the other commander means they can see pile contents and material count.
     public boolean getCommanderOneVis() { return sideID == SideID.ONE || opponentVis; }
     public boolean getCommanderTwoVis() { return sideID == SideID.TWO || opponentVis; }
     public boolean isFaceUp()           { return true; }
@@ -211,7 +211,7 @@ public final class CommanderInstance implements LivingObject {
     public void setAttributeInstance(CardAttribute attribute) { throw new ClassCastException("Attempted to set " + this + " attribute."); }
     public void setPriority(int priority) { throw new ClassCastException("Attempted to set " + this + " priority."); }
     public void setPosition(Position newPosition) { throw new ClassCastException("Attempted to set " + this + " position."); }
-    // changing *commander* control is actually so fucking funny, but I won't allow it for now.
+    // changing *commander* control is actually so funny, but I won't allow it for now.
     public void setController(SideID newController) { throw new ClassCastException("Attempted to change " + this + " control"); }
     public void setUser(SideID newUser)     { throw new ClassCastException("Attempted to set " + this + " user."); }
     public void setX(int x)                 { Xvariable = x; }
@@ -301,14 +301,14 @@ public final class CommanderInstance implements LivingObject {
 
     /**
      * Precision = 5 minus the largest difference among the terminator piles, min 0
-     * (CR13.12.1). The terminator piles are destroyed, discarded, and displaced.
+     * (CR13.12.1). The terminator piles are the destroyed, discarded, and displaced piles.
      */
     public int getPrecision() {
-        int d = destroyedPile.contents.size();
-        int x = discardPile.contents.size();
-        int p = displacedPile.contents.size();
-        int max = Math.max(d, Math.max(x, p));
-        int min = Math.min(d, Math.min(x, p));
+        int des = destroyedPile.contents.size();
+        int dis = discardPile.contents.size();
+        int disp = displacedPile.contents.size();
+        int max = Math.max(des, Math.max(dis, disp)); // Get greatest size
+        int min = Math.min(des, Math.min(dis, disp)); // Get lowest size
         return Math.max(0, 5 - (max - min));
     }
 }
