@@ -2,7 +2,6 @@ package ew.engine.resolver.info;
 
 import ew.engine.board.LivingObject;
 import ew.engine.board.cardInstance.CardInstance;
-import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.Direction;
@@ -26,7 +25,7 @@ public sealed interface ChangeInfo {
     default <T extends LivingObject> boolean hasTarget(Class<T> given, T l) {
         return this.allAs(given).stream().anyMatch(e -> e.getInstanceID() == l.getInstanceID());
     }
-    /// Returns {@code this} strength, or if {@code this} doesn't have strength, returns 0.
+    /// @return {@code this} strength, or if {@code this} doesn't have strength, returns 0.
     default int strengthOr0() { return as(Strength.class).map(Strength::strength).orElse(0); }
 
     /// @return All given which are of type present in {@code this}, including {@code this}. May be empty.
@@ -127,7 +126,7 @@ public sealed interface ChangeInfo {
     record None() implements ChangeInfo { }
     record EndLastResolution(ChangeInfo additionalInfo) implements ChangeInfo { }
 
-    // For choice names
+    // For a description of what the choice means
     record YesNo() implements ChangeInfo { }
     record KeepPlacing() implements ChangeInfo { }
 
@@ -143,28 +142,18 @@ public sealed interface ChangeInfo {
 
     // --- EffectChange ---
     record Strength(int strength) implements ChangeInfo { }
-    record LivingTarget(LivingObject target) implements ChangeInfo { }
-    record LivingTargets(List<LivingTarget> objects) implements ChangeInfo { }
-    record CardTarget(CardInstance target) implements ChangeInfo { }
-    record CardTargets(List<CardTarget> target) implements ChangeInfo { }
-    record CommanderTarget(CommanderInstance target) implements ChangeInfo { }
-    record CommanderTargets(List<CommanderTarget> target) implements ChangeInfo { }
-    record ZoneTarget(ZoneInstance target) implements ChangeInfo { }
-    record ZoneTargets(List<ZoneTarget> target) implements ChangeInfo { }
-    record DualTarget(LivingObject target1, LivingObject target2) implements ChangeInfo { }
+    record Target(List<? extends LivingObject> targets) implements ChangeInfo {
+        public Target(LivingObject target) { this(List.of(target)); }}
     record EffectReference(ImmutableEffectObject reference) implements ChangeInfo { }
     record ContinuousReference(ContinuousInstance reference) implements ChangeInfo { }
-    /// @param payload Other info used on target.
-    /// @param target Not null
-    record OnTarget(LivingTarget target, ChangeInfo payload) implements ChangeInfo { }
     /// @param payload Other info used on targets.
-    record OnTargets(LivingTargets targets, ChangeInfo payload) implements ChangeInfo { }
+    record OnTarget(Target target, ChangeInfo payload) implements ChangeInfo { }
     /// @param payload Any other info the continuous may use than their change targets.
-    record ContinuousInfo(Optional<LivingTarget> target, ChangeInfo payload) implements ChangeInfo { }
+    record ContinuousInfo(Optional<LivingObject> target, ChangeInfo payload) implements ChangeInfo { }
     record StrengthInDirection(Strength strength, Direction direction) implements ChangeInfo { }
     record ReturnToHandInstead(CardInstance cardToReturn) implements ChangeInfo { }
-    record Placement(CardTarget cardToPlace, ZoneTarget zonePlacedOn, int baseMaterial, int actualMaterial,
-                     int materialIncrease, LivingTargets usedCards) implements ChangeInfo { }
+    record Placement(CardInstance cardToPlace, ZoneInstance zonePlacedOn, int baseMaterial, int actualMaterial,
+                     int materialIncrease, List<? extends LivingObject> usedCards) implements ChangeInfo { }
     record Name(String name) implements ChangeInfo { }
     record Position(ew.engine.board.Position position) implements ChangeInfo { }
 

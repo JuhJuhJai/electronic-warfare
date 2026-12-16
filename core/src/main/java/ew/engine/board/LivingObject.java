@@ -74,7 +74,9 @@ public interface LivingObject {
     boolean isSearched();
     boolean isTokenInstance();
     boolean isDecisiveInstance();
+    /// Only refers to the state of the {@code isOccupying} variable. Use {@code fieldOccupation} for a card that isn't destroyed on the field.
     boolean isOccupying();
+    default boolean fieldOccupation() { return isOccupying() && !isDestroyed(); }
     List<Integer> getUsedByEffectID();
 
     /// Doesn't have any change on the game. Is primarily for tokens.

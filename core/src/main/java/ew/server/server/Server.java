@@ -31,7 +31,7 @@ public class Server {
      */
     public List<List<? extends Chooseable>> getNextChange(long roomID, Commander commander) throws IllegalArgumentException {
         final Controller controller = roomList.get(roomID).getController(commander);
-        // Pretend these return pure information rather than java objects. I'll make a function later.
+        // Pretend these return pure information rather than java targets. I'll make a function later.
         if (controller.getPossibleChoices() != null) return controller.getPossibleChoices();
         return null;
     }

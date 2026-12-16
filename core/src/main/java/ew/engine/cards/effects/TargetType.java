@@ -33,7 +33,7 @@ public enum TargetType {
     DeclaredName,
     DeclaredAttribute,
     DeclaredPile,
-    InDeclaredDirectionFromSelf, // Doesn't keep objects which are in the same lane/file
+    InDeclaredDirectionFromSelf, // Doesn't keep targets which are in the same lane/file
 
     // Targets used when target isn't explicitly stated
     /// Only targets self. Main use is when self has a Condition, like being on the field.

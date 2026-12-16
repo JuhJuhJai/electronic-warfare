@@ -10,7 +10,6 @@ import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.cards.effects.EffectType;
 import ew.engine.resolver.info.EventInfo;
-import ew.engine.resolver.log.GameEvent;
 import ew.server.controller.Chooseable;
 import ew.server.controller.Controller;
 import ew.server.controller.RandomControllerInstance;
@@ -332,12 +331,14 @@ public class VariableGameNum {
 
             case PerUniqueDamagedTarget -> {
                 v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false)
-                    * Math.toIntExact(state.getJustHappened().stream()
+                    * Math.toIntExact(state.justHappened.stream()
                     .flatMap(List::stream)
                     .filter(t -> t.getChange().getTypeInstance() == EffectChangeType.Damage
-                        && t.getChange().getUser().equals(user) && t.getEventInfo().as(EventInfo.Strength.class)
+                        && t.getChange().getUser().equals(user) && t.info().as(EventInfo.Strength.class)
                         .map(EventInfo.Strength::strength).orElse(0) > 0) // 1 is how much actual damage impacted health
-                    .map(GameEvent::getTarget)
+                    .map(g -> g.info().allAs(LivingObject.class))
+                    .flatMap(List::stream)
+                    .map(LivingObject::getInstanceID)
                     .distinct()
                     .count());
             }

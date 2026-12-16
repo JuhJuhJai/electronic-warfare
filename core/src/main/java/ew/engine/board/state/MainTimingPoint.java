@@ -3,7 +3,7 @@ package ew.engine.board.state;
 /// Timing points that are based on the phases
 public enum MainTimingPoint {
     /** Begin Draw phase. */
-    D0(Phase.DRAW, "Begin"),
+    D0(Phase.DRAW, "Start"),
     /** After both commanders draw 1 card, End Draw phase. */
     D1(Phase.DRAW, "End"),
 
@@ -12,13 +12,17 @@ public enum MainTimingPoint {
      */
     B0(Phase.BUILD, "Start"),
     /**
+     * Before Opportunity Used
+     */
+    B1(Phase.BUILD, "Before Opportunity"),
+    /**
      * After Opportunity Used
      */
-    B1(Phase.BUILD, "After Opportunity"),
+    B2(Phase.BUILD, "After Opportunity"),
     /**
      * End Build phase
      */
-    B2(Phase.BUILD, "End"),
+    B3(Phase.BUILD, "End"),
 
     /**
      * Start Combat phase
@@ -29,7 +33,7 @@ public enum MainTimingPoint {
      */
     C1(Phase.COMBAT, "After Lane Selection"),
     /**
-     * After Action Selection
+     * After Action Selection (And costs for actions paid)
      */
     C2(Phase.COMBAT, "Start of Action Resolution"),
     /**
@@ -58,8 +62,8 @@ public enum MainTimingPoint {
     START_OF_GAME(null, "Start of Game"),
     END_OF_GAME(null, "End of Game");
 
-    final String name;
-    final Phase phase;
+    public final String name;
+    public final Phase phase;
     public String toString() { return phase != null ? phase + ": " + name : name; }
     public Phase getPhase() { return phase; }
     MainTimingPoint(Phase phase, String name) {

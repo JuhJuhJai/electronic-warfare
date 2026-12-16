@@ -21,6 +21,9 @@ public sealed interface EventInfo {
     /// Throws if the class being checked for is ChangeInfo, in case I accidentally swap what I'm looking for.
     private static <T> void classCheck(Class<T> check) {if (ChangeInfo.class.isAssignableFrom(check))
         throw new IllegalArgumentException("Cannot check EventInfo for ChangeInfo (" + check + ")"); }
+    /// Returns whether there is any {@code LivingObject} in {@code this} equal to {@code target}.
+    default boolean hasTarget(LivingObject target) { return allAs(LivingObject.class).contains(target); }
+
     /// @return All given which are of {@code type} present in {@code this}, including {@code this}.
     default <T> List<T> allAs(Class<T> type) {
         classCheck(type);
@@ -123,9 +126,9 @@ public sealed interface EventInfo {
     record AndInfo(List<EventInfo> additional, EventInfo payload) implements EventInfo {
         public AndInfo(EventInfo additional, EventInfo payload) { this(List.of(additional), payload); } }
     record Strength(int strength) implements EventInfo { }
-    record OnTarget(Target target, EventInfo payload) implements EventInfo { }
-    record Target(LivingObject object) implements EventInfo { }
-    record Targets(List<Target> targets) implements EventInfo { }
+    record OnTarget(LivingObject target, EventInfo payload) implements EventInfo { }
+    record Target(List<LivingObject> targets) implements EventInfo {
+        public Target(LivingObject target) { this(List.of(target)); }}
     record EffectReference(ImmutableEffectObject reference) implements EventInfo { }
     record CounterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) implements EventInfo { }
     /// @param loss true if this is a "loss" by a rule (e.g. destroyed, etc.), false if this was a willing removal.
@@ -135,8 +138,9 @@ public sealed interface EventInfo {
     record Drawn(CommanderInstance drawnFor, CardInstance cardDrawn, boolean removedFromGame) implements EventInfo { }
     record Draws(List<Drawn> drawn) implements EventInfo { }
     record Damage(int startingDamage, int damage, int newHealth, int damageReduced) implements EventInfo { }
+    record Destroy(LivingObject destroyed, int healthRemaining) implements EventInfo { }
     record Restoration(int startingRestoration, int restoration, int newHealth, int infectionReduction) implements EventInfo { }
-    record SuccessfulPlacement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<LivingObject> usedThings) implements EventInfo { }
+    record SuccessfulPlacement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<? extends LivingObject> usedThings) implements EventInfo { }
     record Unshroud(CardInstance target, boolean shroudedBefore, boolean shroudedAfter) implements EventInfo { }
     record RemoveDuration(ContinuousInstance duration) implements EventInfo { }
     record TickDuration(ContinuousInstance duration, int oldTickNum, int newTickNum) implements EventInfo { }

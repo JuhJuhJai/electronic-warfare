@@ -31,44 +31,31 @@ public interface Info {
 
     static ChangeInfo.Strength Strength(int strength) {
         return new ChangeInfo.Strength(strength); }
+    static ChangeInfo.Target Target(LivingObject target) {
+        return new ChangeInfo.Target(target); }
+    static ChangeInfo.Target Targets(List<? extends LivingObject> targets) {
+        return new ChangeInfo.Target(targets); }
     static ChangeInfo.OnTarget OnTarget(LivingObject target, ChangeInfo payload) {
-        return new ChangeInfo.OnTarget(new ChangeInfo.LivingTarget(target), payload); }
-    static ChangeInfo.OnTargets OnTargets(List<LivingObject> targets, ChangeInfo payload) {
-        return new ChangeInfo.OnTargets(Targets(targets), payload); }
+        return new ChangeInfo.OnTarget(new ChangeInfo.Target(target), payload); }
+    static ChangeInfo.OnTarget OnTargets(List<LivingObject> targets, ChangeInfo payload) {
+        return new ChangeInfo.OnTarget(new ChangeInfo.Target(targets), payload); }
+    static ChangeInfo.Target DualTarget(LivingObject target1, LivingObject target2) {
+        return new ChangeInfo.Target(List.of(target1, target2)); }
     static ChangeInfo.ReturnToHandInstead ReturnToHandInstead(CardInstance cardToReturnInstead) {
         return new ChangeInfo.ReturnToHandInstead(cardToReturnInstead); }
-    static ChangeInfo.LivingTarget Target(LivingObject object) {
-        return new ChangeInfo.LivingTarget(object); }
-    static ChangeInfo.LivingTargets Targets(List<LivingObject> objects) {
-        return new ChangeInfo.LivingTargets(objects.stream().map(Info::Target).toList());}
-    /// This is fine since it's a {@code List}.
-    static ChangeInfo.LivingTargets NoLivingObjects() {
-        return new ChangeInfo.LivingTargets(List.of()); }
-    static ChangeInfo.CardTarget Target(CardInstance object) {
-        return new ChangeInfo.CardTarget(object); }
-    static ChangeInfo.CommanderTarget Target(CommanderInstance object) {
-        return new ChangeInfo.CommanderTarget(object); }
-    static ChangeInfo.ZoneTarget Target(ZoneInstance object) {
-        return new ChangeInfo.ZoneTarget(object); }
-    static ChangeInfo.DualTarget DualTarget(LivingObject target1, LivingObject target2) {
-        return new ChangeInfo.DualTarget(target1, target2); }
-    static ChangeInfo.CardTargets CardTargets(List<CardInstance> objects) {
-        return new ChangeInfo.CardTargets(objects.stream().map(Info::Target).toList());}
-    static ChangeInfo.CommanderTargets CommanderTargets(List<CommanderInstance> objects) {
-        return new ChangeInfo.CommanderTargets(objects.stream().map(Info::Target).toList());}
-    static ChangeInfo.ZoneTargets ZoneTargets(List<ZoneInstance> objects) {
-        return new ChangeInfo.ZoneTargets(objects.stream().map(Info::Target).toList());}
     static ChangeInfo.Placement Placement(CardInstance cardToBePlaced, ZoneInstance placeOn, int baseMaterial, int actualMaterial,
-                                          int materialIncrease, ChangeInfo.LivingTargets usedCards) {
-        return new ChangeInfo.Placement(new ChangeInfo.CardTarget(cardToBePlaced), new ChangeInfo.ZoneTarget(placeOn), baseMaterial, actualMaterial, materialIncrease, usedCards);}
+                                          int materialIncrease, List<LivingObject> usedCards) {
+        return new ChangeInfo.Placement(cardToBePlaced, placeOn, baseMaterial, actualMaterial, materialIncrease, usedCards);}
+    static ChangeInfo.Placement Placement(CardInstance cardToBePlaced, ZoneInstance placeOn, int baseMaterial, int actualMaterial,
+                                          int materialIncrease, ChangeInfo.Target usedCards) {
+        return new ChangeInfo.Placement(cardToBePlaced, placeOn, baseMaterial, actualMaterial, materialIncrease, usedCards.targets());}
     static ChangeInfo.EffectReference EffectReference(ImmutableEffectObject e) { return new ChangeInfo.EffectReference(e); }
     static ChangeInfo.ContinuousReference ContinuousReference(ContinuousInstance e) {
         return new ChangeInfo.ContinuousReference(e); }
     static ChangeInfo.ContinuousInfo ContinuousInfo(LivingObject target, ChangeInfo additional) {
-        if (target == null) return ContinuousInfo((ChangeInfo.LivingTarget) null, additional);
-        return ContinuousInfo(new ChangeInfo.LivingTarget(target), additional);}
-    static ChangeInfo.ContinuousInfo ContinuousInfo(ChangeInfo.LivingTarget target, ChangeInfo additional) {
-        return new ChangeInfo.ContinuousInfo(Optional.ofNullable(target), additional);}
+        return new ChangeInfo.ContinuousInfo(Optional.of(target), additional); }
+    static ChangeInfo.ContinuousInfo ContinuousInfo(ChangeInfo additional) {
+        return new ChangeInfo.ContinuousInfo(Optional.empty(), additional); }
     static ChangeInfo.StrengthInDirection StrengthInDirection(int strength, Direction direction) {
         return new ChangeInfo.StrengthInDirection(new ChangeInfo.Strength(strength), direction);}
     static ChangeInfo.StrengthInDirection StrengthInDirection(ChangeInfo.Strength strength, Direction direction) {
@@ -92,11 +79,11 @@ public interface Info {
     static EventInfo.Strength strength(int strength) {
         return new EventInfo.Strength(strength); }
     static EventInfo.OnTarget onTarget(LivingObject target, EventInfo effect) {
-        return new EventInfo.OnTarget(new EventInfo.Target(target), effect); }
+        return new EventInfo.OnTarget(target, effect); }
     static EventInfo.Target target(LivingObject target) {
         return new EventInfo.Target(target); } // Doesn't need alternatives for LivingObject extension since they're converted to ID anyways.
-    static EventInfo.Targets targets(List<LivingObject> targets) {
-        return new EventInfo.Targets(targets.stream().map(EventInfo.Target::new).toList()); }
+    static EventInfo.Target targets(List<LivingObject> targets) {
+        return new EventInfo.Target(targets); }
     static EventInfo.EffectReference effectReference(EffectObject reference) {
         return new EventInfo.EffectReference(reference); }
     static EventInfo.CounterGain counterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) {
@@ -112,9 +99,11 @@ public interface Info {
     static EventInfo.Draws draws(List<EventInfo.Drawn> drawn) { return new EventInfo.Draws(drawn); }
     static EventInfo.Damage damage(int startingDamage, int damage, int newHealth, int fortificationReduction) {
         return new EventInfo.Damage(startingDamage, damage, newHealth, fortificationReduction); }
+    static EventInfo.Destroy destroy(LivingObject destroyed, int remainingHealth) {
+        return new EventInfo.Destroy(destroyed, remainingHealth); }
     static EventInfo.Restoration restoration(int startingRestoration, int restoration, int newHealth, int infectionReduction) {
         return new EventInfo.Restoration(startingRestoration, restoration, newHealth, infectionReduction); }
-    static EventInfo.SuccessfulPlacement placement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<LivingObject> usedCards) {
+    static EventInfo.SuccessfulPlacement placement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<? extends LivingObject> usedCards) {
         return new EventInfo.SuccessfulPlacement(cardPlaced, zonePlacedOn, usedCards); }
     static EventInfo.Unshroud unshroud(CardInstance target, boolean shroudedBefore, boolean shroudedAfter) {
         return new EventInfo.Unshroud(target, shroudedBefore, shroudedAfter); }

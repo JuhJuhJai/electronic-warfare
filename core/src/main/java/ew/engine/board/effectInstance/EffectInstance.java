@@ -13,9 +13,9 @@ public class EffectInstance implements EffectObject {
     public List<AffectingType> affectsThis() { return affecting; }
 
     EffectType typeInstance;
-    ArrayList<ConditionInstance> instanceConditions = new ArrayList<>(3);
-    ArrayList<EffectChangeInstance> instanceCost = new ArrayList<>(3);
-    ArrayList<EffectChangeInstance> instanceEffectChanges = new ArrayList<>(3);
+    List<ConditionInstance> instanceConditions = new ArrayList<>(3);
+    List<EffectChangeInstance> instanceCost = new ArrayList<>(3);
+    List<EffectChangeInstance> instanceEffectChanges = new ArrayList<>(3);
 
     final int addedBy;
     final LivingObject owner;
@@ -25,12 +25,14 @@ public class EffectInstance implements EffectObject {
     boolean isOptionalInstance;
     boolean usableWhileShroudedInstance;
     boolean usableBetweenEffectsInstance;
+    private final boolean isEmptyCopy;
 
     /** An effectInstance's equals checks for the same InstanceID. */
     @Override
     public boolean equals(Object other) {
         if (!(other instanceof EffectInstance e)) return false;
-        return e.getEffectID() == effectInstanceID;
+        return e.getEffectID() == this.effectInstanceID
+            && e.isEmptyCopy == this.isEmptyCopy;
     }
 
     public boolean originalEquals(Object other) {
@@ -111,6 +113,7 @@ public class EffectInstance implements EffectObject {
     public void setUsableBetweenEffectsInstance(boolean usableBetweenEffects) { this.usableBetweenEffectsInstance = usableBetweenEffects; }
     public void setUsableWhileShroudedInstance(boolean usableWhileShrouded) { this.usableWhileShroudedInstance = usableWhileShrouded; }
     public void setIsOptionalInstance(boolean optional) { this.usableWhileShroudedInstance = optional; }
+    public EffectInstance toEmpty() { return new EffectInstance(Effect.EMPTY_ACTION(), owner, 0, effectInstanceID); }
 
     public EffectInstance(Effect effect, LivingObject owner, int addedBy, AtomicInteger nextEffectIDs) {
         this.owner = owner;
@@ -128,5 +131,28 @@ public class EffectInstance implements EffectObject {
             new EffectChangeInstance(effectChange, owner, addedBy, nextEffectIDs, this)); }
         for (EffectChange effectChange : effect.getEffectChanges()) { instanceEffectChanges.add(
             new EffectChangeInstance(effectChange, owner, addedBy, nextEffectIDs, this)); }
+        this.isEmptyCopy = false;
+    }
+
+    public static EffectInstance toEmptyAction(EffectInstance from) {
+        if (from.typeInstance != EffectType.Action) throw new IllegalArgumentException("Cannot create an empty action from non-Action Effect " + from);
+        return new EffectInstance(from.original, from.owner, from.addedBy, from.effectInstanceID);
+    }
+
+    /// Used to create an EmptyAction. Their ID is the same.
+    private EffectInstance(Effect effect, LivingObject owner, int addedBy, int ID) {
+        this.owner = owner;
+        typeInstance = effect.getType();
+        this.original = effect;
+        this.user = owner;
+        this.addedBy = addedBy;
+        this.effectInstanceID = ID;
+        this.usableWhileShroudedInstance = effect.isUsableWhileShrouded();
+        this.usableBetweenEffectsInstance = effect.isUsableBetweenEffects();
+        this.isOptionalInstance = true;
+        this.instanceConditions = List.of();
+        this.instanceCost = List.of();
+        this.instanceEffectChanges = List.of();
+        this.isEmptyCopy = true;
     }
 }

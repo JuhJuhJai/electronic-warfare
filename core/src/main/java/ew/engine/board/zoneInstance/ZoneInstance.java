@@ -85,7 +85,7 @@ public final class ZoneInstance implements LivingObject {
     /** Returns True if the zonePlacedOn is occupied, only checking cards on the zonePlacedOn for its "isOccupying" state. */
     public boolean isOccupied() {
         for (CardInstance card : cards) {
-            if (card.isOccupying()) return true;
+            if (card.fieldOccupation()) return true;
         }
         return false;
     }
