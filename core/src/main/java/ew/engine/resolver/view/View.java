@@ -89,15 +89,29 @@ public sealed interface View {
         }
     }
 
-    record LivingView(int healthMax, int currentHealth, int instanceID, int originalID, int priority, String name,
+    /// View that only the user of the object sees of the object.
+    /// The opponent of the user can never see this information.
+    record OwnerView(List<TargetView> declaredTargets) implements View {
+        public OwnerView(SideID user, LivingObject check, boolean visible) {
+            this(
+                check.getUser().opponentOf() != user && visible ?
+                    check.getDeclaredTarget().stream().map(TargetView::new).toList() : List.of()
+            );
+        }
+    }
+
+    record LivingView(OwnerView ownerView,
+                      int healthMax, int currentHealth, int instanceID, int originalID, int priority, String name,
                       Position position, SideID owner, SideID controller,
-                      List<EffectInstanceView> effects, List<CounterType> counters, List<TargetInstance> target, List<DurationView> influence,
+                      List<EffectInstanceView> effects, List<CounterType> counters,
+                      List<TargetView> target, List<DurationView> influence,
                       int Xvariable, int Qvariable,
                       List<Integer> declaredNum, List<String> declaredName, List<CardAttribute> declaredAttribute,
                       List<PileView> declaredPiles, List<Integer> declaredZones, List<Direction> declaredDirection, List<Integer> declaredChoices,
                       boolean isNegated, boolean isRevealed) implements View {
-        public LivingView(LivingObject check, boolean visible, List<DurationView> influence) {
+        public LivingView(LivingObject check, SideID looking, boolean visible, List<DurationView> influence) {
             this(
+                new OwnerView(looking, check, visible),
                 visible ? check.getHealthMaxInstance() : -1,
                 visible ? check.getHealthInstance() : -1,
                 visible ? check.getInstanceID() : -1,
@@ -109,7 +123,7 @@ public sealed interface View {
                 visible ? check.getController() : SideID.OMNI,
                 visible ? check.getInstancedEffects().stream().map(EffectInstanceView::new).toList() : List.of(),
                 visible ? check.getCounters() : List.of(),
-                visible ? check.getTarget() : List.of(),
+                visible ? check.getTarget().stream().map(TargetView::new).toList() : List.of(),
                 visible ? influence : List.of(),
                 visible ? check.getX() : -1,
                 visible ? check.getQ() : -1,
@@ -126,6 +140,7 @@ public sealed interface View {
         }
     }
 
+    // Since every card's position can be seen, this doesn't need to contain the cards in the pile.
     record PileView(PileType type, SideID owner) {
         public PileView(Pile pile) {
             this(
@@ -238,6 +253,15 @@ public sealed interface View {
         public DurationView(ContinuousInstance check) {
             this(
                 new EffectChangeView(check.effect())
+            );
+        }
+    }
+
+    record TargetView(Position target, int id) implements View {
+        public TargetView(TargetInstance view) {
+            this(
+                view.getTarget(),
+                view.getKnownTargetID()
             );
         }
     }

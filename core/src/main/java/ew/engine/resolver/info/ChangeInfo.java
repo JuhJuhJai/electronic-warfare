@@ -6,6 +6,7 @@ import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.Direction;
 import ew.engine.board.effectInstance.ImmutableEffectObject;
+import ew.engine.board.effectInstance.TargetInstance;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardAttribute;
 
@@ -144,6 +145,7 @@ public sealed interface ChangeInfo {
     record Strength(int strength) implements ChangeInfo { }
     record Target(List<? extends LivingObject> targets) implements ChangeInfo {
         public Target(LivingObject target) { this(List.of(target)); }}
+    record TargetEffect(TargetInstance target) implements ChangeInfo { }
     record EffectReference(ImmutableEffectObject reference) implements ChangeInfo { }
     record ContinuousReference(ContinuousInstance reference) implements ChangeInfo { }
     /// @param payload Other info used on targets.

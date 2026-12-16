@@ -23,6 +23,8 @@ public class Position {
     public int getFile() { return file; }
     public BoardLocation getBoardLocation() { return location; }
     public CardRideState getRideState() { return fieldState; }
+    /// <p>Creates a referential position from {@code from} to {@code this}. <p>{@code this} must be on the field.
+    public ReferentialPosition toReference(LivingObject from) { return ReferentialPosition.of(from, this); }
 
     public String toString() { return "Location: " + location + ", " + fieldState + " (" + lane + ", " + file + ")"; }
 
@@ -67,7 +69,7 @@ public class Position {
         this.location = location;
     }
 
-    private Position(CardRideState rideState, BoardLocation location) {
+    protected Position(CardRideState rideState, BoardLocation location) {
         this.lane = -1;
         this.file = -1;
         this.fieldState = rideState;

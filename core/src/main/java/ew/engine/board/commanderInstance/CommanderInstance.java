@@ -49,11 +49,12 @@ public final class CommanderInstance implements LivingObject {
     int material = 0;
     int collectionBase = STARTING_COLLECTION_BASE;
     int bonusCollection = 0;
-    final List<CounterType> counters = new ArrayList<>();
-    List<EffectInstance> instancedEffects = new ArrayList<>();
+    final List<CounterType> counters = new ArrayList<>(3);
+    List<EffectInstance> instancedEffects = new ArrayList<>(7);
 
 
-    List<TargetInstance> target = new ArrayList<>();
+    List<TargetInstance> target = new ArrayList<>(3);
+    List<TargetInstance> declaredTargets = new ArrayList<>(3);
     List<Integer> usedByEffectID;
     int Xvariable = 0;
     int Qvariable = 0;
@@ -101,6 +102,13 @@ public final class CommanderInstance implements LivingObject {
     public String toString() {
         return "Commander " + name + " " + sideID + " with " + health + " health.";
     }
+    public boolean equals(Object o) {
+        if (!(o instanceof CommanderInstance other)) return false;
+        return other.getInstanceID() == instanceID;
+    }
+    public int hashCode() {
+        return Objects.hash(instanceID);
+    }
 
     // Low level state getters.
     public SideID getSide()            { return sideID; }
@@ -135,6 +143,7 @@ public final class CommanderInstance implements LivingObject {
     public int getInstanceID()          { return instanceID; }
     public int getPriority()            { return priority; }
     public List<TargetInstance> getTarget() { return target; }
+    public List<TargetInstance> getDeclaredTarget() { return declaredTargets; }
     public Position getInstancePosition()           { return position; }
     /// for a commander, being visible to the other commander means they can see pile contents and material count.
     public boolean getCommanderOneVis() { return sideID == SideID.ONE || opponentVis; }
@@ -187,23 +196,6 @@ public final class CommanderInstance implements LivingObject {
     public void setCollectionBase(int v)    { this.collectionBase = v; }
     public void setBonusCollection(int v)   { this.bonusCollection = v; }
     public void setPassed(boolean v)        { this.passed = v; }
-    public void addCounter(CounterType counter, int amount) {
-        if (amount < 0) return;
-        while (amount > 0) {
-            this.counters.add(counter);
-            amount--;
-        }
-    }
-    public void removeCounter(CounterType counter, int amount) {
-        for (int i = 0; i < counters.size(); i++) {
-            if (counters.get(i) == counter) {
-                counters.remove(i);
-                amount--;
-                if (amount == 0) break;
-                i--;
-            }
-        }
-    }
     public void setInstancedPlaceCost(EffectInstance newPlaceCost) { throw new ClassCastException("Attempted to change place cost of " + this); }
     public void setTypeInstance(CardType newType) { throw new ClassCastException("Attempted to set " + this + " CardType."); }
     public void setNameInstance(String newName) { throw new ClassCastException("Attempted to set " + this + " name."); }
@@ -232,20 +224,9 @@ public final class CommanderInstance implements LivingObject {
     public void setExcavated(boolean excavated)     { throw new ClassCastException("Attempted to change " + this + " excavation state."); }
     public void setSearched(boolean searched)       { throw new ClassCastException("Attempted to change " + this + " searched occupation"); }
     public void setDestroyedState(boolean destroyed) { this.isDestroyed = destroyed; }
-    public void addTarget(TargetInstance target) { this.target.add(target); }
-    public void addTarget(List<TargetInstance> target) { this.target.addAll(target); }
-    public void clearTargets() { this.target = new ArrayList<>(); }
     public void setDecisiveState(boolean isDecisive) { throw new ClassCastException("Attempted to change decisive state of " + this); }
     public void setTokenState(boolean isToken) { throw new ClassCastException("Attempted to change token state of " + this); }
     public void setUsedByEffectID(List<Integer> usingEffectID) { this.usedByEffectID = usingEffectID; }
-
-    public boolean equals(Object o) {
-        if (!(o instanceof CommanderInstance other)) return false;
-        return other.getInstanceID() == instanceID;
-    }
-    public int hashCode() {
-        return Objects.hash(sideID, name);
-    }
 
     /**
      * Adds a card to a specified position. Removes the original card from its position.

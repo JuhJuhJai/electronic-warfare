@@ -117,18 +117,6 @@ public final class GameState {
     public Commander getWinner() { return gameResult.stream().filter(e -> e.commanderResult() == GameResultType.WIN)
         .map(GameResult::commanderInGame).findFirst().orElse(null); }
 
-
-    /** Removes the first action from both player's action lists and adds it to the history of the action lists. */
-    public void removeFirstAction() {
-        if (!playerOneRemainingActionList.isEmpty()) {
-            this.playerOneChosenActionList.add(playerOneRemainingActionList.getFirst());
-            this.playerOneRemainingActionList.removeFirst();
-        }
-        if (!playerTwoRemainingActionList.isEmpty()) {
-            this.playerTwoChosenActionList.add(playerTwoRemainingActionList.getFirst());
-            this.playerTwoRemainingActionList.removeFirst();
-        }
-    }
     /** Sets selectedLane, resolvedLanes, playerOneRemainingActionList, and playerTwoRemainingActionList to null. */
     public void resetCombatSubstate() {
         selectedLane = null; resolvedLanes = null;

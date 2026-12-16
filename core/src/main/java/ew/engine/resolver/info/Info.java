@@ -35,6 +35,8 @@ public interface Info {
         return new ChangeInfo.Target(target); }
     static ChangeInfo.Target Targets(List<? extends LivingObject> targets) {
         return new ChangeInfo.Target(targets); }
+    static ChangeInfo.TargetEffect TargetEffect(TargetInstance target) {
+        return new ChangeInfo.TargetEffect(target); }
     static ChangeInfo.OnTarget OnTarget(LivingObject target, ChangeInfo payload) {
         return new ChangeInfo.OnTarget(new ChangeInfo.Target(target), payload); }
     static ChangeInfo.OnTarget OnTargets(List<LivingObject> targets, ChangeInfo payload) {
@@ -44,7 +46,7 @@ public interface Info {
     static ChangeInfo.ReturnToHandInstead ReturnToHandInstead(CardInstance cardToReturnInstead) {
         return new ChangeInfo.ReturnToHandInstead(cardToReturnInstead); }
     static ChangeInfo.Placement Placement(CardInstance cardToBePlaced, ZoneInstance placeOn, int baseMaterial, int actualMaterial,
-                                          int materialIncrease, List<LivingObject> usedCards) {
+                                          int materialIncrease, List<? extends LivingObject> usedCards) {
         return new ChangeInfo.Placement(cardToBePlaced, placeOn, baseMaterial, actualMaterial, materialIncrease, usedCards);}
     static ChangeInfo.Placement Placement(CardInstance cardToBePlaced, ZoneInstance placeOn, int baseMaterial, int actualMaterial,
                                           int materialIncrease, ChangeInfo.Target usedCards) {

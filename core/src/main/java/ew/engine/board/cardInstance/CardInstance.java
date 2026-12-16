@@ -37,7 +37,7 @@ public final class CardInstance implements LivingObject {
     public CardDefinition original() { return original; }
 
     final CardDefinition original;
-    final CardModifier modifier; // for displaying the card
+    final CardModifier modifier; // For displaying the card. No gameplay impact.
 
     CardType typeInstance;
     int healthMaxInstance;
@@ -45,14 +45,14 @@ public final class CardInstance implements LivingObject {
     CardAttribute attributeInstance;
     String nameInstance;
     EffectInstance instancedPlaceCost;
-    List<EffectInstance> instancedEffects = new ArrayList<EffectInstance>();
+    List<EffectInstance> instancedEffects = new ArrayList<>(6);
     int cardInstanceId;
     int cardPriority;
     final CommanderInstance owner;
     SideID ownerInstance;
     SideID controller = SideID.NEUTRAL;
     SideID user;
-    ArrayList<CounterType> counters = new ArrayList<>();
+    ArrayList<CounterType> counters = new ArrayList<>(5);
     Position position;
     Position undisplacementPosition;
     boolean commanderOneVis = false;
@@ -70,7 +70,8 @@ public final class CardInstance implements LivingObject {
     boolean isTokenInstance;
     List<Integer> usedByEffectID = null;
 
-    List<TargetInstance> target = new ArrayList<>();
+    List<TargetInstance> target = new ArrayList<>(3);
+    List<TargetInstance> declaredTargets = new ArrayList<>(3);
     int Xvariable = 0;
     int Qvariable = 0;
     final List<Integer> declaredNum = new ArrayList<>(2);
@@ -83,12 +84,13 @@ public final class CardInstance implements LivingObject {
 
     CardInstance thisCardsRider = null;
 
+    /// To make a card at the beginning of the game using CardStored.
     public static CardInstance of(CommanderInstance owner, CardStored card, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
         return new CardInstance(owner, CardDefinition.fromInt(card.cardID()), card.modifier(), nextCardIDs, nextEffectIDs);
     }
 
     /// For any card made during the course of the game.
-    /// @param modifier set to the modifier of the card that created the card
+    /// @param modifier should be set to the modifier of the card that created the card
     public static CardInstance token(CommanderInstance owner, CardDefinition newCard, CardModifier modifier, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
         return new CardInstance(owner, newCard, modifier, nextCardIDs, nextEffectIDs);
     }
@@ -105,17 +107,28 @@ public final class CardInstance implements LivingObject {
         this.owner = owner;
         this.ownerInstance = owner.getUser();
         this.user = owner.getSide();
-        this.undisplacementPosition = owner.getSide() == SideID.ONE ?
-            Position.Pile(BoardLocation.DECK_ONE, CardRideState.NORMAL, owner.getDeck().contents.size())
-            : Position.Pile(BoardLocation.DECK_TWO, CardRideState.NORMAL, owner.getDeck().contents.size());
-        this.position = undisplacementPosition;
+        this.position = owner.getSide() == SideID.ONE ?
+            Position.Pile(BoardLocation.DECK_ONE, CardRideState.NORMAL)
+            : Position.Pile(BoardLocation.DECK_TWO, CardRideState.NORMAL);
+        this.undisplacementPosition = position;
         this.modifier = mod;
         this.cardInstanceId = this.cardPriority = nextCardIDs.getAndIncrement();
         this.instancedPlaceCost = new EffectInstance(reference.placeCost, this, 0, nextEffectIDs);
         for (Effect effect : reference.effects) instancedEffects.add(new EffectInstance(effect, this, 0, nextEffectIDs));
     }
 
+    public boolean equals(Object o) {
+        if (!(o instanceof CardInstance other)) return false;
+        return other.getInstanceID() == cardInstanceId;
+    }
+    public int hashCode() {
+        return Objects.hash(cardInstanceId);
+    }
+    public String toString() { return nameInstance + " cardID " + cardInstanceId + " at " + position; }
+
     public CardModifier getModifier() { return modifier; }
+    public CardInstance getThisCardsRider() { return thisCardsRider; }
+    public void setThisCardsRider(CardInstance rider) { this.thisCardsRider = rider; }
     // Getters and setters for resolution purposes.
     public CardType getCardTypeInstance() { return typeInstance; }
     public String getNameInstance()     { return nameInstance; }
@@ -143,6 +156,7 @@ public final class CardInstance implements LivingObject {
     public boolean isNegated()          { return isNegated; }
     public List<CounterType> getCounters()  { return counters; }
     public List<TargetInstance> getTarget() { return target; }
+    public List<TargetInstance> getDeclaredTarget() { return declaredTargets; }
     public boolean getCommanderOneVis() { return commanderOneVis; }
     public boolean getCommanderTwoVis() { return commanderTwoVis; }
     public boolean isFaceUp()           { return faceUp; }
@@ -158,7 +172,6 @@ public final class CardInstance implements LivingObject {
     public boolean isDecisiveInstance() { return isDecisiveInstance; }
     public boolean isOccupying()        { return occupiesZone; }
     public List<Integer> getUsedByEffectID() { return usedByEffectID; }
-    public CardInstance getThisCardsRider() { return thisCardsRider; }
 
     public void setInstancedEffects(List<EffectInstance> newEffects) { this.instancedEffects = newEffects; }
     public void setInstancedPlaceCost(EffectInstance newPlaceCost) { this.instancedPlaceCost = newPlaceCost; }
@@ -174,25 +187,6 @@ public final class CardInstance implements LivingObject {
     public void setUser(SideID newUser) { user = newUser; }
     public void setX(int x)             { Xvariable = x; }
     public void setQ(int q)             { Qvariable = q; }
-
-    public void addCounter(CounterType counter, int amount) {
-        if (amount < 0) return;
-        while (amount > 0) {
-            this.counters.add(counter);
-            amount--;
-        }
-    }
-    public void removeCounter(CounterType counter, int amount) {
-        for (int i = 0; i < counters.size(); i++) {
-            if (counters.get(i) == counter) {
-                counters.remove(i);
-                amount--;
-                if (amount == 0) break;
-                i--;
-            }
-        }
-        if (amount != 0) throw new RuntimeException(cardInstanceId + " doesn't have enough " + counter + " counters to remove.");
-    }
     public void setCommanderOneVis(boolean vis)     { this.commanderOneVis = vis; }
     public void setCommanderTwoVis(boolean vis)     { this.commanderTwoVis = vis; }
     public void setFaceUp(boolean faceUp)           { this.faceUp = faceUp; }
@@ -200,26 +194,12 @@ public final class CardInstance implements LivingObject {
     public void setShrouded(boolean shrouded)       { this.shrouded = shrouded; }
     public void setShroudedThisTurn(boolean shroudedThisTurn) { this.shroudedThisTurn = shroudedThisTurn; }
     public void setUndisplacementPosition(Position pos) { this.undisplacementPosition = pos; }
-
     public void setNegated(boolean negated)         { this.isNegated = negated; }
     public void setZoneOccupation(boolean occupies) { this.occupiesZone = occupies; }
     public void setExcavated(boolean excavated)     { this.isExcavated = excavated; }
     public void setSearched(boolean searched)       { this.isSearched = searched; }
     public void setDestroyedState(boolean destroyed) { this.isDestroyed = destroyed; }
-    public void addTarget(TargetInstance target)     { this.target.add(target); }
-    public void addTarget(List<TargetInstance> target) { this.target.addAll(target); }
-    public void clearTargets()                       { this.target = new ArrayList<>(); }
     public void setDecisiveState(boolean isDecisive) { this.isDecisiveInstance = isDecisive; }
     public void setTokenState(boolean isToken)       { this.isTokenInstance = isToken; }
     public void setUsedByEffectID(List<Integer> usingEffectID) { this.usedByEffectID = usingEffectID; }
-    public void setThisCardsRider(CardInstance rider) { this.thisCardsRider = rider; }
-
-    public boolean equals(Object o) {
-        if (!(o instanceof CardInstance other)) return false;
-        return other.getInstanceID() == cardInstanceId;
-    }
-    public int hashCode() {
-        return Objects.hash(original, cardInstanceId);
-    }
-    public String toString() { return nameInstance + " cardID " + cardInstanceId + " at " + position; }
 }

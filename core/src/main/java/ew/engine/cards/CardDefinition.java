@@ -829,7 +829,7 @@ public enum CardDefinition {
                     Effect.ACTION("""
                         Miasma
                         1 damage.
-                        If this attack damages a card you don't own, shroud this card.
+                        If this attack damages a card you don't control, shroud this card.
                         """,
                         new ArrayList<EffectChange>(List.of(
                             Target.pattern(
@@ -846,7 +846,7 @@ public enum CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.DamageTarget(1),
-                            EffectChange.conditional(Condition.Exists(TargetType.Target, TargetType.CardsJustDamaged, TargetType.CardsYouDontOwn),
+                            EffectChange.conditional(Condition.Exists(TargetType.Target, TargetType.CardsJustDamaged, TargetType.CardsYouDontControl),
                                 EffectChangeType.Shroud, TargetType.Self, 1)
                         ))
                     )

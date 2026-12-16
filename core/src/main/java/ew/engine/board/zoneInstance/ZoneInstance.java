@@ -54,7 +54,8 @@ public final class ZoneInstance implements LivingObject {
     boolean commanderTwoVis = false;
     boolean isRevealed = false;
 
-    List<TargetInstance> target = new ArrayList<>();
+    List<TargetInstance> target = new ArrayList<>(3);
+    List<TargetInstance> declaredTargets = new ArrayList<>(3);
     List<Integer> usedByEffectID;
     int Xvariable = 0;
     int Qvariable = 0;
@@ -66,15 +67,23 @@ public final class ZoneInstance implements LivingObject {
     final List<Direction> declaredDirection = new ArrayList<>(2);
     final List<Integer> declaredChoice =  new ArrayList<>(2); // for "Choose x: ..." effects.
 
-
-    public String toString() { return type.toString() + " at " + position; }
-
     public ZoneInstance(Position position, ZoneType type, SideID side, int instanceID) {
         this.position = position;
         this.type = type;
         this.side = side;
         this.instanceID = instanceID;
         this.priority = instanceID;
+    }
+
+    public String toString() { return type.toString() + " at " + position; }
+
+    public boolean equals(Object o) {
+        if (!(o instanceof ZoneInstance other)) return false;
+        return other.getInstanceID() == instanceID;
+    }
+
+    public int hashCode() {
+        return Objects.hash(instanceID);
     }
 
     public CardType getCardTypeInstance() { return CardType.ZONE; }
@@ -117,6 +126,7 @@ public final class ZoneInstance implements LivingObject {
     public List<CounterType> getCounters() { return new ArrayList<CounterType>(); }
     public int getInstanceID()          { return instanceID; }
     public List<TargetInstance> getTarget() { return target; }
+    public List<TargetInstance> getDeclaredTarget() { return declaredTargets; }
     public Position getInstancePosition()      { return position; }
     public boolean getCommanderOneVis() { return commanderOneVis; }
     public boolean getCommanderTwoVis() { return commanderTwoVis; }
@@ -166,17 +176,7 @@ public final class ZoneInstance implements LivingObject {
     public void setExcavated(boolean excavated)     { throw new ClassCastException("Attempted to set the excavated state of " + this); }
     public void setSearched(boolean searched)       { throw new ClassCastException("Attempted to set the searched state of " + this); }
     public void setDestroyedState(boolean destroyed) { throw new ClassCastException("Attempted to set the destroyed state of " + this); }
-    public void addTarget(TargetInstance target)    { this.target.add(target); }
-    public void addTarget(List<TargetInstance> target) { this.target.addAll(target); }
-    public void clearTargets()                      { this.target = new ArrayList<TargetInstance>(); }
     public void setDecisiveState(boolean isDecisive) { throw new ClassCastException("Attempted to set the decisive state of " + this); }
     public void setTokenState(boolean isToken) { throw new ClassCastException("Attempted to set the token state of " + this); }
     public void setUsedByEffectID(List<Integer> usingEffectID) { this.usedByEffectID = usingEffectID; }
-    public boolean equals(Object o) {
-        if (!(o instanceof ZoneInstance other)) return false;
-        return other.getInstanceID() == instanceID;
-    }
-    public int hashCode() {
-        return Objects.hash(position, type);
-    }
 }

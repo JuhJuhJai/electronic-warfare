@@ -90,13 +90,12 @@ public sealed interface EventInfo {
     }
 
     // --- Terminal Values Info ---
+    record MaxResolutionReached(int resolutionNum) implements EventInfo { }
+    record StartOfResolution() implements EventInfo { }
     record FailedUse() implements EventInfo { }
     record NotUsed() implements EventInfo { }
     record Pass() implements EventInfo { }
     record OptionalDeclined() implements EventInfo { }
-    record MaxResolutionReached(int resolutionNum) implements EventInfo { }
-    record CommanderUsing(CommanderInstance commander) implements EventInfo { }
-    record StartOfResolution() implements EventInfo { }
 
     // --- Used by the state to signify it's by game rules ---
     /// Use to signify that the continuous is still being checked for.
@@ -118,7 +117,8 @@ public sealed interface EventInfo {
     record SwapOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) implements EventInfo { }
     record SetFirstToPass(CommanderInstance firstToPass) implements EventInfo { }
 
-    record SetLaneSelector(CommanderInstance newHolder) implements EventInfo { }
+    record SetFirstLaneSelector(CommanderInstance selector) implements EventInfo { }
+    record SetNewLaneSelector(CommanderInstance newHolder) implements EventInfo { }
     record SetSelectedLane(int lane) implements EventInfo { }
 
     // --- Event Info ---

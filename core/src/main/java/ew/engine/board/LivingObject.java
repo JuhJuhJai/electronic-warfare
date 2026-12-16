@@ -1,6 +1,5 @@
 package ew.engine.board;
 
-import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.Direction;
@@ -13,7 +12,6 @@ import ew.engine.cards.CardType;
 import ew.engine.cards.effects.AffectingType;
 
 import java.util.List;
-import java.util.Optional;
 
 /** Implemented by CardInstance, CommanderInstance, and ZoneInstance. */
 public interface LivingObject {
@@ -25,9 +23,34 @@ public interface LivingObject {
         return getCounters().contains(counter); }
     default int getCounterNum(CounterType type) {
         return Math.toIntExact(getCounters().stream().filter(c -> c.equals(type)).count()); }
+    default void addCounter(CounterType counter, int amount) {
+        if (amount < 0) return;
+        while (amount > 0) {
+            this.getCounters().add(counter);
+            amount--;
+        }
+    }
+    default void removeCounter(CounterType counter, int amount) {
+        for (int i = 0; i < this.getCounters().size(); i++) {
+            if (this.getCounters().get(i) == counter) {
+                this.getCounters().remove(i);
+                amount--;
+                if (amount == 0) break;
+                i--;
+            }
+        }
+        if (amount != 0) throw new RuntimeException(this + " doesn't have enough " + counter + " counters to remove.");
+    }
+    default void addTarget(TargetInstance target) { getTarget().add(target); }
+    default void addTarget(List<TargetInstance> target) { getTarget().addAll(target); }
+    default void clearTargets() { getTarget().clear();}
+    default void addDeclaredTarget(TargetInstance target) { getDeclaredTarget().add(target); }
+    default void addDeclaredTarget(List<TargetInstance> target) { getDeclaredTarget().addAll(target); };
 
     CardDefinition original();
+    /// Implementation should just use the instanceID.
     boolean equals(Object other);
+    /// Implementation should just use the instanceID.
     int hashCode();
     String toString();
     List<AffectingType> affectsThis();
@@ -58,6 +81,7 @@ public interface LivingObject {
     /// immutable ID, unique to every LivingObject
     int getInstanceID();
     List<TargetInstance> getTarget();
+    List<TargetInstance> getDeclaredTarget();
     Position getInstancePosition();
     /// This is the "True" position of the living object.
     Position getUndisplacementPosition();
@@ -90,8 +114,6 @@ public interface LivingObject {
     /// The health on the field
     void setHealthInstance(int healthInstance);
     void setAttributeInstance(CardAttribute attribute);
-    void addCounter(CounterType counter, int amount);
-    void removeCounter(CounterType counter, int amount);
     void setPriority(int priority);
     void setPosition(Position newPosition);
     void setController(SideID newController);
@@ -110,9 +132,6 @@ public interface LivingObject {
     void setExcavated(boolean excavated);
     void setSearched(boolean searched);
     void setDestroyedState(boolean destroyed);
-    void addTarget(TargetInstance target);
-    void addTarget(List<TargetInstance> target);
-    void clearTargets();
     void setDecisiveState(boolean isDecisive);
     void setTokenState(boolean isToken);
     void setUsedByEffectID(List<Integer> usingEffectID);

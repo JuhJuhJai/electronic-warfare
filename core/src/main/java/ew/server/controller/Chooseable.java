@@ -33,7 +33,7 @@ public sealed interface Chooseable {
         /// Creates a new Pass EffectInstance for the choice, so that the {@code pass} Effect is never added to the commander.
         public static GameChoice PASS(CommanderInstance from, AtomicInteger nextEffectID) {
             return new GameChoice(new EffectInstance(Effect.PASS(), from, 0, nextEffectID),
-                new EventInfo.AndInfo(new EventInfo.CommanderUsing(from),
+                new EventInfo.AndInfo(new EventInfo.Target(from),
                     new EventInfo.Pass()));
         }
 
@@ -50,7 +50,7 @@ public sealed interface Chooseable {
 
         public static GameChoice OPTIONAL_DECLINED(CommanderInstance from) {
             return new GameChoice(null,
-                new EventInfo.AndInfo(new EventInfo.CommanderUsing(from),
+                new EventInfo.AndInfo(new EventInfo.Target(from),
                     new EventInfo.OptionalDeclined()));
         }
     }

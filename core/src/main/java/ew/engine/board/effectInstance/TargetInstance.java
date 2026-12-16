@@ -3,6 +3,7 @@ package ew.engine.board.effectInstance;
 import ew.engine.board.BoardLocation;
 import ew.engine.board.LivingObject;
 import ew.engine.board.Position;
+import ew.engine.board.ReferentialPosition;
 
 /** Class used to store a card's Target for later use. */
 public class TargetInstance {
@@ -15,22 +16,35 @@ public class TargetInstance {
     public void setTarget(Position newTarget) { this.target = newTarget; }
     public void setKnownTargetID(int newID) { this.knownTargetID = newID; }
 
+    public boolean isTarget(LivingObject check) {
+        if (switch (check.getInstancePosition().getBoardLocation()) {
+            case FIELD, COMMANDER_ONE, COMMANDER_TWO -> true;
+            default -> false;
+        }) return isOnFieldTarget(check);
+        else return isOffFieldTarget(check);
+    }
+
     /** Return if check is targeted by this. Checks this class's knownTargetID and the check's BoardLocation, not lane and file position. */
-    public boolean isOffFieldTarget(LivingObject check) {
+    private boolean isOffFieldTarget(LivingObject check) {
         return knownTargetID == check.getInstanceID() && target.getBoardLocation() == check.getInstancePosition().getBoardLocation();
     }
 
     /** Return if check is targeted by this, including its Lane, File, Board Location, and CardField State. Does NOT check instanceID. */
-    public boolean isOnFieldTarget(LivingObject check) { return target == check.getInstancePosition(); }
-
-    public TargetInstance(Position target, int knownTargetID) {
-        this.target = target;
-        this.knownTargetID = knownTargetID;
+    private boolean isOnFieldTarget(LivingObject check) {
+        return target.equals(check.getInstancePosition());
     }
 
-    public TargetInstance(Position target) {
-        if (target.getBoardLocation() != BoardLocation.FIELD) throw new IllegalArgumentException("Position of Target not on field.");
+    public static TargetInstance onField(ReferentialPosition target) {
+        return new TargetInstance(target, 0);
+    }
+
+    public static TargetInstance offField(Position target, int knownTargetID) {
+        if (target.getBoardLocation() == BoardLocation.FIELD) throw new IllegalArgumentException("Position of offField target on field.");
+        return new TargetInstance(target, knownTargetID);
+    }
+
+    private TargetInstance(Position target, int knownTargetID) {
         this.target = target;
-        this.knownTargetID = 0;
+        this.knownTargetID = knownTargetID;
     }
 }
