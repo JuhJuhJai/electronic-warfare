@@ -12,6 +12,7 @@ import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.effectInstance.EffectInstance;
 import ew.engine.board.zoneInstance.ZoneInstance;
+import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.MatchFormat;
 import ew.engine.resolver.log.GameEvent;
@@ -41,8 +42,7 @@ public final class GameState {
     public final AtomicInteger nextPriority = new AtomicInteger(1);
     public final MatchFormat format;
     public boolean gameGoing = false;
-    List<GameResult> gameResult;
-    public CommanderInstance winner = null;
+    public List<GameResult> gameResult = null;
 
     public final Field field;
     public final CommanderInstance playerOne;
@@ -53,13 +53,13 @@ public final class GameState {
     public MainTimingPoint mainTimingPoint = MainTimingPoint.D0;
     public SubTimingPoint subTimingPoint = SubTimingPoint.NONE;
     public final List<Phase> originalPhaseOrder = List.of(Phase.DRAW, Phase.BUILD, Phase.COMBAT, Phase.AFTERMATH);
-    List<Phase> phaseOrderInstance = new ArrayList<>(originalPhaseOrder); // phases can be added, so this is instanced
+    public List<Phase> phaseOrderInstance = new ArrayList<>(originalPhaseOrder); // phases can be added, so this is instanced
 
     /** What's JUST HAPPENED in the gamestate, as a list of change changes. Applies for Triggers.
      * Simultaneous Effects are put into the same list. */
-    List<List<GameEvent>> justHappened = new ArrayList<>();
+    public List<List<GameEvent>> justHappened = new ArrayList<>();
     /** Stores effectChange that last for an amount of time. */
-    List<ContinuousInstance> durationContinuous = new ArrayList<>();
+    public List<ContinuousInstance> durationContinuous = new ArrayList<>();
 
     // For Build substate
     /** Who receives the FIRST Opportunity to Play this turn; alternates each turn (CR6.2.1). */
@@ -73,15 +73,16 @@ public final class GameState {
     public CommanderInstance firstToPass;
 
     // For Combat substate. Null while it's not the combat phase.
-    public CommanderInstance laneSelector;
-    public Integer selectedLane;
-    List<Integer> resolvedLanes;
-    List<Chooseable.GameChoice> playerOneRemainingActionList;
-    List<Chooseable.GameChoice> playerTwoRemainingActionList;
-    List<Chooseable.GameChoice> playerOneChosenActionList;
-    List<Chooseable.GameChoice> playerTwoChosenActionList;
+    public CommanderInstance laneSelector = null;
+    public Integer selectedLane = null;
+    public List<Integer> resolvedLanes = null;
+    public List<Chooseable.GameChoice> playerOneRemainingActionList = null;
+    public List<Chooseable.GameChoice> playerTwoRemainingActionList = null;
+    public List<Chooseable.GameChoice> playerOneChosenActionList = null;
+    public List<Chooseable.GameChoice> playerTwoChosenActionList = null;
 
-    /** Most effects can't be used between the cost and change of another change, except triggers that unshroud and Continuous effects.*/
+    /** Most effects can't be used between the cost and change of another change,
+     * except strategic triggers and continuous. */
     public boolean isBetweenEffects = false;
     public boolean isInTriggerChain = false;
 
@@ -113,29 +114,12 @@ public final class GameState {
         else throw new IllegalArgumentException("Invalid int (" + id + ") for getCommander."); }
     public CommanderInstance getCommander(SideID id) { if (id == SideID.ONE) return playerOne; if (id == SideID.TWO) return playerTwo;
         else throw new IllegalArgumentException("Invalid SideID (" + id + ") for getCommander."); }
-    public List<Integer> getResolvedLanes() { return resolvedLanes; }
-    public List<Chooseable.GameChoice> getPlayerOneRemainingActionList() { return playerOneRemainingActionList; }
-    public List<Chooseable.GameChoice> getPlayerTwoRemainingActionList() { return playerTwoRemainingActionList; }
-    public List<Chooseable.GameChoice> getPlayerOneChosenActionList() { return playerOneChosenActionList; }
-    public List<Chooseable.GameChoice> getPlayerTwoChosenActionList() { return playerTwoChosenActionList; }
+    public Commander getWinner() { return gameResult.stream().filter(e -> e.commanderResult() == GameResultType.WIN)
+        .map(GameResult::commanderInGame).findFirst().orElse(null); }
 
-    public List<Phase> getPhaseOrderInstance()   { return phaseOrderInstance; }
-    public List<List<GameEvent>> getJustHappened() { return justHappened; }
-    public List<ContinuousInstance> getDurationContinuous() { return durationContinuous; }
 
-    public AtomicInteger getNextLivingID() { return nextLivingID; }
-    public AtomicInteger getNextEffectID() { return nextEffectID; }
-    public AtomicInteger getPriority() { return nextPriority; }
-    public List<GameResult> getGameResult() { return gameResult; }
-
-    public void setWinner(CommanderInstance winner)        { this.winner = winner; }
-    public void setSelectedLane(int laneSelection) { this.selectedLane = laneSelection; }
-    public void setResolvedLanes(List<Integer> lanes) { this.resolvedLanes = lanes; }
-    public void addResolvedLane(int lane) { this.resolvedLanes.add(lane); }
-    public void setPlayerOneRemainingActionList(List<Chooseable.GameChoice> actionList) { this.playerOneRemainingActionList = actionList; }
-    public void setPlayerTwoRemainingActionList(List<Chooseable.GameChoice> actionList) { this.playerTwoRemainingActionList = actionList; }
     /** Removes the first action from both player's action lists and adds it to the history of the action lists. */
-    public void removeOneAction() {
+    public void removeFirstAction() {
         if (!playerOneRemainingActionList.isEmpty()) {
             this.playerOneChosenActionList.add(playerOneRemainingActionList.getFirst());
             this.playerOneRemainingActionList.removeFirst();
@@ -145,18 +129,11 @@ public final class GameState {
             this.playerTwoRemainingActionList.removeFirst();
         }
     }
-    /** Sets every action list to null. */
-    public void clearActionList() { this.playerOneRemainingActionList = null; this.playerTwoRemainingActionList = null; this.playerTwoChosenActionList = null; this.playerOneChosenActionList = null; }
-
-    public void setOriginalPhaseOrder(ArrayList<Phase> phaseOrderInstance) { this.phaseOrderInstance = phaseOrderInstance; }
-    public void addJustHappened(List<GameEvent> simultaneousEffects) { justHappened.add(simultaneousEffects); }
-    public void addJustHappened(GameEvent effect) { justHappened.add(List.of(effect)); }
-    public void clearJustHappened() { this.justHappened = new ArrayList<>(); }
-    public void setActiveDuration(List<ContinuousInstance> newEffects) { this.durationContinuous = newEffects; }
     /** Sets selectedLane, resolvedLanes, playerOneRemainingActionList, and playerTwoRemainingActionList to null. */
     public void resetCombatSubstate() {
         selectedLane = null; resolvedLanes = null;
-        playerOneRemainingActionList = null; playerTwoRemainingActionList = null; }
+        playerOneRemainingActionList = null; playerTwoRemainingActionList = null;
+        this.playerTwoChosenActionList = null; this.playerOneChosenActionList = null;}
     public void setGameResult(List<GameResult> result) { this.gameResult = result; }
 
     /**
@@ -165,8 +142,8 @@ public final class GameState {
      * and updates the card's position. (There isn't ever a case the position wouldn't be updated).
      * Throws an IllegalStateException if the card wasn't removed from its original position.
      * @param undisplacementPosition At the end of each change, a card's position
-     *                                  is changed to it's undisplacement position. If you want to stay in
-     *                                  the moved position, then this should be {@code true}.
+     *                               is changed to it's undisplacement position. If you want to stay in
+     *                               the moved position, then this should be the same as {@code newPosition}.
      */
     public void moveCard(CardInstance card, Position newPosition, Position undisplacementPosition) throws IllegalStateException {
         if (card.getInstancePosition().getBoardLocation() == BoardLocation.FIELD) {
@@ -302,23 +279,36 @@ public final class GameState {
      * 6. A card has the incorrect BoardPosition for where it is (e.g. a card's Position variable having HAND_ONE while its on the field.)
      */
     public void checkLegalGamestate() {
-        // 1 & 2. the key is the instanceID, the value is the Priority
+        // 1 & 2. The key is the instanceID, the value is the Priority
         {
-            HashMap<Integer, Integer> checkedObjects = new HashMap<>();
+            Map<Integer, Integer> checkedObjects = new HashMap<>();
             for (LivingObject check : getLivingObjects()) {
                 if (checkedObjects.containsKey(check.getInstanceID()))
                     throw new IllegalStateException("InstanceID of " + check.getNameInstance() + ", " + check.getInstanceID() + ", conflicts with another LivingObject.");
                 if (checkedObjects.containsValue(check.getPriority()))
                     throw new IllegalStateException("Priority of " + check.getNameInstance() + ", " + check.getPriority() + ", conflicts with another LivingObject.");
                 checkedObjects.put(check.getInstanceID(), check.getPriority());
+
+                // Card checks
+                if (check instanceof CardInstance) {
+                    // 4
+                    if (check.getInstanceAttribute() == CardAttribute.none)
+                        throw new IllegalStateException("Card attribute of a card, " + check.getNameInstance() + ", is none.");
+                    // 6
+
+                    // 5
+                    if (!check.getInstancePosition().getBoardLocation().isField()
+                    && check.getController() != SideID.NEUTRAL)
+                        throw new IllegalStateException("Controller of a card not on the field, " + check.getNameInstance() + ", is not SideID.Neutral.");
+                }
             }
         }
 
         {
-            HashMap<Integer, Boolean> checkedEffects = new HashMap<>();
+            Map<Integer, Boolean> checkedEffects = new HashMap<>();
             for (EffectInstance check : getInstancedEffects()) {
                 if (checkedEffects.containsKey(check.getEffectID()))
-                    throw new IllegalStateException("InstanceID of " + check + " conflicts with another change.");
+                    throw new IllegalStateException("InstanceID of " + check + " conflicts with another effect.");
                 checkedEffects.put(check.getEffectID(), true);
             }
         }
@@ -332,7 +322,7 @@ public final class GameState {
         for (ZoneInstance zone : getZones()) {
             ZoneInstance checkZone = new ZoneInstance(zone.getInstancePosition(), zone.getType(), zone.getSide(), zone.getInstanceID());
             zone.getCards().forEach(checkZone::addCard);
-            checkZone.getCards().removeIf(cardInstance -> !cardInstance.isOccupying());
+            checkZone.getCards().removeIf(cardInstance -> !cardInstance.fieldOccupation());
             if (checkZone.getCards().size() > 2) throw new IllegalStateException("Zone " + checkZone + " has more than two cards.");
             if (checkZone.getCards().size() == 2) {
                 if (checkZone.getCards().get(0).getInstancePosition().getRideState() == CardRideState.RIDER)

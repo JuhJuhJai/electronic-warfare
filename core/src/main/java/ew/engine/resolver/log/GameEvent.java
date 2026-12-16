@@ -9,7 +9,7 @@ import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 import ew.engine.resolver.info.Info;
 
-import java.util.Optional;
+import java.util.List;
 
 public class GameEvent {
     final ImmutableEffectChangeObject change;
@@ -18,16 +18,13 @@ public class GameEvent {
     final MainTimingPoint mainTimingPoint;
     final boolean player1Vis;
     final boolean player2Vis;
-    /* Variables defined by the livingObject target given, as opposed to copying the living object every time. */
-    final int targetID;
-    final String originalTargetName;
-    final String targetName;
+
+    private record TargetInfo(int id, String originalName, String nameInstance) { }
 
     public ImmutableEffectChangeObject getChange() { return change; }
-    public EventInfo getEventInfo() { return eventInfo; }
+    public EventInfo info() { return eventInfo; }
     public boolean getPlayer1Vis() { return player1Vis; }
     public boolean getPlayer2Vis() { return player2Vis; }
-    public int getTarget() { return targetID; }
     public int getTurn() { return turn; }
 
     private GameEvent(GameState timingCheck, ImmutableEffectChangeObject change, EventInfo eventInfo, boolean player1Vis, boolean player2Vis) {
@@ -37,18 +34,6 @@ public class GameEvent {
         this.player2Vis = player2Vis;
         this.turn = timingCheck.turn;
         this.mainTimingPoint = timingCheck.mainTimingPoint;
-        Optional<EventInfo.Target> isTarget = eventInfo.as(EventInfo.Target.class);
-        if (isTarget.isPresent()) {
-            LivingObject target = isTarget.get().object();
-            this.targetID = target.getInstanceID();
-            this.originalTargetName = target.original().name;
-            this.targetName = target.getNameInstance();
-        }
-        else {
-            this.targetID = -1;
-            this.originalTargetName = "";
-            this.targetName = "";
-        }
     }
 
     /// Use to make a GameEvent of any change.
@@ -92,11 +77,15 @@ public class GameEvent {
         StringBuilder builder = new StringBuilder();
         builder.append(change == null ? "" : change.toString());
 
-        Optional<EventInfo.Target> isTarget = eventInfo.as(EventInfo.Target.class);
-        isTarget.ifPresent(target -> builder.append(" targeting ").append(target.object().toString()));
+        List<LivingObject> targets = eventInfo.allAs(LivingObject.class);
+        if (!targets.isEmpty()) {
+            builder.append(" targeting ");
+            for (LivingObject target : targets) {
+                builder.append(target.toString()).append(" ");
+            }
+        }
 
-        Optional<EventInfo.Strength> isStrength = eventInfo.as(EventInfo.Strength.class);
-        isStrength.ifPresent(strength -> builder.append(" with strength ").append(strength.strength()));
+        eventInfo.as(EventInfo.Strength.class).ifPresent(strength -> builder.append(" with strength ").append(strength.strength()));
 
         return builder.toString();
     }

@@ -72,8 +72,9 @@ public final class PlayerRoom implements Room {
         if (controller2.getCommander().getPlayerID() == commanderID) return controller2;
         throw new IllegalArgumentException("No available controller in " + this + " has an ID of " + commanderID);
     }
+    public Engine getEngine() { return engine; }
     public List<Commander> getSpectators() { return spectators; }
-    public Log getLog()                    { return log; }
+    public Log getLog() { return log; }
     public List<GameResult> getGameResult() { return result; }
 
     public boolean addSpectator(Commander joiningCommander) {

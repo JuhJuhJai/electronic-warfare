@@ -58,6 +58,11 @@ public class Effect implements hasOriginal, isOriginal {
             List.of(EffectChange.duration(EffectChangeType.pass, TargetType.UsingCommander, 1, EffectDuration.PHASE_END())));
     }
 
+    public static Effect EMPTY_ACTION() {
+        return new Effect("Empty Action.", true, false, false,
+            EffectType.Action, List.of(), List.of(), List.of());
+    }
+
     // There's a world where there's placeCost with multiple effects, where it's optional,
     // and where usableWhileShrouded is true (meaning it actually does occur on a shrouded placement)
     /** The selfPlacementEffect must be added manually. */

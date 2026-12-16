@@ -254,14 +254,15 @@ public enum EffectChangeType {
     setupAddOrDraw(0), draw4AndRetry(0),
 
     gainCollectionMaterial(0), drawPhaseDraw(8),
-        setFirstOpportunity(0), beginDrawPhase(0), endDrawPhase(0),
+        setFirstOpportunity(0), startDrawPhase(0), endDrawPhase(0),
 
-    beginBuildPhase(0), commanderOpportunity(0), pass(0), swapOpportunity(0), endBuildPhase(0),
+    startBuildPhase(0), beforeOpportunity(0), commanderOpportunity(0),
+        pass(0), swapOpportunity(0), endBuildPhase(0),
 
-    beginCombatPhase(0), commanderLaneSelection(0), commanderActionListSelection(0),
+    startCombatPhase(0), commanderLaneSelection(0), commanderActionListSelection(0),
         doNextAction(0), swapLaneSelector(0), endCombatPhase(0),
 
-    beginAftermathPhase(0), checkForWin(0),
+    startAftermathPhase(0), checkForWin(0),
         commanderAftermathMovement(0), endAftermathPhase(0),
 
     // --- System Resolution Changes ---
@@ -303,7 +304,7 @@ public enum EffectChangeType {
     /** Returns whether the effectChangeType is a "Beginning" of a phase / the game. */
     public static boolean isBeginning(EffectChangeType typeCheck) {
         return switch (typeCheck) {
-            case beginDrawPhase, beginBuildPhase, beginAftermathPhase, beginCombatPhase, matchStart -> true;
+            case startDrawPhase, startBuildPhase, startAftermathPhase, startCombatPhase, matchStart -> true;
             default -> false;
         };
     }

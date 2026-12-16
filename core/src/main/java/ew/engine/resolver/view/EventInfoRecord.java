@@ -24,10 +24,8 @@ public sealed interface EventInfoRecord {
 
             case EventInfo.None a -> new None();
             case EventInfo.Strength a -> new Strength(a.strength());
-            case EventInfo.OnTarget a -> new OnTarget(a.target().object().getInstanceID(), of(a.payload()));
-            case EventInfo.Target a -> new Target(a.object().getInstanceID());
-            case EventInfo.Targets a -> new Targets(a.targets().stream()
-                .map(e -> e.object().getInstanceID()).toList());
+            case EventInfo.OnTarget a -> new OnTarget(a.target().getInstanceID(), of(a.payload()));
+            case EventInfo.Target a -> new Targets(a.targets().stream().map(LivingObject::getInstanceID).toList());
             case EventInfo.CounterGain a ->
                 new CounterGain(a.type(), a.originalNumOfCounter(), a.newNumOfCounter());
             case EventInfo.CounterRemoved a ->
@@ -76,7 +74,6 @@ public sealed interface EventInfoRecord {
     record None() implements EventInfoRecord { }
     record Strength(int strength) implements EventInfoRecord { }
     record OnTarget(int target, EventInfoRecord payload) implements EventInfoRecord { }
-    record Target(int object) implements EventInfoRecord { }
     record Targets(List<Integer> targets) implements EventInfoRecord { }
     record CounterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) implements EventInfoRecord { }
     /// @param loss true if this is a "loss" by a rule, false if this was a willing removal.

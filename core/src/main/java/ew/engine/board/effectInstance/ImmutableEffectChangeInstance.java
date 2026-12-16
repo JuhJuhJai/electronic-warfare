@@ -28,7 +28,7 @@ public final class ImmutableEffectChangeInstance implements ImmutableEffectStipu
     final LivingObject owner;
     final EffectInstance changeFrom;
     final LivingObject user;
-    final int effectInstanceID; // effectTargetID's can conflict with living objects. They aren't living objects.
+    final int effectInstanceID; // effectTargetID's can conflict with living targets. They aren't living targets.
     final boolean isNegated;
 
     public String toString() {

@@ -21,6 +21,7 @@ import ew.engine.resolver.info.EventInfo;
 import ew.engine.resolver.log.GameEvent;
 import ew.engine.resolver.log.Log;
 import ew.playerData.CardModifier;
+import ew.playerData.Commander;
 import ew.server.controller.Chooseable;
 
 import java.util.List;
@@ -43,7 +44,7 @@ public sealed interface View {
     }
 
     record StateView(boolean gameGoing, int turn, Phase phase, MainTimingPoint mainTimingPoint, boolean isBetweenEffects, boolean isInTriggerChain,
-                     CommanderInstance winner, CommanderInstance firstOpportunity, CommanderInstance opportunityHolder,
+                     Commander winner, CommanderInstance firstOpportunity, CommanderInstance opportunityHolder,
                      CommanderInstance firstTriggerOpportunity, CommanderInstance triggerOpportunity, CommanderInstance firstToPass,
                      List<List<GameEventView>> justHappened, List<DurationView> activeDuration,
                      int selectedLane, List<Integer> resolvedLanes,
@@ -52,13 +53,13 @@ public sealed interface View {
         public StateView(GameState state, SideID sideFor, List<ContinuousInstance> continuous) {
             this(
                 state.gameGoing, state.turn, state.phase, state.mainTimingPoint, state.isBetweenEffects, state.isInTriggerChain,
-                state.winner, state.firstOpportunity, state.opportunityHolder, state.triggerOpportunity, state.triggerOpportunity, state.firstToPass,
-                state.getJustHappened().stream().map(l -> l.stream().map(e ->
+                state.getWinner(), state.firstOpportunity, state.opportunityHolder, state.triggerOpportunity, state.triggerOpportunity, state.firstToPass,
+                state.justHappened.stream().map(l -> l.stream().map(e ->
                     new GameEventView(e, isEventVisible(sideFor, e))).toList()).toList(),
                 continuous.stream().filter(e -> (e.info().target().isEmpty())).map(DurationView::new).toList(),
-                state.selectedLane, state.getResolvedLanes(),
-                state.getPlayerOneChosenActionList().stream().map(EffectInstanceView::new).toList(),
-                state.getPlayerTwoChosenActionList().stream().map(EffectInstanceView::new).toList()
+                state.selectedLane, state.resolvedLanes,
+                state.playerOneChosenActionList.stream().map(EffectInstanceView::new).toList(),
+                state.playerTwoChosenActionList.stream().map(EffectInstanceView::new).toList()
             );
         }
     }
@@ -74,7 +75,7 @@ public sealed interface View {
             this(
                 visible ? check.toVisibleString() : check.toHiddenString(),
                 visible ? check.getChange().getTypeInstance().toString() : "",
-                new EventInfoView(check.getEventInfo(), visible)
+                new EventInfoView(check.info(), visible)
             );
         }
     }
@@ -94,7 +95,7 @@ public sealed interface View {
                       int Xvariable, int Qvariable,
                       List<Integer> declaredNum, List<String> declaredName, List<CardAttribute> declaredAttribute,
                       List<PileView> declaredPiles, List<Integer> declaredZones, List<Direction> declaredDirection, List<Integer> declaredChoices,
-                      boolean isNegated, boolean isRevealed, boolean isDestroyed) implements View {
+                      boolean isNegated, boolean isRevealed) implements View {
         public LivingView(LivingObject check, boolean visible, List<DurationView> influence) {
             this(
                 visible ? check.getHealthMaxInstance() : -1,
@@ -120,8 +121,7 @@ public sealed interface View {
                 visible ? check.getDeclaredDirections() : null,
                 visible ? check.getDeclaredChoices() : List.of(),
                 visible && check.isNegated(),
-                visible && check.isRevealed(),
-                visible && check.isDestroyed()
+                visible && check.isRevealed()
             );
         }
     }
@@ -138,7 +138,8 @@ public sealed interface View {
 
     record CardView(LivingView l, EffectInstanceView placeCost,
                     boolean isDecisive, boolean isToken, CardAttribute attribute, CardModifier modifier,
-                    boolean faceUp, boolean shrouded, boolean shroudedThisTurn, boolean isExcavated, boolean isSearched, boolean occupiesZone,
+                    boolean faceUp, boolean shrouded, boolean shroudedThisTurn,
+                    boolean isExcavated, boolean isSearched, boolean isDestroyed, boolean occupiesZone,
                     Position undisplacementPosition,
                     int thisCardsRider) implements View {
         public CardView(CardInstance card, LivingView l, boolean visible) {
@@ -153,7 +154,8 @@ public sealed interface View {
                 visible && card.wasShroudedThisTurn(),
                 visible && card.isExcavated(),
                 visible && card.isSearched(),
-                visible && card.isOccupying(),
+                visible && card.isDestroyed(),
+                visible && card.fieldOccupation(),
                 visible ? card.getUndisplacementPosition() : null,
                 visible ? card.getThisCardsRider() == null ? 0 : card.getThisCardsRider().getInstanceID() : 0
             );
@@ -161,14 +163,15 @@ public sealed interface View {
     }
 
     record CommanderView(LivingView l, SideID sideID, int material, int collectionBase, int bonusCollection,
-                         boolean passed) implements View {
+                         boolean passed, boolean isDestroyed) implements View {
         public CommanderView(CommanderInstance commander, LivingView l, boolean visible) {
             this(l,
                 commander.getSide(),
                 visible ? commander.getMaterial() : 0,
                 visible ? commander.getCollectionBase() : 0,
                 visible ? commander.getBonusCollection() : 0,
-                visible && commander.isPassed()
+                visible && commander.isPassed(),
+                visible && commander.isDestroyed()
             );
         }
     }

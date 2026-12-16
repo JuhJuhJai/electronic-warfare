@@ -51,7 +51,7 @@ public class ControllerInstance implements Controller {
     public int getPhaseTime() { return phaseTime; }
     public WaitType getWaitType() { return waitType; }
 
-    /** Returns the options for the player's choice. Must only used by the server and room. The Engine, when getting**/
+    /** Returns the options for the player's choice. Must only be used by the server and room. **/
     public List<List<? extends Chooseable>> getPossibleChoices() { return nextChoice; }
 
     public <T extends Chooseable> List<T> setChoice(Class<T> type, List<List<T>> availableChoices) {
@@ -134,7 +134,7 @@ public class ControllerInstance implements Controller {
             case Chooseable.Num a -> {
                 List<Integer> choices = new ArrayList<>();
                 for (List<?> b : nextChoice) {
-                    choices.add(Math.toIntExact((Math.round(Math.random() * (b.size()-1)))));
+                    choices.add((int) Math.round((Math.random() * (b.size()-1))));
                 }
                 return choices;
             }

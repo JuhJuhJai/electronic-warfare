@@ -1,6 +1,7 @@
 package ew.server.room;
 
 import ew.engine.board.state.GameResult;
+import ew.engine.resolver.Engine;
 import ew.server.controller.Chooseable;
 import ew.engine.resolver.log.Log;
 import ew.engine.resolver.view.FullGameStateView;
@@ -15,6 +16,7 @@ public interface Room {
     long getSeed();
     Controller getController1();
     Controller getController2();
+    Engine getEngine();
     /// Returns whether GameResult is set.
     boolean isGameGoing();
 
