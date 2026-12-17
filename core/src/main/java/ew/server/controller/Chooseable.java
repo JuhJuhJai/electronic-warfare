@@ -33,25 +33,25 @@ public sealed interface Chooseable {
         /// Creates a new Pass EffectInstance for the choice, so that the {@code pass} Effect is never added to the commander.
         public static GameChoice PASS(CommanderInstance from, AtomicInteger nextEffectID) {
             return new GameChoice(new EffectInstance(Effect.PASS(), from, 0, nextEffectID),
-                new EventInfo.AndInfo(new EventInfo.Target(from),
-                    new EventInfo.Pass()));
+                EventInfo.andInfo(EventInfo.target(from),
+                    EventInfo.pass()));
         }
 
         // --- Terminal Values ---
         public static GameChoice NOT_USED(Chooseable.GameChoice from) {
             return new GameChoice(null,
-                new EventInfo.AndInfo(new EventInfo.EffectReference(from.effect),
-                    new EventInfo.NotUsed()));
+                EventInfo.andInfo(EventInfo.effectReference(from.effect),
+                    EventInfo.notUsed()));
         }
 
         public static GameChoice FAILED_USE() {
-            return new GameChoice(null, new EventInfo.FailedUse());
+            return new GameChoice(null, EventInfo.failedUse());
         }
 
         public static GameChoice OPTIONAL_DECLINED(CommanderInstance from) {
             return new GameChoice(null,
-                new EventInfo.AndInfo(new EventInfo.Target(from),
-                    new EventInfo.OptionalDeclined()));
+                EventInfo.andInfo(EventInfo.target(from),
+                    EventInfo.optionalDeclined()));
         }
     }
 
@@ -60,7 +60,7 @@ public sealed interface Chooseable {
      * @param info communicates the differences between each available GameChoiceChange to choose from. */
     record GameChoiceChange(ImmutableEffectChangeObject change, ChangeInfo info) implements Chooseable {
         /// Returns a new GameChoiceChange with System added to its info.
-        public GameChoiceChange toSystem() { return new GameChoiceChange(change, new ChangeInfo.System(info)); }
+        public GameChoiceChange toSystem() { return new GameChoiceChange(change, ChangeInfo.System(info)); }
 
         public boolean equals(Object other) {
             if (!(other instanceof GameChoiceChange(ImmutableEffectChangeObject effect1, ChangeInfo i))) return false;
@@ -70,12 +70,12 @@ public sealed interface Chooseable {
         // --- Terminal Values ---
         /// Chosen when the player using the change runs out of time to use it. Every choice has this as index 1.
         public static GameChoiceChange FAILED_USE(ImmutableEffectObject from) {
-            return new GameChoiceChange(null, new ChangeInfo.AndInfo(new ChangeInfo.EffectReference(from), new ChangeInfo.FailedUse())); }
+            return new GameChoiceChange(null, ChangeInfo.AndInfo(ChangeInfo.EffectReference(from), ChangeInfo.FailedUse())); }
 
         public static GameChoiceChange NOT_USED(ImmutableEffectObject from) {
-            return new GameChoiceChange(null, new ChangeInfo.AndInfo(new ChangeInfo.EffectReference(from), new ChangeInfo.NotUsed())); }
+            return new GameChoiceChange(null, ChangeInfo.AndInfo(ChangeInfo.EffectReference(from), ChangeInfo.NotUsed())); }
 
         public static GameChoiceChange OPTIONAL(EffectChangeInstance effect) {
-            return new GameChoiceChange(effect, new ChangeInfo.YesNo()); }
+            return new GameChoiceChange(effect, ChangeInfo.YesNo()); }
     }
 }

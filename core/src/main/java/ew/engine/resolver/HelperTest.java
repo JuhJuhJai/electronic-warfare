@@ -1,7 +1,6 @@
 package ew.engine.resolver;
 
 import ew.engine.resolver.info.ChangeInfo;
-import ew.engine.resolver.info.Info;
 import org.junit.Test;
 
 import java.util.List;
@@ -20,7 +19,7 @@ public class HelperTest {
 
     @Test
     public void allAs_findsNestedStrengths() {
-        ChangeInfo info = Info.AndInfo(List.of(Info.Strength(3)), Info.Strength(5));
+        ChangeInfo info = ChangeInfo.AndInfo(List.of(ChangeInfo.Strength(3)), ChangeInfo.Strength(5));
         assertEquals(2, info.allAs(ChangeInfo.Strength.class).size());  // one in the list, one as payload
         assertEquals(3, info.strengthOr0());                            // first found, list searched before payload
     }

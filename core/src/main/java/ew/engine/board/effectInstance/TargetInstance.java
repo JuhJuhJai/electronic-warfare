@@ -34,11 +34,24 @@ public class TargetInstance {
         return target.equals(check.getInstancePosition());
     }
 
-    public static TargetInstance onField(ReferentialPosition target) {
+    public static TargetInstance to(LivingObject from, LivingObject target) {
+        if (switch (target.getInstancePosition().getBoardLocation()) {
+            case FIELD, COMMANDER_ONE, COMMANDER_TWO -> true;
+            default -> false;
+        }) {
+            // If the targeting card is on the field
+            if (from.getInstancePosition().getBoardLocation().isField()) return onField(target.getInstancePosition().toReference(from));
+            // If the targeting card is off the field, just use the target's positon
+            else return onField(target.getInstancePosition());
+        }
+        else return offField(target.getInstancePosition(), target.getInstanceID());
+    }
+
+    private static TargetInstance onField(Position target) {
         return new TargetInstance(target, 0);
     }
 
-    public static TargetInstance offField(Position target, int knownTargetID) {
+    private static TargetInstance offField(Position target, int knownTargetID) {
         if (target.getBoardLocation() == BoardLocation.FIELD) throw new IllegalArgumentException("Position of offField target on field.");
         return new TargetInstance(target, knownTargetID);
     }

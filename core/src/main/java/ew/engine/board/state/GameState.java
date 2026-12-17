@@ -8,6 +8,7 @@ import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.cardInstance.CardRideState;
 import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.commanderInstance.Pile;
+import ew.engine.board.commanderInstance.PileType;
 import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.effectInstance.EffectInstance;
@@ -39,7 +40,7 @@ public final class GameState {
     /// No change can be ID 0.
     public final AtomicInteger nextEffectID = new AtomicInteger(1);
     /// No card can be Priority 0.
-    public final AtomicInteger nextPriority = new AtomicInteger(1);
+    public final AtomicInteger nextPriority = new AtomicInteger(500);
     public final MatchFormat format;
     public boolean gameGoing = false;
     public List<GameResult> gameResult = null;
@@ -255,6 +256,18 @@ public final class GameState {
             .map(CommanderInstance::getPiles)
             .flatMap(List::stream)
             .toList();
+    }
+
+    /// Returns the pile associated with the BoardLocation of the position given. If none exist, returns null.
+    public Pile getPile(Position position) {
+        return getPiles().stream().filter(p -> p.position.getBoardLocation() == position.getBoardLocation())
+            .findFirst().orElse(null);
+    }
+
+    /// Returns the pile with the {@code type} on the side given.
+    public Pile getPile(PileType type, SideID side) {
+        return getCommander(side).getPiles().stream().filter(p -> p.type == type)
+            .findFirst().orElse(null);
     }
 
     /**

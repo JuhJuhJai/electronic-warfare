@@ -72,7 +72,7 @@ public enum CardDefinition {
                 placeCost = null;
 
                 /*
-                 * A commander's Opportunity to Play are Activatables that they have.
+                 * A commander's Opportunity to Play are Effect they have.
                  * The base uses for an opportunity to play, which they automatically get, are:
                  *  a) place 1 card from their hand by paying its placement cost
                  *  b) place 1 face down decisive card or face up card in their decisive deck by paying its placement cost
@@ -82,57 +82,42 @@ public enum CardDefinition {
                  *  f) make a card they control ride a rideable card they control adjacent to it.
                  */
                 effects = new ArrayList<Effect>(Arrays.asList(
-                    Effect.ACTIVATABLE(
+                    Effect.OPPORTUNITY(
                         "Place a card from your hand.",
-                        new ArrayList<Condition>(),
-                        new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(
-                                EffectChangeType.Place,
-                                List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.PlacementCostIsMet),
-                                1)
-                        ))
+                        EffectChange.of(
+                            EffectChangeType.Place,
+                            List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.PlacementCostIsMet),
+                            1)
                     ),
-                    Effect.ACTIVATABLE(
+                    Effect.OPPORTUNITY(
                         "Place a face down decisive card from your decisive deck.",
-                        new ArrayList<Condition>(),
-                        new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(
-                                EffectChangeType.Place,
-                                List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.DecisiveCards, TargetType.FaceDownCards, TargetType.PlacementCostIsMet),
-                                1)
-                        ))
+                        EffectChange.of(
+                            EffectChangeType.Place,
+                            List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.DecisiveCards, TargetType.FaceDownCards, TargetType.PlacementCostIsMet),
+                            1)
                     ),
-                    Effect.ACTIVATABLE(
+                    Effect.OPPORTUNITY(
                         "Place a face up card from your decisive deck.",
-                        new ArrayList<Condition>(),
-                        new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(
-                                EffectChangeType.Place,
-                                List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.FaceUpCards, TargetType.PlacementCostIsMet),
-                                1)
-                        ))
+                        EffectChange.of(
+                            EffectChangeType.Place,
+                            List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.FaceUpCards, TargetType.PlacementCostIsMet),
+                            1)
                     ),
-                    Effect.ACTIVATABLE(
+                    Effect.OPPORTUNITY(
                         "Unshroud a card you control that wasn't shrouded this turn.",
-                        new ArrayList<Condition>(),
-                        new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(
-                                EffectChangeType.Unshroud,
-                                List.of(TargetType.CardsYouControl, TargetType.ShroudedCards, TargetType.CardsNotShroudedThisTurn),
-                                1)
-                        ))
+                        EffectChange.of(
+                            EffectChangeType.Unshroud,
+                            List.of(TargetType.CardsYouControl, TargetType.ShroudedCards, TargetType.CardsNotShroudedThisTurn),
+                            1)
                     ),
-                    Effect.ACTIVATABLE(
+                    Effect.OPPORTUNITY(
                         "Destroy a production card you control on a production zone.",
-                        new ArrayList<Condition>(),
-                        new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(
-                                EffectChangeType.Destroy,
-                                List.of(TargetType.CardsYouControl, TargetType.ProductionZones, TargetType.ProductionCards),
-                                1)
-                        ))
+                        EffectChange.of(
+                            EffectChangeType.Destroy,
+                            List.of(TargetType.CardsYouControl, TargetType.ProductionZones, TargetType.ProductionCards),
+                            1)
                     ),
-                    Effect.ACTIVATABLE(
+                    Effect.OPPORTUNITY(
                         "Make a card you control ride a rideable card adjacent to it, paying its rideable cost.",
                         new ArrayList<Condition>(List.of(
                             Condition.of(
@@ -159,7 +144,7 @@ public enum CardDefinition {
                 isToken = false;
                 isDecisive = false;
                 placeCost = null;
-                effects = new ArrayList<>(0); // Zones will usually not have Effect
+                effects = new ArrayList<>(0); // Zones will usually not have any Effect
             }
 
             case "EmptyCard" -> {

@@ -1,6 +1,7 @@
 package ew.engine.cards.effects;
 
 public enum EffectType {
+    Opportunity, // Only used by the commander. Effectively the same as an Activatable.
     PlaceCost,
     Unshroud,
     Placed,

@@ -63,6 +63,26 @@ public class Effect implements hasOriginal, isOriginal {
             EffectType.Action, List.of(), List.of(), List.of());
     }
 
+    public static Effect OPPORTUNITY(String effectText, boolean optional, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        return new Effect(effectText, optional, false, true, EffectType.Opportunity, conditions, cost, effect);
+    }
+
+    public static Effect OPPORTUNITY(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
+        return OPPORTUNITY(effectText, true, conditions, cost, effect);
+    }
+
+    public static Effect OPPORTUNITY(String effectText, List<Condition> conditions, List<EffectChange> effect) {
+        return OPPORTUNITY(effectText, true, conditions, List.of(), effect);
+    }
+
+    public static Effect OPPORTUNITY(String effectText, List<EffectChange> effect) {
+        return OPPORTUNITY(effectText, true, List.of(), List.of(), effect);
+    }
+
+    public static Effect OPPORTUNITY(String effectText, EffectChange effect) {
+        return OPPORTUNITY(effectText, true, List.of(), List.of(), List.of(effect));
+    }
+
     // There's a world where there's placeCost with multiple effects, where it's optional,
     // and where usableWhileShrouded is true (meaning it actually does occur on a shrouded placement)
     /** The selfPlacementEffect must be added manually. */

@@ -17,6 +17,9 @@ public enum TargetType {
     Zone2b3l, Zone2b2l, Zone2b1l, Zone2b, Zone2b1r, Zone2b2r, Zone2b3r,
     Zone3b3l, Zone3b2l, Zone3b1l, Zone3b, Zone3b1r, Zone3b2r, Zone3b3r,
 
+    // Doesn't target anything.
+    None,
+
     // A Target that mentions Target is used when a TargetField or TargetOffField is explicitly stated before
     Target,
     ExceptUsersTargets,
@@ -215,6 +218,9 @@ public enum TargetType {
     CardsThatCanRideThisTarget,
 
     // Counter checks
+    WithCounters,
+    WithoutCounters,
+
     WithFortificationCounters, WithFrozenCounters, WithFlameCounters,
     WithInfectionCounters, WithEtherealCounters, WithEchoCounters,
     WithMomentumCounters,
@@ -223,7 +229,34 @@ public enum TargetType {
     WithRageCounters, WithSturdyCounters, WithSiGNLCounters, WithTravelCounters,
     WithFervorCounters, WithStorageCounters, WithUndeadCounters, WithVirtueCounters,
     WithSinCounters, WithDreamCounters, WithInjectionCounters, WithVeilCounters,
-    WithOverchargeCounters, WithCounters,
+    WithOverchargeCounters,
+
+    canGainCounters,
+
+    CanGainFortificationCounters, CanGainFrozenCounters, CanGainFlameCounters,
+    CanGainInfectionCounters, CanGainEtherealCounters, CanGainEchoCounters,
+    CanGainMomentumCounters,
+
+    CanGainEnergyCounters, CanGainBountyCounters, CanGainScrapCounters, CanGainTideCounters,
+    CanGainRageCounters, CanGainSturdyCounters, CanGainSiGNLCounters, CanGainTravelCounters,
+    CanGainFervorCounters, CanGainStorageCounters, CanGainUndeadCounters, CanGainVirtueCounters,
+    CanGainSinCounters, CanGainDreamCounters, CanGainInjectionCounters, CanGainVeilCounters,
+    CanGainOverchargeCounters, CanGainCounters,
+
+    canLoseCounters,
+
+    CanLoseFortificationCounters, CanLoseFrozenCounters, CanLoseFlameCounters,
+    CanLoseInfectionCounters, CanLoseEtherealCounters, CanLoseEchoCounters,
+    CanLoseMomentumCounters,
+
+    CanLoseEnergyCounters, CanLoseBountyCounters, CanLoseScrapCounters, CanLoseTideCounters,
+    CanLoseRageCounters, CanLoseSturdyCounters, CanLoseSiGNLCounters, CanLoseTravelCounters,
+    CanLoseFervorCounters, CanLoseStorageCounters, CanLoseUndeadCounters, CanLoseVirtueCounters,
+    CanLoseSinCounters, CanLoseDreamCounters, CanLoseInjectionCounters, CanLoseVeilCounters,
+    CanLoseOverchargeCounters, CanLoseCounters,
+
+
+    AffectedByFlameCounters, AffectedByFrozenCounters, AffectedByInfectionCounters,
 
     // Placement cost checks
     PlacementCostIsMet, // by the user of the checked card
@@ -267,8 +300,6 @@ public enum TargetType {
     isUnshroudable,
     canDeclare,
     canChoose,
-    canGainCounters,
-    canLoseCounters,
     canAddToHand,
     lessThan7DreamCountersORcanGainMoreThan7DreamCounter,
 

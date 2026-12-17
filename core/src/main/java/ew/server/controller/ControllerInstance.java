@@ -4,14 +4,13 @@ import ew.engine.board.effectInstance.ImmutableEffectChangeInstance;
 import ew.engine.cards.effects.SimultType;
 import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
-import ew.engine.resolver.info.Info;
+import ew.engine.resolver.view.FullGameStateView;
 import ew.playerData.Commander;
 import ew.server.room.Room;
 import ew.server.WaitType;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -22,10 +21,13 @@ public class ControllerInstance implements Controller {
     // Some choices may be sequential and unrelated, in which case the
     volatile List<List<? extends Chooseable>> nextChoice;
     WaitType waitType = WaitType.None;
-    int effectTime = 0; // Set by the match for the length the controller can take on one specific change
-    int phaseTime = 0; // Set by the match for the length the controller can take during one entire phase
+    /// Set by the match for the length the controller can take during one effect choice
+    int effectTime = 0;
+    /// Set by the match for the length the controller can take during one entire phase
+    int phaseTime = 0;
     final Commander commander;
     final Room room;
+    FullGameStateView currentView = null;
 
     public ControllerInstance(Room room, Commander controller) {
         this.commander = controller;
@@ -50,6 +52,9 @@ public class ControllerInstance implements Controller {
     public int getEffectTime() { return effectTime; }
     public int getPhaseTime() { return phaseTime; }
     public WaitType getWaitType() { return waitType; }
+
+    public FullGameStateView getView() { return currentView; }
+    public void updateView(FullGameStateView view) { this.currentView = view; }
 
     /** Returns the options for the player's choice. Must only be used by the server and room. **/
     public List<List<? extends Chooseable>> getPossibleChoices() { return nextChoice; }
@@ -164,7 +169,7 @@ public class ControllerInstance implements Controller {
             // Changes cannot be passed.
             case Chooseable.GameChoiceChange a -> {
                 nextChoice = List.of(List.of(new Chooseable.GameChoiceChange(new ImmutableEffectChangeInstance(a.change()),
-                    Info.AndInfo(Info.FailedUse(), a.info()))));
+                    ChangeInfo.AndInfo(ChangeInfo.FailedUse(), a.info()))));
                 return List.of(0);
             }
             default -> throw new IllegalArgumentException("How did we get here?");

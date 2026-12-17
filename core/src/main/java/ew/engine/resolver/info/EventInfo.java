@@ -38,7 +38,7 @@ public sealed interface EventInfo {
     private static <T> void search(Object value, Class<T> type, List<T> found) {
         if (type.isInstance(value)) {
             found.add(type.cast(value));
-        } else if (value instanceof ChangeInfo i) {
+        } else if (value instanceof EventInfo i) {
             try {
                 for (RecordComponent rc : i.getClass().getRecordComponents()) {
                     search(rc.getAccessor().invoke(i), type, found);
@@ -71,7 +71,7 @@ public sealed interface EventInfo {
     private static <T> java.util.Optional<T> searchFirst(Object value, Class<T> type) {
         if (type.isInstance(value)) {
             return java.util.Optional.of(type.cast(value));
-        } else if (value instanceof ChangeInfo i) {
+        } else if (value instanceof EventInfo i) {
             try {
                 for (RecordComponent rc : i.getClass().getRecordComponents()) {
                     java.util.Optional<T> found = searchFirst(rc.getAccessor().invoke(i), type);
@@ -91,77 +91,262 @@ public sealed interface EventInfo {
 
     // --- Terminal Values Info ---
     record MaxResolutionReached(int resolutionNum) implements EventInfo { }
+    static MaxResolutionReached maxResolutionReached(int maxResolutionNum) {
+        return new MaxResolutionReached(maxResolutionNum); }
+
     record StartOfResolution() implements EventInfo { }
+    static StartOfResolution startOfResolution() {
+        return new StartOfResolution(); }
+
     record FailedUse() implements EventInfo { }
+    static FailedUse failedUse() {
+        return new FailedUse(); }
+
     record NotUsed() implements EventInfo { }
+    static NotUsed notUsed() {
+        return new NotUsed(); }
+
     record Pass() implements EventInfo { }
+    static Pass pass() {
+        return new Pass(); }
+
     record OptionalDeclined() implements EventInfo { }
+    static OptionalDeclined optionalDeclined() {
+        return new OptionalDeclined(); }
 
     // --- Used by the state to signify it's by game rules ---
     /// Use to signify that the continuous is still being checked for.
     record continuousActive(EventInfo continuous) implements EventInfo { }
+    static continuousActive continuousActive(EventInfo continuous) {
+        return new continuousActive(continuous); }
+
     record shuffleDeck(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo { }
+    static shuffleDeck shuffleDeck(CommanderInstance target, List<CardInstance> newPositions) {
+        return new shuffleDeck(target, new ArrayList<>(newPositions)); }
+
     record shuffleHand(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo { }
+    static shuffleHand shuffleHand(CommanderInstance target, List<CardInstance> newPositions) {
+        return new shuffleHand(target, newPositions); }
+
     record collectionGain(CommanderInstance target) implements EventInfo { }
+    static collectionGain collectionGain(CommanderInstance target) {
+        return new collectionGain(target); }
+
     record setOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) implements EventInfo { }
+    static setOpportunity setOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) {
+        return new setOpportunity(originalHolder, newHolder); }
+
     record flameHalved(LivingObject target) implements EventInfo { }
+    static flameHalved flameHalved(LivingObject target) {
+        return new flameHalved(target); }
+
     record etherealDouble(LivingObject target) implements EventInfo { }
+    static etherealDouble etherealDouble(LivingObject target) {
+        return new etherealDouble(target); }
+
     record etherealDisplace(CardInstance target) implements EventInfo { }
+    static etherealDisplace etherealDisplace(CardInstance target) {
+        return new etherealDisplace(target); }
+
     record systemDisplace(LivingObject target) implements EventInfo { }
+    static systemDisplace systemDisplace(LivingObject target) {
+        return new systemDisplace(target); }
+
     record frozenRemoval(LivingObject target) implements EventInfo { }
+    static frozenRemoval frozenRemoval(LivingObject target) {
+        return new frozenRemoval(target); }
+
     record etherealHalve(LivingObject target) implements EventInfo { }
+    static etherealHalve etherealHalve(LivingObject target) {
+        return new etherealHalve(target); }
+
     record aftermathDiscard(LivingObject target) implements EventInfo { }
+    static aftermathDiscard aftermathDiscard(LivingObject target) {
+        return new aftermathDiscard(target); }
 
     record ClearJustHappened() implements EventInfo { }
+    static ClearJustHappened clearJustHappened() {
+        return new ClearJustHappened(); }
+
     record SwapFirstOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) implements EventInfo { }
+    static SwapFirstOpportunity swapFirstOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) {
+        return new SwapFirstOpportunity(originalHolder, newHolder); }
+
     record SwapOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) implements EventInfo { }
+    static SwapOpportunity swapOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) {
+        return new SwapOpportunity(originalHolder, newHolder); }
+
     record SetFirstToPass(CommanderInstance firstToPass) implements EventInfo { }
+    static SetFirstToPass setFirstToPass(CommanderInstance firstToPass) {
+        return new SetFirstToPass(firstToPass); }
 
     record SetFirstLaneSelector(CommanderInstance selector) implements EventInfo { }
+    static SetFirstLaneSelector setFirstLaneSelector(CommanderInstance selector) {
+        return new SetFirstLaneSelector(selector); }
+
     record SetNewLaneSelector(CommanderInstance newHolder) implements EventInfo { }
+    static SetNewLaneSelector setNewLaneSelector(CommanderInstance newHolder) {
+        return new SetNewLaneSelector(newHolder); }
+
     record SetSelectedLane(int lane) implements EventInfo { }
+    static SetSelectedLane setSelectedLane(int lane) {
+        return new SetSelectedLane(lane); }
 
     // --- Event Info ---
     record None() implements EventInfo { }
+    static None none() { return new None(); }
+
     record AndInfo(List<EventInfo> additional, EventInfo payload) implements EventInfo {
         public AndInfo(EventInfo additional, EventInfo payload) { this(List.of(additional), payload); } }
+    static AndInfo andInfo(List<EventInfo> info, EventInfo payload) {
+        return new AndInfo(info, payload); }
+    static AndInfo andInfo(EventInfo info, EventInfo payload) {
+        return new AndInfo(info, payload); }
+
     record Strength(int strength) implements EventInfo { }
+    static Strength strength(int strength) {
+        return new Strength(strength); }
+
     record OnTarget(LivingObject target, EventInfo payload) implements EventInfo { }
+    static OnTarget onTarget(LivingObject target, EventInfo effect) {
+        return new OnTarget(target, effect); }
+
     record Target(List<LivingObject> targets) implements EventInfo {
         public Target(LivingObject target) { this(List.of(target)); }}
+    static Target target(LivingObject target) {
+        return new Target(target); } // Doesn't need alternatives for LivingObject extension since they're converted to ID anyways.
+    static Target targets(List<LivingObject> targets) {
+        return new Target(targets); }
+
     record EffectReference(ImmutableEffectObject reference) implements EventInfo { }
+    static EffectReference effectReference(EffectObject reference) {
+        return new EffectReference(reference); }
+
     record CounterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) implements EventInfo { }
+    static CounterGain counterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) {
+        return new CounterGain(type, originalNumOfCounter, newNumOfCounter); }
+
     /// @param loss true if this is a "loss" by a rule (e.g. destroyed, etc.), false if this was a willing removal.
     record CounterRemoved(CounterType type, int originalNumOfCounter, int newNumOfCounter, boolean loss) implements EventInfo { }
+    static CounterRemoved counterRemoved(CounterType type, int originalNumOfCounter, int newNumOfCounter, boolean loss) {
+        return new CounterRemoved(type, originalNumOfCounter, newNumOfCounter, loss); }
+
     record MaterialGain(int originalMaterial, int materialGain, int newMaterial) implements EventInfo { }
+    static MaterialGain materialGain(int commanderOriginal, int commanderGain, int commanderNew) {
+        return new MaterialGain(commanderOriginal, commanderGain, commanderNew); }
+
     record MaterialPay(int originalMaterial, int materialOriginallyPaid, int materialActuallyPaid, int remainingMaterial) implements EventInfo { }
+    static MaterialPay materialPay(int originalMaterial, int materialOriginallyPaid, int materialActuallyPaid, int remainingMaterial) {
+        return new MaterialPay(originalMaterial, materialOriginallyPaid, materialActuallyPaid, remainingMaterial); }
+
     record Drawn(CommanderInstance drawnFor, CardInstance cardDrawn, boolean removedFromGame) implements EventInfo { }
+    static Drawn drawn(CommanderInstance drawnFor, CardInstance drawn, boolean removedFromGame) {
+        return new Drawn(drawnFor, drawn, removedFromGame); }
+
     record Draws(List<Drawn> drawn) implements EventInfo { }
+    static Draws draws(List<Drawn> drawn) { return new Draws(drawn); }
+
     record Damage(int startingDamage, int damage, int newHealth, int damageReduced) implements EventInfo { }
+    static Damage damage(int startingDamage, int damage, int newHealth, int fortificationReduction) {
+        return new Damage(startingDamage, damage, newHealth, fortificationReduction); }
+
     record Destroy(LivingObject destroyed, int healthRemaining) implements EventInfo { }
+    static Destroy destroy(LivingObject destroyed, int remainingHealth) {
+        return new Destroy(destroyed, remainingHealth); }
+
     record Restoration(int startingRestoration, int restoration, int newHealth, int infectionReduction) implements EventInfo { }
+    static Restoration restoration(int startingRestoration, int restoration, int newHealth, int infectionReduction) {
+        return new Restoration(startingRestoration, restoration, newHealth, infectionReduction); }
+
     record SuccessfulPlacement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<? extends LivingObject> usedThings) implements EventInfo { }
+    static SuccessfulPlacement placement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<? extends LivingObject> usedCards) {
+        return new SuccessfulPlacement(cardPlaced, zonePlacedOn, usedCards); }
+
     record Unshroud(CardInstance target, boolean shroudedBefore, boolean shroudedAfter) implements EventInfo { }
+    static Unshroud unshroud(CardInstance target, boolean shroudedBefore, boolean shroudedAfter) {
+        return new Unshroud(target, shroudedBefore, shroudedAfter); }
+
     record RemoveDuration(ContinuousInstance duration) implements EventInfo { }
+    static RemoveDuration removeDuration(ContinuousInstance duration) {
+        return new RemoveDuration(duration); }
+
     record TickDuration(ContinuousInstance duration, int oldTickNum, int newTickNum) implements EventInfo { }
+    static TickDuration tickDuration(ContinuousInstance duration, int oldTickNum, int newTickNum) {
+        return new TickDuration(duration, oldTickNum, newTickNum); }
+
     record NewMainTiming(MainTimingPoint timing) implements EventInfo { }
+    static NewMainTiming newMainTiming(MainTimingPoint timing) {
+        return new NewMainTiming(timing); }
+
     record NewSubTiming(SubTimingPoint timing) implements EventInfo { }
-    record MoveCard(CardInstance moved, Position oldPosition, Position newPosition, Position undisplacementPosition) implements EventInfo { }
+    static NewSubTiming newSubTiming(SubTimingPoint timing) {
+        return new NewSubTiming(timing); }
+
+    record MoveCard(CardInstance moved, Position oldPosition, Position newPosition, Position undisplacementPosition, int newPriority) implements EventInfo { }
+    /// @param undisplacementPosition Should be the same as newPosition, unless this change has a duration.
+    static MoveCard moveCard(CardInstance moved, Position oldPosition, Position newPosition, Position undisplacementPosition, int newPriority) {
+        return new MoveCard(moved, oldPosition, newPosition, undisplacementPosition, newPriority); }
+
+    record FailedMove(CardInstance moved, Position attempted) implements EventInfo { }
+    static FailedMove failedMove(CardInstance moved, Position attempted) {
+        return new FailedMove(moved, attempted); }
+
     record HalveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfo { }
+    static HalveHealth halveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) {
+        return new HalveHealth(target, originalHealth, newHealth, roundedUp); }
+
     record AddSiGNLCountersAtEndResolution(CommanderInstance user, int strength) implements EventInfo { }
+    static AddSiGNLCountersAtEndResolution addSiGNLCountersAtEndResolution(CommanderInstance user, int strength) {
+        return new AddSiGNLCountersAtEndResolution(user, strength); }
+
     record NoShuffleAfterExcavation(CommanderInstance user) implements EventInfo { }
+    static NoShuffleAfterExcavation noShuffleAfterExcavation(CommanderInstance user) {
+        return new NoShuffleAfterExcavation(user); }
+
     record PreventedShuffleByContinuous(CommanderInstance prevented) implements EventInfo { }
+    static PreventedShuffleByContinuous preventedShuffleByContinuous(CommanderInstance prevented) {
+        return new PreventedShuffleByContinuous(prevented); }
 
     // --- Declarations ---
     record DeclaredAttribute(List<CardAttribute> attributes) implements EventInfo { }
+    static DeclaredAttribute declaredAttribute(List<CardAttribute> attributes) {
+        return new DeclaredAttribute(attributes); }
+
     record DeclaredDirection(List<Direction> directions) implements EventInfo { }
+    static DeclaredDirection declaredDirection(List<Direction> directions) {
+        return new DeclaredDirection(directions); }
+
     record DeclaredZones(List<ZoneInstance> zones) implements EventInfo { }
+    static DeclaredZones declaredZones(List<ZoneInstance> zones) {
+        return new DeclaredZones(zones); }
+
     record DeclaredPile(List<Pile> piles) implements EventInfo { }
+    static DeclaredPile declaredPile(List<Pile> piles) {
+        return new DeclaredPile(piles); }
+
     record DeclaredName(List<String> names) implements EventInfo { }
+    static DeclaredName declaredName(List<String> names) {
+        return new DeclaredName(names); }
+
     record DeclaredNum(List<Integer> nums) implements EventInfo { }
+    static DeclaredNum declaredNum(List<Integer> nums) {
+        return new DeclaredNum(nums); }
 
     // --- Display ---
     record EffectInfo(List<LivingObject> costTarget, List<LivingObject> effectTarget, EventInfo other) implements EventInfo { }
+    static EffectInfo effectInfo(List<LivingObject> costTarget, List<LivingObject> effectTarget, EventInfo other) {
+        return new EffectInfo(costTarget, effectTarget, other); }
+
     /// @param good being {@code true} causes the effect to display as green to the user, while {@code false} causes it to display as red.
     record Identifier(boolean good) implements EventInfo { }
+    static Identifier identifier(boolean good) {
+        return new Identifier(good); }
+
+    /// Causes the effect to display as nothing happening or being "blocked".
+    record Unaffected() implements EventInfo { }
+    static Unaffected unaffected() { return new Unaffected(); }
+    /// In effects that can have something be unaffected, this is used to denote it was affected.
+    record Affected() implements EventInfo { }
+    static Affected affected() { return new Affected(); }
+
 }

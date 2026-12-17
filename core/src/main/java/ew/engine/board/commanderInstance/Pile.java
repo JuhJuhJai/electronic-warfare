@@ -10,24 +10,17 @@ import java.util.List;
 import java.util.Random;
 
 public class Pile {
-    public PileType type; // There's a world where these change. .
-    public SideID owner;
+    public final PileType type;
+    public final SideID owner;
     public List<CardInstance> contents;
-    public Position position;
+    public final Position position;
 
     /** Owner should not be SideID.Neutral. */
     public Pile(PileType type, SideID owner, List<CardInstance> contents) {
         this.type = type;
         this.owner = owner;
         this.contents = contents;
-        this.position = getPosition(getBoardLocation());
-    }
-
-    public void updatePosition(BoardLocation location) {
-        this.position = getPosition(location);
-    }
-    public Position getPosition() {
-        return position;
+        this.position = Position.pile(getBoardLocation(), CardRideState.NORMAL);
     }
     /** Shuffles using the Fisher-Yates algorithm. */
     public void shuffle(long shuffleRandomness) {
@@ -50,9 +43,6 @@ public class Pile {
                 break;
             }
         }
-    }
-    private Position getPosition(BoardLocation location) {
-        return Position.Pile(location, CardRideState.NORMAL);
     }
     private BoardLocation getBoardLocation() {
         if (owner == SideID.ONE)

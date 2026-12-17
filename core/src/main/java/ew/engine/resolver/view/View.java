@@ -1,5 +1,6 @@
 package ew.engine.resolver.view;
 
+import ew.engine.board.BoardLocation;
 import ew.engine.board.LivingObject;
 import ew.engine.board.Position;
 import ew.engine.board.SideID;
@@ -66,7 +67,7 @@ public sealed interface View {
     private static boolean isEventVisible(SideID sideFor, GameEvent e) {
         return (sideFor == SideID.ONE && e.getPlayer1Vis())
             || (sideFor == SideID.TWO && e.getPlayer2Vis())
-            || sideFor == SideID.NEUTRAL
+            || (sideFor == SideID.NEUTRAL && e.getPlayer1Vis() && e.getPlayer2Vis())
             || sideFor == SideID.OMNI;
     }
 
@@ -102,7 +103,7 @@ public sealed interface View {
 
     record LivingView(OwnerView ownerView,
                       int healthMax, int currentHealth, int instanceID, int originalID, int priority, String name,
-                      Position position, SideID owner, SideID controller,
+                      PositionView position, SideID owner, SideID controller,
                       List<EffectInstanceView> effects, List<CounterType> counters,
                       List<TargetView> target, List<DurationView> influence,
                       int Xvariable, int Qvariable,
@@ -118,7 +119,9 @@ public sealed interface View {
                 visible ? check.original().cardID : -1,
                 visible ? check.getPriority() : -1,
                 visible ? check.getNameInstance() : "",
-                visible ? check.getInstancePosition() : Position.Pile(check.getInstancePosition().getBoardLocation(), CardRideState.NORMAL),
+                visible ? new PositionView(check.getInstancePosition())
+                    : new PositionView(Position.HIDDEN_INFO(check.getInstancePosition().getLane(),
+                    check.getInstancePosition().getFile(), check.getInstancePosition().getBoardLocation())),
                 visible ? check.getOriginalOwner() : SideID.OMNI,
                 visible ? check.getController() : SideID.OMNI,
                 visible ? check.getInstancedEffects().stream().map(EffectInstanceView::new).toList() : List.of(),
@@ -155,7 +158,7 @@ public sealed interface View {
                     boolean isDecisive, boolean isToken, CardAttribute attribute, CardModifier modifier,
                     boolean faceUp, boolean shrouded, boolean shroudedThisTurn,
                     boolean isExcavated, boolean isSearched, boolean isDestroyed, boolean occupiesZone,
-                    Position undisplacementPosition,
+                    PositionView undisplacementPosition,
                     int thisCardsRider) implements View {
         public CardView(CardInstance card, LivingView l, boolean visible) {
             this(l,
@@ -171,7 +174,7 @@ public sealed interface View {
                 visible && card.isSearched(),
                 visible && card.isDestroyed(),
                 visible && card.fieldOccupation(),
-                visible ? card.getUndisplacementPosition() : null,
+                visible ? new PositionView(card.getUndisplacementPosition()) : null,
                 visible ? card.getThisCardsRider() == null ? 0 : card.getThisCardsRider().getInstanceID() : 0
             );
         }
@@ -208,7 +211,7 @@ public sealed interface View {
                 check.getEffectID(),
                 check.getTypeInstance(),
                 check.toString(),
-                new EventInfoView(new EventInfo.None(), true),
+                new EventInfoView(EventInfo.none(), true),
                 check.getInstanceConditions().stream().map(ConditionView::new).toList(),
                 check.getInstanceCost().stream().map(EffectChangeView::new).toList(),
                 check.getInstanceEffectChanges().stream().map(EffectChangeView::new).toList()
@@ -249,19 +252,31 @@ public sealed interface View {
         }
     }
 
-    record DurationView(EffectChangeView change) implements View {
+    record DurationView(EffectChangeView change, int target) implements View {
         public DurationView(ContinuousInstance check) {
             this(
-                new EffectChangeView(check.effect())
+                new EffectChangeView(check.effect()),
+                check.info().target().map(LivingObject::getInstanceID).orElse(0)
             );
         }
     }
 
-    record TargetView(Position target, int id) implements View {
+    record TargetView(PositionView target, int id) implements View {
         public TargetView(TargetInstance view) {
             this(
-                view.getTarget(),
+                new PositionView(view.getTarget()),
                 view.getKnownTargetID()
+            );
+        }
+    }
+
+    record PositionView(int lane, int file, BoardLocation boardLocation, CardRideState rideState) implements View {
+        public PositionView(Position position) {
+            this(
+                position.getLane(),
+                position.getFile(),
+                position.getBoardLocation(),
+                position.getRideState()
             );
         }
     }

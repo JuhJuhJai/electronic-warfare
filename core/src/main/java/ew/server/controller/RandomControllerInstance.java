@@ -1,11 +1,11 @@
 package ew.server.controller;
 
+import ew.engine.resolver.view.FullGameStateView;
 import ew.playerData.Commander;
 import ew.server.WaitType;
 import ew.server.room.Room;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.random.RandomGenerator;
 
@@ -13,6 +13,7 @@ public class RandomControllerInstance implements Controller {
     final RandomGenerator random;
     final Commander commander;
     final Room room;
+    FullGameStateView currentView = null;
 
     final WaitType waitType = WaitType.None;
     int effectTime = 0; // Set by the match for the length the controller can take on one specific change
@@ -20,6 +21,10 @@ public class RandomControllerInstance implements Controller {
 
     public void setMaxEffectTime(int effectTime) { this.effectTime = effectTime; }
     public void setMaxPhaseTime(int phaseTime)   { this.phaseTime = phaseTime; }
+
+    public FullGameStateView getView() { return currentView; }
+    public void updateView(FullGameStateView view) { this.currentView = view; }
+
 
     /// Returns nothing on a RandomControllerInstance.
     public List<List<? extends Chooseable>> getPossibleChoices() { return List.of(); }

@@ -22,12 +22,11 @@ public final class PlayerRoom implements Room {
     final long roomID;
     final long seed;
     public final Engine engine;
-    /// Only set after the game concludes. Allows everything in the game to be viewed.
-    FullGameStateView finalView = null;
     final Log log = new Log();
     final MatchFormat format;
     boolean gameGoing = false;
     volatile List<GameResult> result = null;
+    FullGameStateView spectatorView = null;
 
     final Controller controller1;
     final Controller controller2;
@@ -59,7 +58,7 @@ public final class PlayerRoom implements Room {
 
         // After the game concludes and result is set
         gameGoing = false;
-        finalView = engine.getGameView(SideID.OMNI);
+        spectatorView = engine.getGameView(SideID.OMNI);
     }
     public boolean isGameGoing() { return gameGoing; }
     public long getRoomID() { return roomID; }
@@ -72,6 +71,8 @@ public final class PlayerRoom implements Room {
         if (controller2.getCommander().getPlayerID() == commanderID) return controller2;
         throw new IllegalArgumentException("No available controller in " + this + " has an ID of " + commanderID);
     }
+    public FullGameStateView getSpectatorView() { return spectatorView; }
+    public void updateSpectatorView(FullGameStateView newView) { this.spectatorView = newView; }
     public Engine getEngine() { return engine; }
     public List<Commander> getSpectators() { return spectators; }
     public Log getLog() { return log; }

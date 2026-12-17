@@ -101,7 +101,7 @@ public enum EffectChangeType {
     // --- 17 Move ---
     MoveForwards(17), MoveBackwards(17), MoveLeftOrRight(17), MoveLeft(17), MoveRight(17),
     MoveDeclaredDirection(17), MoveForwardsOrBackwards(17), MoveAnyDirection(17),
-    MoveAllForwards(17), MoveAllDeclared(17),
+    MoveAllForwards(17), MoveAllDeclaredDirection(17),
     // --- 18 Gain / lose material ---
     GainMaterial(18), LoseMaterial(18),
 
@@ -208,6 +208,8 @@ public enum EffectChangeType {
 
     // -(Card And Commander)-
     UnaffectedByFlameCounters(0),
+    UnaffectedByFrozenCounters(0),
+    UnaffectedByInfectionCounters(0),
     /// Refers only to being not usable to place other cards
     NotUsable(0),
     NotTargetable(0),

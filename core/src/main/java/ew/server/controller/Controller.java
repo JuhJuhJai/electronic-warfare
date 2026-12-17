@@ -1,5 +1,6 @@
 package ew.server.controller;
 
+import ew.engine.resolver.view.FullGameStateView;
 import ew.playerData.Commander;
 import ew.server.WaitType;
 import ew.server.room.Room;
@@ -13,7 +14,9 @@ public interface Controller {
     int getEffectTime();
     int getPhaseTime();
     WaitType getWaitType();
+    FullGameStateView getView();
 
+    void updateView(FullGameStateView view);
     void setMaxEffectTime(int effectTime);
     void setMaxPhaseTime(int phaseTime);
 

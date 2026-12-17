@@ -75,9 +75,9 @@ public enum CounterType {
     public static CounterType convertCounter(TargetType counterCheck) {
         return switch (counterCheck) {
             case WithFortificationCounters -> CounterType.Fortification;
-            case WithFrozenCounters -> CounterType.Frozen;
-            case WithFlameCounters -> CounterType.Flame;
-            case WithInfectionCounters -> CounterType.Infection;
+            case WithFrozenCounters, AffectedByFrozenCounters -> CounterType.Frozen;
+            case WithFlameCounters, AffectedByFlameCounters -> CounterType.Flame;
+            case WithInfectionCounters, AffectedByInfectionCounters -> CounterType.Infection;
             case WithEtherealCounters -> CounterType.Ethereal;
             case WithMomentumCounters -> CounterType.Momentum;
             case WithEnergyCounters -> CounterType.Energy;

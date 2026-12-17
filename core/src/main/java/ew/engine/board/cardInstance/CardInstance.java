@@ -108,8 +108,8 @@ public final class CardInstance implements LivingObject {
         this.ownerInstance = owner.getUser();
         this.user = owner.getSide();
         this.position = owner.getSide() == SideID.ONE ?
-            Position.Pile(BoardLocation.DECK_ONE, CardRideState.NORMAL)
-            : Position.Pile(BoardLocation.DECK_TWO, CardRideState.NORMAL);
+            Position.pile(BoardLocation.DECK_ONE, CardRideState.NORMAL)
+            : Position.pile(BoardLocation.DECK_TWO, CardRideState.NORMAL);
         this.undisplacementPosition = position;
         this.modifier = mod;
         this.cardInstanceId = this.cardPriority = nextCardIDs.getAndIncrement();

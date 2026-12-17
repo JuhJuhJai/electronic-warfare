@@ -16,6 +16,8 @@ public interface Room {
     long getSeed();
     Controller getController1();
     Controller getController2();
+    FullGameStateView getSpectatorView();
+    void updateSpectatorView(FullGameStateView newView);
     Engine getEngine();
     /// Returns whether GameResult is set.
     boolean isGameGoing();

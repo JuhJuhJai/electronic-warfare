@@ -91,7 +91,7 @@ public final class ZoneInstance implements LivingObject {
     public SideID getSide() { return side; }
     public List<CardInstance> getCards() { return cards; }
     public boolean isEmpty() { return cards.isEmpty(); }
-    /** Returns True if the zonePlacedOn is occupied, only checking cards on the zonePlacedOn for its "isOccupying" state. */
+    /** @return True if the zonePlacedOn is occupied, only checking cards on {@code this} for "isOccupying" state. */
     public boolean isOccupied() {
         for (CardInstance card : cards) {
             if (card.fieldOccupation()) return true;
@@ -101,6 +101,7 @@ public final class ZoneInstance implements LivingObject {
     public void addCard(CardInstance card) { cards.add(card); }
     public void removeCard(int cardID) { for (int i = 0; i < cards.size(); i++) if (cards.get(i).getInstanceID() == cardID) { cards.remove(i); break; }
         throw new IllegalStateException("Card ID to remove not found."); }
+    public void removeCard(CardInstance card) { removeCard(card.getInstanceID()); }
 
     public String getNameInstance()  { return this.type.toString(); }
     public int getHealthInstance()   { return 0; }

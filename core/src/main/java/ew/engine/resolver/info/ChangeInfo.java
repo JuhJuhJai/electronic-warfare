@@ -1,3 +1,4 @@
+
 package ew.engine.resolver.info;
 
 import ew.engine.board.LivingObject;
@@ -123,47 +124,136 @@ public sealed interface ChangeInfo {
 
     // --- Unspecified ---
     record FailedUse() implements ChangeInfo { }
+    static FailedUse FailedUse() {
+        return new FailedUse(); }
+
     record NotUsed() implements ChangeInfo { }
+    static NotUsed NotUsed() {
+        return new NotUsed(); }
+
     record None() implements ChangeInfo { }
+    static None None() {
+        return new None(); }
+
     record EndLastResolution(ChangeInfo additionalInfo) implements ChangeInfo { }
+    static EndLastResolution EndLastResolution(ChangeInfo additionalInfo) {
+        return new EndLastResolution(additionalInfo); }
 
     // For a description of what the choice means
     record YesNo() implements ChangeInfo { }
+    static YesNo YesNo() {
+        return new YesNo(); }
+
     record KeepPlacing() implements ChangeInfo { }
+    static KeepPlacing KeepPlacing() {
+        return new KeepPlacing(); }
 
     // For additional information.
     record AndInfo(List<ChangeInfo> info, ChangeInfo payload) implements ChangeInfo {
         public AndInfo(ChangeInfo info, ChangeInfo payload) { this(List.of(info), payload); } }
+    static AndInfo AndInfo(List<ChangeInfo> info, ChangeInfo payload) {
+        return new AndInfo(info, payload); }
+    static AndInfo AndInfo(ChangeInfo info, ChangeInfo payload) {
+        return new AndInfo(info, payload); }
+
     /// Include this in a counter removal change to signify that the EventInfo should be "Loss" rather than "Removed"
     record CounterLoss() implements ChangeInfo { }
+    static CounterLoss CounterLoss() {
+        return new CounterLoss(); }
+
     /// Include in a damage change to signify that it's not affected by fortification counters.
     record FortificationImmune() implements ChangeInfo { }
+    static FortificationImmune FortificationImmune() {
+        return new FortificationImmune(); }
+
     /// Include to signify that the change is from the system.
     record System(ChangeInfo change) implements ChangeInfo { }
+    static System System(ChangeInfo change) {
+        return new System(change); }
 
     // --- EffectChange ---
     record Strength(int strength) implements ChangeInfo { }
+    static Strength Strength(int strength) {
+        return new Strength(strength); }
+
     record Target(List<? extends LivingObject> targets) implements ChangeInfo {
         public Target(LivingObject target) { this(List.of(target)); }}
+    static Target Target(LivingObject target) {
+        return new Target(target); }
+    static Target Targets(List<? extends LivingObject> targets) {
+        return new Target(targets); }
+    static Target DualTarget(LivingObject target1, LivingObject target2) {
+        return new Target(List.of(target1, target2)); }
+
     record TargetEffect(TargetInstance target) implements ChangeInfo { }
+    static TargetEffect TargetEffect(TargetInstance target) {
+        return new TargetEffect(target); }
+
     record EffectReference(ImmutableEffectObject reference) implements ChangeInfo { }
+    static EffectReference EffectReference(ImmutableEffectObject e) { return new EffectReference(e); }
+
     record ContinuousReference(ContinuousInstance reference) implements ChangeInfo { }
+    static ContinuousReference ContinuousReference(ContinuousInstance e) {
+        return new ContinuousReference(e); }
+
     /// @param payload Other info used on targets.
     record OnTarget(Target target, ChangeInfo payload) implements ChangeInfo { }
+    static OnTarget OnTarget(LivingObject target, ChangeInfo payload) {
+        return new OnTarget(new Target(target), payload); }
+    static OnTarget OnTargets(List<? extends LivingObject> targets, ChangeInfo payload) {
+        return new OnTarget(new Target(targets), payload); }
+
     /// @param payload Any other info the continuous may use than their change targets.
     record ContinuousInfo(Optional<LivingObject> target, ChangeInfo payload) implements ChangeInfo { }
-    record StrengthInDirection(Strength strength, Direction direction) implements ChangeInfo { }
+    static ContinuousInfo ContinuousInfo(LivingObject target, ChangeInfo additional) {
+        return new ContinuousInfo(Optional.of(target), additional); }
+    static ContinuousInfo ContinuousInfo(ChangeInfo additional) {
+        return new ContinuousInfo(Optional.empty(), additional); }
+
+    record StrengthInDirection(int strength, Direction direction) implements ChangeInfo { }
+    static StrengthInDirection StrengthInDirection(int strength, Direction direction) {
+        return new StrengthInDirection(strength, direction);}
+
     record ReturnToHandInstead(CardInstance cardToReturn) implements ChangeInfo { }
+    static ReturnToHandInstead ReturnToHandInstead(CardInstance cardToReturnInstead) {
+        return new ReturnToHandInstead(cardToReturnInstead); }
+
     record Placement(CardInstance cardToPlace, ZoneInstance zonePlacedOn, int baseMaterial, int actualMaterial,
                      int materialIncrease, List<? extends LivingObject> usedCards) implements ChangeInfo { }
+    static Placement Placement(CardInstance cardToBePlaced, ZoneInstance placeOn, int baseMaterial, int actualMaterial,
+                               int materialIncrease, List<? extends LivingObject> usedCards) {
+        return new Placement(cardToBePlaced, placeOn, baseMaterial, actualMaterial, materialIncrease, usedCards); }
+
     record Name(String name) implements ChangeInfo { }
+    static Name Name(String name) {
+        return new Name(name); }
+
     record Position(ew.engine.board.Position position) implements ChangeInfo { }
+    static Position Position(ew.engine.board.Position position) {
+        return new Position(position); }
 
     // --- Declarations ---
     record DeclaredAttribute(List<CardAttribute> attributes) implements ChangeInfo { }
+    static DeclaredAttribute DeclaredAttribute(List<CardAttribute> attributes) {
+        return new DeclaredAttribute(attributes); }
+
     record DeclaredDirection(List<Direction> directions) implements ChangeInfo { }
+    static DeclaredDirection DeclaredDirection(List<Direction> directions) {
+        return new DeclaredDirection(directions); }
+
     record DeclaredZones(List<ZoneInstance> zones) implements ChangeInfo { }
+    static DeclaredZones DeclaredZones(List<ZoneInstance> zones) {
+        return new DeclaredZones(zones); }
+
     record DeclaredPile(List<Pile> piles) implements ChangeInfo { }
+    static DeclaredPile DeclaredPile(List<Pile> piles) {
+        return new DeclaredPile(piles); }
+
     record DeclaredName(List<String> names) implements ChangeInfo { }
+    static DeclaredName DeclaredName(List<String> names) {
+        return new DeclaredName(names); }
+
     record DeclaredNum(List<Integer> nums) implements ChangeInfo { }
+    static DeclaredNum DeclaredNum(List<Integer> nums) {
+        return new DeclaredNum(nums); }
 }

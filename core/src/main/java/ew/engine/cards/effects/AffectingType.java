@@ -39,7 +39,7 @@ public enum AffectingType {
         Search, Excavate
     )),
     CardOrCommander(Arrays.asList(
-        UnaffectedByFlameCounters,
+        UnaffectedByFlameCounters, UnaffectedByFrozenCounters, UnaffectedByInfectionCounters,
         NotUsable,
         NotTargetable,
         NotDamageable,

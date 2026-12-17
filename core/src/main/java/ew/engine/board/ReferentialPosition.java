@@ -6,7 +6,7 @@ import ew.engine.board.cardInstance.CardRideState;
 /// {@code equals()} Overrode to only be true for Position referenced by the position of the reference.
 public class ReferentialPosition extends Position {
     public LivingObject reference;
-    private SideID originalSide;
+    private final SideID originalSide;
     /// From the perspective of SideID.ONE
     public int forwards;
     /// From the perspective of SideID.ONE
@@ -20,13 +20,12 @@ public class ReferentialPosition extends Position {
 
     private ReferentialPosition(LivingObject from, Position to) {
         super(to.getRideState(), to.getBoardLocation());
-        if (from.getInstancePosition().getBoardLocation() != BoardLocation.FIELD)
-            throw new IllegalArgumentException("Position of From for ReferentialPosition not on field.");
         if (switch (to.getBoardLocation()) {
             case FIELD, COMMANDER_ONE, COMMANDER_TWO -> true;
             default -> false; })
             throw new IllegalArgumentException("Position of To for ReferentialPosition not on the field.");
         this.reference = from;
+        this.originalSide = from.getUser();
         this.toRideState = to.getRideState();
         this.forwards = to.getLane() - from.getInstancePosition().getLane();
         this.right = to.getFile() - from.getInstancePosition().getFile();
@@ -43,5 +42,13 @@ public class ReferentialPosition extends Position {
     public boolean equals(Object o) {
         if (!(o instanceof Position other)) return false;
         return other.equals(getReferencePosition());
+    }
+
+    @Override
+    public boolean equalsWithoutRideState(Position other) {
+        final Position ref = getReferencePosition();
+        return other.getBoardLocation() == ref.getBoardLocation()
+            && other.getLane() == ref.getLane()
+            && other.getFile() == ref.getFile();
     }
 }

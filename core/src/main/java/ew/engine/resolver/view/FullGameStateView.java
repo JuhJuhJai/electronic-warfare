@@ -51,12 +51,13 @@ public class FullGameStateView {
             }
             case NEUTRAL -> {
                 visibleCommanders = state.getCommanders().stream().map(c ->
-                    makeView(c, v, c.getCommanderOneVis() || c.getCommanderTwoVis(), e, d)).toList();
+                    makeView(c, v, c.getCommanderOneVis() && c.getCommanderTwoVis(), e, d)).toList();
                 visibleZones = state.getZones().stream().map(c ->
-                    makeView(c, v, c.getCommanderOneVis() || c.getCommanderTwoVis(), e, d)).toList();
+                    makeView(c, v, c.getCommanderOneVis() && c.getCommanderTwoVis(), e, d)).toList();
                 visibleCards = state.getCards().stream().map(c ->
-                    makeView(c, v, c.getCommanderOneVis() || c.getCommanderTwoVis(), e, d)).toList();
+                    makeView(c, v, c.getCommanderOneVis() && c.getCommanderTwoVis(), e, d)).toList();
             }
+            // Java complains that they might not be initialized. Even though the switch covers every SideID case.
             default -> {
                 visibleCommanders = List.of();
                 visibleZones = List.of();

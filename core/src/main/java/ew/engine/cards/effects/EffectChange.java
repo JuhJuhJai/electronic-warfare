@@ -47,7 +47,7 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
         }
         else builder.append(" on the GameState");
-        if (duration.getTicksOn().get(0).getType() != ConditionType.ALWAYS_MET) { // Then it has a duration
+        if (duration.getTicksOn().getFirst().getType() != ConditionType.ALWAYS_MET) { // Then it has a duration
             builder.append(" for ").append(duration);
         }
         return builder.toString();
@@ -88,18 +88,25 @@ public class EffectChange implements hasOriginal, isOriginal {
         this.duration = duration;
     }
 
-    public static EffectChange system(EffectChangeType type, EffectDuration duration, int strength) {
+    public static EffectChange system(EffectChangeType type, VariableGameNum strength, EffectDuration duration) {
+        return new EffectChange(type, duration, strength);
+    }
+
+    public static EffectChange system(EffectChangeType type, int strength, EffectDuration duration) {
         return new EffectChange(type, duration, VariableGameNum.Num(strength));
     }
 
+    /// Sets duration to instant
     public static EffectChange system(EffectChangeType type, int strength) {
         return new EffectChange(type, EffectDuration.INSTANT(), VariableGameNum.Num(strength));
     }
 
+    /// Sets strength to one
     public static EffectChange system(EffectChangeType type, EffectDuration duration) {
         return new EffectChange(type, duration, VariableGameNum.ONE());
     }
 
+    /// Sets duration to instant and strength to one
     public static EffectChange system(EffectChangeType type) {
         return new EffectChange(type, EffectDuration.INSTANT(), VariableGameNum.ONE());
     }
@@ -465,7 +472,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case MoveAllDeclared -> {
+            case MoveAllDeclaredDirection -> {
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
                     Condition.of(ConditionType.MinThings, Stream.concat(targets.stream(),

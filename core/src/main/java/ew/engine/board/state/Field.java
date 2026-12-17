@@ -27,7 +27,7 @@ public final class Field {
         for (int lane = 1; lane <= 5; lane++) {
             for (int file = 1; file <= 5; file++) {
                 zoneInstances[lane][file] = new ZoneInstance(
-                        Position.Field(lane, file, CardRideState.NORMAL),
+                        Position.field(lane, file, CardRideState.NORMAL),
                         typeFor(lane, file),
                         sideFor(file),
                         nextLivingIDs.getAndIncrement());
@@ -65,13 +65,14 @@ public final class Field {
         return null;
     }
 
-    /** Returns every zonePlacedOn on the field */
+    /** Returns every zone on the field */
     public List<ZoneInstance> getZones() { return Arrays.stream(zoneInstances).flatMap(Arrays::stream).toList(); }
-    /** Returns the zonePlacedOn of a given position */
-    public ZoneInstance getZoneAt(Position p) { return zoneInstances[p.getLane()][p.getFile()]; }
-    /** Returns the zonePlacedOn from a given lane and file */
+    /** Returns the zone of a given position */
+    public ZoneInstance getZoneAt(Position p) { if (p.isOffField()) throw new IllegalArgumentException("Cannot get zone for off field position (" + p + ")");
+        return zoneInstances[p.getLane()][p.getFile()]; }
+    /** Returns the zone from a given lane and file */
     public ZoneInstance getZoneAt(int lane, int file) { return zoneInstances[lane][file]; }
-    /** Returns the zonePlacedOn that matches with the given ID. */
+    /** Returns the zone that matches with the given ID. */
     public ZoneInstance getZone(int instanceID) {
         for (ZoneInstance[] file : zoneInstances) {
             for (ZoneInstance zone : file) {
@@ -174,7 +175,7 @@ public final class Field {
     }
 
     /** Returns a List of every attack zonePlacedOn on a player's side */
-    public List<ZoneInstance> playerAttackZones(SideID player) {
+    public List<ZoneInstance> getPlayerAttackZones(SideID player) {
         List<ZoneInstance> out = new ArrayList<ZoneInstance>(6);
         if (player == SideID.ONE) {
             for (int file = 1; file <= 2; file++) {
@@ -194,7 +195,7 @@ public final class Field {
     }
 
     /** Returns a list of every production zonePlacedOn on a player's side */
-    public List<ZoneInstance> playerProductionZones(SideID player) {
+    public List<ZoneInstance> getPlayerProductionZones(SideID player) {
         List<ZoneInstance> out = new ArrayList<ZoneInstance>(6);
         if (player == SideID.ONE) {
             for (int file = 1; file <= 2; file++) {
@@ -215,27 +216,12 @@ public final class Field {
 
     /** Returns a list of every Open Field Zone */
     public List<ZoneInstance> openFieldZone() {
-        return new ArrayList<ZoneInstance>(List.of(zoneInstances[2][3], zoneInstances[3][3], zoneInstances[4][3]));
+        return List.of(zoneInstances[2][3], zoneInstances[3][3], zoneInstances[4][3]);
     }
 
-    /**
-     * One step in a direction, from {@code viewer}'s perspective. Returns null if the step
-     * would leave the board.
-     *
-     * <p>Convention used: for player ONE, FORWARD increases file and
-     * RIGHT increases lane; player TWO is mirrored on both axes.
-     */
-    public static Position step(SideID viewer, Position from, Direction dir) {
-        boolean one = viewer == SideID.ONE;
-        int dLane = 0, dFile = 0;
-        switch (dir) {
-            case FORWARD  -> dFile = one ? +1 : -1;
-            case BACKWARD -> dFile = one ? -1 : +1;
-            case LEFT     -> dLane = one ? -1 : +1;
-            case RIGHT    -> dLane = one ? +1 : -1;
-        }
-        int lane = from.getLane() + dLane;
-        int file = from.getFile() + dFile;
-        return Position.resolveFieldPosition(lane, file, CardRideState.NORMAL);
+    public ZoneInstance stepZone(SideID viewer, Position from, Direction dir, int strength) {
+        Position attempted = Position.step(viewer, from, dir, strength);
+        if (attempted.isOffField()) return null;
+        return getZoneAt(attempted);
     }
 }

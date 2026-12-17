@@ -1,8 +1,10 @@
 package ew.engine.board;
 
+import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.cardInstance.CardRideState;
-import ew.engine.board.state.Field;
+import ew.engine.board.effectInstance.Direction;
 
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -11,7 +13,7 @@ import java.util.Objects;
  * <p>{@code lane} is the vertical column (1..5). {@code file} is the horizontal row (1..5),
  * stored in a fixed orientation: files 1-2 are player ONE's side, file 3 is the neutral
  * middle, files 4-5 are player TWO's side. "Forward", "left", etc. are perspective-relative
- * and resolved per commander via {@link Field#step}.
+ * and resolved per commander via {@link Position#step}.
  */
 public class Position {
     private final BoardLocation location;
@@ -23,13 +25,15 @@ public class Position {
     public int getFile() { return file; }
     public BoardLocation getBoardLocation() { return location; }
     public CardRideState getRideState() { return fieldState; }
+    public boolean isOffField() { return Arrays.stream(Direction.values())
+        .anyMatch(s -> s.illegalCase.test(this.lane, this.file)); }
     /// <p>Creates a referential position from {@code from} to {@code this}. <p>{@code this} must be on the field.
     public ReferentialPosition toReference(LivingObject from) { return ReferentialPosition.of(from, this); }
 
     public String toString() { return "Location: " + location + ", " + fieldState + " (" + lane + ", " + file + ")"; }
 
     public int hashCode() {
-        return Objects.hash(location, fieldState, lane, file);
+        return Objects.hash(location, lane, file);
     }
 
     public boolean equals(Object o) {
@@ -44,25 +48,40 @@ public class Position {
         };
     }
 
+    /// The same as {@code equals}, but doesn't check for the RideState matching.
+    public boolean equalsWithoutRideState(Position other) {
+        return other.getBoardLocation() == location
+            && other.getLane() == lane
+            && other.getFile() == file;
+    }
+
     /**
-     * Returns true if the check position is orthogonally adjacent to this position
-     * or the check position is on the same zonePlacedOn as this position, but has a different FieldState.
+     * Returns true if the other position is orthogonally adjacent to this position
+     * or the other position is on the same zonePlacedOn as this position, but has a different FieldState.
      */
-    public boolean isAdjacent(Position check) {
+    public boolean isAdjacent(Position other) {
         return this.location == BoardLocation.FIELD
             && (
                 // The position is adjacent
-                (((this.lane == check.getLane() - 1) || (this.lane == check.getLane() + 1))
-                    && ((this.file == check.getFile() - 1) || (this.file == check.getFile() + 1)))
+                (((this.lane == other.getLane() - 1) || (this.lane == other.getLane() + 1))
+                    && ((this.file == other.getFile() - 1) || (this.file == other.getFile() + 1)))
                     // The position is on the same zonePlacedOn, but with a different RideState
-                || (this.lane == check.getLane()
-                    && this.file == check.getFile()
-                    && check.getRideState() != CardRideState.NORMAL
-                    && this.fieldState != check.getRideState())
+                || (this.lane == other.getLane()
+                    && this.file == other.getFile()
+                    && other.getRideState() != CardRideState.NORMAL
+                    && this.fieldState != other.getRideState())
         );
     }
 
-    private Position(int lane, int file, CardRideState rideState, BoardLocation location) {
+    /// Returns the distance between {@code this} and {@code other}.
+    /// @throws IllegalArgumentException If {@code this} or {@code other} aren't on the field.
+    public double getDistance(Position other) {
+        if (this.isOffField() || other.isOffField())
+            throw new IllegalArgumentException("Cannot compare the distance of a Position(s) not on the field:\n  (" + this + ", " + other + ")");
+        return Math.hypot((this.lane + other.lane), (this.file + other.file));
+    }
+
+    protected Position(int lane, int file, CardRideState rideState, BoardLocation location) {
         this.lane = lane;
         this.file = file;
         this.fieldState = rideState;
@@ -89,58 +108,83 @@ public class Position {
         return new Position(CardRideState.NORMAL, BoardLocation.COMMANDER_TWO);
     }
 
+    /// Both players still know where a card is, even without its identity (The board is visible). This is the most hidden it can be, just without the rideState.
+    public static Position HIDDEN_INFO(int lane, int file, BoardLocation location) { return new Position(lane, file, CardRideState.NORMAL, location); }
+
     /** Use for on field positions. Lanes and Files that are out of bounds are set to the proper FieldState. */
-    public static Position Field(int lane, int file, CardRideState cardRideState) {
+    public static Position field(int lane, int file, CardRideState cardRideState) {
         return resolveFieldPosition(lane, file, cardRideState);
     }
 
     /** Use for off field positions. */
-    public static Position Pile(BoardLocation location, CardRideState state) {
+    public static Position pile(BoardLocation location, CardRideState state) {
         return new Position(state, location);
     }
 
-    public static Position FieldChange(Position position, CardRideState newRideState) {
-        return new Position(position.lane, position.file, newRideState, position.location);
+    /// @return {@code position} with it's lane and file clamped between 1 and 5, inclusive.
+    public static Position clampFieldPosition(Position position) {
+        if (!position.getBoardLocation().isField())
+            throw new IllegalArgumentException("Cannot resolve clamp position of non-field position " + position);
+        int lane = Math.clamp(position.lane, 1, 5);
+        int file = Math.clamp(position.file, 1, 5);
+        return resolveFieldPosition(lane, file, position.getRideState());
     }
 
+    /// <p> Returns the position {@code strength} zones in the {@code direction} from the {@code position} the perspective of the {@code viewer}.
+    /// <p> Follows {@link Position#resolveFieldPosition(int, int, CardRideState)} which sets position to a commander's side, if the step is off the field.
+    public static Position step(SideID viewer, Position from, Direction dir, int strength) {
+        if (!from.getBoardLocation().isField())
+            throw new IllegalArgumentException("Cannot resolve field position of non-field card " + from);
+        if (viewer == SideID.TWO) strength *= -1;
+        int dLane = 0, dFile = 0;
+        switch (dir) {
+            case FORWARD  -> dFile = strength;
+            case BACKWARD -> dFile = -strength;
+            case RIGHT    -> dLane = strength;
+            case LEFT     -> dLane = -strength;
+        }
+        int lane = from.getLane() + dLane;
+        int file = from.getFile() + dFile;
+        return Position.resolveFieldPosition(lane, file, from.getRideState());
+    }
+
+
+    /// @return The position from the attempted position. {@code tryPos} can have any lane and file value.
     public static Position resolveFieldPosition(Position tryPos) {
         return resolveFieldPosition(tryPos.lane, tryPos.file, tryPos.getRideState());
     }
 
+    /// @return The attempted position, changing it to a commander's side (or the board) if the lane / file is not between 1 and 5, inclusive.
     public static Position resolveFieldPosition(int tryLane, int tryFile, CardRideState cardRideState) {
         final int lane;
         final int file;
         final CardRideState fieldState;
         final BoardLocation location;
-        if (tryLane < 1) {
+        if (Direction.LEFT.illegalCase.test(tryLane, tryFile)) {
             lane = 0;
             file = 0;
             fieldState = CardRideState.NORMAL;
             if (tryFile < 3) location = BoardLocation.COMMANDER_ONE;
             else if (tryFile > 3) location = BoardLocation.COMMANDER_TWO;
             else location = BoardLocation.BOARD;
-        }
-        else if (tryLane > 5) {
+        } else if (Direction.RIGHT.illegalCase.test(tryLane, tryFile)) {
             lane = 0;
             file = 0;
             fieldState = CardRideState.NORMAL;
             if (tryFile < 3) location = BoardLocation.COMMANDER_ONE;
             else if (tryFile > 3) location = BoardLocation.COMMANDER_TWO;
             else location = BoardLocation.BOARD;
-        }
-        else if (tryFile < 1) {
+        } else if (Direction.BACKWARD.illegalCase.test(tryFile, tryFile)) {
             lane = 0;
             file = 0;
             fieldState = CardRideState.NORMAL;
             location = BoardLocation.COMMANDER_ONE;
-        }
-        else if (tryFile > 5) {
+        } else if (Direction.FORWARD.illegalCase.test(tryFile, tryFile)) {
             lane = 0;
             file = 0;
             fieldState = CardRideState.NORMAL;
             location = BoardLocation.COMMANDER_TWO;
-        }
-        else {
+        } else {
             lane = tryLane;
             file = tryFile;
             location = BoardLocation.FIELD;

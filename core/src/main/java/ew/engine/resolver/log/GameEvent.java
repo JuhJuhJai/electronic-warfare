@@ -7,7 +7,6 @@ import ew.engine.board.state.GameState;
 import ew.engine.board.state.MainTimingPoint;
 import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
-import ew.engine.resolver.info.Info;
 
 import java.util.List;
 
@@ -43,7 +42,7 @@ public class GameEvent {
 
     /// Variant for EffectInstance that set the change to nul and adds {@code of} to info.
     public static GameEvent ofEffect(GameState timingCheck, EffectInstance of, EventInfo info, boolean player1Vis, boolean player2Vis) {
-        return new GameEvent(timingCheck, null, Info.andInfo(Info.effectReference(of), info), player1Vis, player2Vis);
+        return new GameEvent(timingCheck, null, EventInfo.andInfo(EventInfo.effectReference(of), info), player1Vis, player2Vis);
     }
 
     /// Sets player1Vis and player2Vis to true.
@@ -53,20 +52,20 @@ public class GameEvent {
 
     /// Sets player1Vis and player2Vis to false, and adds {@code EventInfo.ContinuousActive} to eventInfo.
     public static GameEvent continuous(GameState timingCheck, ImmutableEffectChangeObject continuous, ChangeInfo continuousInfo) {
-        return new GameEvent(timingCheck, continuous, new EventInfo.continuousActive(
-            Info.onTarget(continuousInfo.as(LivingObject.class).orElse(null),
-                Info.strength(continuousInfo.strengthOr0()))),
+        return new GameEvent(timingCheck, continuous, EventInfo.continuousActive(
+            EventInfo.onTarget(continuousInfo.as(LivingObject.class).orElse(null),
+                EventInfo.strength(continuousInfo.strengthOr0()))),
             false, false);
     }
 
     /// Sets the info to {@code EventInfo.FailedUse()}
     public static GameEvent failed(GameState timingCheck, ImmutableEffectChangeObject failedEffect) {
-        return new GameEvent(timingCheck, failedEffect, Info.failedUse(),
+        return new GameEvent(timingCheck, failedEffect, EventInfo.failedUse(),
             failedEffect.getUser().getCommanderOneVis(), failedEffect.getUser().getCommanderTwoVis());
     }
 
     public static GameEvent startOfResolution(GameState timingCheck) {
-        return new GameEvent(timingCheck, null, new EventInfo.StartOfResolution(), true, true);
+        return new GameEvent(timingCheck, null, EventInfo.startOfResolution(), true, true);
     }
 
     // If the owner of the effectChangeInstance is null, then the gamestate did the change.
