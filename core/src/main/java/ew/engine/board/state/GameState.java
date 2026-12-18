@@ -197,6 +197,8 @@ public final class GameState {
             .toList();
     }
 
+    public EffectChangeInstance getEffectChange(int id) { return getEffectChanges(e -> e.getEffectID() == id).getFirst(); }
+
     public List<EffectChangeInstance> getEffectChanges() {
         return getEffectChanges(e -> true);
     }

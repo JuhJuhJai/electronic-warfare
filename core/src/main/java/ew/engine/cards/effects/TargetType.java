@@ -39,6 +39,8 @@ public enum TargetType {
 
     TargetingZonesInDeclaredLane, // Basically exclusively for Wind Magician
 
+    /// For continuous. Gets the card from the effect that chose the "Added By" for an EffectChangeInstance.
+    ReplacementUser,
     // Declared types also are used when a Declaration is made beforehand.
     /// Checks the original name declared, other declarations are instanced
     DeclaredName,

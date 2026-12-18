@@ -207,7 +207,7 @@ public sealed interface ChangeInfo {
     /// @param payload Any other info the continuous may use than their change targets.
     record ContinuousInfo(Optional<LivingObject> target, ChangeInfo payload) implements ChangeInfo { }
     static ContinuousInfo ContinuousInfo(LivingObject target, ChangeInfo additional) {
-        return new ContinuousInfo(Optional.of(target), additional); }
+        return new ContinuousInfo(Optional.ofNullable(target), additional); }
     static ContinuousInfo ContinuousInfo(ChangeInfo additional) {
         return new ContinuousInfo(Optional.empty(), additional); }
 

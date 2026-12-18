@@ -51,7 +51,7 @@ public enum SimultType {
     ChangeAttribute(38),
     Negate(39),
     ;
-    private final int index;
+    public final int index;
     SimultType(int num) {
         index = num;
     }

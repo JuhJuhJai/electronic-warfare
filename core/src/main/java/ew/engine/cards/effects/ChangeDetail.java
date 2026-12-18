@@ -1,6 +1,7 @@
 package ew.engine.cards.effects;
 
 import ew.engine.board.effectInstance.CounterType;
+import ew.engine.board.state.Phase;
 
 /**
  * The extra information an {@link EffectChangeType} carries when its name alone repeats a pattern
@@ -16,11 +17,12 @@ public sealed interface ChangeDetail {
     static None None() {
         return new None(); }
 
-    /// Adds this counter to one target.
+    /// @param counter Added to one target.
     record AddCounters(CounterType counter) implements ChangeDetail { }
     static AddCounters AddCounters(CounterType counter) {
         return new AddCounters(counter); }
 
+    /// @param counter Added to every target.
     record AddAllCounters(CounterType counter) implements ChangeDetail { }
     static AddAllCounters AddAllCounters(CounterType counter) {
         return new AddAllCounters(counter); }
@@ -40,4 +42,24 @@ public sealed interface ChangeDetail {
     record PlaceUsing(TargetType costCheck) implements ChangeDetail { }
     static PlaceUsing PlaceUsing(TargetType costCheck) {
         return new PlaceUsing(costCheck); }
+
+    /// @param phase The referenced phase to add.
+    record AddPhase(Phase phase) implements ChangeDetail { }
+    static AddPhase AddPhase(Phase phase) {
+        return new AddPhase(phase); }
+
+    /// @param phase The referenced phase to skip.
+    record SkipPhase(Phase phase) implements ChangeDetail { }
+    static SkipPhase SkipPhase(Phase phase) {
+        return new SkipPhase(phase); }
+
+    /// @param phase The referenced phase to remove.
+    record RemovePhase(Phase phase) implements ChangeDetail { }
+    static RemovePhase RemovePhase(Phase phase) {
+        return new RemovePhase(phase); }
+
+    /// @param instead Used in continuous to replace an effect.
+    record EffectInstead(EffectChange instead) implements ChangeDetail { }
+    static EffectInstead EffectInstead(EffectChange instead) {
+        return new EffectInstead(instead); }
 }

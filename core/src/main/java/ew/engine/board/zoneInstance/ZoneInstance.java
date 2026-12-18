@@ -49,6 +49,7 @@ public final class ZoneInstance implements LivingObject {
     final int instanceID;
     final int priority;
     SideID user;
+    SideID controller;
     boolean isNegated = false;
     boolean commanderOneVis = false;
     boolean commanderTwoVis = false;
@@ -109,7 +110,7 @@ public final class ZoneInstance implements LivingObject {
     public SideID getOriginalOwner() { return SideID.NEUTRAL; }
     public SideID getOwnerInstance() { return SideID.NEUTRAL; }
     /** No one can control a zonePlacedOn. */
-    public SideID getController()       { return SideID.NEUTRAL; }
+    public SideID getController()       { return controller; }
     /** If a commander controls every card on a zonePlacedOn, they use the zonePlacedOn. If a zonePlacedOn is empty, it is neutral. */
     public SideID getUser()             { return user; }
     public CardAttribute getInstanceAttribute() { return CardAttribute.none; }
@@ -124,7 +125,7 @@ public final class ZoneInstance implements LivingObject {
     public List<Pile> getDeclaredPiles()        { return declaredPile; }
     public List<Direction> getDeclaredDirections() { return declaredDirection; }
     public List<Integer> getDeclaredChoices()      { return declaredChoice; }
-    public List<CounterType> getCounters() { return new ArrayList<CounterType>(); }
+    public List<CounterType> getCounters() { return List.of(); }
     public int getInstanceID()          { return instanceID; }
     public List<TargetInstance> getTarget() { return target; }
     public List<TargetInstance> getDeclaredTarget() { return declaredTargets; }
@@ -157,7 +158,7 @@ public final class ZoneInstance implements LivingObject {
     public void removeCounter(CounterType counter, int amount) { throw new ClassCastException("Attempted to remove counter from " + this); }
     public void setPriority(int priority) { throw new ClassCastException("Attempted to set the priority of " + this); }
     public void setPosition(Position newPosition) { throw new ClassCastException("Attempted to set the position of " + this); }
-    public void setController(SideID newController) { throw new ClassCastException("Attempted to set the user of " + this); } // remember to set this using the equation above in MATCH, after every gamestate change
+    public void setController(SideID newController) { this.controller = newController; }
     public void setUser(SideID newUser)     { this.user = newUser; }
     public void setX(int x)                 { Xvariable = x; }
     public void setQ(int q)                 { Qvariable = q; }
@@ -173,7 +174,7 @@ public final class ZoneInstance implements LivingObject {
     public void setUndisplacementPosition(Position pos) { throw new ClassCastException("Attempted to set the undisplacement position of " + this); }
 
     public void setNegated(boolean negated)         { this.isNegated = negated; }
-    public void setZoneOccupation(boolean occupies) { throw new ClassCastException("Attempted to set the zonePlacedOn occupation of " + this); }
+    public void setZoneOccupation(boolean occupies) { throw new ClassCastException("Attempted to set the zone occupation of " + this); }
     public void setExcavated(boolean excavated)     { throw new ClassCastException("Attempted to set the excavated state of " + this); }
     public void setSearched(boolean searched)       { throw new ClassCastException("Attempted to set the searched state of " + this); }
     public void setDestroyedState(boolean destroyed) { throw new ClassCastException("Attempted to set the destroyed state of " + this); }

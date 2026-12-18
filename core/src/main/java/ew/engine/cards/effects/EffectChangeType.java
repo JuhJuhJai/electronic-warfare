@@ -1,7 +1,7 @@
 
 package ew.engine.cards.effects;
 
-import ew.engine.board.effectInstance.CounterType;
+import ew.engine.board.state.Phase;
 
 import java.util.Arrays;
 import java.util.List;
@@ -82,7 +82,7 @@ public enum EffectChangeType {
     PlaceImitationToken(9, PlaceToken("ImitationToken")), PlaceLabSubject00Token(9, PlaceToken("LabSubject00Token")),
     PlaceSoulToken(9, PlaceToken("SoulToken")), PlaceOpenMindToken(9, PlaceToken("OpenMindToken")),
     PlacePureEnergyToken(9, PlaceToken("PureEnergyToken")), PlaceTravestyToken(9, PlaceToken("TravestyToken")),
-    PlaceTargetNameToken(9, PlaceToken("TargetNameToken")), // Not a real card name, the token depends on the target.
+    PlaceTargetNameToken(9), // Doesn't reference as the token is based off of the target.
 
     PlaceUsingHand(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersCardsInHand)),
     PlaceUsingYourCardsOnField(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersFieldCards)),
@@ -208,12 +208,16 @@ public enum EffectChangeType {
     Unreveal(28),
     // --- 29 Shroud ---
     Shroud(29), ShroudAll(29),
-    // --- 30 Add Phase ---
-    AddDrawPhase(30), AddBuildPhase(30), AddCombatPhase(30), AddAftermathPhase(30),
+    // --- 30 Add Phase --- (Phases are added after the current phase, needs a duration)
+    AddDrawPhase(30, AddPhase(Phase.DRAW)), AddBuildPhase(30, AddPhase(Phase.BUILD)),
+    AddCombatPhase(30, AddPhase(Phase.COMBAT)), AddAftermathPhase(30, AddPhase(Phase.AFTERMATH)),
     // --- 31 Skip Phase ---
-    SkipDrawPhase(31), SkipBuildPhase(31), SkipCombatPhase(31), SkipAftermathPhase(31), SkipCurrentPhase(31),
+    SkipDrawPhase(31, AddPhase(Phase.DRAW)), SkipBuildPhase(31, AddPhase(Phase.BUILD)),
+    SkipCombatPhase(31, AddPhase(Phase.COMBAT)), SkipAftermathPhase(31, AddPhase(Phase.AFTERMATH)), SkipCurrentPhase(31),
     // --- 32 Remove Phase ---
-    RemoveDrawPhase(32), RemoveBuildPhase(32), RemoveCombatPhase(32), RemoveAftermathPhase(32), RemoveCurrentPhase(32),
+    RemoveDrawPhase(32, AddPhase(Phase.DRAW)), RemoveBuildPhase(32, AddPhase(Phase.BUILD)),
+    RemoveCombatPhase(32, AddPhase(Phase.COMBAT)), RemoveAftermathPhase(32, AddPhase(Phase.AFTERMATH)), RemoveCurrentPhase(32),
+
     // --- 33 Put ---
     PutOnTopOfDeck(33), PutOnBottomOfDeck(33),
     // --- 34 Change Owner ---
@@ -238,9 +242,10 @@ public enum EffectChangeType {
 
     // --- Continuous effects ---
     // Simult num represents which Type the continuous affects:
-    // (0 state)
-    // Only the phase is altered. Those are in the simultaneous resolution order.
 
+    // -(State)-
+    // (Phase change effects in simult list above)
+    GainTriggerOpportunity(0),
 
     // -(CommanderInstance)-
     Production(0),
@@ -289,8 +294,8 @@ public enum EffectChangeType {
     IncreaseAttackDamage(0),
     EditOpenMindTokenToBeForAnyToken(0),
     ExcavateMore(11),
-    YouWouldNegateACardAddThisCardToHand(8),
-    CardYouControlWouldBeNegatedDestroyThisCard(24),
+    YouWouldNegateACardAddThisCardToHand(8, ChangeDetail.EffectInstead(EffectChange.of(EffectChangeType.AddToHand, TargetType.ReplacementUser, 1))),
+    CardYouControlWouldBeNegatedDestroyThisCard(24, ChangeDetail.EffectInstead(EffectChange.of(EffectChangeType.Destroy, TargetType.ReplacementUser, 1))),
 
     // -(Variable Game Num)-
     // "Variable Game Num" refers to continuous that are checked for by variable game num as they resolve,

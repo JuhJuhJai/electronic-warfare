@@ -24,7 +24,8 @@ public enum AffectingType {
     State(GameState.class, Arrays.asList(
         AddDrawPhase, AddBuildPhase, AddCombatPhase, AddAftermathPhase,
         SkipDrawPhase, SkipBuildPhase, SkipCombatPhase, SkipAftermathPhase, SkipCurrentPhase,
-        RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase, RemoveCurrentPhase
+        RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase, RemoveCurrentPhase,
+        GainTriggerOpportunity
     )),
     Commander(CommanderInstance.class, Arrays.asList(
         Production,

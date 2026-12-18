@@ -69,7 +69,7 @@ public enum CardDefinition {
                 health = CommanderInstance.STARTING_HEALTH;
                 isToken = false;
                 isDecisive = false;
-                placeCost = null;
+                placeCost = Effect.EMPTY(EffectType.PlaceCost);;
 
                 /*
                  * A commander's Opportunity to Play are Effect they have.
@@ -135,7 +135,7 @@ public enum CardDefinition {
                 health = 0;
                 isToken = false;
                 isDecisive = false;
-                placeCost = null;
+                placeCost = Effect.EMPTY(EffectType.PlaceCost);
                 effects = new ArrayList<>(0); // Zones will usually not have any Effect
             }
 
@@ -1069,7 +1069,8 @@ public enum CardDefinition {
 
     public static int nameToInteger(String name) {
         for (int i = 0; i < values().length; i++) {
-            if (values()[i].name.equals(name)) return i;
+            if (values()[i].name.equals(name)
+            || values()[i].name().equals(name)) return i;
         }
         throw new IllegalArgumentException("Invalid card name (" + name + ") for integerToName");
     }

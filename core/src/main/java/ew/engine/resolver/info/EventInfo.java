@@ -129,9 +129,9 @@ public sealed interface EventInfo {
     static shuffleHand shuffleHand(CommanderInstance target, List<CardInstance> newPositions) {
         return new shuffleHand(target, newPositions); }
 
-    record collectionGain(CommanderInstance target) implements EventInfo { }
-    static collectionGain collectionGain(CommanderInstance target) {
-        return new collectionGain(target); }
+    record collectionGain(int oldBase, int newBase, CommanderInstance gaining) implements EventInfo { }
+    static collectionGain collectionGain(int oldBase, int newBase, CommanderInstance gaining) {
+        return new collectionGain(oldBase, newBase, gaining); }
 
     record setOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) implements EventInfo { }
     static setOpportunity setOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) {

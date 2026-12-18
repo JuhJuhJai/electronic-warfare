@@ -43,6 +43,9 @@ public class VariableGameNum {
         this.modifier = modifier;
     }
 
+    public VariableGameNum returnPlus(int bonusBase) {
+        return new VariableGameNum(this.baseValue + bonusBase, this.type, this.modifier, this.min, this.max); }
+
     public static VariableGameNum Copy(VariableGameNum copyNum) {
         return new VariableGameNum(copyNum.baseValue, copyNum.type, copyNum.modifier, copyNum.min, copyNum.max);
     }

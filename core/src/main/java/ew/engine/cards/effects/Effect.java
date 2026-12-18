@@ -1,5 +1,6 @@
 package ew.engine.cards.effects;
 
+import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.resolver.VariableGameNum;
@@ -51,6 +52,9 @@ public class Effect implements hasOriginal, isOriginal {
         this.cost = cost;
         this.effect = effect;
     }
+
+    public static Effect EMPTY(EffectType type) { return
+        new Effect("", false, false, false, type, List.of(), List.of(), List.of()); }
 
     public static Effect PASS() {
         return new Effect("Pass.", true, false, false,

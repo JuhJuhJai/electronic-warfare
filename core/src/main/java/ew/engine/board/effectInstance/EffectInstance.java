@@ -61,6 +61,18 @@ public class EffectInstance implements EffectObject {
         return builder.toString();
     }
 
+    /// Replaces the given EffectChange with the EffectChange toAdd, whether it's in the cost or effect portion.
+    public void replaceEffectChange(EffectChangeInstance toReplace, EffectChangeInstance toAdd) {
+        List<EffectChangeInstance> portion = toReplace.isCost() ? this.getInstanceCost() : this.getInstanceEffectChanges();
+        for (int i = 0; i < portion.size(); i++) {
+            if (portion.get(i).equals(toReplace)) {
+                portion.remove(i);
+                portion.add(i, toAdd);
+                break;
+            }
+        }
+    }
+
     /// Returns every EffectObject {@code this} carries, including {@code this}.
     /// Returns condition first, then the effectChange in order (with their conditions and duration each)
     public List<EffectObject> getEveryEffectInThis() {
