@@ -110,7 +110,8 @@ public enum EffectChangeType {
     // --- 13 Undisplace ---
     Undisplace(13),
     // --- 14 Ride ---
-    RideAdjacent(14), RideByEffect(14),
+    // Rideable effects target the cards that will ride a card.
+    RideAdjacent(14), ThisCardRides(14),
     /// Doesn't heed restrictions
     RideWithoutCost(14), RideWithoutCostHeedingRestrictions(14),
     // --- 15 Swap ---
@@ -222,7 +223,7 @@ public enum EffectChangeType {
     // --- 36 Change Effect ---
     ChangeToAnotherValidTarget(36),
     // --- 37 Remove Effect ---
-    /// Cannot remove place costs
+    /// Cannot remove place costs. Removes any one Effect of the target.
     RemoveEffect(37),
     // --- 38 Change Attribute ---
     ChangeAttributeToEther(38), ChangeAttributeToTarget(38),

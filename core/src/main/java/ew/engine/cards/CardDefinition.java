@@ -119,18 +119,10 @@ public enum CardDefinition {
                     ),
                     Effect.OPPORTUNITY(
                         "Make a card you control ride a rideable card adjacent to it, paying its rideable cost.",
-                        new ArrayList<Condition>(List.of(
-                            Condition.of(
-                                ConditionType.MinThings,
-                                List.of(TargetType.CardsYouControl, TargetType.CardsThatCanRideAnAdjacentCard),
-                                1)
-                        )),
-                        new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(
-                                EffectChangeType.RideAdjacent,
-                                List.of(TargetType.CardsYouControl, TargetType.CardsThatCanRideAnAdjacentCard),
-                                1)
-                        ))
+                        EffectChange.of(
+                            EffectChangeType.RideAdjacent,
+                            List.of(TargetType.CardsYouControl),
+                            1)
                     )
                 ));
             }
@@ -1046,8 +1038,10 @@ public enum CardDefinition {
     }
 
     /// Used by the constructors to make an originalID for every change.
-    static final AtomicInteger nextOriginalEffectID = new AtomicInteger(1);
-    public static int getNextOriginalEffectID() { return nextOriginalEffectID.getAndIncrement(); }
+    private static final class EffectIDs {
+        static final AtomicInteger next = new AtomicInteger(1);
+    }
+    public static int getNextOriginalEffectID() { return EffectIDs.next.getAndIncrement(); }
     private static final Map<Integer, CardDefinition> cards = new HashMap<>();
     static {
         for (CardDefinition def : values()) {

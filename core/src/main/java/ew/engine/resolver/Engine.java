@@ -5493,7 +5493,9 @@ public class Engine {
     }
 
     /// @return every {@code List<T>} of size n from the Cartesian product of the {@code list}, filtered by the filer.
+    /// @param n cannot be less than 0
     public static <T> List<List<? extends T>> getNInList(List<? extends T> list, int n, Predicate<List<? extends T>> filter) {
+        if (n < 0) throw new IllegalArgumentException("Size of list for getNInList (" + n + ") cannot be less than 0.");
         List<List<? extends T>> result = new ArrayList<>();
         generate(list, n, new ArrayList<T>(), result, filter);
         return result;
@@ -5501,8 +5503,8 @@ public class Engine {
 
     /// Helper function for getNInList
     private static <T> void generate(List<? extends T> list, int n, List<T> current, List<List<? extends T>> result, Predicate<List<? extends T>> filter) {
-        if (current.size() == n && filter.test(current)) {
-            result.add(new ArrayList<>(current));
+        if (current.size() == n) {
+            if (filter.test(current)) result.add(new ArrayList<>(current));
             return;
         }
 
@@ -5513,10 +5515,11 @@ public class Engine {
         }
     }
 
-    /// @return Every permutation of the given list under size n that matches the filter.
-    /// @param n Determines the maximum size of the returned {@code Lists}.
+    /// @return Every permutation of the given list under n's size that matches the filter.
+    /// @param n Determines the maximum size of the returned {@code Lists}. Cannot be less than 0.
     /// @param filter Only {@code lists} that pass the filter test are returned.
     public static <T> List<List<T>> getPermutations(List<T> list, int n, Predicate<List<T>> filter) {
+        if (n < 0) throw new IllegalArgumentException("Size of list for getPermutations (" + n + ") cannot be less than 0.");
         List<List<T>> result = new ArrayList<>();
         backtrack(result, new ArrayList<>(list), 0, list, n, filter);
         return result;

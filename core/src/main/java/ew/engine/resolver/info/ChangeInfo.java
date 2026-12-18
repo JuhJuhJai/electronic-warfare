@@ -49,7 +49,8 @@ public sealed interface ChangeInfo {
     private static <T> void search(Object value, Class<T> type, List<T> found) {
         if (type.isInstance(value)) {
             found.add(type.cast(value));
-        } else if (value instanceof ChangeInfo i) {
+        }
+        if (value instanceof ChangeInfo i) {
             for (Object component : Accessors.valuesOf(i)) {
                 search(component, type, found);
             }

@@ -29,7 +29,7 @@ import java.util.stream.Stream;
  * Everything that one commander owns: resources, hand, and off-field piles.
  */
 public final class CommanderInstance implements LivingObject {
-    private final static List<AffectingType> affecting = List.of(AffectingType.Commander, AffectingType.CardOrCommander, AffectingType.LivingObject);
+    private final static List<AffectingType> affecting = List.of(AffectingType.Commander, AffectingType.LivingObject);
     public List<AffectingType> affectsThis() { return affecting; }
     public CardDefinition original() { return CardDefinition.Commander; }
 

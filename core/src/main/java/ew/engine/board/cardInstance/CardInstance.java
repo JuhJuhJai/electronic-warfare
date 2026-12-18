@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * {@code GameState.view(PlayerId)}) is built by asking each card for its viewer-visible form.
  */
 public final class CardInstance implements LivingObject {
-    private final static List<AffectingType> affecting = List.of(AffectingType.Card, AffectingType.CardOrCommander, AffectingType.LivingObject);
+    private final static List<AffectingType> affecting = List.of(AffectingType.Card, AffectingType.LivingObject);
     public List<AffectingType> affectsThis() { return affecting; }
     public CardDefinition original() { return original; }
 

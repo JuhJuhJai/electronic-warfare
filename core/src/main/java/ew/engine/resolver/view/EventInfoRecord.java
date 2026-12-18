@@ -1,15 +1,12 @@
 package ew.engine.resolver.view;
 
 import ew.engine.board.LivingObject;
-import ew.engine.board.Position;
 import ew.engine.board.SideID;
-import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.Direction;
 import ew.engine.board.state.MainTimingPoint;
 import ew.engine.board.state.SubTimingPoint;
 import ew.engine.cards.CardAttribute;
-import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 
 import java.util.List;
@@ -26,7 +23,7 @@ public sealed interface EventInfoRecord {
             case EventInfo.OptionalDeclined a -> new OptionalDeclined();
 
             // --- Used by the state to signify it's by game rules ---
-            case EventInfo.continuousActive a -> new continuousActive(of(a.continuous()));
+            case EventInfo.ContinuousActive a -> new continuousActive(of(a.continuous()));
             case EventInfo.shuffleDeck a ->
                 new shuffleDeck(a.target().getInstanceID(), a.newPositions().stream().map(LivingObject::getInstanceID).toList());
             case EventInfo.shuffleHand a ->

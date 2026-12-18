@@ -38,7 +38,8 @@ public sealed interface EventInfo {
     private static <T> void search(Object value, Class<T> type, List<T> found) {
         if (type.isInstance(value)) {
             found.add(type.cast(value));
-        } else if (value instanceof EventInfo i) {
+        }
+        if (value instanceof EventInfo i) {
             try {
                 for (RecordComponent rc : i.getClass().getRecordComponents()) {
                     search(rc.getAccessor().invoke(i), type, found);
@@ -116,9 +117,9 @@ public sealed interface EventInfo {
 
     // --- Used by the state to signify it's by game rules ---
     /// Use to signify that the continuous is still being checked for.
-    record continuousActive(EventInfo continuous) implements EventInfo { }
-    static continuousActive continuousActive(EventInfo continuous) {
-        return new continuousActive(continuous); }
+    record ContinuousActive(EventInfo continuous) implements EventInfo { }
+    static ContinuousActive continuousActive(EventInfo continuous) {
+        return new ContinuousActive(continuous); }
 
     record shuffleDeck(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo { }
     static shuffleDeck shuffleDeck(CommanderInstance target, List<CardInstance> newPositions) {
