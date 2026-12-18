@@ -1,5 +1,11 @@
 package ew.engine.cards.effects;
 
+import ew.engine.board.effectInstance.CounterType;
+
+import java.util.Arrays;
+
+import static ew.engine.board.effectInstance.CounterType.*;
+
 /**
  * Lists change conditions that are able to be checked on a card.
  */
@@ -16,21 +22,25 @@ public enum ConditionType {
     MaxThings,
 
     MinCounters,
-    MinFortificationCounters, MinFrozenCounters, MinFlameCounters,
-    MinInfectionCounters, MinEtherealCounters, MinMomentumCounters, MaxMomentumCounters,
-    MinEchoCounters, MinDamageEcho, MinRestoreEcho,
+    MinFortificationCounters(Fortification), MinFrozenCounters(Frozen), MinFlameCounters(Flame),
+    MinInfectionCounters(Infection), MinEtherealCounters(Ethereal), MinMomentumCounters(Momentum), MaxMomentumCounters(Momentum),
+    MinEchoCounters, MinDamageEcho(DamageEcho), MinRestoreEcho(RestoreEcho),
 
-    MinEnergyCounters, MinBountyCounters, MinScrapCounters, MinTideCounters,
-    MinRageCounters, MinSturdyCounters, MinSiGNLCounters, MinTravelCounters,
-    MinFervorCounters, MinStorageCounters, MinUndeadCounters, MinVirtueCounters,
-    MinSinCounters, MinDreamCounters, MinInjectionCounters, MinVeilCounters,
-    MinOverchargeCounters,
+    MinEnergyCounters(Energy), MinBountyCounters(Bounty), MinScrapCounters(Scrap), MinTideCounters(Tide),
+    MinRageCounters(Rage), MinSturdyCounters(Sturdy), MinSiGNLCounters(SiGNL), MinTravelCounters(Travel),
+    MinFervorCounters(Fervor), MinStorageCounters(Storage), MinUndeadCounters(Undead), MinVirtueCounters(Virtue),
+    MinSinCounters(Sin), MinDreamCounters(Dream), MinInjectionCounters(Injection), MinVeilCounters(Veil),
+    MinOverchargeCounters(Overcharge),
 
     MaxEffectPerTurn,
     MaxEffectPerPhase,
     ExclusivePerTurn,
     IfLastChangeResolved,
     IfSecondLastChangeResolved,
+
+    // Special
+    /// Strength = minimum number of other targets
+    HasOtherTarget,
 
     /// True if the user of the condition is able to ride any available target.
     AbleToRideCard,
@@ -57,9 +67,6 @@ public enum ConditionType {
     CountersAvailable,
     HealthAvailable,
 
-    // True when a commander (or the user ot the Condition's target) has not passed
-    NotPassed,
-
     /// Only for FOREVER EffectDuration. Always returns false.
     NOT_MET,
     /// Only for INSTANT EffectDuration. Always returns true.
@@ -67,8 +74,27 @@ public enum ConditionType {
 
     /// The strength determines which value of choice is needed.
     Choice,
-    /// Only use optional for EffectChange Conditions. Mark an effect as optional in the constructor instead.
+    /// Only use optional for EffectChange Conditions. Mark an Effect as optional in the main constructor instead.
     Optional;
+
+    private final CounterType counter;
+
+    ConditionType() { this(null); }
+    ConditionType(CounterType counter) {
+        this.counter = counter;
+    }
+
+    /** The one counter this condition counts, or null if it isn't about one counter. */
+    public CounterType getCounter() {
+        return counter;
+    }
+
+    /** Returns the "Min" condition of the given counter. (e.g. Flame = MinFlameCounters) */
+    public static ConditionType minCounters(CounterType counter) {
+        return Arrays.stream(values())
+            .filter(c -> c.counter == counter && c != MaxMomentumCounters).findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("No Min condition exists for " + counter + "."));
+    }
 
     /** Returns true if the condition is used for cards that must use cards to place. */
     public static boolean isConditionForUse(ConditionType check) {

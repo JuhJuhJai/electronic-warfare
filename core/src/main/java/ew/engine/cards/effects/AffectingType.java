@@ -1,5 +1,11 @@
 package ew.engine.cards.effects;
 
+import ew.engine.board.cardInstance.CardInstance;
+import ew.engine.board.commanderInstance.CommanderInstance;
+import ew.engine.board.effectInstance.*;
+import ew.engine.board.state.GameState;
+import ew.engine.board.zoneInstance.ZoneInstance;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -15,20 +21,28 @@ import static ew.engine.cards.effects.EffectChangeType.*;
  * doesn't affect TargetType.
  */
 public enum AffectingType {
-    State(Arrays.asList(
+    State(GameState.class, Arrays.asList(
         AddDrawPhase, AddBuildPhase, AddCombatPhase, AddAftermathPhase,
         SkipDrawPhase, SkipBuildPhase, SkipCombatPhase, SkipAftermathPhase, SkipCurrentPhase,
         RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase, RemoveCurrentPhase
     )),
-    Commander(Arrays.asList(
+    Commander(CommanderInstance.class, Arrays.asList(
         Production,
         IncreaseHandSize,
         IncreaseDamagePerCardDrawn,
         pass,
+        UnaffectedByFlameCounters, UnaffectedByFrozenCounters, UnaffectedByInfectionCounters,
+        NotUsable,
+        NotTargetable,
+        NotDamageable,
+        NameCannotChange,
+        ChangeToToken,
+        GainOverclocked,
+        OwnerBecomesThisCardsUser,
 
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle
     )),
-    Card(Arrays.asList(
+    Card(CardInstance.class, Arrays.asList(
         NotPlaceable,
         Rideable,
         ChangeToToken,
@@ -36,9 +50,7 @@ public enum AffectingType {
         GainImmobile,
         AddDoomedToName, AddVolcanicToName, RemoveName, CopyTargetsName,
         Displace, DisplaceMaterial,
-        Search, Excavate
-    )),
-    CardOrCommander(Arrays.asList(
+        Search, Excavate,
         UnaffectedByFlameCounters, UnaffectedByFrozenCounters, UnaffectedByInfectionCounters,
         NotUsable,
         NotTargetable,
@@ -48,16 +60,20 @@ public enum AffectingType {
         GainOverclocked,
         OwnerBecomesThisCardsUser
     )),
-    Zone(Arrays.asList(
+    Zone(ZoneInstance.class, Arrays.asList(
         CannotMoveOntoZone,
         CannotPlaceOnZone
     )),
-    LivingObject(Arrays.asList(
+    /// Just an abbreviation for affecting card, commander, and zone
+    LivingObject(ew.engine.board.LivingObject.class, Arrays.asList(
         Negate, NegateAll, ChangeToAnotherValidTarget, ThisGainsActionOf,
         DeclareAttribute, DeclareBothPiles, DeclareDirection, DeclareLane, DeclareName, DeclareNum,
         DeclareOpponentsPile, DeclareOwnPile, DeclareBothPiles
     )),
-    EffectInstance(Arrays.asList(
+    EffectObject(ew.engine.board.effectInstance.EffectObject.class, Arrays.asList(
+        EditOpenMindTokenToBeForAnyToken
+    )),
+    EffectInstance(ew.engine.board.effectInstance.EffectInstance.class, Arrays.asList(
         Negate,
         NegateOneEffect,
         TriggerCanBeUsedInHand,
@@ -65,20 +81,17 @@ public enum AffectingType {
         WhileDestroyedActivatableAlsoUsableWhileDiscarded,
         RemoveNonMaterialPlacementRequirement,
         RemovePlaceCost, RemoveEffect,
-        EditOpenMindTokenToBeForAnyToken,
         ResetTimesUsed,
         LowerTimesUsed
     )),
-    ConditionInstance(Arrays.asList(
+    ConditionInstance(ew.engine.board.effectInstance.ConditionInstance.class, Arrays.asList(
         Negate,
         LessRequiredInOpenField,
-        DamagingCardRequirementAutoMet,
-        EditOpenMindTokenToBeForAnyToken
+        DamagingCardRequirementAutoMet
     )),
-    EffectChange(Arrays.asList(
+    EffectChange(ImmutableEffectChangeObject.class, Arrays.asList(
         Negate,
         IncreaseAttackDamage,
-        EditOpenMindTokenToBeForAnyToken,
         ExcavateMore,
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle,
         YouWouldNegateACardAddThisCardToHand,
@@ -86,7 +99,7 @@ public enum AffectingType {
         HalveDamageOnThis
     ));
 
-    /// Throws if there's some EffectChangeType that's not included in any AffectingType.
+    /// Throws if there's some EffectChangeType that's not included in any AffectingType. Use when
     public static void checkEffectChanges() throws IllegalStateException {
         for (EffectChangeType t : EffectChangeType.values()) {
             boolean found = false;
@@ -108,7 +121,9 @@ public enum AffectingType {
         return found;
     }
     private final List<EffectChangeType> changes;
-    AffectingType(List<EffectChangeType> changes) {
+    public final Class<?> affects;
+    AffectingType(Class<?> affects, List<EffectChangeType> changes) {
+        this.affects = affects;
         this.changes = changes;
     }
     public boolean contains(EffectChangeType check) {

@@ -430,7 +430,7 @@ public enum CardDefinition {
                 attribute = CardAttribute.Human;
                 health = 1;
 
-                placeCost = Effect.TOKEN_COST(); // which is nothing
+                placeCost = Effect.TOKEN_COST(type); // which is nothing
 
                 effects = new ArrayList<Effect>(List.of(
                     Effect.UNSHROUD(
@@ -449,11 +449,11 @@ public enum CardDefinition {
                 attribute = CardAttribute.Plant;
                 health = 2;
 
-                placeCost = Effect.TOKEN_COST(); // which is nothing
+                placeCost = Effect.TOKEN_COST(type); // which is nothing
 
                 effects = new ArrayList<Effect>(List.of(
-                    Effect.FIELD_TRIGGER("If the Aftermath Phase ends → " +
-                        "you gain 1 Energy Counter.",
+                    Effect.FIELD_TRIGGER("If the Aftermath Phase ends " +
+                        "→ you gain 1 Energy Counter.",
                         new ArrayList<Condition>(List.of(
                             Condition.Timing(ConditionType.AftermathPhaseEnds)
                         )),
@@ -680,7 +680,7 @@ public enum CardDefinition {
                 placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 2);
 
                 effects = new ArrayList<Effect>(List.of(
-                    Effect.RIDEABLE(2),
+                    Effect.FIELD_RIDEABLE(2),
                     Effect.ACTION("""
                             Chew Charge
                             If a card you don't control is in front of this card → move this card forwards 1 zone.
@@ -724,7 +724,7 @@ public enum CardDefinition {
                 );
 
                 effects = new ArrayList<Effect>(List.of(
-                    Effect.RIDEABLE("Rideable: must be beast, discard 1 card.",
+                    Effect.FIELD_RIDEABLE("Rideable: must be beast, discard 1 card.",
                         List.of(TargetType.BeastCards),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.Discard, List.of(TargetType.CardsInHand, TargetType.CardsYouUse), 1)
@@ -866,7 +866,7 @@ public enum CardDefinition {
                         EffectChange.duration(EffectChangeType.ExcavateAddSiGNLtoExcavatedCardBeforeShuffle,
                             TargetType.UsingCommander, 1, EffectDuration.END_RESOLUTION())
                     ),
-                    Effect.FIELD_TRIGGER("Once per turn, if you draw a card with SiGNL Counter(s)" +
+                    Effect.FIELD_TRIGGER("Once per turn, if you draw a card with SiGNL Counter(s) " +
                         "→ place that card, paying its place cost minus 2 (min 0)",
                         new ArrayList<Condition>(List.of(
                             Condition.UsesPerTurn(1)
@@ -1067,11 +1067,10 @@ public enum CardDefinition {
 
     /** Returns a token's CardDefinition based on its referenced EffectChangeType */
     public static CardDefinition getTokenID(EffectChangeType tokenPlacement) {
-        return switch(tokenPlacement) {
-            case PlaceConspiracyToken -> ConspiracyToken;
-            case PlaceTreeToken -> TreeToken;
-            default -> throw new IllegalArgumentException("Token type (" + tokenPlacement + ") not yet implemented.");
-        };
+        if (tokenPlacement.getDetail() instanceof ChangeDetail.PlaceToken(String cardName)) {
+            for (CardDefinition def : values()) if (def.name().equals(cardName)) return def;
+        }
+        throw new IllegalArgumentException("Token type (" + tokenPlacement + ") not yet implemented.");
     }
 
     public static int nameToInteger(String name) {

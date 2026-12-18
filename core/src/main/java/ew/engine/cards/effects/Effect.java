@@ -135,8 +135,14 @@ public class Effect implements hasOriginal, isOriginal {
     }
 
     /** A token has no cost, usually. The cost, still, if any, is paid in the change that makes the token. */
-    public static Effect TOKEN_COST() {
-        return PLACE_COST("", List.of(), List.of());
+    public static Effect TOKEN_COST(CardType type) {
+        return PLACE_COST("", List.of(), List.of(
+            switch(type) {
+                case ATTACK -> EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyAttackZonesOnYourSide), 1);
+                case PRODUCTION -> EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyProductionZonesOnYourSide), 1);
+                default -> throw new IllegalArgumentException(type + " is not valid CardType for PLACE_COST.");
+            }
+        ));
     }
 
     /**
@@ -302,9 +308,8 @@ public class Effect implements hasOriginal, isOriginal {
             List.of(EffectChange.of(EffectChangeType.Damage, TargetType.Target, actionDamage)));
     }
 
-
     public static Effect OPTIONAL_CONTINUOUS(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        if (effect.stream().anyMatch(e -> e.duration.tickNum.getBaseValue() != 0))
+        if (effect.stream().anyMatch(e -> e.duration.tickNum.getBaseValue() == 0))
             throw new IllegalArgumentException("Optional Continuous change (" + effect + ") doesn't have a duration.");
         return new Effect(effectText, true, usableWhileShrouded, true, EffectType.Continuous, conditions, cost, effect);
     }
@@ -312,6 +317,10 @@ public class Effect implements hasOriginal, isOriginal {
     /** You probably shouldn't being using this to define a continuous, unless that continuous has multiple effects, and the vast majority don't. */
     public static Effect OPTIONAL_CONTINUOUS(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
         return Effect.OPTIONAL_CONTINUOUS(effectText, false, conditions, cost, effect);
+    }
+
+    public static Effect OPTIONAL_CONTINUOUS(String effectText, List<Condition> conditions, List<EffectChange> cost, EffectChange effect) {
+        return Effect.OPTIONAL_CONTINUOUS(effectText, false, conditions, cost, List.of(effect));
     }
 
     public static Effect FIELD_OPTIONAL_CONTINUOUS(String effectText, boolean usableWhileShrouded, int usesPerTurn, EffectChange effect) {
@@ -358,29 +367,26 @@ public class Effect implements hasOriginal, isOriginal {
     }
 
     public static Effect RIDEABLE(String effectText, List<Condition> conditions, List<EffectChange> cost, List<TargetType> validRideable) {
-        if (!effectText.toLowerCase().contains("rideable:")) // Rideable comes after any conditions on the rideable change
-            throw new IllegalArgumentException("Rideable change (" + effectText + ") doesn't contain \"rideable:\"");
+        if (!effectText.toLowerCase().contains("rideable"))
+            throw new IllegalArgumentException("Rideable change (" + effectText + ") doesn't contain \"rideable\"");
         return Effect.CONSTANT_CONTINUOUS(effectText, false, conditions, cost,
             List.of(EffectChange.of(EffectChangeType.Rideable, validRideable, VariableGameNum.ONE()))); // strength doesn't matter
     }
 
-    /**
-     * Includes the condition of the card being on the field.
-     * You must include the condition of the rideable card being adjacent to the card, or being in the same pile.
-     */
-    public static Effect RIDEABLE(String effectText, List<TargetType> validRideable, List<EffectChange> cost) {
+    /** No restriction on what types of cards can ride this card. */
+    public static Effect FIELD_RIDEABLE(String effectText, List<TargetType> validRideable, List<EffectChange> cost) {
         return Effect.RIDEABLE(effectText,
             List.of(Condition.inPosition(TargetType.CardsOnTheField)), cost, validRideable);
     }
 
-    /** Includes the condition of the card being on the field, and the rider being adjacent to the card. */
-    public static Effect RIDEABLE(String effectText, List<EffectChange> cost) {
-        return Effect.RIDEABLE(effectText, List.of(TargetType.ZonesAdjacentToThis, TargetType.Cards), cost);
+    /** No restriction on what types of cards can ride this card. */
+    public static Effect FIELD_RIDEABLE(String effectText, List<EffectChange> cost) {
+        return Effect.FIELD_RIDEABLE(effectText, List.of(), cost);
     }
 
     /** Basic rideable cost of just material. Generates change text. */
-    public static Effect RIDEABLE(int rideableMaterialCost) {
-        return Effect.RIDEABLE("Rideable: pay " + rideableMaterialCost + " material.",
+    public static Effect FIELD_RIDEABLE(int rideableMaterialCost) {
+        return Effect.FIELD_RIDEABLE(rideableMaterialCost > 0 ? "Rideable: pay " + rideableMaterialCost + " material." : "Rideable.",
             List.of(EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, rideableMaterialCost)));
     }
 

@@ -1,8 +1,13 @@
 
 package ew.engine.cards.effects;
 
+import ew.engine.board.effectInstance.CounterType;
+
 import java.util.Arrays;
 import java.util.List;
+
+import static ew.engine.board.effectInstance.CounterType.*;
+import static ew.engine.cards.effects.ChangeDetail.*;
 
 /**
  * <p>Every possible effect change that can affect the GameState.
@@ -68,21 +73,35 @@ public enum EffectChangeType {
     /// Subtracts strength from material cost paid per card, min 0.
     PlaceAnyAmount(9),
 
-    PlaceConspiracyToken(9), PlaceTreeToken(9), PlaceAirToken(9), PlaceScrapToken(9), PlaceSporeToken(9),
-    PlaceShrubToken(9), PlaceSpiritToken(9), PlacePilotFishToken(9), PlaceHillToken(9), PlaceEchoToken(9),
-    PlaceRatToken(9), PlaceDemonToken(9), PlaceImitationToken(9), PlaceLabSubject00Token(9), PlaceSoulToken(9),
-    PlaceOpenMindToken(9), PlacePureEnergyToken(9), PlaceTravestyToken(9), PlaceTargetNameToken(9),
+    PlaceConspiracyToken(9, PlaceToken("ConspiracyToken")), PlaceTreeToken(9, PlaceToken("TreeToken")),
+    PlaceAirToken(9, PlaceToken("AirToken")), PlaceScrapToken(9, PlaceToken("ScrapToken")),
+    PlaceSporeToken(9, PlaceToken("SporeToken")), PlaceShrubToken(9, PlaceToken("ShrubToken")),
+    PlaceSpiritToken(9, PlaceToken("SpiritToken")), PlacePilotFishToken(9, PlaceToken("PilotFishToken")),
+    PlaceHillToken(9, PlaceToken("HillToken")), PlaceEchoToken(9, PlaceToken("EchoToken")),
+    PlaceRatToken(9, PlaceToken("RatToken")), PlaceDemonToken(9, PlaceToken("DemonToken")),
+    PlaceImitationToken(9, PlaceToken("ImitationToken")), PlaceLabSubject00Token(9, PlaceToken("LabSubject00Token")),
+    PlaceSoulToken(9, PlaceToken("SoulToken")), PlaceOpenMindToken(9, PlaceToken("OpenMindToken")),
+    PlacePureEnergyToken(9, PlaceToken("PureEnergyToken")), PlaceTravestyToken(9, PlaceToken("TravestyToken")),
+    PlaceTargetNameToken(9, PlaceToken("TargetNameToken")), // Not a real card name, the token depends on the target.
 
-    PlaceUsingHand(9), PlaceUsingYourCardsOnField(9), PlaceUsingDestroyed(9), PlaceUsingDiscard(9),
-    PlaceUsingDisplaced(9), PlaceUsingDeck(9), PlaceUsingDecisivePile(9), PlaceUsingCardsOnField(9),
-    PlaceUsingOpponentsCardsOnField(9), PlaceUsingTarget(9), PlaceUsingZonesYouControl(9),
-    PlaceUsingHandOrWithEffect(9),
+    PlaceUsingHand(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersCardsInHand)),
+    PlaceUsingYourCardsOnField(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersFieldCards)),
+    PlaceUsingDestroyed(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersDestroyedCards)),
+    PlaceUsingDiscard(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersDiscardedCards)),
+    PlaceUsingDisplaced(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersDisplacedCards)),
+    PlaceUsingDeck(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersDeck)),
+    PlaceUsingDecisivePile(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersDecisivePileCards)),
+    PlaceUsingCardsOnField(9, PlaceUsing(TargetType.PlacementCostCanBeMetByAnyFieldCards)),
+    PlaceUsingOpponentsCardsOnField(9, PlaceUsing(TargetType.PlacementCostCanBeMetByOpponentsFieldCards)),
+    PlaceUsingTarget(9, PlaceUsing(TargetType.PlacementCostCanBeMetByTargets)),
+    PlaceUsingZonesYouControl(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersZones)),
+    PlaceUsingHandOrWithEffect(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersCardsInHandOrNormally)),
 
     // --- 10 Search ---
-    /// Do not use of() to make a search effect, it has a duration which must remain consistent given by Effect.Search().
+    /// Do not use of() to make a search effect, it has a duration which must remain consistent given by {@link EffectChange#Search(TargetType...)}.
     Search(10),
     // --- 11 Excavate ---
-    /// Do not use of() to make an excavation effect, it has a duration which must remain consistent given by Effect.Excavate().
+    /// Do not use of() to make an excavation effect, it has a duration which must remain consistent given by {@link EffectChange#Excavate(int)}.
     Excavate(11),
     /// Must have a duration which is at least EndOfLastResolution to do anything. {@code StopExcavationShuffling()} generates this minimum duration.
     NoShuffleAfterExcavation(11),
@@ -106,29 +125,59 @@ public enum EffectChangeType {
     GainMaterial(18), LoseMaterial(18),
 
     // --- 19 Add counters ---
-    AddEnergyCounters(19), AddBountyCounters(19), AddScrapCounters(19), AddTideCounters(19), AddRageCounters(19),
-    AddSturdyCounters(19), AddSiGNLCounters(19), AddTravelCounters(19), AddFervorCounters(19),
-    AddStorageCounters(19), AddUndeadCounters(19), AddVirtueCounters(19), AddSinCounters(19),
-    AddDreamCounters(19), AddInjectionCounters(19), AddVeilCounters(19), AddOverchargeCounters(19),
+    // Adds strength counters to one target
+    AddEnergyCounters(19, AddCounters(Energy)), AddBountyCounters(19, AddCounters(Bounty)),
+    AddScrapCounters(19, AddCounters(Scrap)), AddTideCounters(19, AddCounters(Tide)),
+    AddRageCounters(19, AddCounters(Rage)), AddSturdyCounters(19, AddCounters(Sturdy)),
+    AddSiGNLCounters(19, AddCounters(SiGNL)), AddTravelCounters(19, AddCounters(Travel)),
+    AddFervorCounters(19, AddCounters(Fervor)), AddStorageCounters(19, AddCounters(Storage)),
+    AddUndeadCounters(19, AddCounters(Undead)), AddVirtueCounters(19, AddCounters(Virtue)),
+    AddSinCounters(19, AddCounters(Sin)), AddDreamCounters(19, AddCounters(Dream)),
+    AddInjectionCounters(19, AddCounters(Injection)), AddVeilCounters(19, AddCounters(Veil)),
+    AddOverchargeCounters(19, AddCounters(Overcharge)),
 
-    AddFortificationCounters(19), AddFrozenCounters(19), AddFlameCounters(19), AddInfectionCounters(19),
-    AddEtherealCounters(19), AddMomentumCounters(19),
-    AddDamageEcho(19), AddRestoreEcho(19), CopyEcho(19),
+    AddFortificationCounters(19, AddCounters(Fortification)), AddFrozenCounters(19, AddCounters(Frozen)),
+    AddFlameCounters(19, AddCounters(Flame)), AddInfectionCounters(19, AddCounters(Infection)),
+    AddEtherealCounters(19, AddCounters(Ethereal)), AddMomentumCounters(19, AddCounters(Momentum)),
+    AddDamageEcho(19, AddCounters(DamageEcho)), AddRestoreEcho(19, AddCounters(RestoreEcho)),
+    CopyEcho(19),
 
+    // Adds strength counters to every target
+    AddAllEnergyCounters(19, AddAllCounters(Energy)), AddAllBountyCounters(19, AddAllCounters(Bounty)),
+    AddAllScrapCounters(19, AddAllCounters(Scrap)), AddAllTideCounters(19, AddAllCounters(Tide)),
+    AddAllRageCounters(19, AddAllCounters(Rage)), AddAllSturdyCounters(19, AddAllCounters(Sturdy)),
+    AddAllSiGNLCounters(19, AddAllCounters(SiGNL)), AddAllTravelCounters(19, AddAllCounters(Travel)),
+    AddAllFervorCounters(19, AddAllCounters(Fervor)), AddAllStorageCounters(19, AddAllCounters(Storage)),
+    AddAllUndeadCounters(19, AddAllCounters(Undead)), AddAllVirtueCounters(19, AddAllCounters(Virtue)),
+    AddAllSinCounters(19, AddAllCounters(Sin)), AddAllDreamCounters(19, AddAllCounters(Dream)),
+    AddAllInjectionCounters(19, AddAllCounters(Injection)), AddAllVeilCounters(19, AddAllCounters(Veil)),
+    AddAllOverchargeCounters(19, AddAllCounters(Overcharge)),
+
+    AddAllFortificationCounters(19, AddAllCounters(Fortification)), AddAllFrozenCounters(19, AddAllCounters(Frozen)),
+    AddAllFlameCounters(19, AddAllCounters(Flame)), AddAllInfectionCounters(19, AddAllCounters(Infection)),
+    AddAllEtherealCounters(19, AddAllCounters(Ethereal)), AddAllMomentumCounters(19, AddAllCounters(Momentum)),
+    AddAllDamageEcho(19, AddAllCounters(DamageEcho)), AddAllRestoreEcho(19, AddAllCounters(RestoreEcho)),
+
+    // Adds counters to every used card
     AddRageCountersToMaterial(19),
-    /// Add SiGNL Counters is the same as any normal counter addition which adds to a single available target. This adds to every target.
-    AddAllSiGNLCounters(19),
 
     // --- 20 Remove counters ---
-    RemoveCounters(20), RemoveEnergyCounters(20), RemoveBountyCounters(20), RemoveScrapCounters(20),
-    RemoveTideCounters(20), RemoveRageCounters(20), RemoveSturdyCounters(20), RemoveSiGNLCounters(20),
-    RemoveTravelCounters(20), RemoveFervorCounters(20), RemoveStorageCounters(20), RemoveUndeadCounters(20),
-    RemoveVirtueCounters(20), RemoveSinCounters(20), RemoveDreamCounters(20), RemoveInjectionCounters(20),
-    RemoveVeilCounters(20), RemoveOverchargeCounters(20),
+    RemoveCounters(20),
+    RemoveEnergyCounters(20, RemoveCounters(Energy)), RemoveBountyCounters(20, RemoveCounters(Bounty)),
+    RemoveScrapCounters(20, RemoveCounters(Scrap)), RemoveTideCounters(20, RemoveCounters(Tide)),
+    RemoveRageCounters(20, RemoveCounters(Rage)), RemoveSturdyCounters(20, RemoveCounters(Sturdy)),
+    RemoveSiGNLCounters(20, RemoveCounters(SiGNL)), RemoveTravelCounters(20, RemoveCounters(Travel)),
+    RemoveFervorCounters(20, RemoveCounters(Fervor)), RemoveStorageCounters(20, RemoveCounters(Storage)),
+    RemoveUndeadCounters(20, RemoveCounters(Undead)), RemoveVirtueCounters(20, RemoveCounters(Virtue)),
+    RemoveSinCounters(20, RemoveCounters(Sin)), RemoveDreamCounters(20, RemoveCounters(Dream)),
+    RemoveInjectionCounters(20, RemoveCounters(Injection)), RemoveVeilCounters(20, RemoveCounters(Veil)),
+    RemoveOverchargeCounters(20, RemoveCounters(Overcharge)),
 
-    RemoveFortificationCounters(20), RemoveFrozenCounters(20), RemoveFlameCounters(20), RemoveInfectionCounters(20),
-    RemoveEtherealCounters(20), RemoveMomentumCounters(20),
-    RemoveEcho(20), RemoveDamageEcho(20), RemoveRestoreEcho(20),
+    RemoveFortificationCounters(20, RemoveCounters(Fortification)), RemoveFrozenCounters(20, RemoveCounters(Frozen)),
+    RemoveFlameCounters(20, RemoveCounters(Flame)), RemoveInfectionCounters(20, RemoveCounters(Infection)),
+    RemoveEtherealCounters(20, RemoveCounters(Ethereal)), RemoveMomentumCounters(20, RemoveCounters(Momentum)),
+    RemoveEcho(20),
+    RemoveDamageEcho(20, RemoveCounters(DamageEcho)), RemoveRestoreEcho(20, RemoveCounters(RestoreEcho)),
 
     RemoveCountersFromMaterial(20),
 
@@ -151,7 +200,7 @@ public enum EffectChangeType {
     GainOverclocked(27),
     GainImmobile(27),
     ThisGainsActionOf(27), // of your choice if multiple
-    ThisCardGainsRandomActionOf(27),
+    ThisGainsRandomActionOf(27),
     /// Target self with this effect. Must have made two targets beforehand.
     Target1GainsActionOfTarget2(27),
     // --- 28 Unreveal ---
@@ -223,9 +272,9 @@ public enum EffectChangeType {
     ActivatableCanBeUsedInHand(0),
 
     // -(EffectInstance)-
+    WhileDestroyedActivatableAlsoUsableWhileDiscarded(0),
     /// Must have a duration of until the End Last Resolution.
     ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(19),
-    WhileDestroyedActivatableAlsoUsableWhileDiscarded(0),
     RemoveNonMaterialPlacementRequirement(0),
     RemovePlaceCost(0), // Set to null, which needs to be considered met.
     /// Only works on Effect
@@ -290,9 +339,19 @@ public enum EffectChangeType {
     ;
 
     private final SimultType simultaneousType;
+    private final ChangeDetail detail;
+    private final List<AffectingType> affectingType;
 
-    EffectChangeType(int s) {
+    EffectChangeType(int s) { this(s, None()); }
+    EffectChangeType(int s, ChangeDetail detail) {
         this.simultaneousType = SimultType.get(s);
+        this.detail = detail;
+        this.affectingType = AffectingType.getAffectingTypes(this);
+    }
+
+    /** The extra information for changes in a family (which counter, which token...), or {@code ChangeDetail.None}. */
+    public ChangeDetail getDetail() {
+        return detail;
     }
 
     /**
@@ -302,6 +361,9 @@ public enum EffectChangeType {
     public SimultType getSimultType() {
         return simultaneousType;
     }
+
+    /** The AffectingType of the change, used for continuous resolution. */
+    public List<AffectingType> getAffectingType() { return affectingType; }
 
     /** Returns whether the effectChangeType is a "Beginning" of a phase / the game. */
     public static boolean isBeginning(EffectChangeType typeCheck) {

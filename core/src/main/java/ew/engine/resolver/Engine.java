@@ -1599,14 +1599,7 @@ public class Engine {
                     }
                 }
 
-                case AddBountyCounters, AddScrapCounters, AddTideCounters, AddRageCounters, AddSturdyCounters,
-                     AddSiGNLCounters, AddTravelCounters, AddFervorCounters, AddStorageCounters,
-                     AddUndeadCounters, AddVirtueCounters, AddSinCounters, AddDreamCounters, AddInjectionCounters,
-                     AddVeilCounters, AddOverchargeCounters,
-                     AddFortificationCounters, AddFrozenCounters, AddFlameCounters,
-                     AddInfectionCounters, AddEtherealCounters, AddMomentumCounters, AddDamageEcho,
-                     AddRestoreEcho -> {
-                    CounterType counterType = CounterType.convertCounter(currentType);
+                case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AddCounters(CounterType counterType) -> {
                     final int originalCounters = Math.toIntExact(target.getCounters().stream()
                         .filter(counter -> counter == counterType).count());
                     boolean affected = isAffectedByCounter(target, counterType, activeContinuous);
@@ -1631,15 +1624,7 @@ public class Engine {
                     ));
                 }
 
-                case RemoveEnergyCounters, RemoveBountyCounters, RemoveScrapCounters, RemoveTideCounters,
-                     RemoveRageCounters, RemoveSturdyCounters, RemoveSiGNLCounters, RemoveTravelCounters,
-                     RemoveFervorCounters, RemoveStorageCounters, RemoveUndeadCounters, RemoveVirtueCounters,
-                     RemoveSinCounters, RemoveDreamCounters, RemoveInjectionCounters, RemoveVeilCounters,
-                     RemoveOverchargeCounters, RemoveFortificationCounters, RemoveFrozenCounters,
-                     RemoveFlameCounters,
-                     RemoveInfectionCounters, RemoveEtherealCounters, RemoveMomentumCounters, RemoveDamageEcho,
-                     RemoveRestoreEcho -> {
-                    CounterType counterType = CounterType.convertCounter(currentType);
+                case EffectChangeType t when t.getDetail() instanceof ChangeDetail.RemoveCounters(CounterType counterType) -> {
                     final int originalCounters = Math.toIntExact(target.getCounters().stream()
                         .filter(counter -> counter == counterType).count());
                     target.removeCounter(counterType, info.strengthOr0());
@@ -3016,7 +3001,7 @@ public class Engine {
         if (change.isNegated()) return false;
         // If an change (that doesn't target the gamestate) has no target, then it can't be performed.
         if ((changeTargets == null || changeTargets.isEmpty())
-            && !AffectingType.State.contains(type)) return false;
+            && !type.getAffectingType().contains(AffectingType.State)) return false;
 
         final LivingObject user = change.getUser();
         final Controller controller = toController(user.getUser());
@@ -3061,7 +3046,6 @@ public class Engine {
                                    int usedByEffectID,
                                    boolean checkingForEffectLegality) {
         if (condition.isNegated()) return false;
-        final ConditionType currentType = condition.getTypeInstance();
         final LivingObject user = condition.getUser();
         switch (condition.getTypeInstance()) {
             case ALWAYS_MET -> {
@@ -3165,14 +3149,8 @@ public class Engine {
                 return checkVal <= 0;
             }
 
-            case MinFortificationCounters, MinFrozenCounters, MinFlameCounters,
-                 MinInfectionCounters, MinEtherealCounters, MinMomentumCounters,
-                 MaxMomentumCounters, MinEnergyCounters, MinBountyCounters,
-                 MinScrapCounters, MinTideCounters, MinRageCounters, MinSturdyCounters,
-                 MinSiGNLCounters, MinTravelCounters, MinFervorCounters, MinStorageCounters,
-                 MinUndeadCounters, MinVirtueCounters, MinSinCounters, MinDreamCounters,
-                 MinInjectionCounters, MinVeilCounters, MinOverchargeCounters -> {
-                final CounterType counter = CounterType.convertCounter(currentType);
+            case ConditionType t when t.getCounter() != null -> {
+                final CounterType counter = t.getCounter();
                 for (LivingObject check : getLivingChoices(condition, available, activeContinuous, justHappened)) {
                     checkVal -= check.getCounters().stream()
                         .filter(c -> c == counter)
@@ -3274,10 +3252,6 @@ public class Engine {
                     .filter(o -> o.getUsedByEffectID().contains(usedByEffectID) && o.getInstanceID() != condition.getUser().getInstanceID() && o.getInstancePosition().getBoardLocation() == BoardLocation.FIELD)
                     .mapToInt(LivingObject::getHealthMaxInstance)
                     .sum() >= checkVal;
-            }
-
-            case NotPassed -> {
-                return !state.getCommander(user.getUser()).isPassed();
             }
 
             default -> throw new IllegalArgumentException("Condition type (" + condition.getTypeInstance() + ") is not implemented.");
@@ -3525,12 +3499,7 @@ public class Engine {
                 user.getDeclaredDirections()));
             }
 
-            case AddEnergyCounters, AddBountyCounters, AddScrapCounters, AddTideCounters, AddRageCounters, AddSturdyCounters,
-                 AddSiGNLCounters, AddTravelCounters, AddFervorCounters, AddStorageCounters, AddUndeadCounters,
-                 AddVirtueCounters, AddSinCounters, AddDreamCounters, AddInjectionCounters, AddVeilCounters,
-                 AddOverchargeCounters, AddFortificationCounters, AddFrozenCounters, AddFlameCounters, AddInfectionCounters,
-                 AddEtherealCounters, AddMomentumCounters, AddDamageEcho, AddRestoreEcho -> {
-                CounterType type = CounterType.convertCounter(currentType);
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AddCounters(CounterType type) -> {
                 // Adds counters to one card only.
                 List<Chooseable.GameChoiceChange> choices = new ArrayList<>();
                 // Generates one choice. The strength of effect determines the number of counters that one choice gets.
@@ -3566,7 +3535,7 @@ public class Engine {
                 ));
             }
 
-            case Choose1, DeclareNum, DeclareName, DeclareAttribute, DeclareOwnPile, DeclareDirection -> {
+            case Choose1, Choose2, Choose3, DeclareNum, DeclareName, DeclareAttribute, DeclareOwnPile, DeclareDirection -> {
                 choiceList.add(List.of(
                     new Chooseable.GameChoiceChange(
                         change,
@@ -3649,14 +3618,8 @@ public class Engine {
                     o -> true));
             }
 
-            case RemoveEnergyCounters, RemoveBountyCounters, RemoveScrapCounters, RemoveTideCounters,
-                 RemoveRageCounters, RemoveSturdyCounters, RemoveSiGNLCounters, RemoveTravelCounters, RemoveFervorCounters,
-                 RemoveStorageCounters, RemoveUndeadCounters, RemoveVirtueCounters, RemoveSinCounters, RemoveDreamCounters,
-                 RemoveInjectionCounters, RemoveVeilCounters, RemoveOverchargeCounters, RemoveFortificationCounters,
-                 RemoveFrozenCounters, RemoveFlameCounters, RemoveInfectionCounters, RemoveEtherealCounters,
-                 RemoveMomentumCounters, RemoveRestoreEcho, RemoveDamageEcho -> {
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.RemoveCounters(CounterType counterToRemove) -> {
                 // Removes counters from any combination of targets
-                final CounterType counterToRemove = CounterType.convertCounter(currentType);
                 var choices = getPlayerChoiceOfChoices(controller, change, strength, availableTargets, activeContinuous,
                     ChangeInfo.Strength(1), // Each choice is removed from once
                     o -> new HashSet<>(o).stream().allMatch(
@@ -3771,10 +3734,7 @@ public class Engine {
                     l -> l)); // No min
             }
 
-            case PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
-                 PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
-                 PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
-                 PlaceTargetNameToken -> {
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceToken -> {
                 final List<ZoneInstance> zoneTargets = ensureMatches(ZoneInstance.class, availableTargets);
                 choiceList.add(getTokenPlacementChoice(controller, change, strength, activeContinuous,
                     zoneTargets::contains, // The zones to place on must be in the target of the placement change.
@@ -4498,26 +4458,26 @@ public class Engine {
                             case FORWARD -> {
                                 final int file = user.getInstancePosition().getFile();
                                 availableChoices.removeIf(candidate -> user.getController() == SideID.ONE ?
-                                    candidate.getInstancePosition().getFile() <= file
-                                    : candidate.getInstancePosition().getFile() >= file);
+                                    candidate.getInstancePosition().getFile() < file
+                                    : candidate.getInstancePosition().getFile() > file);
                             }
                             case RIGHT -> {
                                 final int lane = user.getInstancePosition().getLane();
                                 availableChoices.removeIf(candidate -> user.getController() == SideID.ONE ?
-                                    candidate.getInstancePosition().getLane() <= lane
-                                    : candidate.getInstancePosition().getLane() >= lane);
+                                    candidate.getInstancePosition().getLane() < lane
+                                    : candidate.getInstancePosition().getLane() > lane);
                             }
                             case BACKWARD -> {
                                 final int file = user.getInstancePosition().getFile();
                                 availableChoices.removeIf(candidate -> user.getController() == SideID.ONE ?
-                                    candidate.getInstancePosition().getFile() >= file
-                                    : candidate.getInstancePosition().getFile() <= file);
+                                    candidate.getInstancePosition().getFile() > file
+                                    : candidate.getInstancePosition().getFile() < file);
                             }
                             case LEFT -> {
                                 final int lane = user.getInstancePosition().getLane();
                                 availableChoices.removeIf(candidate -> user.getController() == SideID.ONE ?
-                                    candidate.getInstancePosition().getLane() >= lane
-                                    : candidate.getInstancePosition().getLane() <= lane);
+                                    candidate.getInstancePosition().getLane() > lane
+                                    : candidate.getInstancePosition().getLane() < lane);
                             }
                         }
                     }
@@ -4527,12 +4487,22 @@ public class Engine {
                     availableChoices.removeIf(c -> !(c instanceof CommanderInstance));
                 }
 
+                case PassedCommanders -> {
+                    availableChoices.removeIf(candidate -> !ensureMatches(CommanderInstance.class, candidate)
+                        .map(CommanderInstance::isPassed).orElse(false));
+                }
+
+                case NotPassedCommanders -> {
+                    availableChoices.removeIf(candidate -> ensureMatches(CommanderInstance.class, candidate)
+                        .map(CommanderInstance::isPassed).orElse(true));
+                }
+
                 case NotSelf ->
                     availableChoices.removeIf(candidate -> candidate.getInstanceID() == user.getInstanceID());
 
                 case SelfAnd -> SelfAnd = true;
 
-                // Zone targets also include the zonePlacedOn's occupants. Unless it's ZonesOnly specifically.
+                // Zone targets also include the zone's occupants. Unless it's ZonesOnly specifically.
                 case ZonesOnly -> {
                     final List<ZoneInstance> zones = state.getZones();
                     availableChoices.removeIf(candidate -> {
@@ -4639,28 +4609,10 @@ public class Engine {
                             }
                             case DecisiveCards -> !candidate.isDecisiveInstance();
                             case TokenCards -> !candidate.isTokenInstance();
-                            case HumanCards -> candidate.getInstanceAttribute() != CardAttribute.Human;
-                            case MachineCards -> candidate.getInstanceAttribute() != CardAttribute.Machine;
-                            case RockCards -> candidate.getInstanceAttribute() != CardAttribute.Rock;
-                            case PlantCards -> candidate.getInstanceAttribute() != CardAttribute.Plant;
-                            case WindCards -> candidate.getInstanceAttribute() != CardAttribute.Wind;
-                            case WaterCards -> candidate.getInstanceAttribute() != CardAttribute.Water;
-                            case FlameCards -> candidate.getInstanceAttribute() != CardAttribute.Flame;
-                            case BeastCards -> candidate.getInstanceAttribute() != CardAttribute.Beast;
-                            case DivineCards -> candidate.getInstanceAttribute() != CardAttribute.Divine;
-                            case EtherCards -> candidate.getInstanceAttribute() != CardAttribute.Ether;
-                            case RitualCards -> candidate.getInstanceAttribute() != CardAttribute.Ritual;
-                            case ExceptHumanCards -> candidate.getInstanceAttribute() == CardAttribute.Human;
-                            case ExceptMachineCards -> candidate.getInstanceAttribute() == CardAttribute.Machine;
-                            case ExceptRockCards -> candidate.getInstanceAttribute() == CardAttribute.Rock;
-                            case ExceptPlantCards -> candidate.getInstanceAttribute() == CardAttribute.Plant;
-                            case ExceptWindCards -> candidate.getInstanceAttribute() == CardAttribute.Wind;
-                            case ExceptWaterCards -> candidate.getInstanceAttribute() == CardAttribute.Water;
-                            case ExceptFlameCards -> candidate.getInstanceAttribute() == CardAttribute.Flame;
-                            case ExceptBeastCards -> candidate.getInstanceAttribute() == CardAttribute.Beast;
-                            case ExceptDivineCards -> candidate.getInstanceAttribute() == CardAttribute.Divine;
-                            case ExceptEtherCards -> candidate.getInstanceAttribute() == CardAttribute.Ether;
-                            case ExceptRitualCards -> candidate.getInstanceAttribute() == CardAttribute.Ritual;
+                            case TargetType t when t.getDetail() instanceof TargetDetail.Attribute(CardAttribute attribute) ->
+                                candidate.getInstanceAttribute() == attribute;
+                            case TargetType t when t.getDetail() instanceof TargetDetail.ExceptAttribute(CardAttribute attribute) ->
+                                candidate.getInstanceAttribute() != attribute;
                             case FaceUpCards -> state.getCard(candidate.getInstanceID()).isFaceUp();
                             case FaceDownCards -> !state.getCard(candidate.getInstanceID()).isFaceUp();
                             case ShroudableCards -> !isShroudable(state.getCard(candidate.getInstanceID()), activeConstantContinuous);
@@ -4719,25 +4671,20 @@ public class Engine {
                     });
                 }
 
-                case WithFortificationCounters, WithFrozenCounters, WithFlameCounters, WithInfectionCounters,
-                     WithEtherealCounters, WithMomentumCounters, WithEnergyCounters,
-                     WithBountyCounters, WithScrapCounters, WithTideCounters, WithRageCounters,
-                     WithSturdyCounters, WithSiGNLCounters, WithTravelCounters, WithFervorCounters,
-                     WithStorageCounters, WithUndeadCounters, WithVirtueCounters, WithSinCounters,
-                     WithDreamCounters, WithInjectionCounters, WithVeilCounters, WithOverchargeCounters -> {
-                    availableChoices.removeIf(candidate -> !candidate.hasCounter(CounterType.convertCounter(currentType)));
+                case TargetType t when t.getDetail() instanceof TargetDetail.With(CounterType counter) -> {
+                    availableChoices.removeIf(candidate -> !candidate.hasCounter(counter));
                 }
 
                 case WithEchoCounters -> {
-                    availableChoices.removeIf(candidate -> candidate.hasCounter(CounterType.getEchoCounters()));
+                    availableChoices.removeIf(candidate -> !candidate.hasCounter(CounterType.getEchoCounters()));
                 }
 
                 case WithCounters -> {
                     availableChoices.removeIf(candidate -> candidate.getCounters().isEmpty());
                 }
 
-                case AffectedByInfectionCounters, AffectedByFlameCounters, AffectedByFrozenCounters -> {
-                    availableChoices.removeIf(candidate -> !isAffectedByCounter(candidate, CounterType.convertCounter(currentType), activeConstantContinuous));
+                case TargetType t when t.getDetail() instanceof TargetDetail.AffectedBy(CounterType counter) -> {
+                    availableChoices.removeIf(candidate -> !isAffectedByCounter(candidate, counter, activeConstantContinuous));
                 }
 
                 // Below check the last simultaneous
@@ -5210,7 +5157,7 @@ public class Engine {
     /// @return every continuous from the list that affects the gamestate.
     private List<ContinuousInstance> getStateContinuous(List<ContinuousInstance> activeContinuous) {
         return activeContinuous.stream().filter(e ->
-            AffectingType.State.contains(e.effect().getTypeInstance())).toList();
+            e.effect().getTypeInstance().getAffectingType().contains(AffectingType.State)).toList();
     }
 
     /** @return activeConstantContinuous plus any optional continuous which affect the given EffectObject. */
@@ -5301,8 +5248,8 @@ public class Engine {
      *                         optional continuous.
      *                         May be null if there's no change, which forbids some continuous.
      * @param durationInfo refers to the info of effects with duration, which occurs in {@code ResolveSingleChange()}.
-     *                  Every change that has a duration becomes a continuous. Set to null if not used in
-     *                  {@code ResolveSingleChange()}.
+     *                     Every change that has a duration becomes a continuous. Set to this null if not used in
+     *                     {@code ResolveSingleChange()}.
      * @throws IllegalArgumentException if there's no valid information to assign the given change to.
      * @throws NoSuchElementException if required information is not found in {@code givenInfo}
      */
@@ -5406,8 +5353,6 @@ public class Engine {
      */
     public boolean isChangeTypeAffectingEffect(EffectChangeType type, ImmutableEffectObject target) {
         return switch (type) {
-            case Negate -> true;
-
             case EditOpenMindTokenToBeForAnyToken -> (target instanceof EffectObject check
                 && check.getInstanceConditions().stream() // Object has condition on OpenMindToken
                 .anyMatch(condition -> condition.getTargetInstance().contains(TargetType.OpenMindTokenName)))
@@ -5432,7 +5377,7 @@ public class Engine {
 
             case ActivatableCanBeUsedInHand -> (target instanceof EffectInstance check)
                 && check.getTypeInstance() == EffectType.Activatable // Is activatable
-                && check.getInstanceConditions().stream() // Cannot be used in have
+                && check.getInstanceConditions().stream() // Cannot be used in hand
                 .noneMatch(condition ->
                     condition.getTargetInstance().contains(TargetType.Self)
                         && condition.getTargetInstance().contains(TargetType.CardsInHand));
@@ -5450,6 +5395,9 @@ public class Engine {
 
             case ExcavateAddSiGNLtoExcavatedCardBeforeShuffle, ExcavateMore -> (target instanceof EffectChangeInstance check)
                 && check.getTypeInstance().getSimultType() == SimultType.Excavate; // Is an excavation
+
+            // Put everything that doesn't have other requirements here.
+            case Negate -> type.getAffectingType().stream().anyMatch(a -> a.affects.isInstance(target));
 
             default -> throw new IllegalArgumentException("Change type " + type + " not implemented for whether it can affect an change.");
         };

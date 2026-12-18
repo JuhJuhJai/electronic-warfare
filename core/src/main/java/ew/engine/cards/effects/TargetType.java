@@ -1,5 +1,10 @@
 package ew.engine.cards.effects;
 
+import ew.engine.cards.CardAttribute;
+
+import static ew.engine.board.effectInstance.CounterType.*;
+import static ew.engine.cards.effects.TargetDetail.*;
+
 /**
  * Enum of target params. Names resolved in match.
  * (Card, Commander, Zone, LivingObject) applies to a type of target based on its instance state.
@@ -7,7 +12,6 @@ package ew.engine.cards.effects;
 public enum TargetType {
     // These targets are for Pattern Targets, referential to the lane|col position of the card using it.
     // In choosing available targets, these are INCLUSIVE.
-    // ...damn I've gotta get more creative with patterns.
     // f = forward, r = right, b = backwards, l = left.
     Zone3f3l, Zone3f2l, Zone3f1l, Zone3f, Zone3f1r, Zone3f2r, Zone3f3r,
     Zone2f3l, Zone2f2l, Zone2f1l, Zone2f, Zone2f1r, Zone2f2r, Zone2f3r,
@@ -22,12 +26,16 @@ public enum TargetType {
 
     // A Target that mentions Target is used when a TargetField or TargetOffField is explicitly stated before
     Target,
+    // For a card that makes multiple targets, first target only refers to the first. {@code Target} refers to every target made.
+    FirstTarget, SecondTarget,
     ExceptUsersTargets,
     OccupyingTargetsZone,
     /// Refers to everything that is being targeted by another thing
     Targeted,
     /// Refers to everything that is currently targeting something
     Targeting,
+    /// True for cards that are currently targeting something and who are able to choose a different target
+    HasOtherAvailableTargets,
 
     TargetingZonesInDeclaredLane, // Basically exclusively for Wind Magician
 
@@ -51,6 +59,8 @@ public enum TargetType {
     OwningCommander, // Cards the owner put in their deck / tokens they created
     ControllingCommander, // Cards that are on the field
     UsingCommander, // The Commander that pays the cost when the card isn't on the field (before being placed, activated in hand, etc.)
+    PassedCommanders, // Commanders that have used the Pass during the
+    NotPassedCommanders,
 
     Gamestate, // Used singularly, for something not owned by anything except the match (the current phase, for example)
 
@@ -122,18 +132,19 @@ public enum TargetType {
     DecisiveCards,
     TokenCards,
 
-    HumanCards,	ExceptHumanCards,
-    MachineCards, ExceptMachineCards,
-    RockCards,	ExceptRockCards,
-    PlantCards,	ExceptPlantCards,
-    WindCards,	ExceptWindCards,
-    WaterCards,	ExceptWaterCards,
-    FlameCards,	ExceptFlameCards,
-    BeastCards,	ExceptBeastCards,
-    DivineCards, ExceptDivineCards,
-    GhoulCards,	ExceptGhoulCards,
-    EtherCards,	ExceptEtherCards,
-    RitualCards, ExceptRitualCards,
+    HumanCards(Attribute(CardAttribute.Human)),	ExceptHumanCards(ExceptAttribute(CardAttribute.Human)),
+    MachineCards(Attribute(CardAttribute.Machine)), ExceptMachineCards(ExceptAttribute(CardAttribute.Machine)),
+    RockCards(Attribute(CardAttribute.Rock)),	ExceptRockCards(ExceptAttribute(CardAttribute.Rock)),
+    PlantCards(Attribute(CardAttribute.Plant)),	ExceptPlantCards(ExceptAttribute(CardAttribute.Plant)),
+    WindCards(Attribute(CardAttribute.Wind)),	ExceptWindCards(ExceptAttribute(CardAttribute.Wind)),
+    WaterCards(Attribute(CardAttribute.Water)),	ExceptWaterCards(ExceptAttribute(CardAttribute.Water)),
+    FlameCards(Attribute(CardAttribute.Flame)),	ExceptFlameCards(ExceptAttribute(CardAttribute.Flame)),
+    BeastCards(Attribute(CardAttribute.Beast)),	ExceptBeastCards(ExceptAttribute(CardAttribute.Beast)),
+    DivineCards(Attribute(CardAttribute.Divine)), ExceptDivineCards(ExceptAttribute(CardAttribute.Divine)),
+    GhoulCards(Attribute(CardAttribute.Ghoul)),	ExceptGhoulCards(ExceptAttribute(CardAttribute.Ghoul)),
+    EtherCards(Attribute(CardAttribute.Ether)),	ExceptEtherCards(ExceptAttribute(CardAttribute.Ether)),
+    RitualCards(Attribute(CardAttribute.Ritual)), ExceptRitualCards(ExceptAttribute(CardAttribute.Ritual)),
+
     CardsWithTheSameAttributeAsTarget,
 
     FaceUpCards,
@@ -156,7 +167,6 @@ public enum TargetType {
     CardsInDestroyedPile,
     CardsInDiscardPile,
     CardsInDisplacedPile,
-    CardsInTheSamePile,
 
     CardsNotOnTheField,
     CardsNotInHand,
@@ -165,7 +175,6 @@ public enum TargetType {
     CardsNotDestroyed,
     CardsNotDiscarded,
     CardsNotDisplaced,
-    CardsNotInTheSamePile,
 
     CardsThatCanMoveForwards,
     CardsThatCanMoveBackwards,
@@ -221,42 +230,54 @@ public enum TargetType {
     WithCounters,
     WithoutCounters,
 
-    WithFortificationCounters, WithFrozenCounters, WithFlameCounters,
-    WithInfectionCounters, WithEtherealCounters, WithEchoCounters,
-    WithMomentumCounters,
+    WithFortificationCounters(With(Fortification)), WithFrozenCounters(With(Frozen)), WithFlameCounters(With(Flame)),
+    WithInfectionCounters(With(Infection)), WithEtherealCounters(With(Ethereal)),
+    WithEchoCounters,
+    WithMomentumCounters(With(Momentum)),
 
-    WithEnergyCounters, WithBountyCounters, WithScrapCounters, WithTideCounters,
-    WithRageCounters, WithSturdyCounters, WithSiGNLCounters, WithTravelCounters,
-    WithFervorCounters, WithStorageCounters, WithUndeadCounters, WithVirtueCounters,
-    WithSinCounters, WithDreamCounters, WithInjectionCounters, WithVeilCounters,
-    WithOverchargeCounters,
+    WithEnergyCounters(With(Energy)), WithBountyCounters(With(Bounty)), WithScrapCounters(With(Scrap)),
+    WithTideCounters(With(Tide)), WithRageCounters(With(Rage)), WithSturdyCounters(With(Sturdy)),
+    WithSiGNLCounters(With(SiGNL)), WithTravelCounters(With(Travel)), WithFervorCounters(With(Fervor)),
+    WithStorageCounters(With(Storage)), WithUndeadCounters(With(Undead)), WithVirtueCounters(With(Virtue)),
+    WithSinCounters(With(Sin)), WithDreamCounters(With(Dream)), WithInjectionCounters(With(Injection)),
+    WithVeilCounters(With(Veil)), WithOverchargeCounters(With(Overcharge)),
 
-    canGainCounters,
+    CanGainCounters,
+    CanGainFortificationCounters(CanGain(Fortification)), CanGainFrozenCounters(CanGain(Frozen)), CanGainFlameCounters(CanGain(Flame)),
+    CanGainInfectionCounters(CanGain(Infection)), CanGainEtherealCounters(CanGain(Ethereal)),
+    CanGainEchoCounters,
+    CanGainMomentumCounters(CanGain(Momentum)),
 
-    CanGainFortificationCounters, CanGainFrozenCounters, CanGainFlameCounters,
-    CanGainInfectionCounters, CanGainEtherealCounters, CanGainEchoCounters,
-    CanGainMomentumCounters,
+    CanGainEnergyCounters(CanGain(Energy)), CanGainBountyCounters(CanGain(Bounty)), CanGainScrapCounters(CanGain(Scrap)),
+    CanGainTideCounters(CanGain(Tide)), CanGainRageCounters(CanGain(Rage)), CanGainSturdyCounters(CanGain(Sturdy)),
+    CanGainSiGNLCounters(CanGain(SiGNL)), CanGainTravelCounters(CanGain(Travel)), CanGainFervorCounters(CanGain(Fervor)),
+    CanGainStorageCounters(CanGain(Storage)), CanGainUndeadCounters(CanGain(Undead)), CanGainVirtueCounters(CanGain(Virtue)),
+    CanGainSinCounters(CanGain(Sin)), CanGainDreamCounters(CanGain(Dream)), CanGainInjectionCounters(CanGain(Injection)),
+    CanGainVeilCounters(CanGain(Veil)), CanGainOverchargeCounters(CanGain(Overcharge)),
 
-    CanGainEnergyCounters, CanGainBountyCounters, CanGainScrapCounters, CanGainTideCounters,
-    CanGainRageCounters, CanGainSturdyCounters, CanGainSiGNLCounters, CanGainTravelCounters,
-    CanGainFervorCounters, CanGainStorageCounters, CanGainUndeadCounters, CanGainVirtueCounters,
-    CanGainSinCounters, CanGainDreamCounters, CanGainInjectionCounters, CanGainVeilCounters,
-    CanGainOverchargeCounters, CanGainCounters,
+    CanLoseCounters,
+    CanLoseFortificationCounters(CanLose(Fortification)), CanLoseFrozenCounters(CanLose(Frozen)), CanLoseFlameCounters(CanLose(Flame)),
+    CanLoseInfectionCounters(CanLose(Infection)), CanLoseEtherealCounters(CanLose(Ethereal)), CanLoseMomentumCounters(CanLose(Momentum)),
+    CanLoseEchoCounters,
 
-    canLoseCounters,
-
-    CanLoseFortificationCounters, CanLoseFrozenCounters, CanLoseFlameCounters,
-    CanLoseInfectionCounters, CanLoseEtherealCounters, CanLoseEchoCounters,
-    CanLoseMomentumCounters,
-
-    CanLoseEnergyCounters, CanLoseBountyCounters, CanLoseScrapCounters, CanLoseTideCounters,
-    CanLoseRageCounters, CanLoseSturdyCounters, CanLoseSiGNLCounters, CanLoseTravelCounters,
-    CanLoseFervorCounters, CanLoseStorageCounters, CanLoseUndeadCounters, CanLoseVirtueCounters,
-    CanLoseSinCounters, CanLoseDreamCounters, CanLoseInjectionCounters, CanLoseVeilCounters,
-    CanLoseOverchargeCounters, CanLoseCounters,
+    CanLoseEnergyCounters(CanLose(Energy)), CanLoseBountyCounters(CanLose(Bounty)), CanLoseScrapCounters(CanLose(Scrap)),
+    CanLoseTideCounters(CanLose(Tide)), CanLoseRageCounters(CanLose(Rage)), CanLoseSturdyCounters(CanLose(Sturdy)),
+    CanLoseSiGNLCounters(CanLose(SiGNL)), CanLoseTravelCounters(CanLose(Travel)), CanLoseFervorCounters(CanLose(Fervor)),
+    CanLoseStorageCounters(CanLose(Storage)), CanLoseUndeadCounters(CanLose(Undead)), CanLoseVirtueCounters(CanLose(Virtue)),
+    CanLoseSinCounters(CanLose(Sin)), CanLoseDreamCounters(CanLose(Dream)), CanLoseInjectionCounters(CanLose(Injection)),
+    CanLoseVeilCounters(CanLose(Veil)), CanLoseOverchargeCounters(CanLose(Overcharge)),
 
 
-    AffectedByFlameCounters, AffectedByFrozenCounters, AffectedByInfectionCounters,
+    AffectedByFlameCounters(AffectedBy(Flame)), AffectedByFrozenCounters(AffectedBy(Frozen)), AffectedByInfectionCounters(AffectedBy(Infection)),
+
+    // Checks for HAVING the type of effect - not whether it's legal.
+    HasMaterialCost,
+    HasUnshroud(HasEffect(EffectType.Unshroud)),
+    HasPlaced(HasEffect(EffectType.Placed)),
+    HasContinuous(HasEffect(EffectType.Continuous)),
+    HasTrigger(HasEffect(EffectType.Trigger)),
+    HasActivate(HasEffect(EffectType.Activatable)),
+    HasAction(HasEffect(EffectType.Action)),
 
     // Placement cost checks
     PlacementCostIsMet, // by the user of the checked card
@@ -298,6 +319,7 @@ public enum TargetType {
     isDiscardable,
     isDisplaceable,
     isUnshroudable,
+    isSearchable,
     canDeclare,
     canChoose,
     canAddToHand,
@@ -306,6 +328,18 @@ public enum TargetType {
     // Commander
     canGainMaterial,
     canDraw; // Is true even with an empty deck. Draw effects instead deal damage.
+
+    private final TargetDetail detail;
+
+    TargetType() { this(None()); }
+    TargetType(TargetDetail detail) {
+        this.detail = detail;
+    }
+
+    /** The extra information for targets about one counter, or {@code TargetDetail.None}. */
+    public TargetDetail getDetail() {
+        return detail;
+    }
 
     /** Returns true if the target is a pattern target. */
     public static boolean isPatternTarget(TargetType check) {
