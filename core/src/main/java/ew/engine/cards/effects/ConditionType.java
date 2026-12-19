@@ -38,13 +38,6 @@ public enum ConditionType {
     IfLastChangeResolved,
     IfSecondLastChangeResolved,
 
-    // Special
-    /// Strength = minimum number of other targets
-    HasOtherTarget,
-
-    /// True if the user of the condition is able to ride any available target.
-    AbleToRideCard,
-
     // Trigger Conditions, true when this "Just Happened"
     DrawPhaseBegins,
     DrawPhaseEnds,

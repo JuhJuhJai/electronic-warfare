@@ -73,6 +73,11 @@ public class EffectInstance implements EffectObject {
         }
     }
 
+    /// @return True if this has the given EffectChangeInstance.
+    public boolean has(EffectChangeInstance check) {
+        return (check.isCost() ? this.getInstanceCost() : this.getInstanceEffectChanges()).stream().anyMatch(check::equals);
+    }
+
     /// Returns every EffectObject {@code this} carries, including {@code this}.
     /// Returns condition first, then the effectChange in order (with their conditions and duration each)
     public List<EffectObject> getEveryEffectInThis() {

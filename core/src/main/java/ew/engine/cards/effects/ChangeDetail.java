@@ -3,6 +3,8 @@ package ew.engine.cards.effects;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.state.Phase;
 
+import java.util.function.Supplier;
+
 /**
  * The extra information an {@link EffectChangeType} carries when its name alone repeats a pattern
  * (which counter is added, which token is placed...). Everything else has {@link None}.
@@ -59,7 +61,17 @@ public sealed interface ChangeDetail {
         return new RemovePhase(phase); }
 
     /// @param instead Used in continuous to replace an effect.
-    record EffectInstead(EffectChange instead) implements ChangeDetail { }
-    static EffectInstead EffectInstead(EffectChange instead) {
+    /// <p>Made the first time it's used, since EffectChangeType can't make an EffectChange while it's still being created.
+    record EffectInstead(Supplier<EffectChange> instead) implements ChangeDetail {
+        public EffectInstead {
+            final Supplier<EffectChange> make = instead;
+            final EffectChange[] made = new EffectChange[1];
+            instead = () -> {
+                if (made[0] == null) made[0] = make.get();
+                return made[0];
+            };
+        }
+    }
+    static EffectInstead EffectInstead(Supplier<EffectChange> instead) {
         return new EffectInstead(instead); }
 }

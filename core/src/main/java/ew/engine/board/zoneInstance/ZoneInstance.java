@@ -100,7 +100,7 @@ public final class ZoneInstance implements LivingObject {
         return false;
     }
     public void addCard(CardInstance card) { cards.add(card); }
-    public void removeCard(int cardID) { for (int i = 0; i < cards.size(); i++) if (cards.get(i).getInstanceID() == cardID) { cards.remove(i); break; }
+    public void removeCard(int cardID) { for (int i = 0; i < cards.size(); i++) if (cards.get(i).getInstanceID() == cardID) { cards.remove(i); return; }
         throw new IllegalStateException("Card ID to remove not found."); }
     public void removeCard(CardInstance card) { removeCard(card.getInstanceID()); }
 

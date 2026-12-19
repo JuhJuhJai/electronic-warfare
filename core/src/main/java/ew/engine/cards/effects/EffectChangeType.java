@@ -106,7 +106,7 @@ public enum EffectChangeType {
     /// Must have a duration which is at least EndOfLastResolution to do anything. {@code StopExcavationShuffling()} generates this minimum duration.
     NoShuffleAfterExcavation(11),
     // --- 12 Displace ---
-    Displace(12), DisplaceMaterial(12),
+    Displace(12), DisplaceAll(12), DisplaceMaterial(12),
     // --- 13 Undisplace ---
     Undisplace(13),
     // --- 14 Ride ---
@@ -294,8 +294,8 @@ public enum EffectChangeType {
     IncreaseAttackDamage(0),
     EditOpenMindTokenToBeForAnyToken(0),
     ExcavateMore(11),
-    YouWouldNegateACardAddThisCardToHand(8, ChangeDetail.EffectInstead(EffectChange.of(EffectChangeType.AddToHand, TargetType.ReplacementUser, 1))),
-    CardYouControlWouldBeNegatedDestroyThisCard(24, ChangeDetail.EffectInstead(EffectChange.of(EffectChangeType.Destroy, TargetType.ReplacementUser, 1))),
+    YouWouldNegateACardAddThisCardToHand(8, ChangeDetail.EffectInstead(() -> EffectChange.of(EffectChangeType.AddToHand, TargetType.ReplacementUser, 1))),
+    CardYouControlWouldBeNegatedDestroyThisCard(24, ChangeDetail.EffectInstead(() -> EffectChange.of(EffectChangeType.Destroy, TargetType.ReplacementUser, 1))),
 
     // -(Variable Game Num)-
     // "Variable Game Num" refers to continuous that are checked for by variable game num as they resolve,
@@ -328,7 +328,7 @@ public enum EffectChangeType {
     /// For when a card would undisplace onto an occupied place
     systemDisplace(0),
     /// For when a card gains more ethereal than health
-    etherealDisplace(0),
+    etherealDisplace(12),
     /// For when a commander gains more ethereal than health
     etherealHalve(0),
     removeFromGame(0), tickDuration(0), removeDuration(0),

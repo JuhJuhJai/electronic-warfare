@@ -30,6 +30,10 @@ public enum VariableNumType {
     UsersPrecision,
     ThisCardsLanePos,
     ThisCardsEnergyCounters,
+    UsersHealth,
+    UsersOriginalHealth,
+    UsersCommanderHealth,
+    OpponentCommanderHealth,
 
     // Below MUST resolve during resolution, as it checks something that can only happen during EffectChange
     // These are just displayed as ?, until the actual resolution

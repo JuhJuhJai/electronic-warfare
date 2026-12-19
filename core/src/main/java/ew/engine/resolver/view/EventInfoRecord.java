@@ -28,7 +28,7 @@ public sealed interface EventInfoRecord {
                 new shuffleDeck(a.target().getInstanceID(), a.newPositions().stream().map(LivingObject::getInstanceID).toList());
             case EventInfo.shuffleHand a ->
                 new shuffleHand(a.target().getInstanceID(), a.newPositions().stream().map(LivingObject::getInstanceID).toList());
-            case EventInfo.collectionGain a -> new collectionGain(a.target().getInstanceID());
+            case EventInfo.collectionGain a -> new collectionGain(a.oldBase(), a.newBase(), a.gaining().getInstanceID());
             case EventInfo.setOpportunity a -> new opportunitySet(a.newHolder().getSide());
             case EventInfo.flameHalved a -> new flameHalved(a.target().getInstanceID());
             case EventInfo.etherealDouble a -> new etherealDouble(a.target().getInstanceID());
@@ -129,7 +129,7 @@ public sealed interface EventInfoRecord {
     record continuousActive(EventInfoRecord continuous) implements EventInfoRecord { }
     record shuffleDeck(int target, List<Integer> newPositions) implements EventInfoRecord { }
     record shuffleHand(int target, List<Integer> newPositions) implements EventInfoRecord { }
-    record collectionGain(int target) implements EventInfoRecord { }
+    record collectionGain(int oldBase, int newBase, int target) implements EventInfoRecord { }
     record opportunitySet(SideID newOpportunityHolder) implements EventInfoRecord { }
     record flameHalved(int target) implements EventInfoRecord { }
     record etherealDouble(int target) implements EventInfoRecord { }

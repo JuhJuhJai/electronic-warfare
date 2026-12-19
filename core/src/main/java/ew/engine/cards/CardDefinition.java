@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public enum CardDefinition {
     Commander(0),
     Zone(1),
-    EmptyCard(2),
+    TestCard(2),
 
     // Ordered by attribute.
     PikeTrooper(3),
@@ -69,7 +69,7 @@ public enum CardDefinition {
                 health = CommanderInstance.STARTING_HEALTH;
                 isToken = false;
                 isDecisive = false;
-                placeCost = Effect.EMPTY(EffectType.PlaceCost);;
+                placeCost = Effect.EMPTY(EffectType.PlaceCost);
 
                 /*
                  * A commander's Opportunity to Play are Effect they have.
@@ -137,40 +137,6 @@ public enum CardDefinition {
                 isDecisive = false;
                 placeCost = Effect.EMPTY(EffectType.PlaceCost);
                 effects = new ArrayList<>(0); // Zones will usually not have any Effect
-            }
-
-            case "EmptyCard" -> {
-                rarity = CardRarity.COMMON;
-                name = "Empty Card";
-                isToken = false;
-                isDecisive = false;
-                type = CardType.ATTACK;
-                attribute = CardAttribute.Human;
-                health = 1;
-
-                // There's a lot of abbreviation you can use that this placeholder card doesn't attempt to use.
-                placeCost = Effect.PLACE_COST(
-                    "1 Material.",
-                    new ArrayList<EffectChange>(List.of(
-                        EffectChange.conditional(List.of(), EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Num(1))
-                    )),
-                    new ArrayList<EffectChange>(List.of(
-                        EffectChange.conditional(List.of(), EffectChangeType.selfPlacementEffect, TargetType.OnlyAttackZonesOnYourSide, VariableGameNum.ONE())
-                    ))
-                );
-
-                effects = new ArrayList<Effect>(List.of(
-                    Effect.ACTIVATABLE(
-                        "Twice per turn → Empty Effect.",
-                        false,
-                        new ArrayList<Condition>(List.of(
-                            Condition.inPosition(TargetType.CardsOnTheField),
-                            Condition.conditional(List.of(), ConditionType.MaxEffectPerTurn, TargetType.Self, VariableGameNum.Num(2))
-                        )),
-                        new ArrayList<EffectChange>(),
-                        new ArrayList<EffectChange>()
-                    )
-                ));
             }
 
             case "PikeTrooper" -> {
@@ -619,8 +585,8 @@ public enum CardDefinition {
                             Condition.inPosition(List.of(TargetType.CardsInHand))
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.duration(EffectChangeType.Reveal, TargetType.Self, 1,
-                                EffectDuration.of(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 1))
+                            // Reveal implicitly lasts until the end of aftermath.
+                            EffectChange.duration(EffectChangeType.Reveal, TargetType.Self, 1, EffectDuration.END_AFTERMATH())
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.PlaceUsingHand, List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.RitualCards), 1)
@@ -645,13 +611,10 @@ public enum CardDefinition {
                             )
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.conditional(
-                                Condition.of(
-                                    ConditionType.MinHealth,
-                                    TargetType.Target,
-                                    VariableGameNum.Variable(VariableNumType.ThisTargetsOriginalHealth, 1)),
-                                EffectChangeType.HalveHealthRoundedUp,
-                                TargetType.Target,
+                            // Since the condition is always defined to only go off if this has a valid target,
+                            // this doesn't need the condition with the WithMoreHealthThanOriginal TargetType.
+                            EffectChange.of(EffectChangeType.HalveHealthRoundedUp,
+                                List.of(TargetType.Target, TargetType.WithMoreHealthThanOriginal),
                                 1),
                             EffectChange.DamageTarget(1)
                         ))
@@ -925,7 +888,7 @@ public enum CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.DamageTarget(1),
-                            EffectChange.Excavate(List.of(Condition.Exists(TargetType.Target, TargetType.CardsJustDestroyed)), VariableGameNum.Num(3)),
+                            EffectChange.Excavate(List.of(Condition.Exists(TargetType.Target, TargetType.CardsJustDestroyed)), 3),
                             // Doesn't say "And if you do", both are conditional on the first condition
                             EffectChange.conditional(Condition.Exists(TargetType.Target, TargetType.CardsJustDestroyed),
                                 EffectChangeType.AddToHand, List.of(TargetType.ExcavatedCards, TargetType.WithSiGNLCounters), 1)
@@ -1028,6 +991,102 @@ public enum CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.AddToHandWith1Rage, TargetType.SearchedCards, 1)
+                        ))
+                    )
+                ));
+            }
+
+            case "TestCard" -> {
+                rarity = CardRarity.COMMON;
+                name = "Test Card"; // To unrestrict enum names, this is different.
+                isToken = false;
+                isDecisive = false;
+                type = CardType.ATTACK;
+                attribute = CardAttribute.Human;
+                health = 1;
+
+                // There's a lot of abbreviation you can use that this placeholder card doesn't attempt to use.
+                // This is to attempt to show the different things you can do.
+                placeCost = Effect.PLACE_COST(
+                    "1 Material. May only be placed Frontline.",
+                    new ArrayList<EffectChange>(List.of(
+                        EffectChange.conditional(List.of(), EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Num(1))
+                    )),
+                    new ArrayList<EffectChange>(List.of(
+                        EffectChange.conditional(List.of(), EffectChangeType.selfPlacementEffect,
+                            List.of(TargetType.OnlyAttackZonesOnYourSide, TargetType.FrontlineZones), VariableGameNum.ONE())
+                    ))
+                );
+
+                effects = new ArrayList<Effect>(List.of(
+                    // An Effect is a List<Condition> conditions, List<EffectChange> cost portion, and → List<EffectChange> effect portion.
+                    Effect.ACTIVATABLE(
+                        "Twice per turn, while you have more health than your opponent " +
+                            "→ restore a card you control 1, and if you do, deal 1 damage to yourself.",
+                        false,
+                        new ArrayList<Condition>(List.of(
+                            Condition.inPosition(TargetType.CardsOnTheField), // This is implicit for every action and FIELD Effect.
+                            Condition.of(ConditionType.MaxEffectPerTurn, TargetType.Self, VariableGameNum.Num(2)),
+                            Condition.of(ConditionType.MinHealth, TargetType.UsingCommander,  // Your health
+                                VariableGameNum.Variable(1, VariableNumType.OpponentCommanderHealth, 1)) // Is at least the opponent's + 1
+                        )),
+                        new ArrayList<EffectChange>(),
+                        new ArrayList<EffectChange>(List.of(
+                            // Restores one card you control 1.
+                            EffectChange.of(EffectChangeType.Restore, TargetType.CardsYouControl, 1),
+                            // Effects can be conditional. This will only resolve if you resolve the Restore effect.
+                            EffectChange.conditional(Condition.AndIfYouDo(), EffectChangeType.Damage, TargetType.Self, 1)
+                        ))
+                    ),
+                    Effect.ACTION("""
+                            Invisible Knife
+                            While you control no other attack cards, or, if you have no cards in your hand
+                            Multiattack: 3 different zones
+                            Displace every card in your hand until this card leaves the field or the second aftermath phase after resolution \
+                            ends → the target restores 1, and if they have more health than their original health, deal 3 damage to the target.
+                            """,
+                        new ArrayList<Condition>(List.of(
+                            // Condition are also true if it's conditions are true. So this reads as "or". This can be chained infinitely.
+                            Condition.conditional(
+                                // While the maximum amount of attack cards you control that aren't this card are 0
+                                Condition.of(ConditionType.MaxThings, List.of(TargetType.CardsYouControl, TargetType.AttackCards, TargetType.NotSelf), 0),
+                                // OR the maximum amount of cards in --either commander's hand-- that you use (so your cards) is 0
+                                ConditionType.MaxThings, List.of(TargetType.CardsInHand, TargetType.CardsYouUse), 0)
+                        )),
+                        new ArrayList<EffectChange>(List.of( // Since it's different zones, it's a unique target.
+                            Target.pattern(EffectChangeType.UniqueTarget,
+                                3, // Multiattack is just an abbreviation for making multiple targets. Putting 3 here is the same as if you had duplicated the target 3 times.
+                                new Boolean[][] { // Where the array is true is where the card can target. Highlight true.
+                                    {false, false, false, false, false, false, false},
+                                    {false, false, false, true , false, false, false},
+                                    {false, true , true , false, true , false, false},
+                                    {false, false, false, true , false, false, false}, // The center column of this row is the zone of the card making the target. Marked as true here.
+                                    {false, false, true , false, true , true , false},
+                                    {false, false, false, true , false, false, false},
+                                    {false, false, false, false, false, false, false}
+                                }
+                            ), // You don't just have to have the target as the cost of an action.
+                            EffectChange.duration(EffectChangeType.DisplaceAll, List.of(TargetType.CardsInHand, TargetType.CardsYouUse),
+                                1, // Strength for this change doesn't matter.
+                                // Duration end immediately if their condition is false (the first condition in this case).
+                                // Duration tick when their ticksOn condition is true (checked after every simultaneous event)
+                                // When a duration ticks it's tickNum number of times, it ends.
+                                EffectDuration.conditional(
+                                    // Ends immediately if this card isn't one of the cards on the field
+                                    Condition.Exists(TargetType.Self, TargetType.CardsOnTheField),
+                                    // Ticks when the aftermath phase ends
+                                    Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1),
+                                    // Ticks twice to end
+                                    2))
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            // Multiattack targets multiple cards, so this is RestoreAll rather than restore.
+                            EffectChange.of(EffectChangeType.RestoreAll, TargetType.Target, 1),
+                            // DamageAll for the same reason. This damages targets with more health than original, which is the only correct
+                            // implementation that doesn't damage other targets. This doesn't need the condition since an effect does not resolve
+                            // if it's change would do nothing, as determined by the condition in {@link EffectChange#getChangeCondition}, which
+                            // every EffectChange goes through.
+                            EffectChange.of(EffectChangeType.DamageAll, List.of(TargetType.Target, TargetType.WithMoreHealthThanOriginal), 3)
                         ))
                     )
                 ));

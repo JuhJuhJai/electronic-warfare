@@ -73,6 +73,10 @@ public class VariableGameNum {
         return Num(1);
     }
 
+    public static VariableGameNum MAX() { return Num(99); }
+
+    public static VariableGameNum MIN() { return Num(-99); }
+
     /** Normal num. */
     public static VariableGameNum Num(int value) {
         return new VariableGameNum(value, VariableNumType.Num, null, null, null);
@@ -92,23 +96,27 @@ public class VariableGameNum {
 
     /** Sets the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(int baseValue, VariableNumType type, int modifier) {
-        return Variable(baseValue, type, modifier, ZERO(), Num(99));
+        return Variable(baseValue, type, modifier, MIN(), MAX());
+    }
+
+    /** Sets the modifier to 1, the minimum to 0, and the maximum to 99. */
+    public static VariableGameNum Variable(int baseValue, VariableNumType type) {
+        return Variable(baseValue, type, ONE(), MIN(), MAX());
     }
 
     /** Sets the base value to 0, the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(VariableNumType type, VariableGameNum modifier) {
-        return Variable(0, type, modifier, ZERO(), Num(99));
+        return Variable(0, type, modifier, MIN(), MAX());
     }
 
     /** Sets the base value to 0, the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(VariableNumType type, int modifier) {
-        return Variable(0, type, modifier, ZERO(), Num(99));
+        return Variable(0, type, modifier, MIN(), MAX());
     }
 
     /** Sets the base value to 0, the modifier to 0, the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(VariableNumType type) {
-        return Variable(0, type, 0, ZERO(), Num(99));
-    }
+        return Variable(0, type, 0, MIN(), MAX()); }
 
     /** When X has been defined before in the same change, use this instead of defining X again. */
     public static VariableGameNum PreviousX() {
@@ -226,6 +234,7 @@ public class VariableGameNum {
      * Determines the value of a number.
      * May also set the declared values of the livingObject user.
      * @param chooser should be null for effects which shouldn't be chosen.
+     * @param f Means first when true. Should always be false when called recursively.
      */
     private int getValue(Engine e,
                          Controller chooser,
@@ -365,6 +374,18 @@ public class VariableGameNum {
                 v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false) + target.stream().mapToInt(LivingObject::getHealthInstance).sum();
             }
 
+            case UsersHealth -> {
+                v = baseValue + user.getHealthInstance() * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
+            }
+
+            case UsersCommanderHealth -> {
+                v = baseValue + e.state.getCommander(user.getUser()).getHealthInstance() * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
+            }
+
+            case OpponentCommanderHealth -> {
+                v = baseValue + e.state.getCommander(user.getUser().opponentOf()).getHealthInstance() * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
+            }
+
             case ThisCardsLanePos -> {
                 v = user.getInstancePosition().getLane() + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
             }
@@ -388,7 +409,11 @@ public class VariableGameNum {
                 }
             }
         }
-        return (int) (v * multMod + bonus);
+        // This always rounds down. Rounding up must be done by incrementing above.
+        int value = (int) (v * multMod + bonus);
+        if (min != null) value = Math.max(value, min.getValue(e, chooser, effectUsing, target, activeContinuous, false));
+        if (max != null) value = Math.min(value, max.getValue(e, chooser, effectUsing, target, activeContinuous, false));
+        return value;
     }
 
     /**

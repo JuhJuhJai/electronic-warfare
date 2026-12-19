@@ -69,6 +69,7 @@ public class EffectChange implements hasOriginal, isOriginal {
     }
 
     protected EffectChange(List<Condition> changeCondition, EffectChangeType type, List<TargetType> targetTypes, VariableGameNum strength, EffectDuration duration) {
+        if (targetTypes.isEmpty()) throw new IllegalArgumentException("Should not create a change with no TargetType. It, likely, should target the Gamestate.");
         this.originalID = CardDefinition.getNextOriginalEffectID();
         this.changeCondition = Collections.unmodifiableList(changeCondition);
         this.type = type;
@@ -140,7 +141,7 @@ public class EffectChange implements hasOriginal, isOriginal {
     public static EffectChange Excavate(List<Condition> conditions,
                                         TargetType commanderTarget, VariableGameNum excavate) {
         return conditional(conditions, EffectChangeType.Excavate, commanderTarget, excavate,
-            EffectDuration.of(
+            EffectDuration.conditional(
                 // Ends early if the target leaves the deck
                 List.of(Condition.of(ConditionType.MinThings,
                     List.of(TargetType.ThisDurationTarget, TargetType.CardsInDeck), 1)),
@@ -148,10 +149,17 @@ public class EffectChange implements hasOriginal, isOriginal {
                 Condition.of(ConditionType.EndOfResolution, TargetType.Gamestate, 1), 1)
         );
     }
+
     /// Excavates from using commander and allowing adding conditions to the excavation
     public static EffectChange Excavate(List<Condition> conditions, VariableGameNum excavate) {
         return Excavate(conditions, TargetType.UsingCommander, excavate);
     }
+
+    /// Excavates from using commander and allowing adding conditions to the excavation
+    public static EffectChange Excavate(List<Condition> conditions, int excavate) {
+        return Excavate(conditions, TargetType.UsingCommander, VariableGameNum.Num(excavate));
+    }
+
     /// Excavates from the given commander target (Excavation chooses 1 available, to do both commanders, do excavate both)
     public static EffectChange Excavate(TargetType commanderTarget, VariableGameNum excavate) {
         return Excavate(List.of(), commanderTarget, excavate);
@@ -178,7 +186,7 @@ public class EffectChange implements hasOriginal, isOriginal {
     public static EffectChange Search(TargetType... target) {
         return duration(EffectChangeType.Search,
             Stream.concat(Stream.of(TargetType.CardsInDeck, TargetType.CardsYouUse, TargetType.isSearchable), Arrays.stream(target)).toList(), 1,
-            EffectDuration.of(
+            EffectDuration.conditional(
                 // Ends early if the target leaves the deck
                 List.of(Condition.of(ConditionType.MinThings,
                     List.of(TargetType.ThisDurationTarget, TargetType.CardsInDeck), 1)),
@@ -303,7 +311,8 @@ public class EffectChange implements hasOriginal, isOriginal {
     /**
      * While every other effectChange factory automatically adds conditions to the given change
      * that must be true for the change to resolve, this constructor does not.
-     * You can still get the base condition using the public getChangeCondition.
+     * You can still get the base condition using the public getChangeCondition, though you probably
+     * should never have to use this function.
      */
     public static EffectChange noAutomaticCondition(List<Condition> conditions, EffectChangeType type, List<TargetType> targets, VariableGameNum strength, EffectDuration duration) {
         return new EffectChange(conditions, type, targets, strength, duration);
@@ -357,14 +366,14 @@ public class EffectChange implements hasOriginal, isOriginal {
             case DeclareNum, DeclareName, DeclareAttribute, DeclareOwnPile, DeclareDirection, DeclareLane -> {
                 targets.add(TargetType.canDeclare);
                 return List.of(
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
             case Choose1, Choose2, Choose3 -> {
                 targets.add(TargetType.canChoose);
                 return List.of(
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -385,6 +394,7 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
 
             case Discard -> {
+                // You don't necessarily have to discard a card in hand.
                 targets.addAll(List.of(TargetType.isDiscardable, TargetType.CardsNotDiscarded));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
@@ -396,7 +406,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.add(TargetType.canDraw);
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -404,7 +414,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.add(TargetType.canAddToHand);
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -412,14 +422,16 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.canAddToHand, TargetType.CanGainRageCounters));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
             case selfPlacementEffect -> {
+                targets.add(TargetType.UnoccupiedZones);
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.Exists(TargetType.UsingCommander, TargetType.NotPassedCommanders)
+                    Condition.Exists(TargetType.UsingCommander, TargetType.NotPassedCommanders),
+                    Condition.Exists(targets)
                 );
             }
 
@@ -438,7 +450,7 @@ public class EffectChange implements hasOriginal, isOriginal {
             case PlaceAnyAmount, PlaceMinusStrengthMaterialMin0 -> {
                 targets.addAll(List.of(TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlaced));
                 return List.of(
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -463,7 +475,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.CardsInDeck, TargetType.isSearchable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -471,7 +483,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.CardsInDeck, TargetType.CardsYouUse));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -508,7 +520,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.RideableCardsWithoutARider, TargetType.RideableCardsWhoseRideableCostCanBePaidByUser));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -516,7 +528,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.NotSelf, TargetType.isSwappable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -532,7 +544,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.CardsThatCanMoveForwards, TargetType.isMoveable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -540,7 +552,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.CardsThatCanMoveBackwards, TargetType.isMoveable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -548,7 +560,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.CardsThatCanMoveLeftOrRight, TargetType.isMoveable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -556,7 +568,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.CardsThatCanMoveLeft, TargetType.isMoveable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -564,7 +576,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.CardsThatCanMoveRight, TargetType.isMoveable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -572,7 +584,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.CardsThatCanMoveForwardsOrBackwards, TargetType.isMoveable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -580,7 +592,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.CardsThatCanMoveAnyDirection, TargetType.isMoveable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -588,7 +600,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.add(TargetType.canGainMaterial);
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -596,7 +608,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.add(targetWith(TargetDetail.CanGain(counter)));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -604,7 +616,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.add(targetWith(TargetDetail.CanGain(counter)));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -627,7 +639,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.CardsOnTheField, TargetType.isRestorable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
@@ -682,15 +694,16 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.add(TargetType.HasOtherAvailableTargets);
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 1)
+                    Condition.Exists(targets)
                 );
             }
 
             // Continuous
             case ExcavateAddSiGNLtoExcavatedCardBeforeShuffle -> {
+                targets.add(TargetType.CommandersWithExcavatedCardsThatCanGainSiGNLCounters);
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, List.of(TargetType.ExcavatedCards, TargetType.CanGainSiGNLCounters), 1)
+                    Condition.Exists(targets)
                 );
             }
 

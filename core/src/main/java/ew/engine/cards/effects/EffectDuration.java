@@ -46,12 +46,12 @@ public class EffectDuration implements hasOriginal, isOriginal {
 
     public static EffectDuration INSTANT() {
         // Always ticks, tick condition is always true. Also, at zero strength, duration ends anyways.
-        return of(List.of(), Condition.TRUE(), 0);
+        return conditional(List.of(), Condition.MET(), 0);
     }
 
     public static EffectDuration FOREVER() {
         // Never ticks, tick condition is always false
-        return of(Condition.FALSE(), 1);
+        return of(Condition.NOT_MET(), 1);
     }
 
     public static EffectDuration END_RESOLUTION() {
@@ -70,36 +70,63 @@ public class EffectDuration implements hasOriginal, isOriginal {
         return of(Condition.of(ConditionType.MaxThings, TargetType.ThisDurationTarget, 0), 1);
     }
 
+    /// A duration ticks when it's ticksOn conditions are true based on the LastSimultaneous.
     public static EffectDuration of(Condition ticksOn, int tickNum) {
-        return of(List.of(), List.of(ticksOn), VariableGameNum.Num(tickNum));
+        return conditional(List.of(), List.of(ticksOn), VariableGameNum.Num(tickNum));
     }
 
+    /// A duration ticks when it's ticksOn conditions are true based on the LastSimultaneous.
     public static EffectDuration of(Condition ticksOn, VariableGameNum tickNum) {
-        return of(List.of(), List.of(ticksOn), tickNum);
+        return conditional(List.of(), List.of(ticksOn), tickNum);
     }
 
-    public static EffectDuration of(List<Condition> durationCondition, Condition ticksOn, int tickNum) {
-        return of(durationCondition, List.of(ticksOn), VariableGameNum.Num(tickNum));
-    }
-
-    public static EffectDuration of(List<Condition> durationCondition, Condition ticksOn, VariableGameNum tickNum) {
-       return of(durationCondition, List.of(ticksOn), tickNum);
-    }
-
+    /// A duration ticks when it's ticksOn conditions are true based on the LastSimultaneous.
     public static EffectDuration of(List<Condition> ticksOn, int tickNum) {
-        return of(List.of(), ticksOn, tickNum);
+        return conditional(List.of(), ticksOn, tickNum);
     }
 
+    /// A duration ticks when it's ticksOn conditions are true based on the LastSimultaneous.
     public static EffectDuration of(List<Condition> ticksOn, VariableGameNum tickNum) {
-        return of(List.of(), ticksOn, tickNum);
+        return conditional(List.of(), ticksOn, tickNum);
     }
 
-    public static EffectDuration of(List<Condition> durationCondition, List<Condition> ticksOn, int tickNum) {
-        return of(durationCondition, ticksOn, VariableGameNum.Num(tickNum));
+    /// If the condition on a duration are ever not true, then the duration immediately ends.
+    public static EffectDuration conditional(List<Condition> durationCondition, List<Condition> ticksOn, int tickNum) {
+        return conditional(durationCondition, ticksOn, VariableGameNum.Num(tickNum));
     }
 
-    public static EffectDuration of(List<Condition> durationCondition, List<Condition> ticksOn, VariableGameNum tickNum) {
+    /// If the condition on a duration are ever not true, then the duration immediately ends.
+    public static EffectDuration conditional(List<Condition> durationCondition, List<Condition> ticksOn, VariableGameNum tickNum) {
         return new EffectDuration(durationCondition, ticksOn, tickNum);
     }
 
+    /// If the condition on a duration are ever not true, then the duration immediately ends.
+    public static EffectDuration conditional(List<Condition> durationCondition, Condition ticksOn, int tickNum) {
+        return conditional(durationCondition, List.of(ticksOn), VariableGameNum.Num(tickNum));
+    }
+
+    /// If the condition on a duration are ever not true, then the duration immediately ends.
+    public static EffectDuration conditional(List<Condition> durationCondition, Condition ticksOn, VariableGameNum tickNum) {
+        return conditional(durationCondition, List.of(ticksOn), tickNum);
+    }
+
+    /// If the condition on a duration are ever not true, then the duration immediately ends.
+    public static EffectDuration conditional(Condition durationCondition, List<Condition> ticksOn, int tickNum) {
+        return conditional(List.of(durationCondition), ticksOn, VariableGameNum.Num(tickNum));
+    }
+
+    /// If the condition on a duration are ever not true, then the duration immediately ends.
+    public static EffectDuration conditional(Condition durationCondition, List<Condition> ticksOn, VariableGameNum tickNum) {
+        return new EffectDuration(List.of(durationCondition), ticksOn, tickNum);
+    }
+
+    /// If the condition on a duration are ever not true, then the duration immediately ends.
+    public static EffectDuration conditional(Condition durationCondition, Condition ticksOn, int tickNum) {
+        return conditional(List.of(durationCondition), List.of(ticksOn), VariableGameNum.Num(tickNum));
+    }
+
+    /// If the condition on a duration are ever not true, then the duration immediately ends.
+    public static EffectDuration conditional(Condition durationCondition, Condition ticksOn, VariableGameNum tickNum) {
+        return conditional(List.of(durationCondition), List.of(ticksOn), tickNum);
+    }
 }

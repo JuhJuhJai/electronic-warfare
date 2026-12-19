@@ -2,6 +2,7 @@ package ew.engine.cards.effects;
 
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.cards.CardAttribute;
+import ew.engine.cards.CardDefinition;
 
 /** The extra information a {@link TargetType} carries when it's about one counter. Works the same way as {@link ChangeDetail}. */
 public sealed interface TargetDetail {
@@ -37,4 +38,8 @@ public sealed interface TargetDetail {
     record HasEffect(EffectType type) implements TargetDetail { }
     static HasEffect HasEffect(EffectType type) {
         return new HasEffect(type); }
+
+    record NameReference(CardDefinition reference) implements TargetDetail { }
+    static NameReference NameReference(CardDefinition reference) {
+        return new NameReference(reference); }
 }

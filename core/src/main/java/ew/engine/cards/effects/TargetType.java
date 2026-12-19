@@ -24,6 +24,9 @@ public enum TargetType {
     // Doesn't target anything.
     None,
 
+    /// For continuous. Gets the card from the effect that chose the "Added By" for an EffectChangeInstance.
+    ReplacementUser,
+
     // A Target that mentions Target is used when a TargetField or TargetOffField is explicitly stated before
     Target,
     // For a card that makes multiple targets, first target only refers to the first. {@code Target} refers to every target made.
@@ -36,17 +39,17 @@ public enum TargetType {
     Targeting,
     /// True for cards that are currently targeting something and who are able to choose a different target
     HasOtherAvailableTargets,
+    /// True for cards that have any target in this card's declared lane(s).
+    TargetingZonesInDeclaredLane,
 
-    TargetingZonesInDeclaredLane, // Basically exclusively for Wind Magician
-
-    /// For continuous. Gets the card from the effect that chose the "Added By" for an EffectChangeInstance.
-    ReplacementUser,
     // Declared types also are used when a Declaration is made beforehand.
-    /// Checks the original name declared, other declarations are instanced
     DeclaredName,
     DeclaredAttribute,
     DeclaredPile,
     InDeclaredDirectionFromSelf, // Doesn't keep targets which are in the same lane/file
+
+    WithMoreHealthThanOriginal,
+    WithMoreEffectsThanOriginal,
 
     // Targets used when target isn't explicitly stated
     /// Only targets self. Main use is when self has a Condition, like being on the field.
@@ -57,12 +60,15 @@ public enum TargetType {
 
     Commanders,
     OpponentCommander,
-
     OwningCommander, // Cards the owner put in their deck / tokens they created
     ControllingCommander, // Cards that are on the field
     UsingCommander, // The Commander that pays the cost when the card isn't on the field (before being placed, activated in hand, etc.)
-    PassedCommanders, // Commanders that have used the Pass during the
+    PassedCommanders, // Commanders that have used the Pass during build phase
     NotPassedCommanders,
+
+    // Specific ones
+    /// As excavate targets the commander excavating, conditions on Excavate that depend on excavated cards must be unique.
+    CommandersWithExcavatedCardsThatCanGainSiGNLCounters,
 
     Gamestate, // Used singularly, for something not owned by anything except the match (the current phase, for example)
 

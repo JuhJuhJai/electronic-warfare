@@ -120,9 +120,12 @@ public final class Field {
             throw new IllegalArgumentException("Invalid zonePlacedOn for field position.");
 
         boolean wasRemoved = true;
-        try { getZoneAt(card.getInstancePosition()).removeCard(card.getInstanceID()); }
-        catch (IllegalStateException e) {
-            return false;
+        // A card coming from a pile or hand isn't in any zone yet.
+        if (card.getInstancePosition().getBoardLocation() == BoardLocation.FIELD) {
+            try { getZoneAt(card.getInstancePosition()).removeCard(card.getInstanceID()); }
+            catch (IllegalStateException e) {
+                return false;
+            }
         }
 
         getZoneAt(newPosition).addCard(card);
@@ -138,7 +141,7 @@ public final class Field {
     public void removeCard(int cardID) throws IllegalStateException {
         boolean removed = false;
         for (ZoneInstance zone : getBoard()) {
-            removed = zone.getCards().removeIf(candidate -> candidate.getInstanceID() == cardID);
+            removed |= zone.getCards().removeIf(candidate -> candidate.getInstanceID() == cardID);
         }
         if (!removed) {
             throw new IllegalStateException("Card to remove not found.");

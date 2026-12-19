@@ -34,9 +34,15 @@ public enum ZoneType {
     public static boolean cardTypeForPlacement(CardType check, ZoneInstance zone) {
         return switch(check) {
             case ATTACK ->
-                (zone.getType() == ZoneType.FRONTLINE || zone.getType() == ZoneType.BACKLINE || zone.getType() == ZoneType.OPEN_FIELD);
+                switch (zone.getType()) {
+                    case FRONTLINE, BACKLINE -> true;
+                    default -> false;
+                };
             case PRODUCTION ->
-                (zone.getType() == ZoneType.CLOSE_PRODUCTION || zone.getType() == ZoneType.FAR_PRODUCTION);
+                switch (zone.getType()) {
+                    case CLOSE_PRODUCTION, FAR_PRODUCTION -> true;
+                    default -> false;
+                };
             default -> false;
         };
     }
@@ -45,11 +51,15 @@ public enum ZoneType {
     public static boolean cardTypeForMovement(CardType check, ZoneInstance zone) {
         return switch (check) {
             case ATTACK ->
-                (zone.getType() == ZoneType.FRONTLINE || zone.getType() == ZoneType.BACKLINE || zone.getType() == ZoneType.OPEN_FIELD);
+                switch (zone.getType()) {
+                    case FRONTLINE, BACKLINE, OPEN_FIELD -> true;
+                    default -> false;
+                };
             case PRODUCTION ->
-                (zone.getType() == ZoneType.CLOSE_PRODUCTION || zone.getType() == ZoneType.FAR_PRODUCTION
-                    || zone.getType() == ZoneType.FRONTLINE || zone.getType() == ZoneType.BACKLINE
-                    || zone.getType() == ZoneType.OPEN_FIELD);
+                switch (zone.getType()) {
+                    case CLOSE_PRODUCTION, FAR_PRODUCTION, FRONTLINE, BACKLINE, OPEN_FIELD -> true;
+                    default -> false;
+                };
             default -> false;
         };
     }

@@ -3,9 +3,9 @@ package ew.engine.cards.effects;
 import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Conditions (along with the change's type) are what determine when an change can be used.
@@ -19,6 +19,7 @@ public class Condition implements hasOriginal, isOriginal {
     final VariableGameNum check;
     final int originalID;
 
+    /// If every condition on a condition is true, then the condition itself is true, without checking it.
     public List<Condition> getCheckConditions() {
         return conditions;
     }
@@ -46,9 +47,8 @@ public class Condition implements hasOriginal, isOriginal {
     /// <p> ({@code TargetType.self}, {@code usableState})
     /// <p> {@code 1}
     public static Condition inPosition(List<TargetType> usableState) {
-        Condition condition = new Condition(List.of(), ConditionType.MinThings, new ArrayList<>(List.of(TargetType.Self)), VariableGameNum.Num(1));
-        condition.getTarget().addAll(usableState);
-        return condition;
+        return new Condition(List.of(), ConditionType.MinThings,
+            Stream.concat(Stream.of(TargetType.Self), usableState.stream()).toList(), VariableGameNum.ONE());
     }
 
     /// <p> {@code ConditionType.minThings}
@@ -122,6 +122,14 @@ public class Condition implements hasOriginal, isOriginal {
         return of(ConditionType.MinThings, Arrays.asList(target), 1);
     }
 
+    public static Condition Exists(List<TargetType> target) {
+        return of(ConditionType.MinThings, target, 1);
+    }
+
+    public static Condition MET() { return of(ConditionType.ALWAYS_MET, TargetType.Self); } // Self is probably just the fastest targetType.
+
+    public static Condition NOT_MET() { return of(ConditionType.NOT_MET, TargetType.Self); } // Self is probably just the fastest targetType.
+
     public static Condition of(ConditionType type, List<TargetType> targetType, VariableGameNum check) {
         return new Condition(List.of(), type, targetType, check);
     }
@@ -143,43 +151,43 @@ public class Condition implements hasOriginal, isOriginal {
         return of(type, List.of(targetType), VariableGameNum.ONE());
     }
 
+    /// A conditional condition is also legal when it's conditions are true.
     public static Condition conditional(List<Condition> checkConditions, ConditionType type, List<TargetType> targetType, VariableGameNum check) {
         return new Condition(checkConditions, type, targetType, check);
     }
 
+    /// A conditional condition is also legal when it's conditions are true.
     public static Condition conditional(List<Condition> checkConditions, ConditionType type, List<TargetType> targetType, int check) {
         return conditional(checkConditions, type, targetType, VariableGameNum.Num(check));
     }
 
+    /// A conditional condition is also legal when it's conditions are true.
     public static Condition conditional(List<Condition> checkConditions, ConditionType type, TargetType targetType, VariableGameNum check) {
         return conditional(checkConditions, type, List.of(targetType), check);
     }
 
+    /// A conditional condition is also legal when it's conditions are true.
     public static Condition conditional(List<Condition> checkConditions, ConditionType type, TargetType targetType, int check) {
         return conditional(checkConditions, type, List.of(targetType), VariableGameNum.Num(check));
     }
 
+    /// A conditional condition is also legal when it's conditions are true.
     public static Condition conditional(Condition checkCondition, ConditionType type, List<TargetType> targetType, VariableGameNum check) {
         return new Condition(List.of(checkCondition), type, targetType, check);
     }
 
+    /// A conditional condition is also legal when it's conditions are true.
     public static Condition conditional(Condition checkConditions, ConditionType type, List<TargetType> targetType, int check) {
         return conditional(checkConditions, type, targetType, VariableGameNum.Num(check));
     }
 
+    /// A conditional condition is also legal when it's conditions are true.
     public static Condition conditional(Condition checkCondition, ConditionType type, TargetType targetType, VariableGameNum check) {
         return conditional(checkCondition, type, List.of(targetType), check);
     }
 
+    /// A conditional condition is also legal when it's conditions are true.
     public static Condition conditional(Condition checkCondition, ConditionType type, TargetType targetType, int check) {
         return conditional(checkCondition, type, List.of(targetType), VariableGameNum.Num(check));
-    }
-
-    public static Condition TRUE() {
-        return of(ConditionType.ALWAYS_MET, TargetType.Self, 0);
-    }
-
-    public static Condition FALSE() {
-        return of(ConditionType.NOT_MET, TargetType.Self, 0);
     }
 }

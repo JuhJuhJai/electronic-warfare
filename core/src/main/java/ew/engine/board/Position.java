@@ -166,6 +166,7 @@ public class Position {
             fieldState = CardRideState.NORMAL;
             if (tryFile < 3) location = BoardLocation.COMMANDER_ONE;
             else if (tryFile > 3) location = BoardLocation.COMMANDER_TWO;
+            // The zone in the middle of the two being empty space.
             else location = BoardLocation.BOARD;
         } else if (Direction.RIGHT.illegalCase.test(tryLane, tryFile)) {
             lane = 0;
@@ -173,6 +174,7 @@ public class Position {
             fieldState = CardRideState.NORMAL;
             if (tryFile < 3) location = BoardLocation.COMMANDER_ONE;
             else if (tryFile > 3) location = BoardLocation.COMMANDER_TWO;
+            // The zone in the middle of the two being empty space.
             else location = BoardLocation.BOARD;
         } else if (Direction.BACKWARD.illegalCase.test(tryFile, tryFile)) {
             lane = 0;

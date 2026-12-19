@@ -165,6 +165,21 @@ public sealed interface EventInfo {
     static aftermathDiscard aftermathDiscard(LivingObject target) {
         return new aftermathDiscard(target); }
 
+    /// A card became the rider of another card it was on the same zone as.
+    record ride(CardInstance rider, CardInstance rode) implements EventInfo { }
+    static ride ride(CardInstance rider, CardInstance rode) {
+        return new ride(rider, rode); }
+
+    /// A card stopped riding, or being ridden.
+    record dismount(CardInstance target) implements EventInfo { }
+    static dismount dismount(CardInstance target) {
+        return new dismount(target); }
+
+    /// A card was destroyed because it couldn't legally be on its zone.
+    record rideDestruction(CardInstance target) implements EventInfo { }
+    static rideDestruction rideDestruction(CardInstance target) {
+        return new rideDestruction(target); }
+
     record ClearJustHappened() implements EventInfo { }
     static ClearJustHappened clearJustHappened() {
         return new ClearJustHappened(); }
