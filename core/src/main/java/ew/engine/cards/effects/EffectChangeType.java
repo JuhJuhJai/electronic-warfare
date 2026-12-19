@@ -1,13 +1,16 @@
 
 package ew.engine.cards.effects;
 
+import ew.engine.board.effectInstance.*;
 import ew.engine.board.state.Phase;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 
 import static ew.engine.board.effectInstance.CounterType.*;
 import static ew.engine.cards.effects.ChangeDetail.*;
+import static ew.engine.resolver.Engine.isAttack;
 
 /**
  * <p>Every possible effect change that can affect the GameState.
@@ -23,8 +26,8 @@ import static ew.engine.cards.effects.ChangeDetail.*;
  */
 public enum EffectChangeType {
     // --- 1 Pay ---
-    PayMaterial(1),
-    PayMaterialPer(1), // The same as PayMaterial, but gains the condition of MinCardThisCardUses, rather than MinMaterial.
+    PayMaterial(1, PayMaterial()),
+    PayMaterialPer(1, PayMaterial()), // The same as PayMaterial, but gains the condition of MinCardThisCardUses, rather than MinMaterial.
     PayHealth(1),
 
     // --- 2 Target ---
@@ -185,7 +188,8 @@ public enum EffectChangeType {
     // --- 21 Restore ---
     Restore(21), DoubleHealth(21), RestoreAll(21),
     // --- 22 Damage ---
-    Damage(22), HalveHealthRoundedUp(22), HalveHealthRoundedDown(22), DamageAll(22), RemoveHealthFromMaterial(22),
+    Damage(22, DirectDamage()), DamageAll(22, DirectDamage()),
+    HalveHealthRoundedUp(22), HalveHealthRoundedDown(22), RemoveHealthFromMaterial(22),
     // --- 23 Send to Decisive ---
     SendToDecisiveDeck(23), SendMaterialToDecisiveDeck(23),
     // --- 24 Destroy ---
@@ -262,6 +266,7 @@ public enum EffectChangeType {
     CannotPlaceOnZone(0),
 
     // -(Card And Commander)-
+    HalveDamageOnThis(0),
     UnaffectedByFlameCounters(0),
     UnaffectedByFrozenCounters(0),
     UnaffectedByInfectionCounters(0),
@@ -272,36 +277,64 @@ public enum EffectChangeType {
     NotRestoreable(0),
     NameCannotChange(0),
 
-    // -(Living Object)- (I'm not sure what would actually reasonably affect all 3.
+    // -(Living Object)-
     // Adds that it can be used in [position] - doesn't replace the normal activation position
-    TriggerCanBeUsedInHand(0),
-    ActivatableCanBeUsedInHand(0),
+    TriggerCanBeUsedInHand(0, AffectsEffect(EffectInstance.class,
+        check -> check.getTypeInstance() == EffectType.Trigger // Is trigger
+            && check.getInstanceConditions().stream() // Cannot be used in hand
+            .noneMatch(condition ->
+                condition.getTargetInstance().contains(TargetType.Self)
+                    && condition.getTargetInstance().contains(TargetType.CardsInHand)))),
+    ActivatableCanBeUsedInHand(0, AffectsEffect(EffectInstance.class,
+        check -> check.getTypeInstance() == EffectType.Activatable // Is activatable
+            && check.getInstanceConditions().stream() // Cannot be used in hand
+            .noneMatch(condition ->
+                condition.getTargetInstance().contains(TargetType.Self)
+                    && condition.getTargetInstance().contains(TargetType.CardsInHand)))),
+    RemovePlaceCost(0, AffectsEffect(EffectInstance.class,
+        check -> check.getTypeInstance() == EffectType.PlaceCost)),
 
     // -(EffectInstance)-
-    WhileDestroyedActivatableAlsoUsableWhileDiscarded(0),
-    /// Must have a duration of until the End Last Resolution.
-    ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(19),
-    RemoveNonMaterialPlacementRequirement(0),
-    RemovePlaceCost(0), // Set to null, which needs to be considered met.
+    WhileDestroyedActivatableAlsoUsableWhileDiscarded(0, AffectsEffect(EffectInstance.class,
+        check -> check.getInstanceConditions().stream() // Effect has condition
+        .anyMatch(condition ->
+            new HashSet<>(condition.getTargetInstance()) // That makes it look for itself in the destroyed pile
+                .containsAll(List.of(TargetType.Self, TargetType.CardsInDestroyedPile))))),
+    RemoveNonMaterialPlacementRequirement(0, AffectsEffect(EffectInstance.class,
+        check -> check.getTypeInstance() == EffectType.PlaceCost
+    && check.getInstanceCost().stream().anyMatch(e -> !e.getTypeInstance().getDetail().has(PayMaterial.class)))),
     /// Only works on Effect
-    ResetTimesUsed(0), LowerTimesUsed(0),
+    ResetTimesUsed(0, AffectsEffect(EffectInstance.class,
+        check -> true)),
+    LowerTimesUsed(0, AffectsEffect(EffectInstance.class,
+        check -> true)),
 
     // -(ConditionInstance)-
-    LessRequiredInOpenField(0),
-    DamagingCardRequirementAutoMet(0),
+    LessRequiredInOpenField(0, AffectsEffect(ConditionInstance.class,
+        cond -> cond.getTypeInstance() == ConditionType.MinThings // is MinThings
+            && cond.getTargetInstance().contains(TargetType.OpenFieldZones))),
+    DamagingCardRequirementAutoMet(0, AffectsEffect(ConditionInstance.class,
+        check -> check.getTargetInstance().contains(TargetType.CardsJustDamaged))), // Has requirement to damage card
 
     // -(EffectChange)-
-    IncreaseAttackDamage(0),
-    EditOpenMindTokenToBeForAnyToken(0),
-    ExcavateMore(11),
-    YouWouldNegateACardAddThisCardToHand(8, ChangeDetail.EffectInstead(() -> EffectChange.of(EffectChangeType.AddToHand, TargetType.ReplacementUser, 1))),
-    CardYouControlWouldBeNegatedDestroyThisCard(24, ChangeDetail.EffectInstead(() -> EffectChange.of(EffectChangeType.Destroy, TargetType.ReplacementUser, 1))),
+    IncreaseAttackDamage(0, AffectsEffect(EffectChangeInstance.class, change -> isAttack(change) // In in an action
+        && change.getTypeInstance().getSimultType() == SimultType.Damage)),
+    EditOpenMindTokenToBeForAnyToken(0, AffectsEffect(EffectObject.class,
+        check -> check.getInstanceConditions().stream() // Object has condition on OpenMindToken
+        .anyMatch(condition -> condition.getTargetInstance().contains(TargetType.OpenMindTokenName))
+        || (check instanceof EffectStipulationObject obj // Or stipulation has targetType of OpenMindToken.
+        && obj.getTargetInstance().contains(TargetType.OpenMindTokenName)))),
+    /// Must have a duration of until the End Last Resolution.
+    ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(19, AffectsEffect(EffectChangeInstance.class,
+        check -> check.getTypeInstance().getSimultType() == SimultType.Excavate)),
+    ExcavateMore(11, AffectsEffect(EffectChangeInstance.class,
+        check -> check.getTypeInstance().getSimultType() == SimultType.Excavate)),
+    YouWouldNegateAddThisCardToHand(8, And(EffectInstead(() -> EffectChange.of(EffectChangeType.AddToHand, TargetType.ReplacementUser, 1)),
+        AffectsEffect(EffectChangeInstance.class, check -> check.getTypeInstance().getSimultType() == SimultType.Negate))),
+    WouldBeNegatedExceptByContinuousDestroyThisCard(24, And(EffectInstead(() -> EffectChange.of(EffectChangeType.Destroy, TargetType.ReplacementUser, 1)),
+        AffectsEffect(EffectChangeInstance.class, check -> check.getEffectFrom().getTypeInstance() != EffectType.Continuous
+            && check.getTypeInstance().getSimultType() == SimultType.Negate))),
 
-    // -(Variable Game Num)-
-    // "Variable Game Num" refers to continuous that are checked for by variable game num as they resolve,
-    // checked by getNum. This is only useful for effects that change variable game num based on what the
-    // change using them does, rather than what the change is.
-    HalveDamageOnThis(0),
 
     // --- System Game Flow Changes (all begin with a lowercase letter) ---
     matchStart(0), matchEnd(0), surrender(0), disconnect(0),
@@ -320,7 +353,8 @@ public enum EffectChangeType {
         doNextAction(0), swapLaneSelector(0), endCombatPhase(0),
 
     startAftermathPhase(0), checkForWin(0),
-        commanderAftermathMovement(0), endAftermathPhase(0),
+        commanderAftermathMovement(0, EffectReference(() -> EffectChange.of(EffectChangeType.MoveForwards, TargetType.CardsYouControl, 1))),
+    endAftermathPhase(0),
 
     // --- System Resolution Changes ---
     shuffleDeck(0), shuffleHand(0),

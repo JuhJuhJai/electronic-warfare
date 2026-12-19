@@ -311,18 +311,6 @@ public sealed interface EventInfo {
     static HalveHealth halveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) {
         return new HalveHealth(target, originalHealth, newHealth, roundedUp); }
 
-    record AddSiGNLCountersAtEndResolution(CommanderInstance user, int strength) implements EventInfo { }
-    static AddSiGNLCountersAtEndResolution addSiGNLCountersAtEndResolution(CommanderInstance user, int strength) {
-        return new AddSiGNLCountersAtEndResolution(user, strength); }
-
-    record NoShuffleAfterExcavation(CommanderInstance user) implements EventInfo { }
-    static NoShuffleAfterExcavation noShuffleAfterExcavation(CommanderInstance user) {
-        return new NoShuffleAfterExcavation(user); }
-
-    record PreventedShuffleByContinuous(CommanderInstance prevented) implements EventInfo { }
-    static PreventedShuffleByContinuous preventedShuffleByContinuous(CommanderInstance prevented) {
-        return new PreventedShuffleByContinuous(prevented); }
-
     // --- Declarations ---
     record DeclaredAttribute(List<CardAttribute> attributes) implements EventInfo { }
     static DeclaredAttribute declaredAttribute(List<CardAttribute> attributes) {
@@ -347,6 +335,27 @@ public sealed interface EventInfo {
     record DeclaredNum(List<Integer> nums) implements EventInfo { }
     static DeclaredNum declaredNum(List<Integer> nums) {
         return new DeclaredNum(nums); }
+
+    // --- Continuous ---
+    record AddSiGNLCountersAtEndResolution(CommanderInstance user, int strength) implements EventInfo { }
+    static AddSiGNLCountersAtEndResolution addSiGNLCountersAtEndResolution(CommanderInstance user, int strength) {
+        return new AddSiGNLCountersAtEndResolution(user, strength); }
+
+    record NoShuffleAfterExcavation(CommanderInstance user) implements EventInfo { }
+    static NoShuffleAfterExcavation noShuffleAfterExcavation(CommanderInstance user) {
+        return new NoShuffleAfterExcavation(user); }
+
+    record PreventedShuffleByContinuous(CommanderInstance prevented) implements EventInfo { }
+    static PreventedShuffleByContinuous preventedShuffleByContinuous(CommanderInstance prevented) {
+        return new PreventedShuffleByContinuous(prevented); }
+
+    record IncreaseDamage(int oldDamage, int newDamage, EffectReference target) implements EventInfo { }
+    static IncreaseDamage increaseDamage(int oldDamage, int newDamage, EffectReference target) {
+        return new IncreaseDamage(oldDamage, newDamage, target); }
+
+    record ReplaceEffect(EffectObject replaced, EffectObject newEffect) implements EventInfo { }
+    static ReplaceEffect replaceEffect(EffectObject replaced, EffectObject newEffect) {
+        return new ReplaceEffect(replaced, newEffect); }
 
     // --- Display ---
     record EffectInfo(List<LivingObject> costTarget, List<LivingObject> effectTarget, EventInfo other) implements EventInfo { }

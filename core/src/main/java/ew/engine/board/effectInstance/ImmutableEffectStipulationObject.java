@@ -10,8 +10,10 @@ public interface ImmutableEffectStipulationObject extends ImmutableEffectObject 
     List<TargetType> getTargetInstance();
     VariableGameNum getStrengthInstance();
     EffectChangeInstance getEffectChangeFrom();
-    /** Returns whether the object is in the "Cost" of its effectFrom. */
-    boolean isCost();
     List<TargetType> getOriginalTargetInstance();
     VariableGameNum getOriginalStrengthInstance();
+    /** Returns whether the object is in the "Cost" of its effectFrom. */
+    boolean isCost();
+    /** Returns whether the object is in the effectFrom it points to. */
+    default boolean isPresentInEffect() { return this.getEffectFrom().getEveryEffectInThis().stream().anyMatch(this::equals); }
 }

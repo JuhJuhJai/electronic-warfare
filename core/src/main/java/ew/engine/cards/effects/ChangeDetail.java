@@ -1,8 +1,14 @@
 package ew.engine.cards.effects;
 
 import ew.engine.board.effectInstance.CounterType;
+import ew.engine.board.effectInstance.EffectObject;
+import ew.engine.board.effectInstance.ImmutableEffectObject;
 import ew.engine.board.state.Phase;
+import ew.engine.resolver.info.EventInfo;
 
+import java.lang.reflect.RecordComponent;
+import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -14,10 +20,59 @@ import java.util.function.Supplier;
  * Since cases are checked from top to bottom, a special case for one member must be written above its family.
  */
 public sealed interface ChangeDetail {
+    /// @return The first class which is present in {@code this}, or is {@code this}.
+    /// If nothing is found, returns {@code Optional.empty()}.
+    default <T> java.util.Optional<T> as(Class<T> type) {
+        return searchFirst(this, type);
+    }
+
+    /// @return true if {@code this} has, or is, type.
+    default <T> boolean has(Class<T> type) {
+        return searchFirst(this, type).isPresent();
+    }
+
+
+    /// @param value the object being checked
+    /// @param type the class to find
+    private static <T> java.util.Optional<T> searchFirst(Object value, Class<T> type) {
+        if (type.isInstance(value)) {
+            return java.util.Optional.of(type.cast(value));
+        } else if (value instanceof EventInfo i) {
+            try {
+                for (RecordComponent rc : i.getClass().getRecordComponents()) {
+                    java.util.Optional<T> found = searchFirst(rc.getAccessor().invoke(i), type);
+                    if (found.isPresent()) return found;
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalArgumentException("Could not read: " + i.getClass().getSimpleName(), e);
+            }
+        } else if (value instanceof List<?> i) {
+            for (Object o : i) {
+                java.util.Optional<T> found = searchFirst(o, type);
+                if (found.isPresent()) return found;
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
     /// For every change whose name already says everything.
     record None() implements ChangeDetail { }
     static None None() {
         return new None(); }
+
+    /// Some effects which are simultType Damage aren't "direct" damage (e.g. halving health). Those with this are direct.
+    record DirectDamage() implements ChangeDetail { }
+    static DirectDamage DirectDamage() {
+        return new DirectDamage(); }
+
+    /// Some effects which are simultType Pay aren't pay material (e.g. pay health). Those with this pay material.
+    record PayMaterial() implements ChangeDetail { }
+    static PayMaterial PayMaterial() {
+        return new PayMaterial(); }
+
+    record And(ChangeDetail one, ChangeDetail two) implements ChangeDetail { }
+    static And And(ChangeDetail one, ChangeDetail two) {
+        return new And(one, two); }
 
     /// @param counter Added to one target.
     record AddCounters(CounterType counter) implements ChangeDetail { }
@@ -74,4 +129,22 @@ public sealed interface ChangeDetail {
     }
     static EffectInstead EffectInstead(Supplier<EffectChange> instead) {
         return new EffectInstead(instead); }
+
+    /// @param reference Used by changes to reference an effect. This is general and should thus not be switched on having.
+    record EffectReference(Supplier<EffectChange> reference) implements ChangeDetail {
+        public EffectReference {
+            final Supplier<EffectChange> make = reference;
+            final EffectChange[] made = new EffectChange[1];
+            reference = () -> {
+                if (made[0] == null) made[0] = make.get();
+                return made[0];
+            };
+        }
+    }
+    static EffectReference EffectReference(Supplier<EffectChange> reference) {
+        return new EffectReference(reference); }
+
+    record AffectsEffect(Predicate<ImmutableEffectObject> whenAffecting) implements ChangeDetail { }
+    static <T extends EffectObject> AffectsEffect AffectsEffect(Class<T> check, Predicate<T> whenAffecting) {
+        return new AffectsEffect(e -> check.isInstance(e) && whenAffecting.test(check.cast(e))); }
 }

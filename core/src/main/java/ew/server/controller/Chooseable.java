@@ -30,7 +30,7 @@ public sealed interface Chooseable {
             return effect1 == effect && options == info;
         }
 
-        /// Creates a new Pass EffectInstance for the choice, so that the {@code pass} Effect is never added to the commander.
+        /// Creates a new Pass EffectInstance for the choice, so that the {@code pass} Effect is never added to the commander, which could make it illegal.
         public static GameChoice PASS(CommanderInstance from, AtomicInteger nextEffectID) {
             return new GameChoice(new EffectInstance(Effect.PASS(), from, 0, nextEffectID),
                 EventInfo.andInfo(EventInfo.target(from),

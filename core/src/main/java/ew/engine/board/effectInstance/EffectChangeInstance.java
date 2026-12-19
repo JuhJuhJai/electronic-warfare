@@ -81,10 +81,10 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
     public int getEffectID() { return effectInstanceID; }
     public boolean isNegated() { return isNegated; }
     public EffectChangeInstance getEffectChangeFrom() { return this; }
-    public boolean isCost() { return this.getEffectFrom().getInstanceCost().contains(this); }
     public boolean isUsableBetweenEffectsInstance() { return effectFrom.isUsableBetweenEffectsInstance(); }
     public boolean isUsableWhileShroudedInstance() { return effectFrom.isUsableWhileShroudedInstance(); }
     public int getAddedBy() { return addedBy; }
+    public boolean isCost() { return this.getEffectFrom().getInstanceCost().contains(this); }
 
     final EffectChange original;
     public EffectChange original() { return original; }

@@ -37,6 +37,9 @@ public final class CommanderInstance implements LivingObject {
 
     public static final int STARTING_HEALTH = 20;
     public static final int STARTING_COLLECTION_BASE = 10;
+    public static final int STARTING_MAX_HAND_SIZE = 6;
+    /// Damage taken for each card a commander would draw from an empty deck.
+    public static final int STARTING_DRAW_DAMAGE = 2;
 
     final SideID sideID;
     final Position position;
@@ -49,6 +52,8 @@ public final class CommanderInstance implements LivingObject {
     int material = 0;
     int collectionBase = STARTING_COLLECTION_BASE;
     int bonusCollection = 0;
+    int maxHandSizeInstance = STARTING_MAX_HAND_SIZE;
+    int drawDamageInstance = STARTING_DRAW_DAMAGE;
     final List<CounterType> counters = new ArrayList<>(3);
     List<EffectInstance> instancedEffects = new ArrayList<>(7);
 
@@ -116,8 +121,12 @@ public final class CommanderInstance implements LivingObject {
     public int getMaterial()           { return material; }
     /** Returns the decreasing number of BASE collection. */
     public int getCollectionBase()  { return collectionBase; }
-    /** Does NOT check cards, only returns the set number. */
+    /** The collection given by Production continuous, set when continuous resolve. */
     public int getBonusCollection() { return bonusCollection; }
+    /** The max hand size for the aftermath discard, set when continuous resolve. */
+    public int getMaxHandSizeInstance() { return maxHandSizeInstance; }
+    /** The damage for each card that can't be drawn from an empty deck, set when continuous resolve. */
+    public int getDrawDamageInstance() { return drawDamageInstance; }
     public boolean isPassed()         { return passed; }
     public String getNameInstance()         { return name; }
     public int getHealthInstance()          { return health; }
@@ -195,6 +204,8 @@ public final class CommanderInstance implements LivingObject {
     public void setMaterial(int v)          { this.material = v; }
     public void setCollectionBase(int v)    { this.collectionBase = v; }
     public void setBonusCollection(int v)   { this.bonusCollection = v; }
+    public void setMaxHandSizeInstance(int v) { this.maxHandSizeInstance = v; }
+    public void setDrawDamageInstance(int v)  { this.drawDamageInstance = v; }
     public void setPassed(boolean v)        { this.passed = v; }
     public void setInstancedPlaceCost(EffectInstance newPlaceCost) { throw new ClassCastException("Attempted to change place cost of " + this); }
     public void setTypeInstance(CardType newType) { throw new ClassCastException("Attempted to set " + this + " CardType."); }

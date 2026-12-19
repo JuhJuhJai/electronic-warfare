@@ -996,17 +996,40 @@ public enum CardDefinition {
                 ));
             }
 
+            // Search Test
+            case "CircuitBreaker" -> {
+                rarity = CardRarity.RARE;
+                name = "Circuit Breaker";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.PRODUCTION;
+                attribute = CardAttribute.Machine;
+                health = 2;
+
+                placeCost = Effect.BASIC_MATERIAL(CardType.PRODUCTION, 3);
+
+                effects = new ArrayList<Effect>(List.of(
+                    Effect.PRODUCTION(1),
+                    Effect.FIELD_CONSTANT_CONTINUOUS("If a card you control would be negated by a non-continuous Effect, destroy this card instead.",
+                        EffectChange.of(EffectChangeType.WouldBeNegatedExceptByContinuousDestroyThisCard, TargetType.CardsYouControl)),
+                    Effect.CONSTANT_CONTINUOUS("While this card is destroyed, if you would negate a card you don't own, " +
+                        "add this card to your hand instead",
+                        Condition.inPosition(TargetType.DestroyedCards),
+                        EffectChange.of(EffectChangeType.YouWouldNegateAddThisCardToHand, TargetType.CardsYouDontOwn))
+                ));
+            }
+
             case "TestCard" -> {
+                // This isn't an actual card in tha game.
                 rarity = CardRarity.COMMON;
-                name = "Test Card"; // To unrestrict enum names, this is different.
+                name = "Test Card";
                 isToken = false;
                 isDecisive = false;
                 type = CardType.ATTACK;
                 attribute = CardAttribute.Human;
-                health = 1;
+                health = 2;
 
-                // There's a lot of abbreviation you can use that this placeholder card doesn't attempt to use.
-                // This is to attempt to show the different things you can do.
+                // This is to attempt to show the different things you can do with effects.
                 placeCost = Effect.PLACE_COST(
                     "1 Material. May only be placed Frontline.",
                     new ArrayList<EffectChange>(List.of(

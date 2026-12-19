@@ -80,6 +80,9 @@ public final class ConditionInstance implements EffectStipulationObject {
     public boolean isNegated() { return isNegated; }
     public LivingObject getUser() { return user; }
     public EffectChangeInstance getEffectChangeFrom() { return effectChangeFrom; }
+    public boolean isUsableBetweenEffectsInstance() { return changeFrom.isUsableBetweenEffectsInstance(); }
+    public boolean isUsableWhileShroudedInstance() { return changeFrom.isUsableWhileShroudedInstance(); }
+    public int getAddedBy() { return addedBy; }
     public boolean isCost() {
         return this.getEffectFrom().getInstanceCost().stream()
             .map(EffectChangeInstance::getInstanceConditions)
@@ -87,9 +90,6 @@ public final class ConditionInstance implements EffectStipulationObject {
             .toList()
             .contains(this);
     }
-    public boolean isUsableBetweenEffectsInstance() { return changeFrom.isUsableBetweenEffectsInstance(); }
-    public boolean isUsableWhileShroudedInstance() { return changeFrom.isUsableWhileShroudedInstance(); }
-    public int getAddedBy() { return addedBy; }
 
     final Condition original;
     public Condition original() { return original; }

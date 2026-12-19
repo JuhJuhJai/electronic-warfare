@@ -4,6 +4,7 @@ import ew.engine.board.LivingObject;
 import ew.engine.board.SideID;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.Direction;
+import ew.engine.board.effectInstance.EffectObject;
 import ew.engine.board.state.MainTimingPoint;
 import ew.engine.board.state.SubTimingPoint;
 import ew.engine.cards.CardAttribute;
@@ -37,6 +38,9 @@ public sealed interface EventInfoRecord {
             case EventInfo.frozenRemoval a -> new frozenRemoval(a.target().getInstanceID());
             case EventInfo.etherealHalve a -> new etherealHalve(a.target().getInstanceID());
             case EventInfo.aftermathDiscard a -> new aftermathDiscard(a.target().getInstanceID());
+            case EventInfo.ride a -> new ride(a.rider().getInstanceID(), a.rode().getInstanceID());
+            case EventInfo.dismount a -> new dismount(a.target().getInstanceID());
+            case EventInfo.rideDestruction a -> new rideDestruction(a.target().getInstanceID());
 
             case EventInfo.ClearJustHappened a -> new ClearJustHappened();
             case EventInfo.SwapFirstOpportunity a ->
@@ -86,10 +90,6 @@ public sealed interface EventInfoRecord {
             case EventInfo.FailedMove a -> new FailedMove(a.moved().getInstanceID(), new View.PositionView(a.attempted()));
             case EventInfo.HalveHealth a ->
                 new HalveHealth(a.target().getInstanceID(), a.originalHealth(), a.newHealth(), a.roundedUp());
-            case EventInfo.AddSiGNLCountersAtEndResolution a ->
-                new AddSiGNLCountersAtEndResolution(a.user().getInstanceID(), a.strength());
-            case EventInfo.NoShuffleAfterExcavation a -> new NoShuffleAfterExcavation(a.user().getInstanceID());
-            case EventInfo.PreventedShuffleByContinuous a -> new PreventedShuffleByContinuous(a.prevented().getInstanceID());
 
             // --- Declarations ---
             case EventInfo.DeclaredAttribute a -> new DeclaredAttribute(a.attributes());
@@ -98,6 +98,15 @@ public sealed interface EventInfoRecord {
             case EventInfo.DeclaredPile a -> new DeclaredPile(a.piles().stream().map(View.PileView::new).toList());
             case EventInfo.DeclaredName a -> new DeclaredName(a.names());
             case EventInfo.DeclaredNum a -> new DeclaredNum(a.nums());
+
+            // --- Continuous ---
+            case EventInfo.AddSiGNLCountersAtEndResolution a ->
+                new AddSiGNLCountersAtEndResolution(a.user().getInstanceID(), a.strength());
+            case EventInfo.NoShuffleAfterExcavation a -> new NoShuffleAfterExcavation(a.user().getInstanceID());
+            case EventInfo.PreventedShuffleByContinuous a -> new PreventedShuffleByContinuous(a.prevented().getInstanceID());
+            case EventInfo.IncreaseDamage a -> new IncreaseDamage(a.oldDamage(), a.newDamage(), new EffectReference(a.target().reference().getEffectID()));
+            case EventInfo.ReplaceEffect a -> new ReplaceEffect(new Targets(List.of(a.replaced().getUser().getInstanceID())),
+                new EffectReference(a.replaced().getEffectID()), new EffectReference(a.newEffect().getEffectID()));
 
             // --- Display ---
             case EventInfo.EffectInfo a ->
@@ -138,6 +147,9 @@ public sealed interface EventInfoRecord {
     record frozenRemoval(int target) implements EventInfoRecord { }
     record etherealHalve(int target) implements EventInfoRecord { }
     record aftermathDiscard(int target) implements EventInfoRecord { }
+    record ride(int rider, int rode) implements EventInfoRecord { }
+    record dismount(int target) implements EventInfoRecord { }
+    record rideDestruction(int target) implements EventInfoRecord { }
 
     record ClearJustHappened() implements EventInfoRecord { }
     record SwapFirstOpportunity(SideID originalHolder, SideID newHolder) implements EventInfoRecord { }
@@ -174,9 +186,6 @@ public sealed interface EventInfoRecord {
     record MoveCard(int moved, View.PositionView oldPosition, View.PositionView newPosition, View.PositionView undisplacementPosition, int newPriority) implements EventInfoRecord { }
     record FailedMove(int moved, View.PositionView attempted) implements EventInfoRecord { }
     record HalveHealth(int target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfoRecord { }
-    record AddSiGNLCountersAtEndResolution(int user, int strength) implements EventInfoRecord { }
-    record NoShuffleAfterExcavation(int user) implements EventInfoRecord { }
-    record PreventedShuffleByContinuous(int prevented) implements EventInfoRecord { }
 
     // --- Declarations ---
     record DeclaredAttribute(List<CardAttribute> attributes) implements EventInfoRecord { }
@@ -185,6 +194,13 @@ public sealed interface EventInfoRecord {
     record DeclaredPile(List<View.PileView> piles) implements EventInfoRecord { }
     record DeclaredName(List<String> names) implements EventInfoRecord { }
     record DeclaredNum(List<Integer> nums) implements EventInfoRecord { }
+
+    // --- Continuous ---
+    record AddSiGNLCountersAtEndResolution(int user, int strength) implements EventInfoRecord { }
+    record NoShuffleAfterExcavation(int user) implements EventInfoRecord { }
+    record PreventedShuffleByContinuous(int prevented) implements EventInfoRecord { }
+    record IncreaseDamage(int oldDamage, int newDamage, EffectReference target) implements EventInfoRecord { }
+    record ReplaceEffect(Targets target, EffectReference replaced, EffectReference newEffect) implements EventInfoRecord { }
 
     // --- Display ---
     record EffectInfo(List<Integer> costTarget, List<Integer> effectTarget, EventInfoRecord other) implements EventInfoRecord { }

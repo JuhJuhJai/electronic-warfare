@@ -181,13 +181,14 @@ public sealed interface View {
     }
 
     record CommanderView(LivingView l, SideID sideID, int material, int collectionBase, int bonusCollection,
-                         boolean passed, boolean isDestroyed) implements View {
+                         int maxHandSize, boolean passed, boolean isDestroyed) implements View {
         public CommanderView(CommanderInstance commander, LivingView l, boolean visible) {
             this(l,
                 commander.getSide(),
                 visible ? commander.getMaterial() : 0,
                 visible ? commander.getCollectionBase() : 0,
                 visible ? commander.getBonusCollection() : 0,
+                commander.getMaxHandSizeInstance(),
                 visible && commander.isPassed(),
                 visible && commander.isDestroyed()
             );
@@ -197,13 +198,12 @@ public sealed interface View {
     record ZoneView(LivingView l, int occupants) implements View {
         public ZoneView(ZoneInstance zone, LivingView l, boolean visible) {
             this(l,
-                visible ? zone.getInstanceID() : -1
+                visible ? zone.getCards().size() : -1
             );
         }
     }
 
-    record EffectInstanceView(int effectID, EffectType type, String view,
-                              EventInfoView info,
+    record EffectInstanceView(int effectID, EffectType type, String view, EventInfoView info,
                               List<ConditionView> conditions,
                               List<EffectChangeView> cost, List<EffectChangeView> effect) implements View {
         public EffectInstanceView(EffectInstance check) {

@@ -6,6 +6,7 @@ import ew.engine.cards.effects.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public class EffectInstance implements EffectObject {
@@ -76,6 +77,19 @@ public class EffectInstance implements EffectObject {
     /// @return True if this has the given EffectChangeInstance.
     public boolean has(EffectChangeInstance check) {
         return (check.isCost() ? this.getInstanceCost() : this.getInstanceEffectChanges()).stream().anyMatch(check::equals);
+    }
+
+    /// Returns every change in the specified portion that matches the predicate.
+    /// @param portion If {@code null}, returns from the cost and effect portion. If {@code false} returns only those in the cost.
+    ///                If {@code true} returns only those in the effect.
+    public List<EffectChangeInstance> getChangesIn(Boolean portion, Predicate<EffectChangeInstance> valid) {
+        if (portion == null) {
+            return Stream.of(this.getInstanceCost(), this.getInstanceEffectChanges()).flatMap(List::stream)
+                .filter(valid).toList();
+        } else {
+            return (portion ? this.getInstanceEffectChanges() : this.getInstanceCost()).stream()
+                .filter(valid).toList();
+        }
     }
 
     /// Returns every EffectObject {@code this} carries, including {@code this}.

@@ -23,6 +23,7 @@ public sealed interface ChangeInfo {
     /// Throws if the class being checked for is EventInfo, in case I accidentally swap what I'm looking for.
     static <T> void classCheck(Class<T> check) { if (EventInfo.class.isAssignableFrom(check))
         throw new IllegalArgumentException("Cannot check EventInfo for ChangeInfo (" + check + ")"); }
+
     /// Checks every LivingObject field of {@code this} for the given target.
     default <T extends LivingObject> boolean hasTarget(Class<T> given, T l) {
         return this.allAs(given).stream().anyMatch(e -> e.getInstanceID() == l.getInstanceID());

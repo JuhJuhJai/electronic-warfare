@@ -492,7 +492,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 return List.of();
             }
 
-            case Displace -> {
+            case Displace, DisplaceAll -> {
                 targets.addAll(List.of(TargetType.isDisplaceable, TargetType.CardsNotDisplaced));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
@@ -703,6 +703,20 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.add(TargetType.CommandersWithExcavatedCardsThatCanGainSiGNLCounters);
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.Exists(targets)
+                );
+            }
+
+            case WouldBeNegatedExceptByContinuousDestroyThisCard -> {
+                return List.of(
+                    Condition.inPosition(TargetType.isDestroyable),
+                    Condition.Exists(targets)
+                );
+            }
+
+            case YouWouldNegateAddThisCardToHand -> {
+                return List.of(
+                    Condition.inPosition(TargetType.canAddToHand),
                     Condition.Exists(targets)
                 );
             }

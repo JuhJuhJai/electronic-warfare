@@ -40,6 +40,7 @@ public enum AffectingType {
         ChangeToToken,
         GainOverclocked,
         OwnerBecomesThisCardsUser,
+        HalveDamageOnThis,
 
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle
     )),
@@ -59,7 +60,8 @@ public enum AffectingType {
         NameCannotChange,
         ChangeToToken,
         GainOverclocked,
-        OwnerBecomesThisCardsUser
+        OwnerBecomesThisCardsUser,
+        HalveDamageOnThis
     )),
     Zone(ZoneInstance.class, Arrays.asList(
         CannotMoveOntoZone,
@@ -75,7 +77,6 @@ public enum AffectingType {
         EditOpenMindTokenToBeForAnyToken
     )),
     EffectInstance(ew.engine.board.effectInstance.EffectInstance.class, Arrays.asList(
-        Negate,
         NegateOneEffect,
         TriggerCanBeUsedInHand,
         ActivatableCanBeUsedInHand,
@@ -95,8 +96,8 @@ public enum AffectingType {
         IncreaseAttackDamage,
         ExcavateMore,
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle,
-        YouWouldNegateACardAddThisCardToHand,
-        CardYouControlWouldBeNegatedDestroyThisCard,
+        YouWouldNegateAddThisCardToHand,
+        WouldBeNegatedExceptByContinuousDestroyThisCard,
         HalveDamageOnThis
     ));
 
