@@ -16,6 +16,7 @@ import ew.server.controller.RandomControllerInstance;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class VariableGameNum {
     final int baseValue;
@@ -77,6 +78,13 @@ public class VariableGameNum {
 
     public static VariableGameNum MIN() { return Num(-99); }
 
+    public static VariableGameNum DOUBLED(VariableGameNum toDouble) { return new VariableGameNum(0, VariableNumType.Doubled, toDouble, null, null); }
+
+    public static VariableGameNum HALVED_ROUND_DOWN(VariableGameNum halved) { return new VariableGameNum(0, VariableNumType.HalvedRoundedDown, halved, null, null); }
+
+    public static VariableGameNum HALVED_ROUND_UP(VariableGameNum halved) { return new VariableGameNum(0, VariableNumType.HalvedRoundedUp, halved, null, null); }
+
+
     /** Normal num. */
     public static VariableGameNum Num(int value) {
         return new VariableGameNum(value, VariableNumType.Num, null, null, null);
@@ -123,25 +131,9 @@ public class VariableGameNum {
         return new VariableGameNum(0, VariableNumType.PreviousX, null, null, null);
     }
 
-    public static VariableGameNum PreviousXHalvedRoundedDown() {
-        return new VariableGameNum(0, VariableNumType.HalvedRoundedDown, PreviousX(), null, null);
-    }
-
-    public static VariableGameNum PreviousXRoundedUp() {
-        return new VariableGameNum(0, VariableNumType.HalvedRoundedUp, PreviousX(), null, null);
-    }
-
     /** When ? has been defined before in the same change, use this instead of defining X again. */
     public static VariableGameNum PreviousQ() {
         return new VariableGameNum(0, VariableNumType.PreviousQ, null, null, null);
-    }
-
-    public static VariableGameNum PreviousQRoundedUp() {
-        return new VariableGameNum(0, VariableNumType.HalvedRoundedUp, PreviousQ(), null, null);
-    }
-
-    public static VariableGameNum PreviousQRoundedDown() {
-        return new VariableGameNum(0, VariableNumType.HalvedRoundedDown, PreviousQ(), null, null);
     }
 
     public static VariableGameNum DefineX(VariableGameNum min, VariableGameNum max) {
@@ -250,9 +242,21 @@ public class VariableGameNum {
         double multMod = 1;
         int bonus = 0;
         switch (this.type) {
-            // normal number.
+            // Normal number.
             case Num -> {
                 v = baseValue;
+            }
+
+            case Doubled ->
+                v = modifier.getValue(e, chooser, effectUsing, target, activeContinuous, true) * 2;
+
+            case HalvedRoundedDown ->
+                v = modifier.getValue(e, chooser, effectUsing, target, activeContinuous, true) / 2;
+
+            case HalvedRoundedUp -> {
+                int i = modifier.getValue(e, chooser, effectUsing, target, activeContinuous, true);
+                if (i % 2 == 1) i++;
+                v = i;
             }
 
             case RandomNum ->
@@ -266,15 +270,6 @@ public class VariableGameNum {
                     min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                     modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                     null));
-
-            case HalvedRoundedDown ->
-                v = modifier.getValue(e, chooser, effectUsing, target, activeContinuous, true) / 2;
-
-            case HalvedRoundedUp -> {
-                int i = modifier.getValue(e, chooser, effectUsing, target, activeContinuous, true);
-                if (i % 2 == 1) i++;
-                v = i;
-            }
 
             case SetAndReturnX -> {
                 if (chooser != null) {
@@ -293,7 +288,7 @@ public class VariableGameNum {
                     final int choice = baseValue + getNum(chooser, getRange(
                         min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
-                        true)
+                        i -> i % 2 == 0)
                     );
                     user.setX(choice);
                     v = choice;
@@ -306,7 +301,7 @@ public class VariableGameNum {
                     final int choice = baseValue + getNum(chooser, getRange(
                         min.getValue(e, chooser, effectUsing, target, activeContinuous, false),
                         max.getValue(e, chooser, effectUsing, target, activeContinuous, false),
-                        false)
+                        i -> i % 2 == 1)
                     );
                     user.setX(choice);
                     v = choice;
@@ -398,17 +393,7 @@ public class VariableGameNum {
         }
 
         // --- Editing the number based on activeContinuous ---
-        if (!f) { // Doesn't edit checks for min/max/modifier
-            // If the change is dealing damage
-            if (List.of(EffectChangeType.Damage, EffectChangeType.DamageAll).contains(change.getTypeInstance())) {
-                // From an action
-                if (effectUsing.getEffectFrom().getTypeInstance() == EffectType.Action) {
-                    multMod /= e.getContinuousThatApplyOnObjects(target, activeContinuous, c ->
-                        c.effect().getTypeInstance() == EffectChangeType.HalveDamageOnThis).size();
-                    // For the target to resolve correctly, damage must be calculated individually per target.
-                }
-            }
-        }
+        // This probably comes later. I can't think of an effect whose resolution for this would be correct and WOULDN'T just be specific to the target.
         // This always rounds down. Rounding up must be done by incrementing above.
         int value = (int) (v * multMod + bonus);
         if (min != null) value = Math.max(value, min.getValue(e, chooser, effectUsing, target, activeContinuous, false));
@@ -417,34 +402,12 @@ public class VariableGameNum {
     }
 
     /**
-     * Returns a list of Integer between the range, inclusive, if evens is null.
-     * If evens is true, the retuned list only contains even numbers, otherwise it contains only odd numbers.
+     * Returns a list of Integer between the range, inclusive, which match the given predicate.
      */
-    private static List<Integer> getRange(int min, int max, Boolean evens) {
+    private static List<Integer> getRange(int min, int max, Predicate<Integer> valid) {
         List<Integer> nums = new ArrayList<>();
-        if (evens == null) {
-            for (int i = min; i <= max; i++) {
-                nums.add(i);
-            }
-        } else if (evens) {
-            if (min % 2 == 0) {
-                for (int i = min; i <= max; i += 2) {
-                    nums.add(i);
-                }
-            }
-            else for (int i = min + 1; i <= max; i += 2) {
-                nums.add(i);
-            }
-        }
-        else {
-            if (min % 2 == 1) {
-                for (int i = min; i <= max; i += 2) {
-                    nums.add(i);
-                }
-            }
-            else for (int i = min + 1; i <= max; i += 2) {
-                nums.add(i);
-            }
+        for (int i = min; i <= max; i++) {
+            if (valid.test(i)) nums.add(i);
         }
         return nums;
     }

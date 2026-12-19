@@ -1,12 +1,17 @@
 package ew.engine.resolver;
 
+import java.util.function.Predicate;
+
 public enum VariableNumType {
     Num,
     RandomNum,
     ChosenNum,
 
-    // This type returns the Modifier halved
+    /// Returns the modifier doubled.
+    Doubled,
+    /// Returns the modifier halved, rounded down.
     HalvedRoundedDown,
+    /// Returns the modifier halved, rounded up.
     HalvedRoundedUp,
 
     // On the variable effects, the modifier is a multiplier.
