@@ -337,11 +337,12 @@ public enum EffectChangeType {
 
 
     // --- System Game Flow Changes (all begin with a lowercase letter) ---
-    matchStart(0), matchEnd(0), surrender(0), disconnect(0),
+    matchStart(0), matchEnd(0), surrender(0),
     aftermathDiscard(0), frozenRemoval(0), flameRemoval(0), etherealDouble(0),
     clearJustHappened(0),
     // in turn order //
-    setupAddOrDraw(0), draw4AndRetry(0),
+    setupAddOrDraw(0), setupAdd(0), setupDraw(0),
+    draw4AndRetry(0),
 
     gainCollectionMaterial(0), drawPhaseDraw(8),
         setFirstOpportunity(0), startDrawPhase(0), endDrawPhase(0),

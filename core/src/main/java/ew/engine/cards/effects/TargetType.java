@@ -199,6 +199,8 @@ public enum TargetType {
     ExcavatedCards,
     SearchedCards,
 
+    CardsWithMaterialCostLessThanStrength,
+
     // Checks "Just Happened"
     CardsJustDestroyed,
     CardsJustDiscarded,
@@ -217,7 +219,6 @@ public enum TargetType {
     CardsJustRestored,
     CardsJustDamaged,
     CardsJustDrawn,
-
 
     // Named Targets
     OpenMindTokenName,

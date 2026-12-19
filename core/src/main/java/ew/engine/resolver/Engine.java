@@ -51,6 +51,8 @@ public class Engine {
     public final long matchID;
     public final RandomGenerator random;
     public final MatchFormat format;
+    /// Used to determine the maximum cost of the card to add at the start of the game.
+    private final static int MAX_MATERIAL_TO_ADD = 6;
     /// Used to determine the maximum number of loops continuous go through.
     private final static int MAX_CONTINUOUS_RESOLUTION_DEPTH = 4;
     /// CR7.1 test rule (Draw 2 per turn instead)
@@ -122,7 +124,7 @@ public class Engine {
         // After every resolveTriggerChains() there must be a check for SkipNumPhases to not resolve the rest of the phase's resolution.
         switch (phase) {
             case DRAW -> {
-                if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                if (noFurtherResolution()) { break; }
                 // If another draw phase already occurred, then don't increase the turn count. The turn count begins at 0.
                 if (!justHappenedThisTurn(e -> e.getChange().getTypeInstance() == EffectChangeType.startDrawPhase))
                     state.turn = state.turn + 1;
@@ -131,7 +133,7 @@ public class Engine {
                 systemChange(EffectChangeType.setFirstOpportunity);
                 systemChange(EffectChangeType.startDrawPhase);
                 resolveTriggerChains();
-                if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                if (noFurtherResolution()) { break; }
 
                 // Gain collection
                 systemChange(EffectChangeType.gainCollectionMaterial);
@@ -143,85 +145,85 @@ public class Engine {
                 // End phase
                 systemChange(EffectChangeType.endDrawPhase);
                 resolveTriggerChains();
-                if (SkipNumPhases > 0) { SkipNumPhases--; }
+                noFurtherResolution();
             }
 
             case BUILD -> {
                 if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                if (!state.gameGoing) { break; }
 
                 // Start phase
                 systemChange(EffectChangeType.startBuildPhase); // Includes giving knowledge of which commander has the first opportunity
                 resolveTriggerChains();
 
-                while (SkipNumPhases == 0 && noConsecutivePasses()) {
+                while (continueLoop() && noConsecutivePasses()) {
                     // Before opportunity timing
                     systemChange(EffectChangeType.beforeOpportunity);
                     resolveTriggerChains();
-                    if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                    if (!continueLoop()) { break; }
                     // commander with opportunity uses any activatable (Which is also their opportunities to play)
                     systemChange(EffectChangeType.commanderOpportunity);
                     resolveTriggerChains();
-                    if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                    if (!continueLoop()) { break; }
                     // Then switch the current opportunity
                     systemChange(EffectChangeType.swapOpportunity);
                 }
-                if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                if (noFurtherResolution()) { break; }
 
                 // End phase
                 systemChange(EffectChangeType.endBuildPhase);
                 resolveTriggerChains();
-                if (SkipNumPhases > 0) { SkipNumPhases--; }
+                noFurtherResolution();
             }
 
             case COMBAT -> {
-                if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                if (noFurtherResolution()) { break; }
 
                 // Start phase
                 systemChange(EffectChangeType.startCombatPhase);
                 resolveTriggerChains();
 
-                while (SkipNumPhases == 0 && hasAvailableLanes()) {
+                while (continueLoop() && hasAvailableLanes()) {
                     // Select lane
                     systemChange(EffectChangeType.commanderLaneSelection); // also sets the next commander to choose a lane
                     resolveTriggerChains();
-                    if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                    if (!continueLoop()) { break; }
 
                     // Select action list
                     systemChange(EffectChangeType.commanderActionListSelection);
-                    while (hasAvailableActions()) {
+                    while (continueLoop() && hasAvailableActions()) {
                         // Resolve each action
                         systemChange(EffectChangeType.doNextAction);
                         resolveTriggerChains();
-                        if (SkipNumPhases > 0) { SkipNumPhases--; break; }
                     }
                     // Swap the lane selector
-                    if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                    if (!continueLoop()) { break; }
                     if (!UsingAlternateLaneSelection // If lane selection swaps after every selection, or
                         // Lane selection swaps only after the first selection
                         || !justHappenedThisPhase(g -> g.info().has(EventInfo.SetNewLaneSelector.class))) {
                         systemChange(EffectChangeType.swapLaneSelector);
                     }
                 }
-                if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                if (noFurtherResolution()) { break; }
 
                 // End phase
                 systemChange(EffectChangeType.endCombatPhase);
                 resolveTriggerChains();
-                if (SkipNumPhases > 0) { SkipNumPhases--; }
+                noFurtherResolution();
             }
 
             case AFTERMATH -> {
-                if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                if (noFurtherResolution()) { break; }
 
                 // Start phase
                 systemChange(EffectChangeType.startAftermathPhase);
                 resolveTriggerChains();
-                if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                if (noFurtherResolution()) { break; }
 
                 // Aftermath movement
                 systemChange(EffectChangeType.commanderAftermathMovement);
                 resolveTriggerChains();
-                if (SkipNumPhases > 0) { SkipNumPhases--; break; }
+                if (noFurtherResolution()) { break; }
 
                 // Check for winner
                 systemChange(EffectChangeType.checkForWin); // If one commander's health <= 0, the other wins. If both are below zero, it's a draw.
@@ -230,9 +232,20 @@ public class Engine {
                 // End phase
                 systemChange(EffectChangeType.endAftermathPhase); // Aftermath discard included in ending aftermath phase
                 resolveTriggerChains();
-                if (SkipNumPhases > 0) { SkipNumPhases--; }
+                noFurtherResolution();
             }
         }
+    }
+
+    /// Returns true unless the loop should stop.
+    private boolean continueLoop() {
+        return SkipNumPhases == 0 && state.gameGoing;
+    }
+
+    /// Returns true if the state should stop resolving. Also lowers SkipNumPhases if that's the reason for stopping resolution.
+    private boolean noFurtherResolution() {
+        if (SkipNumPhases > 0) { SkipNumPhases--; return true; }
+        return !state.gameGoing;
     }
 
     /* --- Game Flow Functions --- */
@@ -338,10 +351,10 @@ public class Engine {
      * If neither commander has any met triggers, then the trigger chain ends.
      */
     private void resolveTriggerChains() {
-        if (SkipNumPhases > 0) return;
+        if (!continueLoop()) return;
         state.isInTriggerChain = true;
         boolean lastEffectUsed = true;
-        while (true) {
+        while (continueLoop()) {
             List<ContinuousInstance> c = getActiveContinuous(state.justHappened);
             List<Chooseable.GameChoice> metEffects = getGameChoices(state.triggerOpportunity, getAvailableEffects(c), c, state.justHappened);
             // updated after each trigger. This removes old ones that are now invalid.
@@ -366,8 +379,8 @@ public class Engine {
             }
             state.triggerOpportunity = state.getCommander(state.triggerOpportunity.getOriginalOwner().opponentOf());
         }
-        // Only do end of trigger chain stuff if the phase wasn't skipped. This can happen during the loop.
-        if (!(SkipNumPhases > 0)) {
+        // Only do end of trigger chain stuff if the game wasn't interrupted.
+        if (continueLoop()) {
             resolveEndOfTriggerChain(getActiveContinuous(List.of()));
         }
         state.isInTriggerChain = false;
@@ -1047,9 +1060,19 @@ public class Engine {
                 }
             }
 
+            // Called to
             case clearJustHappened -> {
                 state.justHappened = new ArrayList<>();
                 eventList.add(GameEvent.system(state, effectChange, EventInfo.clearJustHappened()));
+            }
+
+            // Called by the room on the engine to stop resolution.
+            case surrender -> {
+                state.gameGoing = false;
+                CommanderInstance surrendered = info.as(CommanderInstance.class).orElseThrow();
+                surrendered.setDestroyedState(true);
+                eventList.add(GameEvent.system(state, effectChange, EventInfo.surrendered(surrendered)));
+                systemRecursiveChange(EffectChangeType.checkForWin, ChangeInfo.None(), eventList);
             }
 
             // --- From Game Flow ---
@@ -1066,31 +1089,91 @@ public class Engine {
                 eventList.add(GameEvent.system(state, effectChange, EventInfo.newMainTiming(MainTimingPoint.END_OF_GAME)));
             }
 
-            case surrender -> {
-
-            }
-
-            case disconnect -> {
-
-            }
-
             case setupAddOrDraw -> {
+                final EffectChangeInstance addChange1 = // Target type doesn't matter
+                    new EffectChangeInstance(EffectChange.system(EffectChangeType.setupAdd),
+                        state.getCommander(SideID.ONE), 0, state.nextEffectID, null);
+                final EffectChangeInstance addChange2 =
+                    new EffectChangeInstance(EffectChange.system(EffectChangeType.setupAdd),
+                        state.getCommander(SideID.TWO), 0, state.nextEffectID, null);
+                Chooseable.GameChoiceChange[] choices = new Chooseable.GameChoiceChange[2];
+                Consumer<SideID> addOrDraw = side -> {
+                    // Make list of add choices
+                    List<List<Chooseable.GameChoiceChange>> ableToAdd = new ArrayList<>(state.getCommander(side).getDeck().contents.stream()
+                        // Get cards with <= the max material to add in the deck
+                        .filter(c -> {
+                            VariableGameNum payment = getMaterialPaymentNum(c, activeContinuous);
+                            return payment != null && payment.baseValue <= MAX_MATERIAL_TO_ADD;
+                        })
+                        // Make a choice for every card
+                        .map(c -> List.of(new Chooseable.GameChoiceChange((side == SideID.ONE ? addChange1 : addChange2),
+                            ChangeInfo.AndInfo(ChangeInfo.SetupDrawPaying(), ChangeInfo.Target(c)))))
+                        .toList());
+                    // Add the choice to not
+                    ableToAdd.add(List.of(new Chooseable.GameChoiceChange(
+                        new EffectChangeInstance(
+                            EffectChange.system(EffectChangeType.setupDraw), state.getCommander(side), 0, state.nextEffectID, null),
+                        ChangeInfo.OnTarget(state.getCommander(side), 1))));
+                    // Get player choice
+                    choices[side == SideID.ONE ? 0 : 1] = getPlayerChangeChoice(toController(side), ableToAdd).getFirst();
+                };
 
+                simultaneousSelection(addOrDraw);
+
+                Arrays.stream(choices).forEach(c -> systemRecursiveChange(c.change().getTypeInstance(), c.info(), eventList));
+            }
+
+            case setupAdd -> {
+                CardInstance toAdd = info.as(CardInstance.class).orElseThrow();
+                Position newPosition = state.getCommander(toAdd.getOwnerInstance()).getHand().position;
+                effectAbbreviationMove(eventList, effectChange, toAdd, newPosition, newPosition, activeContinuous);
+            }
+
+            case setupDraw -> {
+                if (user.getUser() == SideID.ONE) effectAbbreviationDraw(eventList, effectChange, List.of(info.strengthOr0(), 0), activeContinuous);
+                else if (user.getUser() == SideID.TWO) effectAbbreviationDraw(eventList, effectChange, List.of(0, info.strengthOr0()), activeContinuous);
             }
 
             case draw4AndRetry -> {
-                // Gives each commander the option.
+                // Both commanders draw 4
+                effectAbbreviationDraw(eventList, effectChange, List.of(4, 4), activeContinuous);
+                // Give both commanders the option to retry
+                boolean[] isRetrying = new boolean[2];
+                Consumer<SideID> retryChoice = side -> {
+                    if (getPlayerOption(toController(side), new Chooseable.GameChoice(null, EventInfo.retryForSetup()))) {
+                        isRetrying[side == SideID.ONE ? 0 : 1] = true;
+                    }
+                };
+                simultaneousSelection(retryChoice);
+                CommanderInstance retrying1 = state.getCommander(SideID.ONE);
+                CommanderInstance retrying2 = state.getCommander(SideID.TWO);
+                // To do the log in order...
+                // If the commander is retrying, shuffle their 4 cards back
+                if (isRetrying[0]) {
+                    retrying1.getHand().contents.subList(1, 5)
+                        .forEach(c -> effectAbbreviationMove(eventList, effectChange, c, retrying1.getDeck().position, activeContinuous));
+                } if (isRetrying[1]) {
+                    retrying2.getHand().contents.subList(1, 5)
+                        .forEach(c -> effectAbbreviationMove(eventList, effectChange, c, retrying2.getDeck().position, activeContinuous));
+                }
+                // If the commander is retrying, they draw 4 more cards.
+                if (isRetrying[0]) {
+                    effectAbbreviationDraw(eventList, effectChange, List.of(4, 0), activeContinuous);
+                } if (isRetrying[1]) {
+                    effectAbbreviationDraw(eventList, effectChange, List.of(0, 4), activeContinuous);
+                }
             }
 
             // --- Turn loop below ---
             case gainCollectionMaterial -> {
                 for (CommanderInstance commander : state.getCommanders()) {
-                    final int gained = Math.max(0, commander.getCollectionBase() + commander.getBonusCollection());
+                    int removedByFirstTurn = state.turn == 1 ? commander.getStartingMaterialPayment() : 0;
+                    final int gained = Math.max(0, commander.getCollectionBase() + commander.getBonusCollection()) - removedByFirstTurn;
                     final int oldBase = commander.getCollectionBase();
                     final int newBase = commander.getCollectionBase() - 1;
                     commander.setCollectionBase(newBase);
 
-                    eventList.add(GameEvent.of(state, effectChange, EventInfo.collectionGain(oldBase, newBase, commander),
+                    eventList.add(GameEvent.of(state, effectChange, EventInfo.collectionGain(oldBase, newBase, removedByFirstTurn, commander),
                         commander.getCommanderOneVis(), commander.getCommanderTwoVis())
                     );
 
@@ -1260,7 +1343,7 @@ public class Engine {
                         state.playerOneRemainingActionList = choices;
                     } else state.playerTwoRemainingActionList = choices;
                 };
-                doSimultaneousSelection(addToActionList);
+                simultaneousSelection(addToActionList);
 
                 // Target declaring.
                 for (Chooseable.GameChoice action : Stream.of(state.playerOneRemainingActionList, state.playerTwoRemainingActionList)
@@ -1379,7 +1462,25 @@ public class Engine {
                 state.mainTimingPoint = MainTimingPoint.A1;
                 eventList.add(GameEvent.system(state, effectChange, EventInfo.newMainTiming(MainTimingPoint.A1)));
 
+                final EffectChangeInstance moveChange1 =
+                    new EffectChangeInstance(EffectChange.of(EffectChangeType.MoveForwards, TargetType.CardsYouControl),
+                        state.getCommander(SideID.ONE), 0, state.nextEffectID, null);
+                final EffectChangeInstance moveChange2 =
+                    new EffectChangeInstance(EffectChange.of(EffectChangeType.MoveForwards, TargetType.CardsYouControl),
+                        state.getCommander(SideID.TWO), 0, state.nextEffectID, null);
 
+                List<Chooseable.GameChoiceChange> movements = new ArrayList<>();
+                Consumer<SideID> movementSelection = side -> {
+                    // Generate movement choices
+                    List<List<Chooseable.GameChoiceChange>> movementChoices =
+                        getChoiceChanges(side == SideID.ONE ? moveChange1 : moveChange2, activeContinuous, state.justHappened);
+                    // Get player selection
+                    movements.add(getPlayerChangeChoice(toController(side), movementChoices).getFirst());
+                };
+                simultaneousSelection(movementSelection);
+                for (Chooseable.GameChoiceChange move : movements) {
+                    resolveSingleChange(move, movements, eventList, activeContinuous);
+                }
             }
 
             case endAftermathPhase -> {
@@ -2033,7 +2134,8 @@ public class Engine {
     }
 
     /// Performs the consumer for {@code SideID.ONE} and {@code SideID.TWO} simultaneously.
-    private void doSimultaneousSelection(Consumer<SideID> selection) {
+    /// @apiNote The consumer must add information to something outside the consumer, as this function just performs the consumer.
+    private void simultaneousSelection(Consumer<SideID> selection) {
         try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
             Callable<Boolean> player1Selection = () -> {
                 selection.accept(SideID.ONE);
@@ -3992,7 +4094,7 @@ public class Engine {
                     o -> true));
             }
 
-            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.RemoveCounters(CounterType counterToRemove) -> {
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.RemoveCounters(CounterType counterToRemove)  -> {
                 // Removes counters from any combination of targets
                 var choices = getPlayerChoiceOfChoices(controller, change, strength, availableTargets, activeContinuous,
                     ChangeInfo.Strength(1), // Each choice is removed from once
@@ -4109,7 +4211,7 @@ public class Engine {
                     l -> l)); // No min
             }
 
-            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceToken -> {
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceToken(String token) -> {
                 final List<ZoneInstance> zoneTargets = ensureMatches(ZoneInstance.class, availableTargets);
                 choiceList.add(getTokenPlacementChoice(controller, change, strength, activeContinuous,
                     zoneTargets::contains, // The zones to place on must be in the target of the placement change.

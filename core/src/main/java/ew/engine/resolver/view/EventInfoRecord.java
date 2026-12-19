@@ -2,9 +2,9 @@ package ew.engine.resolver.view;
 
 import ew.engine.board.LivingObject;
 import ew.engine.board.SideID;
+import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.Direction;
-import ew.engine.board.effectInstance.EffectObject;
 import ew.engine.board.state.MainTimingPoint;
 import ew.engine.board.state.SubTimingPoint;
 import ew.engine.cards.CardAttribute;
@@ -18,6 +18,7 @@ public sealed interface EventInfoRecord {
             // --- Terminal Values Info ---
             case EventInfo.MaxResolutionReached a -> new MaxResolutionReached(a.resolutionNum());
             case EventInfo.StartOfResolution a -> new StartOfResolution();
+            case EventInfo.Surrendered a -> new Surrendered(a.surrendered().getInstanceID());
             case EventInfo.FailedUse a -> new FailedUse();
             case EventInfo.NotUsed a -> new NotUsed();
             case EventInfo.Pass a -> new Pass();
@@ -29,7 +30,9 @@ public sealed interface EventInfoRecord {
                 new shuffleDeck(a.target().getInstanceID(), a.newPositions().stream().map(LivingObject::getInstanceID).toList());
             case EventInfo.shuffleHand a ->
                 new shuffleHand(a.target().getInstanceID(), a.newPositions().stream().map(LivingObject::getInstanceID).toList());
-            case EventInfo.collectionGain a -> new collectionGain(a.oldBase(), a.newBase(), a.gaining().getInstanceID());
+            case EventInfo.RetryForSetup a -> new retryForSetup();
+            case EventInfo.collectionGain a -> new collectionGain(a.oldBase(), a.newBase(),
+                a.removedByFirstTurn(), a.gaining().getInstanceID());
             case EventInfo.setOpportunity a -> new opportunitySet(a.newHolder().getSide());
             case EventInfo.flameHalved a -> new flameHalved(a.target().getInstanceID());
             case EventInfo.etherealDouble a -> new etherealDouble(a.target().getInstanceID());
@@ -129,6 +132,7 @@ public sealed interface EventInfoRecord {
     // --- Terminal Values Info ---
     record MaxResolutionReached(int resolutionNum) implements EventInfoRecord { }
     record StartOfResolution() implements EventInfoRecord { }
+    record Surrendered(int surrendered) implements EventInfoRecord { }
     record FailedUse() implements EventInfoRecord { }
     record NotUsed() implements EventInfoRecord { }
     record Pass() implements EventInfoRecord { }
@@ -138,7 +142,8 @@ public sealed interface EventInfoRecord {
     record continuousActive(EventInfoRecord continuous) implements EventInfoRecord { }
     record shuffleDeck(int target, List<Integer> newPositions) implements EventInfoRecord { }
     record shuffleHand(int target, List<Integer> newPositions) implements EventInfoRecord { }
-    record collectionGain(int oldBase, int newBase, int target) implements EventInfoRecord { }
+    record retryForSetup() implements EventInfoRecord { }
+    record collectionGain(int oldBase, int newBase, int removedByFirstTurn, int target) implements EventInfoRecord { }
     record opportunitySet(SideID newOpportunityHolder) implements EventInfoRecord { }
     record flameHalved(int target) implements EventInfoRecord { }
     record etherealDouble(int target) implements EventInfoRecord { }

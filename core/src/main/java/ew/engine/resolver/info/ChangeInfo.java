@@ -173,6 +173,11 @@ public sealed interface ChangeInfo {
     static System System(ChangeInfo change) {
         return new System(change); }
 
+    /// For the setup "add to hand" change, include to signify this was from an add and material should be taken equal to the cost, later.
+    record SetupDrawPaying() implements ChangeInfo { }
+    static SetupDrawPaying SetupDrawPaying() {
+        return new SetupDrawPaying(); }
+
     // --- EffectChange ---
     record Strength(int strength) implements ChangeInfo { }
     static Strength Strength(int strength) {
@@ -202,6 +207,8 @@ public sealed interface ChangeInfo {
     record OnTarget(Target target, ChangeInfo payload) implements ChangeInfo { }
     static OnTarget OnTarget(LivingObject target, ChangeInfo payload) {
         return new OnTarget(new Target(target), payload); }
+    static OnTarget OnTarget(LivingObject target, int strength) {
+        return new OnTarget(new Target(target), new Strength(strength)); }
     static OnTarget OnTargets(List<? extends LivingObject> targets, ChangeInfo payload) {
         return new OnTarget(new Target(targets), payload); }
 

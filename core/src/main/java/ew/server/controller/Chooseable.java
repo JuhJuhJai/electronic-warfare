@@ -57,6 +57,7 @@ public sealed interface Chooseable {
 
 
     /** Class used to communicate the available options for the GameChoice they made.
+     * @param change the actual change this represents
      * @param info communicates the differences between each available GameChoiceChange to choose from. */
     record GameChoiceChange(ImmutableEffectChangeObject change, ChangeInfo info) implements Chooseable {
         /// Returns a new GameChoiceChange with System added to its info.
@@ -68,7 +69,7 @@ public sealed interface Chooseable {
         }
 
         // --- Terminal Values ---
-        /// Chosen when the player using the change runs out of time to use it. Every choice has this as index 1.
+        /// Chosen when the player using the change runs out of time to use it.
         public static GameChoiceChange FAILED_USE(ImmutableEffectObject from) {
             return new GameChoiceChange(null, ChangeInfo.AndInfo(ChangeInfo.EffectReference(from), ChangeInfo.FailedUse())); }
 

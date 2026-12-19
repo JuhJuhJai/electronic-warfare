@@ -99,6 +99,10 @@ public sealed interface EventInfo {
     static StartOfResolution startOfResolution() {
         return new StartOfResolution(); }
 
+    record Surrendered(CommanderInstance surrendered) implements EventInfo { }
+    static Surrendered surrendered(CommanderInstance surrendered) {
+        return new Surrendered(surrendered); }
+
     record FailedUse() implements EventInfo { }
     static FailedUse failedUse() {
         return new FailedUse(); }
@@ -129,9 +133,13 @@ public sealed interface EventInfo {
     static shuffleHand shuffleHand(CommanderInstance target, List<CardInstance> newPositions) {
         return new shuffleHand(target, newPositions); }
 
-    record collectionGain(int oldBase, int newBase, CommanderInstance gaining) implements EventInfo { }
-    static collectionGain collectionGain(int oldBase, int newBase, CommanderInstance gaining) {
-        return new collectionGain(oldBase, newBase, gaining); }
+    record RetryForSetup() implements EventInfo { }
+    static RetryForSetup retryForSetup() {
+        return new RetryForSetup(); }
+
+    record collectionGain(int oldBase, int newBase, int removedByFirstTurn, CommanderInstance gaining) implements EventInfo { }
+    static collectionGain collectionGain(int oldBase, int newBase, int removedByFirstTurn, CommanderInstance gaining) {
+        return new collectionGain(oldBase, newBase, removedByFirstTurn, gaining); }
 
     record setOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) implements EventInfo { }
     static setOpportunity setOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) {

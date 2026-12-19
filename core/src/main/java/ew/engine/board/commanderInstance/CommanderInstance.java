@@ -50,6 +50,8 @@ public final class CommanderInstance implements LivingObject {
     int health = STARTING_HEALTH;
     final int priority;
     int material = 0;
+    /// Only used at the start of the first turn.
+    int startingMaterialPayment = 0;
     int collectionBase = STARTING_COLLECTION_BASE;
     int bonusCollection = 0;
     int maxHandSizeInstance = STARTING_MAX_HAND_SIZE;
@@ -119,6 +121,7 @@ public final class CommanderInstance implements LivingObject {
     public SideID getSide()            { return sideID; }
     public long getPlayerCommanderID() { return playerCommanderID; }
     public int getMaterial()           { return material; }
+    public int getStartingMaterialPayment() { return startingMaterialPayment; }
     /** Returns the decreasing number of BASE collection. */
     public int getCollectionBase()  { return collectionBase; }
     /** The collection given by Production continuous, set when continuous resolve. */
@@ -203,6 +206,7 @@ public final class CommanderInstance implements LivingObject {
     public void setOpportunities(List<EffectInstance> newOpportunities) { this.instancedEffects = newOpportunities; }
     public void setMaterial(int v)          { this.material = v; }
     public void setCollectionBase(int v)    { this.collectionBase = v; }
+    public void setStartingMaterialPayment(int v) { this.startingMaterialPayment = v; }
     public void setBonusCollection(int v)   { this.bonusCollection = v; }
     public void setMaxHandSizeInstance(int v) { this.maxHandSizeInstance = v; }
     public void setDrawDamageInstance(int v)  { this.drawDamageInstance = v; }
