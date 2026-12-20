@@ -1,13 +1,17 @@
 package ew.engine.cards.effects;
 
+import ew.engine.board.LivingObject;
 import ew.engine.cards.CardAttribute;
 
 import static ew.engine.board.effectInstance.CounterType.*;
+import static ew.engine.cards.effects.TargetClass.*;
 import static ew.engine.cards.effects.TargetDetail.*;
 
 /**
  * Enum of target params. Names resolved in match.
  * (Card, Commander, Zone, LivingObject) applies to a type of target based on its instance state.
+ * Each has the class it can be (Living by default), which is checked before anything else about it.
+ * Zone targets that aren't only zones also include the cards on the zones.
  */
 public enum TargetType {
     // These targets are for Pattern Targets, referential to the lane|col position of the card using it.
@@ -55,20 +59,18 @@ public enum TargetType {
     /// Only targets self. Main use is when self has a Condition, like being on the field.
     Self,
     NotSelf(Reverse(Self)),
-    /// Appends self to whatever the rest of the target is.
-    SelfAnd,
 
-    Commanders,
-    OpponentCommander,
-    OwningCommander, // Cards the owner put in their deck / tokens they created
-    ControllingCommander, // Cards that are on the field
-    UsingCommander, // The Commander that pays the cost when the card isn't on the field (before being placed, activated in hand, etc.)
-    PassedCommanders, // Commanders that have used the Pass during build phase
-    NotPassedCommanders(Reverse(PassedCommanders)),
+    Commanders(Commander),
+    OpponentCommander(Commander),
+    OwningCommander(Commander), // Cards the owner put in their deck / tokens they created
+    ControllingCommander(Commander), // Cards that are on the field
+    UsingCommander(Commander), // The Commander that pays the cost when the card isn't on the field (before being placed, activated in hand, etc.)
+    PassedCommanders(Commander), // Commanders that have used the Pass during build phase
+    NotPassedCommanders(Commander, Reverse(PassedCommanders)),
 
     // Specific ones
     /// As excavate targets the commander excavating, conditions on Excavate that depend on excavated cards must be on the commander.
-    CommandersWithExcavatedCardsThatCanGainSiGNLCounters,
+    CommandersWithExcavatedCardsThatCanGainSiGNLCounters(Commander),
 
     Gamestate, // Used singularly, for something not owned by anything except the match (the current phase, for example)
 
@@ -77,15 +79,15 @@ public enum TargetType {
     NotRevealed(Reverse(Revealed)),
 
     // "only" makes it so that these don't also target the cards on the zones.
-    ZonesOnly,
+    ZonesOnly(Zone),
     // Zone targets below include the cards on the zonePlacedOn.
     FieldZones,
     OccupiedZones,
-    UnoccupiedZones(Reverse(OccupiedZones)),
+    UnoccupiedZones(Zone, Reverse(OccupiedZones)),
     ZonesOnYourSide,
     ZonesOnYourOpponentsSide,
     ZonesYouControl,
-    ZonesYouDontControl(Reverse(ZonesYouControl)),
+    ZonesYouDontControl(Zone, Reverse(ZonesYouControl)),
 
     OpenFieldZones,
     AttackZones,
@@ -97,14 +99,14 @@ public enum TargetType {
 
     AttackZonesAndOpenField(Compound(AttackZones, OpenFieldZones)),
     /// Mainly used for placement effects
-    OnlyAttackZonesOnYourSide(ZonesOnly, ZonesOnYourSide, AttackZones),
+    OnlyAttackZonesOnYourSide(Zone, ZonesOnly, ZonesOnYourSide, AttackZones),
     /// For cards that can also be placed on Open Field
-    OnlyAttackZonesOnYourSideAndOpenField(ZonesOnly, AttackZonesAndOpenField),
+    OnlyAttackZonesOnYourSideAndOpenField(Zone, ZonesOnly, AttackZonesAndOpenField),
     /// Mainly used for placement effects
-    OnlyProductionZonesOnYourSide(ZonesOnly, ZonesOnYourSide, ProductionZones),
+    OnlyProductionZonesOnYourSide(Zone, ZonesOnly, ZonesOnYourSide, ProductionZones),
 
     /// Refers to everything on this card's zone, including this card's zone
-    ThisZone, ExceptThisZone(Reverse(ThisZone)),
+    ThisZone, ExceptThisZone(Zone, Reverse(ThisZone)),
     ZonesAdjacentToThis,
     ZonesInThisLane,
     ZonesInThisFile,
@@ -118,7 +120,7 @@ public enum TargetType {
     Zones1ZoneBehindThis(ZonesBehindThis, ZonesAdjacentToThis),
 
     TargetsZone(UserTarget(ThisZone)),
-    ExceptTargetsZone(Reverse(TargetsZone)),
+    ExceptTargetsZone(Zone, Reverse(TargetsZone)),
     ZonesAdjacentToTarget(UserTarget(ZonesAdjacentToThis)),
     ZonesInTargetsLane(UserTarget(ZonesInThisLane)),
     ZonesInTargetsFile(UserTarget(ZonesInThisFile)),
@@ -132,119 +134,119 @@ public enum TargetType {
     ZonesAdjacentToThisFile,
 
     // Card targets
-    Cards,
-    ThisCard,
-    CardsExceptThisCard(Reverse(ThisCard)),
+    Cards(Card),
+    ThisCard(Card),
+    CardsExceptThisCard(Card, Reverse(ThisCard)),
 
-    CardsYouOwn,
-    CardsYouDontOwn(Reverse(CardsYouOwn)),
-    CardsYouControl,
-    CardsYouDontControl(Reverse(CardsYouControl)),
-    CardsYouUse,
-    CardsYouDontUse(Reverse(CardsYouUse)),
+    CardsYouOwn(Card),
+    CardsYouDontOwn(Card, Reverse(CardsYouOwn)),
+    CardsYouControl(Card),
+    CardsYouDontControl(Card, Reverse(CardsYouControl)),
+    CardsYouUse(Card),
+    CardsYouDontUse(Card, Reverse(CardsYouUse)),
 
-    AttackCards,
-    ProductionCards,
-    NormalCards,
-    DecisiveCards,
-    TokenCards,
+    AttackCards(Card),
+    ProductionCards(Card),
+    NormalCards(Card),
+    DecisiveCards(Card),
+    TokenCards(Card),
 
-    HumanCards(Attribute(CardAttribute.Human)),	ExceptHumanCards(Reverse(HumanCards)),
-    MachineCards(Attribute(CardAttribute.Machine)), ExceptMachineCards(Reverse(MachineCards)),
-    RockCards(Attribute(CardAttribute.Rock)),	ExceptRockCards(Reverse(RockCards)),
-    PlantCards(Attribute(CardAttribute.Plant)),	ExceptPlantCards(Reverse(PlantCards)),
-    WindCards(Attribute(CardAttribute.Wind)),	ExceptWindCards(Reverse(WindCards)),
-    WaterCards(Attribute(CardAttribute.Water)),	ExceptWaterCards(Reverse(WaterCards)),
-    FlameCards(Attribute(CardAttribute.Flame)),	ExceptFlameCards(Reverse(FlameCards)),
-    BeastCards(Attribute(CardAttribute.Beast)),	ExceptBeastCards(Reverse(BeastCards)),
-    DivineCards(Attribute(CardAttribute.Divine)), ExceptDivineCards(Reverse(DivineCards)),
-    GhoulCards(Attribute(CardAttribute.Ghoul)),	ExceptGhoulCards(Reverse(GhoulCards)),
-    EtherCards(Attribute(CardAttribute.Ether)),	ExceptEtherCards(Reverse(EtherCards)),
-    RitualCards(Attribute(CardAttribute.Ritual)), ExceptRitualCards(Reverse(RitualCards)),
+    HumanCards(Card, Attribute(CardAttribute.Human)),	ExceptHumanCards(Card, Reverse(HumanCards)),
+    MachineCards(Card, Attribute(CardAttribute.Machine)), ExceptMachineCards(Card, Reverse(MachineCards)),
+    RockCards(Card, Attribute(CardAttribute.Rock)),	ExceptRockCards(Card, Reverse(RockCards)),
+    PlantCards(Card, Attribute(CardAttribute.Plant)),	ExceptPlantCards(Card, Reverse(PlantCards)),
+    WindCards(Card, Attribute(CardAttribute.Wind)),	ExceptWindCards(Card, Reverse(WindCards)),
+    WaterCards(Card, Attribute(CardAttribute.Water)),	ExceptWaterCards(Card, Reverse(WaterCards)),
+    FlameCards(Card, Attribute(CardAttribute.Flame)),	ExceptFlameCards(Card, Reverse(FlameCards)),
+    BeastCards(Card, Attribute(CardAttribute.Beast)),	ExceptBeastCards(Card, Reverse(BeastCards)),
+    DivineCards(Card, Attribute(CardAttribute.Divine)), ExceptDivineCards(Card, Reverse(DivineCards)),
+    GhoulCards(Card, Attribute(CardAttribute.Ghoul)),	ExceptGhoulCards(Card, Reverse(GhoulCards)),
+    EtherCards(Card, Attribute(CardAttribute.Ether)),	ExceptEtherCards(Card, Reverse(EtherCards)),
+    RitualCards(Card, Attribute(CardAttribute.Ritual)), ExceptRitualCards(Card, Reverse(RitualCards)),
 
-    CardsWithTheSameAttributeAsTarget,
+    CardsWithTheSameAttributeAsTarget(Card),
 
-    FaceUpCards,
-    FaceDownCards(Reverse(FaceUpCards)),
-    ShroudableCards,
-    ShroudedCards,
-    CardsShroudedThisTurn,
-    CardsNotShroudedThisTurn(Reverse(CardsShroudedThisTurn)),
-    RevealedCards(Cards, Revealed),
-    NotRevealedCard(Reverse(RevealedCards)),
+    FaceUpCards(Card),
+    FaceDownCards(Card, Reverse(FaceUpCards)),
+    ShroudableCards(Card),
+    ShroudedCards(Card),
+    CardsShroudedThisTurn(Card),
+    CardsNotShroudedThisTurn(Card, Reverse(CardsShroudedThisTurn)),
+    RevealedCards(Card, Cards, Revealed),
+    NotRevealedCard(Card, Reverse(RevealedCards)),
     /// Refers to isDestroyed state, which is only true for destroyed cards on the field.
-    DestroyedCardsOnField,
-    NotDestroyedCardsOnField,
-    RidingCards,
-    RodeCards, CardsWithARider,
+    DestroyedCardsOnField(Card),
+    NotDestroyedCardsOnField(Card),
+    RidingCards(Card),
+    RodeCards(Card), CardsWithARider(Card),
 
-    CardsOnTheField,
-    CardsInHand,
-    CardsInDeck,
-    CardsInDecisiveDeck,
-    CardsInDestroyedPile,
-    CardsInDiscardPile,
-    CardsInDisplacedPile,
+    CardsOnTheField(Card),
+    CardsInHand(Card),
+    CardsInDeck(Card),
+    CardsInDecisiveDeck(Card),
+    CardsInDestroyedPile(Card),
+    CardsInDiscardPile(Card),
+    CardsInDisplacedPile(Card),
 
-    CardsNotOnTheField(Reverse(CardsOnTheField)),
-    CardsNotInHand(Reverse(CardsInHand)),
-    CardsNotInDeck(Reverse(CardsInDeck)),
-    CardsNotInDecisiveDeck(Reverse(CardsInDecisiveDeck)),
-    CardsNotDestroyed(Reverse(CardsInDestroyedPile)),
-    CardsNotDiscarded(Reverse(CardsInDiscardPile)),
-    CardsNotDisplaced(Reverse(CardsInDisplacedPile)),
+    CardsNotOnTheField(Card, Reverse(CardsOnTheField)),
+    CardsNotInHand(Card, Reverse(CardsInHand)),
+    CardsNotInDeck(Card, Reverse(CardsInDeck)),
+    CardsNotInDecisiveDeck(Card, Reverse(CardsInDecisiveDeck)),
+    CardsNotDestroyed(Card, Reverse(CardsInDestroyedPile)),
+    CardsNotDiscarded(Card, Reverse(CardsInDiscardPile)),
+    CardsNotDisplaced(Card, Reverse(CardsInDisplacedPile)),
 
-    CardsThatCanMoveForwards,
-    CardsThatCanMoveBackwards,
-    CardsThatCanMoveLeft,
-    CardsThatCanMoveRight,
-    CardsThatCanMoveForwardsOrBackwards,
-    CardsThatCanMoveLeftOrRight,
+    CardsThatCanMoveForwards(Card),
+    CardsThatCanMoveBackwards(Card),
+    CardsThatCanMoveLeft(Card),
+    CardsThatCanMoveRight(Card),
+    CardsThatCanMoveForwardsOrBackwards(Card),
+    CardsThatCanMoveLeftOrRight(Card),
     /// Orthogonal
-    CardsThatCanMoveAnyDirection,
+    CardsThatCanMoveAnyDirection(Card),
 
-    CardsWithSpaceToBePlaced,
-    CardsWithSpaceToBePlacedAfterUse,
+    CardsWithSpaceToBePlaced(Card),
+    CardsWithSpaceToBePlacedAfterUse(Card),
 
-    ExcavatedCards,
-    SearchedCards,
-    NotSearchedCards(Reverse(SearchedCards)),
+    ExcavatedCards(Card),
+    SearchedCards(Card),
+    NotSearchedCards(Card, Reverse(SearchedCards)),
 
     // Specific targets.
-    HumanCardsYouControl(CardsYouControl, HumanCards),
-    Zones1ZoneInFrontOfHumanCardsYouControl(FromTarget(HumanCardsYouControl, Zones1ZoneInFrontOfThis)),
+    HumanCardsYouControl(Card, CardsYouControl, HumanCards),
+    Zones1ZoneInFrontOfHumanCardsYouControl(Zone, FromTarget(HumanCardsYouControl, Zones1ZoneInFrontOfThis)),
 
     // Checks "Just Happened"
-    CardsJustDestroyed,
-    CardsJustDiscarded,
-    CardsJustDisplaced,
-    CardsJustPlaced,
+    CardsJustDestroyed(Card),
+    CardsJustDiscarded(Card),
+    CardsJustDisplaced(Card),
+    CardsJustPlaced(Card),
 
-    CardsJustDestroyedExceptByAttack,
-    CardsJustDestroyedByOpponent,
-    CardsJustDestroyedOrDiscarded(Compound(CardsJustDestroyed, CardsJustDiscarded)),
-    CardsJustDestroyedExceptByAttackOrDiscarded(Compound(CardsJustDestroyedExceptByAttack, CardsJustDiscarded)),
+    CardsJustDestroyedExceptByAttack(Card),
+    CardsJustDestroyedByOpponent(Card),
+    CardsJustDestroyedOrDiscarded(Card, Compound(CardsJustDestroyed, CardsJustDiscarded)),
+    CardsJustDestroyedExceptByAttackOrDiscarded(Card, Compound(CardsJustDestroyedExceptByAttack, CardsJustDiscarded)),
 
-    CardsJustUnshrouded,
+    CardsJustUnshrouded(Card),
     JustActivated,
     JustTriggered,
     JustActed,
     JustUsedEffect,
 
-    CardsJustRestored,
-    CardsJustDamaged,
-    CardsJustDrawn,
+    CardsJustRestored(Card),
+    CardsJustDamaged(Card),
+    CardsJustDrawn(Card),
 
     // Named Targets
-    OpenMindTokenName,
-    ConscriptName,
+    OpenMindTokenName(Card),
+    ConscriptName(Card),
 
     // Rideability checks
-    RideableCards,
-    RideableCardsWithoutARider,
-    RideableCardsWhoseRideableCostCanBePaidByUser,
-    CardsThatCanRideAnAdjacentCard, // CardsAdjacentToARideableCardWithNoRiderANDWhoseRideableCostCanBePaidByUser
-    CardsThatCanRideThisTarget,
+    RideableCards(Card),
+    RideableCardsWithoutARider(Card),
+    RideableCardsWhoseRideableCostCanBePaidByUser(Card),
+    CardsThatCanRideAnAdjacentCard(Card), // CardsAdjacentToARideableCardWithNoRiderANDWhoseRideableCostCanBePaidByUser
+    CardsThatCanRideThisTarget(Card),
 
     // Counter checks
     WithCounters,
@@ -291,7 +293,7 @@ public enum TargetType {
     AffectedByFlameCounters(AffectedBy(Flame)), AffectedByFrozenCounters(AffectedBy(Frozen)), AffectedByInfectionCounters(AffectedBy(Infection)),
 
     // Checks for HAVING the type of effect - not whether it's legal.
-    HasMaterialCost,
+    HasMaterialCost(Card),
     HasUnshroud(HasEffect(EffectType.Unshroud)),
     HasPlaced(HasEffect(EffectType.Placed)),
     HasContinuous(HasEffect(EffectType.Continuous)),
@@ -300,7 +302,7 @@ public enum TargetType {
     HasAction(HasEffect(EffectType.Action)),
 
     // Placement cost checks
-    PlacementCostIsMet, // by the user of the checked card
+    PlacementCostIsMet(Card), // by the user of the checked card
 
     /// For cards that are used by an change that places cards.
     /// Cards that can be used are stored in the target of the card that places cards.
@@ -311,50 +313,61 @@ public enum TargetType {
     ThisDurationTarget,
 
     // PlacementCostCanBeMet excludes the card that would be placed from using itself.
-    PlacementCostCanBeMetByUsersFieldCards, PlacementCostCanBeMetByUsersFieldCardsOrNormally(OrNormal()),
-    PlacementCostCanBeMetByUsersCardsInHand, PlacementCostCanBeMetByUsersCardsInHandOrNormally(OrNormal()),
-    PlacementCostCanBeMetByUsersDestroyedCards,
-    PlacementCostCanBeMetByUsersDiscardedCards,
-    PlacementCostCanBeMetByUsersDisplacedCards,
-    PlacementCostCanBeMetByUsersDeck,
-    PlacementCostCanBeMetByUsersDecisivePileCards,
-    PlacementCostCanBeMetByTargets,
-    PlacementCostCanBeMetByAnyFieldCards,
-    PlacementCostCanBeMetByOpponentsFieldCards,
-    PlacementCostCanBeMetByUsersZones,
+    PlacementCostCanBeMetByUsersFieldCards(Card), PlacementCostCanBeMetByUsersFieldCardsOrNormally(Card, OrNormal()),
+    PlacementCostCanBeMetByUsersCardsInHand(Card), PlacementCostCanBeMetByUsersCardsInHandOrNormally(Card, OrNormal()),
+    PlacementCostCanBeMetByUsersDestroyedCards(Card),
+    PlacementCostCanBeMetByUsersDiscardedCards(Card),
+    PlacementCostCanBeMetByUsersDisplacedCards(Card),
+    PlacementCostCanBeMetByUsersDeck(Card),
+    PlacementCostCanBeMetByUsersDecisivePileCards(Card),
+    PlacementCostCanBeMetByTargets(Card),
+    PlacementCostCanBeMetByAnyFieldCards(Card),
+    PlacementCostCanBeMetByOpponentsFieldCards(Card),
+    PlacementCostCanBeMetByUsersZones(Card),
 
     // Continuous checks, all automatically placed on changes.
     // These all have individual functions that take active continuous in Engine.
     // They may also require a state of the object (isUnshroudable only allows shrouded object)
     isTargetable,
-    isPlaceable,
+    isPlaceable(Card),
     isDamageable,
     isRestorable,
-    isShroudable,
-    isRevealable,
-    isUnrevealable,
-    isSwappable,
-    isMoveable, // doesn't have immobile
-    isDestroyable,
-    isDiscardable,
-    isDisplaceable,
-    isUnshroudable,
-    isSearchable,
+    isShroudable(Card),
+    isRevealable(Card),
+    isUnrevealable(Card),
+    isSwappable(Card),
+    isMoveable(Card), // doesn't have immobile
+    isDestroyable(Card),
+    isDiscardable(Card),
+    isDisplaceable(Card),
+    isUnshroudable(Card),
+    isSearchable(Card),
     canDeclare,
     canChoose,
-    canAddToHand,
+    canAddToHand(Card),
     canGainMinStrengthDreamCounters,
 
     // Commander
-    canGainMaterial,
-    canDraw; // Is true even with an empty deck. Draw effects instead deal damage.
+    canGainMaterial(Commander),
+    canDraw(Commander); // Is true even with an empty deck. Draw effects instead deal damage.
 
+    private final Class<? extends LivingObject> livingType;
     private final TargetDetail detail;
 
-    TargetType() { this(None()); }
-    TargetType(TargetType... from) { this(Abbreviation(from)); }
-    TargetType(TargetDetail detail) {
+    TargetType() { this(Living, None()); }
+    TargetType(Class<? extends LivingObject> livingType) { this(livingType, None()); }
+    TargetType(TargetType... from) { this(Living, Abbreviation(from)); }
+    TargetType(Class<? extends LivingObject> livingType, TargetType... from) { this(livingType, Abbreviation(from)); }
+    TargetType(TargetDetail detail) { this(Living, detail); }
+    TargetType(Class<? extends LivingObject> livingType, TargetDetail detail) {
+        this.livingType = livingType;
         this.detail = detail;
+    }
+
+    /// The class of LivingObject this target type can be. Anything else is removed before the rest of its check.
+    /// (e.g. UnoccupiedZones is only zones, so it isn't everything that isn't on an occupied zone)
+    public Class<? extends LivingObject> getLivingType() {
+        return livingType;
     }
 
     /** The extra information for targets about one counter, or {@code TargetDetail.None}. */

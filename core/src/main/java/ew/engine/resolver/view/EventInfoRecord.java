@@ -2,7 +2,6 @@ package ew.engine.resolver.view;
 
 import ew.engine.board.LivingObject;
 import ew.engine.board.SideID;
-import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.Direction;
 import ew.engine.board.state.MainTimingPoint;

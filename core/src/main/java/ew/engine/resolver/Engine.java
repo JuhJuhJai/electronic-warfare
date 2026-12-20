@@ -4949,6 +4949,8 @@ public class Engine {
             }
             default -> new ArrayList<>(list);
         };
+        // The class of the first target type, since the ones checked above skip the loop below.
+        availableChoices.removeIf(candidate -> !targetTypes.getFirst().getLivingType().isInstance(candidate));
 
         // Pattern target check, which are always at the beginning of the list.
         if (usingEffect.getUser().getInstancePosition().getBoardLocation() == BoardLocation.FIELD
@@ -4970,12 +4972,11 @@ public class Engine {
                     || !candidate.getInstancePosition().getBoardLocation().isCommander())
                 || !targetPositions.contains(candidate.getInstancePosition()));
         }
-
-        // Check for selfAnd, which appends self at the end of the targets, no matter what else the target type is.
-        boolean SelfAnd = false;
         // Written targets
         while (i < targetTypes.size()) {
             final TargetType currentType = targetTypes.get(i);
+            // Only the class of LivingObject the target type is for, checked before the rest.
+            availableChoices.removeIf(candidate -> !currentType.getLivingType().isInstance(candidate));
             switch(currentType) {
                 case None -> availableChoices.clear();
 
@@ -5010,8 +5011,13 @@ public class Engine {
                     availableChoices.removeIf(candidate -> !targetsTo.contains(candidate));
                 }
 
-                // These are checked first and/or used by themselves. Implemented above.
-                case Self, OwningCommander, ControllingCommander, UsingCommander, OpponentCommander -> {}
+                // While these are implemented above, they can also not be used first.
+                case Self -> availableChoices.removeIf(candidate -> !candidate.equals(user));
+
+                case OwningCommander -> availableChoices.removeIf(candidate -> !candidate.equals(state.getCommander(user.getOwnerInstance())));
+                case ControllingCommander -> availableChoices.removeIf(candidate -> !candidate.equals(state.getCommander(user.getController())));
+                case UsingCommander -> availableChoices.removeIf(candidate -> !candidate.equals(state.getCommander(user.getUser())));
+                case OpponentCommander -> availableChoices.removeIf(candidate -> !candidate.equals(state.getCommander(user.getUser().opponentOf())));
 
                 // This is also checked for above, but may also be checked after.
                 case Target -> {
@@ -5082,172 +5088,94 @@ public class Engine {
                     availableChoices.removeIf(l -> l.getInstancedEffects().size() <= l.original().effects.size());
                 }
 
-                case Commanders -> {
-                    availableChoices.removeIf(c -> !(c instanceof CommanderInstance));
-                }
+                case Commanders -> { } // Only its class
 
-                case PassedCommanders -> {
-                    availableChoices.removeIf(candidate -> !ensureMatches(CommanderInstance.class, candidate)
-                        .map(CommanderInstance::isPassed).orElse(false));
-                }
-
-                case SelfAnd -> SelfAnd = true;
+                case PassedCommanders -> availableChoices.removeIf(candidate -> !((CommanderInstance) candidate).isPassed());
 
                 case Revealed ->
                     availableChoices.removeIf(candidate -> !candidate.isRevealed());
 
-                // Zone targets also include the zone's occupants. Unless it's ZonesOnly specifically.
-                case ZonesOnly -> {
-                    final List<ZoneInstance> zones = state.getZones();
-                    availableChoices.removeIf(candidate -> {
-                        final int candidateID = candidate.getInstanceID();
-                        for (ZoneInstance zone : zones) {
-                            if (candidateID == zone.getInstanceID()) return false;
-                        }
-                        return true;
-                    });
+                // --- Zone targets. These also include the cards on the zones, unless the target type is only for Zone. ---
+                case ZonesOnly -> { } // Only its class
+                case FieldZones -> keepOnZones(availableChoices, zone -> true);
+                case OccupiedZones -> keepOnZones(availableChoices, ZoneInstance::isOccupied);
+                case ZonesOnYourSide -> keepOnZones(availableChoices, zone -> user.getUser() == SideID.ONE
+                    ? zone.getInstancePosition().getFile() < 3 : zone.getInstancePosition().getFile() > 3);
+                case ZonesOnYourOpponentsSide -> keepOnZones(availableChoices, zone -> user.getUser() == SideID.ONE
+                    ? zone.getInstancePosition().getFile() > 3 : zone.getInstancePosition().getFile() < 3);
+                case ZonesYouControl -> keepOnZones(availableChoices, zone -> zone.getController() == user.getUser());
+                case OpenFieldZones -> keepOnZones(availableChoices, zone -> zone.getType() == ZoneType.OPEN_FIELD);
+                case AttackZones -> keepOnZones(availableChoices, zone -> zone.getType().isAttackZone());
+                case FrontlineZones -> keepOnZones(availableChoices, zone -> zone.getType() == ZoneType.FRONTLINE);
+                case BacklineZones -> keepOnZones(availableChoices, zone -> zone.getType() == ZoneType.BACKLINE);
+                case ProductionZones -> keepOnZones(availableChoices, zone -> zone.getType().isProductionZone());
+                case CloseProductionZones -> keepOnZones(availableChoices, zone -> zone.getType() == ZoneType.CLOSE_PRODUCTION);
+                case FarProductionZones -> keepOnZones(availableChoices, zone -> zone.getType() == ZoneType.FAR_PRODUCTION);
+                case ThisZone -> keepOnZones(availableChoices, zone -> zone.getInstancePosition().equalsWithoutRideState(user.getInstancePosition()));
+                case ZonesAdjacentToThis -> keepOnZones(availableChoices, zone -> zone.getInstancePosition().isAdjacent(user.getInstancePosition()));
+                case ZonesInThisLane -> keepOnZones(availableChoices, zone -> zone.getInstancePosition().getLane() == user.getInstancePosition().getLane());
+                case ZonesInThisFile -> keepOnZones(availableChoices, zone -> zone.getInstancePosition().getFile() == user.getInstancePosition().getFile());
+                case ZonesToTheRightOfThis -> keepOnZones(availableChoices, zone -> user.getUser() == SideID.ONE
+                    ? zone.getInstancePosition().getLane() > user.getInstancePosition().getLane()
+                    : zone.getInstancePosition().getLane() < user.getInstancePosition().getLane());
+                case ZonesToTheLeftOfThis -> keepOnZones(availableChoices, zone -> user.getUser() == SideID.ONE
+                    ? zone.getInstancePosition().getLane() < user.getInstancePosition().getLane()
+                    : zone.getInstancePosition().getLane() > user.getInstancePosition().getLane());
+                case ZonesInFrontOfThis -> keepOnZones(availableChoices, zone -> user.getUser() == SideID.ONE
+                    ? zone.getInstancePosition().getFile() > user.getInstancePosition().getFile()
+                    : zone.getInstancePosition().getFile() < user.getInstancePosition().getFile());
+                case ZonesBehindThis -> keepOnZones(availableChoices, zone -> user.getUser() == SideID.ONE
+                    ? zone.getInstancePosition().getFile() < user.getInstancePosition().getFile()
+                    : zone.getInstancePosition().getFile() > user.getInstancePosition().getFile());
+                case ZonesAdjacentToThisLane -> keepOnZones(availableChoices,
+                    zone -> Math.abs(zone.getInstancePosition().getLane() - user.getInstancePosition().getLane()) == 1);
+                case ZonesAdjacentToThisFile -> keepOnZones(availableChoices,
+                    zone -> Math.abs(zone.getInstancePosition().getFile() - user.getInstancePosition().getFile()) == 1);
+
+                // --- Card targets. Only cards get here, by their class. ---
+                case Cards -> { } // Only its class
+                case ThisCard -> availableChoices.removeIf(candidate -> !candidate.equals(user));
+                case CardsYouOwn -> availableChoices.removeIf(candidate -> candidate.getOwnerInstance() != user.getUser());
+                case CardsYouControl -> availableChoices.removeIf(candidate -> candidate.getController() != user.getUser());
+                case CardsYouUse -> availableChoices.removeIf(candidate -> candidate.getUser() != user.getUser());
+                case AttackCards -> availableChoices.removeIf(candidate -> candidate.getCardTypeInstance() != CardType.ATTACK);
+                case ProductionCards -> availableChoices.removeIf(candidate -> candidate.getCardTypeInstance() != CardType.PRODUCTION);
+                case NormalCards -> availableChoices.removeIf(candidate -> candidate.isDecisiveInstance() || candidate.isTokenInstance());
+                case DecisiveCards -> availableChoices.removeIf(candidate -> !candidate.isDecisiveInstance());
+                case TokenCards -> availableChoices.removeIf(candidate -> !candidate.isTokenInstance());
+                case CardsWithTheSameAttributeAsTarget -> {
+                    final List<CardAttribute> targetAttributes = getWhatThisTargets(user).stream().map(LivingObject::getInstanceAttribute).toList();
+                    availableChoices.removeIf(candidate -> !targetAttributes.contains(candidate.getInstanceAttribute()));
                 }
-
-                case FieldZones, OccupiedZones, UnoccupiedZones, ZonesOnYourSide, ZonesOnYourOpponentsSide,
-                     OpenFieldZones, AttackZones, FrontlineZones, BacklineZones,
-                     ProductionZones, CloseProductionZones, FarProductionZones,
-                     ThisZone, ZonesAdjacentToThis, ZonesYouControl, ZonesYouDontControl, ZonesInThisLane, ZonesInThisFile,
-                     ZonesInFrontOfThis, ZonesBehindThis, ZonesToTheLeftOfThis, ZonesToTheRightOfThis,
-                     ZonesAdjacentToThisLane, ZonesAdjacentToThisFile,
-                     Zones1ZoneInFrontOfHumanCardsYouControl -> {
-
-                    final List<ZoneInstance> zones = new ArrayList<>(state.getZones());
-                    zones.removeIf(candidate -> switch(currentType) {
-                        case FieldZones -> false;
-                        case OccupiedZones -> !candidate.isOccupied();
-                        case ZonesOnYourSide -> user.getUser() == SideID.ONE ?
-                            !(candidate.getInstancePosition().getFile() < 3)
-                            : !(candidate.getInstancePosition().getFile() > 3);
-                        case ZonesOnYourOpponentsSide -> user.getUser() == SideID.ONE ?
-                            !(candidate.getInstancePosition().getFile() > 3)
-                            : !(candidate.getInstancePosition().getFile() < 3);
-                        case OpenFieldZones -> !(candidate.getType() == ZoneType.OPEN_FIELD);
-                        case AttackZones -> !(candidate.getType().isAttackZone());
-                        case FrontlineZones -> !(candidate.getType() == ZoneType.FRONTLINE);
-                        case BacklineZones -> !(candidate.getType() == ZoneType.BACKLINE);
-                        case ProductionZones -> !(candidate.getType().isProductionZone());
-                        case CloseProductionZones -> !(candidate.getType() == ZoneType.CLOSE_PRODUCTION);
-                        case FarProductionZones -> !(candidate.getType() == ZoneType.FAR_PRODUCTION);
-                        case ThisZone -> !(candidate.getInstancePosition().equals(user.getInstancePosition()));
-                        case ZonesAdjacentToThis -> !(candidate.getInstancePosition().isAdjacent(user.getInstancePosition()));
-                        case ZonesYouControl -> candidate.getController() != user.getUser();
-                        case ZonesInThisLane -> candidate.getInstancePosition().getLane() != user.getInstancePosition().getLane();
-                        case ZonesInThisFile -> candidate.getInstancePosition().getFile() != user.getInstancePosition().getFile();
-                        case ZonesToTheRightOfThis -> user.getUser() == SideID.ONE ?
-                            !(candidate.getInstancePosition().getLane() > user.getInstancePosition().getLane())
-                        : !(candidate.getInstancePosition().getLane() < user.getInstancePosition().getLane());
-                        case ZonesToTheLeftOfThis -> user.getUser() == SideID.ONE ?
-                            !(candidate.getInstancePosition().getLane() < user.getInstancePosition().getLane())
-                            : !(candidate.getInstancePosition().getLane() > user.getInstancePosition().getLane());
-                        case ZonesInFrontOfThis -> user.getUser() == SideID.ONE ?
-                            !(candidate.getInstancePosition().getFile() > user.getInstancePosition().getFile())
-                            : !(candidate.getInstancePosition().getFile() < user.getInstancePosition().getFile());
-                        case ZonesBehindThis -> user.getUser() == SideID.ONE ?
-                            !(candidate.getInstancePosition().getFile() < user.getInstancePosition().getFile())
-                            : !(candidate.getInstancePosition().getFile() > user.getInstancePosition().getFile());
-                        case ZonesAdjacentToThisLane -> {
-                            int lane = candidate.getInstancePosition().getLane();
-                            int userLane = user.getInstancePosition().getLane();
-                            yield lane == userLane + 1 || lane == userLane - 1;
-                        }
-                        case ZonesAdjacentToThisFile -> {
-                            int file = candidate.getInstancePosition().getFile();
-                            int userFile = user.getInstancePosition().getFile();
-                            yield file == userFile + 1 || file == userFile - 1;
-                        }
-                        default -> false;
-                    });
-                    availableChoices.removeIf(candidate -> zones.stream()
-                        .map(ZoneInstance::getInstancePosition)
-                        .noneMatch(pos -> pos.equals(candidate.getInstancePosition())));
-                }
-
-                case Cards, CardsExceptThisCard, CardsYouOwn, CardsYouDontOwn, CardsYouControl, CardsYouDontControl,
-                     CardsYouUse, CardsYouDontUse,
-                     AttackCards, ProductionCards, DecisiveCards, TokenCards,
-                     CardsWithTheSameAttributeAsTarget,
-                     FaceUpCards, FaceDownCards, ShroudableCards, ShroudedCards, CardsShroudedThisTurn,
-                     DestroyedCardsOnField, NotDestroyedCardsOnField, RidingCards, RodeCards,
-                     CardsOnTheField, CardsInHand, CardsInDeck, CardsInDecisiveDeck,
-                     CardsInDestroyedPile, CardsInDiscardPile, CardsInDisplacedPile,
-                     CardsNotOnTheField, CardsNotInHand, CardsNotInDeck, CardsNotInDecisiveDeck, CardsNotDestroyed,
-                     CardsNotDiscarded, CardsNotDisplaced,
-                     CardsWithSpaceToBePlaced, CardsWithSpaceToBePlacedAfterUse, ExcavatedCards, SearchedCards -> {
-                    availableChoices.removeIf(candidate -> {
-                        if (!(candidate instanceof CardInstance)) return true;
-                        return switch (currentType) {
-                            case Cards -> false;
-                            case ThisCard -> !candidate.equals(user);
-                            case CardsYouOwn -> candidate.getOwnerInstance() != user.getUser();
-                            case CardsYouControl -> candidate.getController() != user.getUser();
-                            case CardsYouUse -> candidate.getUser() != user.getUser();
-                            case AttackCards -> {
-                                final CardType cardType = candidate.getCardTypeInstance();
-                                yield cardType != CardType.ATTACK;
-                            }
-                            case ProductionCards -> {
-                                final CardType cardType = candidate.getCardTypeInstance();
-                                yield cardType != CardType.PRODUCTION;
-                            }
-                            case DecisiveCards -> !candidate.isDecisiveInstance();
-                            case TokenCards -> !candidate.isTokenInstance();
-                            case CardsWithTheSameAttributeAsTarget ->
-                                getWhatThisTargets(user).stream().map(LivingObject::getInstanceAttribute)
-                                    .anyMatch(a -> candidate.getInstanceAttribute().equals(a));
-                            case TargetType t when t.getDetail() instanceof TargetDetail.Attribute(CardAttribute attribute) ->
-                                candidate.getInstanceAttribute() == attribute;
-                            case FaceUpCards -> state.getCard(candidate.getInstanceID()).isFaceUp();
-                            case FaceDownCards -> !state.getCard(candidate.getInstanceID()).isFaceUp();
-                            case ShroudableCards -> !isShroudable(state.getCard(candidate.getInstanceID()), activeConstantContinuous);
-                            case ShroudedCards -> !candidate.isShrouded();
-                            case CardsShroudedThisTurn ->
-                                justHappenedThisTurn(e -> e.info().hasTarget(candidate)
-                                    && e.getChange().getTypeInstance().getSimultType() == SimultType.Shroud);
-                            case DestroyedCardsOnField -> !candidate.isDestroyed();
-                            case NotDestroyedCardsOnField -> candidate.isDestroyed();
-                            case RidingCards -> candidate.getInstancePosition().getRideState() != CardRideState.RIDER;
-                            case RodeCards -> candidate.getInstancePosition().getRideState() != CardRideState.RODE;
-
-                            case CardsOnTheField -> candidate.getInstancePosition().getBoardLocation() != BoardLocation.FIELD;
-                            case CardsInHand ->
-                                !(candidate.getInstancePosition().getBoardLocation() == BoardLocation.HAND_ONE ||
-                                    candidate.getInstancePosition().getBoardLocation() == BoardLocation.HAND_TWO);
-                            case CardsInDeck ->
-                                !(candidate.getInstancePosition().getBoardLocation() == BoardLocation.DECK_ONE ||
-                                    candidate.getInstancePosition().getBoardLocation() == BoardLocation.DECK_TWO);
-                            case CardsInDecisiveDeck ->
-                                !(candidate.getInstancePosition().getBoardLocation() == BoardLocation.DECISIVE_PILE_ONE ||
-                                    candidate.getInstancePosition().getBoardLocation() == BoardLocation.DECISIVE_PILE_TWO);
-                            case CardsInDestroyedPile ->
-                                !(candidate.getInstancePosition().getBoardLocation() == BoardLocation.DESTROYED_PILE_ONE ||
-                                    candidate.getInstancePosition().getBoardLocation() == BoardLocation.DESTROYED_PILE_TWO);
-                            case CardsInDiscardPile ->
-                                !(candidate.getInstancePosition().getBoardLocation() == BoardLocation.DISCARD_PILE_ONE ||
-                                    candidate.getInstancePosition().getBoardLocation() == BoardLocation.DISCARD_PILE_TWO);
-                            case CardsInDisplacedPile ->
-                                !(candidate.getInstancePosition().getBoardLocation() == BoardLocation.DISPLACED_PILE_ONE ||
-                                    candidate.getInstancePosition().getBoardLocation() == BoardLocation.DISPLACED_PILE_TWO);
-
-                            case CardsWithSpaceToBePlaced ->
-                                getPlaceableZones(candidate, activeConstantContinuous).stream().allMatch(ZoneInstance::isOccupied);
-                            case CardsWithSpaceToBePlacedAfterUse ->
-                                getPlaceableZones(candidate, activeConstantContinuous).stream()
-                                    // Every zone to place on
-                                    .allMatch(z -> z.getCards().stream()
-                                        // Has cards that aren't being used that occupy
-                                        .filter(c -> c.getUsedByEffectID().isEmpty())
-                                        .allMatch(LivingObject::fieldOccupation));
-                            case ExcavatedCards -> !candidate.isExcavated();
-                            case SearchedCards -> !candidate.isSearched();
-                            default -> throw new IllegalArgumentException("How did we get here?");
-                        };
-                    });
-                }
+                case TargetType t when t.getDetail() instanceof TargetDetail.Attribute(CardAttribute attribute) ->
+                    availableChoices.removeIf(candidate -> candidate.getInstanceAttribute() != attribute);
+                case FaceUpCards -> availableChoices.removeIf(candidate -> !state.getCard(candidate.getInstanceID()).isFaceUp());
+                case ShroudableCards -> availableChoices.removeIf(candidate -> !isShroudable(candidate, activeConstantContinuous));
+                case ShroudedCards -> availableChoices.removeIf(candidate -> !candidate.isShrouded());
+                case CardsShroudedThisTurn -> availableChoices.removeIf(candidate -> !justHappenedThisTurn(e -> e.info().hasTarget(candidate)
+                    && e.getChange().getTypeInstance().getSimultType() == SimultType.Shroud));
+                case DestroyedCardsOnField -> availableChoices.removeIf(candidate -> !candidate.isDestroyed());
+                case NotDestroyedCardsOnField -> availableChoices.removeIf(LivingObject::isDestroyed);
+                case RidingCards -> availableChoices.removeIf(candidate -> candidate.getInstancePosition().getRideState() != CardRideState.RIDER);
+                case RodeCards -> availableChoices.removeIf(candidate -> candidate.getInstancePosition().getRideState() != CardRideState.RODE);
+                case CardsOnTheField -> availableChoices.removeIf(candidate -> !candidate.location().isField());
+                case CardsInHand -> availableChoices.removeIf(candidate -> !candidate.location().isHand());
+                case CardsInDeck -> availableChoices.removeIf(candidate -> !candidate.location().isDeck());
+                case CardsInDecisiveDeck -> availableChoices.removeIf(candidate -> !candidate.location().isDecisivePile());
+                case CardsInDestroyedPile -> availableChoices.removeIf(candidate -> !candidate.location().isDestroyedPile());
+                case CardsInDiscardPile -> availableChoices.removeIf(candidate -> !candidate.location().isDiscardPile());
+                case CardsInDisplacedPile -> availableChoices.removeIf(candidate -> !candidate.location().isDisplacedPile());
+                case CardsWithSpaceToBePlaced -> availableChoices.removeIf(candidate ->
+                    getPlaceableZones(candidate, activeConstantContinuous).stream().allMatch(ZoneInstance::isOccupied));
+                case CardsWithSpaceToBePlacedAfterUse -> availableChoices.removeIf(candidate ->
+                    getPlaceableZones(candidate, activeConstantContinuous).stream()
+                        // Every zone to place on
+                        .allMatch(z -> z.getCards().stream()
+                            // Has cards that aren't being used that occupy
+                            .filter(card -> card.getUsedByEffectID().isEmpty())
+                            .allMatch(LivingObject::fieldOccupation)));
+                case ExcavatedCards -> availableChoices.removeIf(candidate -> !candidate.isExcavated());
+                case SearchedCards -> availableChoices.removeIf(candidate -> !candidate.isSearched());
 
                 case TargetType t when t.getDetail() instanceof TargetDetail.With(CounterType counter) -> {
                     availableChoices.removeIf(candidate -> !candidate.hasCounter(counter));
@@ -5393,27 +5321,27 @@ public class Engine {
                 case isRestorable -> availableChoices.removeIf(a -> !isRestorable(a, activeConstantContinuous));
                 // Anything can happen unless a continuous prevents it.
                 // A change that puts a card somewhere can't happen to a card that's already there.
-                case isShroudable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.isShrouded()
+                case isShroudable -> availableChoices.removeIf(a -> a.isShrouded()
                     || !isShroudable(a, activeConstantContinuous));
-                case isUnshroudable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || !a.isShrouded());
-                case isRevealable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.isRevealed());
-                case isUnrevealable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || !a.isRevealed());
+                case isUnshroudable -> availableChoices.removeIf(a -> !a.isShrouded());
+                case isRevealable -> availableChoices.removeIf(LivingObject::isRevealed);
+                case isUnrevealable -> availableChoices.removeIf(a -> !a.isRevealed());
                 // Swapping and moving only happen on the field.
-                case isSwappable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || !a.location().isField());
-                case isMoveable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || !a.location().isField()
+                case isSwappable -> availableChoices.removeIf(a -> !a.location().isField());
+                case isMoveable -> availableChoices.removeIf(a -> !a.location().isField()
                     || isPreventedBy(a, EffectChangeType.GainImmobile, activeConstantContinuous));
                 // A destroyed card on the field is already destroyed.
-                case isDestroyable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.isDestroyed()
+                case isDestroyable -> availableChoices.removeIf(a -> a.isDestroyed()
                     || a.location().isDestroyedPile());
-                case isDiscardable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.location().isDiscardPile());
-                case isDisplaceable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.location().isDisplacedPile());
-                case isSearchable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || !a.location().isDeck());
-                case canAddToHand -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.location().isHand());
+                case isDiscardable -> availableChoices.removeIf(a -> a.location().isDiscardPile());
+                case isDisplaceable -> availableChoices.removeIf(a -> a.location().isDisplacedPile());
+                case isSearchable -> availableChoices.removeIf(a -> !a.location().isDeck());
+                case canAddToHand -> availableChoices.removeIf(a -> a.location().isHand());
                 case canDeclare, canChoose -> { } // Nothing prevents these yet.
                 case canGainMinStrengthDreamCounters ->
                     availableChoices.removeIf(a -> isPreventedBy(a, EffectChangeType.CannotGainMoreThan7DreamCounters, activeConstantContinuous)
                     && 7 <= usingEffect.getStrengthInstance().getMin() + a.getCounterNum(CounterType.Dream));
-                case canGainMaterial, canDraw -> availableChoices.removeIf(a -> !(a instanceof CommanderInstance));
+                case canGainMaterial, canDraw -> { } // Only commanders, by its class. Nothing prevents these yet.
                 // Zones don't have counters.
                 case CanGainCounters -> availableChoices.removeIf(a -> a instanceof ZoneInstance);
                 case TargetType t when t.getDetail() instanceof TargetDetail.CanGain ->
@@ -5440,9 +5368,6 @@ public class Engine {
             }
             if (availableChoices.isEmpty()) break;
             i++;
-        }
-        if (SelfAnd) {
-            ensureMatches(type, usingEffect.getUser()).ifPresent(availableChoices::add);
         }
         return availableChoices;
     }
@@ -5495,6 +5420,13 @@ public class Engine {
 
     private boolean isPlaceableCardInList(List<CardInstance> cards, List<ContinuousInstance> activeContinuous, List<LivingObject> toTest) {
         return cards.stream().anyMatch(c -> isEffectLegal(c.getInstancedPlaceCost(), activeContinuous, toTest));
+    }
+
+    /// Keeps only the zones that match {@code keep}, and the cards on them.
+    private <T extends LivingObject> void keepOnZones(List<T> availableChoices, Predicate<ZoneInstance> keep) {
+        final List<Position> zonePositions = state.getZones().stream().filter(keep).map(ZoneInstance::getInstancePosition).toList();
+        availableChoices.removeIf(candidate -> zonePositions.stream()
+            .noneMatch(position -> position.equalsWithoutRideState(candidate.getInstancePosition())));
     }
 
     /// @return true if a continuous of type {@code prevents} applies to {@code check}, so that change can't happen to it.
@@ -5553,7 +5485,7 @@ public class Engine {
             case PlaceUsingCardsOnField -> state.field.getCards();
             case PlaceUsingOpponentsCardsOnField -> state.field.getCards().stream()
                 .filter(c -> c.getUser() == user.getUser().opponentOf()).toList();
-            default -> throw new IllegalArgumentException("How did we get here?");
+            default -> throw new IllegalArgumentException("Unimplemented \"Uses Cards\" EffectChangeType for getUsableList (" + used + ")");
         };
     }
 
@@ -5578,7 +5510,7 @@ public class Engine {
                 .filter(c -> c.getUser() == user.getUser().opponentOf()).toList();
             case PlacementCostCanBeMetByUsersZones -> state.field.getZones().stream()
                 .filter(z -> z.getUser() == user.getUser()).toList();
-            default -> throw new IllegalArgumentException("How did we get here?");
+            default -> throw new IllegalArgumentException("Unimplemented \"Uses Cards\" target for getUsableList (" + used + ")");
         };
     }
 
