@@ -29,6 +29,5 @@ public interface Controller {
     void abandonChoice();
 
     /// Given one type of choice, returns what is chosen.
-    ///
     <T extends Chooseable> List<T> setChoice(Class<T> type, List<List<T>> availableChoices);
 }

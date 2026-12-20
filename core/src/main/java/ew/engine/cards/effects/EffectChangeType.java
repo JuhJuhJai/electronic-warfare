@@ -277,6 +277,7 @@ public enum EffectChangeType {
     NotDamageable(0),
     NotRestoreable(0),
     NameCannotChange(0),
+    CannotGainMoreThan7DreamCounters(0),
 
     // -(Living Object)-
     // Adds that it can be used in [position] - doesn't replace the normal activation position

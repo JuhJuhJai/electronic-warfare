@@ -374,7 +374,10 @@ public class Effect implements hasOriginal, isOriginal {
         if (!effectText.toLowerCase().contains("rideable"))
             throw new IllegalArgumentException("Rideable change (" + effectText + ") doesn't contain \"rideable\"");
         return Effect.CONSTANT_CONTINUOUS(effectText, false, conditions, cost,
-            List.of(EffectChange.of(EffectChangeType.Rideable, validRideable, VariableGameNum.ONE()))); // strength doesn't matter
+            List.of(EffectChange.of(EffectChangeType.Rideable,
+                // No restriction means any card can ride it.
+                validRideable.isEmpty() ? List.of(TargetType.Cards) : validRideable,
+                VariableGameNum.ONE()))); // strength doesn't matter
     }
 
     /** No restriction on what types of cards can ride this card. */

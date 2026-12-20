@@ -32,8 +32,4 @@ public class TestServer extends Server {
         }
         return -1;
     }
-
-    public long createCommander(String name) {
-        return -1;
-    }
 }

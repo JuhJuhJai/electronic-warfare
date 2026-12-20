@@ -35,9 +35,10 @@ public class Commander {
                 random.nextInt(2, CardDefinition.values().length),
                 CardModifier.NORMAL));
         }
-        Deck deck = new Deck(playerID, name + "RandomDeck");
+        Deck deck;
         int attempts = 0;
         do {
+            deck = new Deck(playerID, name + "RandomDeck");
             for (int i = 0; i < random.nextInt(Deck.MIN_DECK_SIZE, Deck.MIN_DECK_SIZE); i++) {
                 deck.addCard(Collections.list(randomCollection.getStorage().keys()).get(i));
             }

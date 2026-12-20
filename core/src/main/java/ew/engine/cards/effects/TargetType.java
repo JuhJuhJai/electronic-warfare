@@ -31,7 +31,7 @@ public enum TargetType {
     Target,
     // For a card that makes multiple targets, first target only refers to the first. {@code Target} refers to every target made.
     FirstTarget, SecondTarget,
-    ExceptUsersTargets,
+    ExceptUsersTargets(Reverse(Target)),
     OccupyingTargetsZone,
     /// Refers to everything that is being targeted by another thing
     Targeted,
@@ -54,7 +54,7 @@ public enum TargetType {
     // Targets used when target isn't explicitly stated
     /// Only targets self. Main use is when self has a Condition, like being on the field.
     Self,
-    NotSelf,
+    NotSelf(Reverse(Self)),
     /// Appends self to whatever the rest of the target is.
     SelfAnd,
 
@@ -64,31 +64,28 @@ public enum TargetType {
     ControllingCommander, // Cards that are on the field
     UsingCommander, // The Commander that pays the cost when the card isn't on the field (before being placed, activated in hand, etc.)
     PassedCommanders, // Commanders that have used the Pass during build phase
-    NotPassedCommanders,
+    NotPassedCommanders(Reverse(PassedCommanders)),
 
     // Specific ones
-    /// As excavate targets the commander excavating, conditions on Excavate that depend on excavated cards must be unique.
+    /// As excavate targets the commander excavating, conditions on Excavate that depend on excavated cards must be on the commander.
     CommandersWithExcavatedCardsThatCanGainSiGNLCounters,
 
     Gamestate, // Used singularly, for something not owned by anything except the match (the current phase, for example)
 
+    // Things that could potentially apply to cards as well as zones
+    Revealed,
+    NotRevealed(Reverse(Revealed)),
+
     // "only" makes it so that these don't also target the cards on the zones.
     ZonesOnly,
-    /// Mainly used for placement effects
-    OnlyAttackZonesOnYourSide,
-    /// For cards that can also be placed on Open Field
-    OnlyAttackZonesOnYourSideAndOpenField,
-    /// Mainly used for placement effects
-    OnlyProductionZonesOnYourSide,
     // Zone targets below include the cards on the zonePlacedOn.
     FieldZones,
     OccupiedZones,
-    OccupyingThisZone, // Targets every card with the same onField position as this card
-    UnoccupiedZones,
+    UnoccupiedZones(Reverse(OccupiedZones)),
     ZonesOnYourSide,
     ZonesOnYourOpponentsSide,
     ZonesYouControl,
-    ZonesYouDontControl,
+    ZonesYouDontControl(Reverse(ZonesYouControl)),
 
     OpenFieldZones,
     AttackZones,
@@ -98,73 +95,86 @@ public enum TargetType {
     CloseProductionZones,
     FarProductionZones,
 
-    ThisZone,
-    ExceptThisZone,
+    AttackZonesAndOpenField(Compound(AttackZones, OpenFieldZones)),
+    /// Mainly used for placement effects
+    OnlyAttackZonesOnYourSide(ZonesOnly, ZonesOnYourSide, AttackZones),
+    /// For cards that can also be placed on Open Field
+    OnlyAttackZonesOnYourSideAndOpenField(ZonesOnly, AttackZonesAndOpenField),
+    /// Mainly used for placement effects
+    OnlyProductionZonesOnYourSide(ZonesOnly, ZonesOnYourSide, ProductionZones),
+
+    /// Refers to everything on this card's zone, including this card's zone
+    ThisZone, ExceptThisZone(Reverse(ThisZone)),
     ZonesAdjacentToThis,
     ZonesInThisLane,
     ZonesInThisFile,
+    // Does not include the zone the card is on.
+    // Returns every zone in the direction, not in a straight line. More like a block.
     ZonesInFrontOfThis,
     ZonesBehindThis,
     ZonesToTheLeftOfThis,
     ZonesToTheRightOfThis,
+    Zones1ZoneInFrontOfThis(ZonesInFrontOfThis, ZonesAdjacentToThis),
+    Zones1ZoneBehindThis(ZonesBehindThis, ZonesAdjacentToThis),
 
-    TargetsZone,
-    ExceptTargetsZone,
-    ZonesAdjacentToTarget,
-    ZonesInTargetsLane,
-    ZonesInTargetsFile,
-    ZonesInFrontOfTarget,
-    ZonesBehindTarget,
-    ZonesToTheLeftOfTarget,
-    ZonesToTheRightOfTarget,
+    TargetsZone(UserTarget(ThisZone)),
+    ExceptTargetsZone(Reverse(TargetsZone)),
+    ZonesAdjacentToTarget(UserTarget(ZonesAdjacentToThis)),
+    ZonesInTargetsLane(UserTarget(ZonesInThisLane)),
+    ZonesInTargetsFile(UserTarget(ZonesInThisFile)),
+    ZonesInFrontOfTarget(UserTarget(ZonesInFrontOfThis)),
+    ZonesBehindTarget(UserTarget(ZonesBehindThis)),
+    ZonesToTheLeftOfTarget(UserTarget(ZonesToTheLeftOfThis)),
+    ZonesToTheRightOfTarget(UserTarget(ZonesToTheRightOfThis)),
 
-    ZonesAdjacentToThisLane, // Excludes the lane "this" is in
-    ZonesAdjacentToThisFile, // Excludes the file "this" is in
-
-    // Specific targets.
-    Zones1ZoneInFrontOfHumanCardsYouControl,
+    // Is legal for zones in two lines above and below / left and right, respectively
+    ZonesAdjacentToThisLane,
+    ZonesAdjacentToThisFile,
 
     // Card targets
     Cards,
-    CardsExceptThisCard,
+    ThisCard,
+    CardsExceptThisCard(Reverse(ThisCard)),
 
     CardsYouOwn,
-    CardsYouDontOwn,
+    CardsYouDontOwn(Reverse(CardsYouOwn)),
     CardsYouControl,
-    CardsYouDontControl,
+    CardsYouDontControl(Reverse(CardsYouControl)),
     CardsYouUse,
-    CardsYouDontUse,
+    CardsYouDontUse(Reverse(CardsYouUse)),
 
     AttackCards,
     ProductionCards,
+    NormalCards,
     DecisiveCards,
     TokenCards,
 
-    HumanCards(Attribute(CardAttribute.Human)),	ExceptHumanCards(ExceptAttribute(CardAttribute.Human)),
-    MachineCards(Attribute(CardAttribute.Machine)), ExceptMachineCards(ExceptAttribute(CardAttribute.Machine)),
-    RockCards(Attribute(CardAttribute.Rock)),	ExceptRockCards(ExceptAttribute(CardAttribute.Rock)),
-    PlantCards(Attribute(CardAttribute.Plant)),	ExceptPlantCards(ExceptAttribute(CardAttribute.Plant)),
-    WindCards(Attribute(CardAttribute.Wind)),	ExceptWindCards(ExceptAttribute(CardAttribute.Wind)),
-    WaterCards(Attribute(CardAttribute.Water)),	ExceptWaterCards(ExceptAttribute(CardAttribute.Water)),
-    FlameCards(Attribute(CardAttribute.Flame)),	ExceptFlameCards(ExceptAttribute(CardAttribute.Flame)),
-    BeastCards(Attribute(CardAttribute.Beast)),	ExceptBeastCards(ExceptAttribute(CardAttribute.Beast)),
-    DivineCards(Attribute(CardAttribute.Divine)), ExceptDivineCards(ExceptAttribute(CardAttribute.Divine)),
-    GhoulCards(Attribute(CardAttribute.Ghoul)),	ExceptGhoulCards(ExceptAttribute(CardAttribute.Ghoul)),
-    EtherCards(Attribute(CardAttribute.Ether)),	ExceptEtherCards(ExceptAttribute(CardAttribute.Ether)),
-    RitualCards(Attribute(CardAttribute.Ritual)), ExceptRitualCards(ExceptAttribute(CardAttribute.Ritual)),
+    HumanCards(Attribute(CardAttribute.Human)),	ExceptHumanCards(Reverse(HumanCards)),
+    MachineCards(Attribute(CardAttribute.Machine)), ExceptMachineCards(Reverse(MachineCards)),
+    RockCards(Attribute(CardAttribute.Rock)),	ExceptRockCards(Reverse(RockCards)),
+    PlantCards(Attribute(CardAttribute.Plant)),	ExceptPlantCards(Reverse(PlantCards)),
+    WindCards(Attribute(CardAttribute.Wind)),	ExceptWindCards(Reverse(WindCards)),
+    WaterCards(Attribute(CardAttribute.Water)),	ExceptWaterCards(Reverse(WaterCards)),
+    FlameCards(Attribute(CardAttribute.Flame)),	ExceptFlameCards(Reverse(FlameCards)),
+    BeastCards(Attribute(CardAttribute.Beast)),	ExceptBeastCards(Reverse(BeastCards)),
+    DivineCards(Attribute(CardAttribute.Divine)), ExceptDivineCards(Reverse(DivineCards)),
+    GhoulCards(Attribute(CardAttribute.Ghoul)),	ExceptGhoulCards(Reverse(GhoulCards)),
+    EtherCards(Attribute(CardAttribute.Ether)),	ExceptEtherCards(Reverse(EtherCards)),
+    RitualCards(Attribute(CardAttribute.Ritual)), ExceptRitualCards(Reverse(RitualCards)),
 
     CardsWithTheSameAttributeAsTarget,
 
     FaceUpCards,
-    FaceDownCards,
+    FaceDownCards(Reverse(FaceUpCards)),
     ShroudableCards,
     ShroudedCards,
     CardsShroudedThisTurn,
-    CardsNotShroudedThisTurn,
-    RevealedCards,
-    UnrevealedCards,
-    DestroyedCards, // refers to destroyed cards on the field, their isDestroyed state.
-    NotDestroyedCards, // refers to cards on the field that aren't destroyed
+    CardsNotShroudedThisTurn(Reverse(CardsShroudedThisTurn)),
+    RevealedCards(Cards, Revealed),
+    NotRevealedCard(Reverse(RevealedCards)),
+    /// Refers to isDestroyed state, which is only true for destroyed cards on the field.
+    DestroyedCardsOnField,
+    NotDestroyedCardsOnField,
     RidingCards,
     RodeCards, CardsWithARider,
 
@@ -176,13 +186,13 @@ public enum TargetType {
     CardsInDiscardPile,
     CardsInDisplacedPile,
 
-    CardsNotOnTheField,
-    CardsNotInHand,
-    CardsNotInDeck,
-    CardsNotInDecisiveDeck,
-    CardsNotDestroyed,
-    CardsNotDiscarded,
-    CardsNotDisplaced,
+    CardsNotOnTheField(Reverse(CardsOnTheField)),
+    CardsNotInHand(Reverse(CardsInHand)),
+    CardsNotInDeck(Reverse(CardsInDeck)),
+    CardsNotInDecisiveDeck(Reverse(CardsInDecisiveDeck)),
+    CardsNotDestroyed(Reverse(CardsInDestroyedPile)),
+    CardsNotDiscarded(Reverse(CardsInDiscardPile)),
+    CardsNotDisplaced(Reverse(CardsInDisplacedPile)),
 
     CardsThatCanMoveForwards,
     CardsThatCanMoveBackwards,
@@ -198,18 +208,23 @@ public enum TargetType {
 
     ExcavatedCards,
     SearchedCards,
+    NotSearchedCards(Reverse(SearchedCards)),
 
-    CardsWithMaterialCostLessThanStrength,
+    // Specific targets.
+    HumanCardsYouControl(CardsYouControl, HumanCards),
+    Zones1ZoneInFrontOfHumanCardsYouControl(FromTarget(HumanCardsYouControl, Zones1ZoneInFrontOfThis)),
 
     // Checks "Just Happened"
     CardsJustDestroyed,
     CardsJustDiscarded,
     CardsJustDisplaced,
-    CardsJustDestroyedOrDiscarded,
-    CardsJustDestroyedExceptByAttack,
-    CardsJustDestroyedExceptByAttackOrDiscarded,
-    CardsJustDestroyedExceptByOpponent,
     CardsJustPlaced,
+
+    CardsJustDestroyedExceptByAttack,
+    CardsJustDestroyedByOpponent,
+    CardsJustDestroyedOrDiscarded(Compound(CardsJustDestroyed, CardsJustDiscarded)),
+    CardsJustDestroyedExceptByAttackOrDiscarded(Compound(CardsJustDestroyedExceptByAttack, CardsJustDiscarded)),
+
     CardsJustUnshrouded,
     JustActivated,
     JustTriggered,
@@ -223,10 +238,6 @@ public enum TargetType {
     // Named Targets
     OpenMindTokenName,
     ConscriptName,
-
-    // Things that could potentially apply to cards as well as zones
-    Revealed,
-    NotRevealed,
 
     // Rideability checks
     RideableCards,
@@ -300,8 +311,8 @@ public enum TargetType {
     ThisDurationTarget,
 
     // PlacementCostCanBeMet excludes the card that would be placed from using itself.
-    PlacementCostCanBeMetByUsersFieldCards,
-    PlacementCostCanBeMetByUsersCardsInHand, PlacementCostCanBeMetByUsersCardsInHandOrNormally,
+    PlacementCostCanBeMetByUsersFieldCards, PlacementCostCanBeMetByUsersFieldCardsOrNormally(OrNormal()),
+    PlacementCostCanBeMetByUsersCardsInHand, PlacementCostCanBeMetByUsersCardsInHandOrNormally(OrNormal()),
     PlacementCostCanBeMetByUsersDestroyedCards,
     PlacementCostCanBeMetByUsersDiscardedCards,
     PlacementCostCanBeMetByUsersDisplacedCards,
@@ -332,7 +343,7 @@ public enum TargetType {
     canDeclare,
     canChoose,
     canAddToHand,
-    lessThan7DreamCountersORcanGainMoreThan7DreamCounter,
+    canGainMinStrengthDreamCounters,
 
     // Commander
     canGainMaterial,
@@ -341,6 +352,7 @@ public enum TargetType {
     private final TargetDetail detail;
 
     TargetType() { this(None()); }
+    TargetType(TargetType... from) { this(Abbreviation(from)); }
     TargetType(TargetDetail detail) {
         this.detail = detail;
     }

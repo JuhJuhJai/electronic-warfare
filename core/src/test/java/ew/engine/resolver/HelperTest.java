@@ -1,6 +1,6 @@
 package ew.engine.resolver;
 
-import ew.engine.cards.effects.Condition;import ew.engine.cards.effects.EffectChange;import ew.engine.resolver.info.ChangeInfo;
+import ew.engine.resolver.info.ChangeInfo;
 
 import java.util.List;
 import ew.engine.resolver.info.EventInfo;import org.junit.jupiter.api.Test;

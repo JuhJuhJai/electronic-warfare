@@ -984,7 +984,7 @@ public enum CardDefinition {
                     Effect.FIELD_TRIGGER("If this card is destroyed, search a \"Conscript\" card " +
                         "→ add the searched card to your hand with 1 Rage Counter.",
                         new ArrayList<Condition>(List.of(
-                            Condition.Exists(TargetType.Self, TargetType.DestroyedCards)
+                            Condition.Exists(TargetType.Self, TargetType.DestroyedCardsOnField)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.Search(TargetType.ConscriptName)
@@ -1015,7 +1015,7 @@ public enum CardDefinition {
                         EffectChange.of(EffectChangeType.WouldBeNegatedExceptByContinuousDestroyThisCard, TargetType.CardsYouControl)),
                     Effect.CONSTANT_CONTINUOUS("While this card is destroyed, if you would negate a card you don't own, " +
                             "add this card to your hand instead.",
-                        Condition.inPosition(TargetType.DestroyedCards),
+                        Condition.inPosition(TargetType.DestroyedCardsOnField),
                         EffectChange.of(EffectChangeType.YouWouldNegateTargetAddThisCardToHand, TargetType.CardsYouDontOwn))
                 ));
             }
@@ -1038,6 +1038,7 @@ public enum CardDefinition {
                     )),
                     new ArrayList<EffectChange>(List.of(
                         EffectChange.conditional(List.of(), EffectChangeType.selfPlacementEffect,
+                            // The target type on the self placement effect is what determines the types of zones the card can be placed on.
                             List.of(TargetType.OnlyAttackZonesOnYourSide, TargetType.FrontlineZones), VariableGameNum.ONE())
                     ))
                 );
@@ -1064,10 +1065,10 @@ public enum CardDefinition {
                     ),
                     Effect.ACTION("""
                             Invisible Knife
-                            While you control no other attack cards, or, if you have no cards in your hand
+                            While you control no other attack cards, or, if you have no cards in your hand,
                             Multiattack: 3 different zones
-                            Displace every card in your hand until this card leaves the field or the second aftermath phase after resolution \
-                            ends → the target restores 1, and if they have more health than their original health, deal ? damage to the target \
+                            Displace every card in your hand until the second aftermath phase after resolution or this card leaves the field \
+                            → the target restores 1, and if they have more health than their original health, deal ? damage to the target \
                             where ? is this card's health, doubled.
                             """,
                         new ArrayList<Condition>(List.of(
@@ -1100,7 +1101,7 @@ public enum CardDefinition {
                                     // Ends immediately if this card isn't one of the cards on the field
                                     Condition.Exists(TargetType.Self, TargetType.CardsOnTheField),
                                     // Ticks when the aftermath phase ends
-                                    Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1),
+                                    Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate),
                                     // Ticks twice to end
                                     2))
                         )),
@@ -1113,9 +1114,9 @@ public enum CardDefinition {
                             // every EffectChange goes through.
                             EffectChange.of(EffectChangeType.DamageAll, List.of(TargetType.Target, TargetType.WithMoreHealthThanOriginal),
                                 VariableGameNum.DOUBLED(VariableGameNum.Variable(0, VariableNumType.UsersHealth)))
-                            // This can ALSO be written as VariableGameNum.Variable(0, VariableNumType.UsersHealth, 2), since a modifier of 2 makes each health count as two,
-                            // but that's less readable, I think.
-                            // Variable game num without a written modifier are generally modifier 1.
+                            // This can ALSO be written as VariableGameNum.Variable(0, VariableNumType.UsersHealth, 2),
+                            // since a modifier of 2 makes each health count as two, but that's less readable, I think.
+                            // VariableGameNum without a written modifier are generally modifier 1.
                         ))
                     )
                 ));

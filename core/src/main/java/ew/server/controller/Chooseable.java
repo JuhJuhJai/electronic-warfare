@@ -6,12 +6,38 @@ import ew.engine.cards.effects.Effect;
 import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public sealed interface Chooseable {
 
     default Chooseable getThis() { return this; }
+
+    /**
+     * What can't be chosen more than once across the choices of one selection, or {@code null} if it can be.
+     * <p>GameChoice: its effect's ID, so an action and its empty action count as the same choice.
+     * <p>GameChoiceChange: the option itself (equals is by identity). So two choices only exclude each other's options
+     * when they're given the same option objects, which is how a selection asks for unique choices.
+     */
+    default Object uniquenessKey() {
+        return switch (this) {
+            case Num n -> null;
+            case GameChoice g -> g.effect() == null ? g : (Object) g.effect().getEffectID();
+            case GameChoiceChange g -> g;
+        };
+    }
+
+    /// @return true if nothing in {@code chosen} was chosen more than once. (See {@link #uniquenessKey()})
+    static boolean isUnique(List<? extends Chooseable> chosen) {
+        final Set<Object> seen = new HashSet<>();
+        for (Chooseable choice : chosen) {
+            final Object key = choice.uniquenessKey();
+            if (key != null && !seen.add(key)) return false;
+        }
+        return true;
+    }
 
     /**
      * Class used to communicate available numbers to the player.

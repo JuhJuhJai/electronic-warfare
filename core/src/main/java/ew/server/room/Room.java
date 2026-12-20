@@ -1,6 +1,7 @@
 package ew.server.room;
 
 import ew.engine.board.state.GameResult;
+import ew.engine.board.state.Phase;
 import ew.engine.resolver.Engine;
 import ew.server.controller.Chooseable;
 import ew.engine.resolver.log.Log;
@@ -21,6 +22,9 @@ public interface Room {
     Engine getEngine();
     /// Returns whether GameResult is set.
     boolean isGameGoing();
+
+    void setControllerMaxEffectTime(int seconds);
+    void setControllerMaxPhaseTime(int seconds);
 
     /**
      * @return the controller that the Commander is associated with.

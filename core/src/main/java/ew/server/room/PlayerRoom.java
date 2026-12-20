@@ -77,6 +77,8 @@ public final class PlayerRoom implements Room {
     public List<Commander> getSpectators() { return spectators; }
     public Log getLog() { return log; }
     public List<GameResult> getGameResult() { return result; }
+    public void setControllerMaxEffectTime(int seconds) { controller1.setMaxEffectTime(seconds); controller2.setMaxEffectTime(seconds); }
+    public void setControllerMaxPhaseTime(int seconds) { controller1.setMaxPhaseTime(seconds); controller2.setMaxPhaseTime(seconds); }
 
     public boolean addSpectator(Commander joiningCommander) {
         if (Stream.of(controller1, controller2).map(Controller::getCommander).anyMatch(c -> c == joiningCommander)) return false;

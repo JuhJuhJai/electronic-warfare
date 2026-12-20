@@ -11,6 +11,29 @@ public sealed interface TargetDetail {
     static None None() {
         return new None(); }
 
+    /// Use for targetType that are just abbreviations for other TargetType combined. Functionally the same as putting the targetType together.
+    record Abbreviation(TargetType... from) implements TargetDetail { }
+    static Abbreviation Abbreviation(TargetType... from) {
+        return new Abbreviation(from); }
+
+    /// Use for targetType that refer to the target meeting any of the "or" TargetType.
+    record Compound(TargetType... or) implements TargetDetail { }
+    static Compound Compound(TargetType... or) {
+        return new Compound(or); }
+
+    /// Use for targetType that are just the reverse of another TargetType.
+    record Reverse(TargetType reverse) implements TargetDetail { }
+    static Reverse Reverse(TargetType reverse) {
+        return new Reverse(reverse); }
+
+    /// Use for targetType that find things in reference to cards of some other TargetType.
+    record FromTarget(TargetType from, TargetType to) implements TargetDetail { }
+    static FromTarget FromTarget(TargetType from, TargetType to) {
+        return new FromTarget(from, to); }
+    /// Abbreviation for fromTarget that sets {@code from} to {TargetType.Target}.
+    static FromTarget UserTarget(TargetType to) {
+        return new FromTarget(TargetType.Target, to); }
+
     record With(CounterType counter) implements TargetDetail { }
     static With With(CounterType counter) {
         return new With(counter); }
@@ -31,10 +54,6 @@ public sealed interface TargetDetail {
     static Attribute Attribute(CardAttribute attribute) {
         return new Attribute(attribute); }
 
-    record ExceptAttribute(CardAttribute attribute) implements TargetDetail { }
-    static ExceptAttribute ExceptAttribute(CardAttribute attribute) {
-        return new ExceptAttribute(attribute); }
-
     record HasEffect(EffectType type) implements TargetDetail { }
     static HasEffect HasEffect(EffectType type) {
         return new HasEffect(type); }
@@ -42,4 +61,9 @@ public sealed interface TargetDetail {
     record NameReference(CardDefinition reference) implements TargetDetail { }
     static NameReference NameReference(CardDefinition reference) {
         return new NameReference(reference); }
+
+    /// Used for "uses cards" TargetType to denote that this effect can also be met normally.
+    record OrNormal() implements TargetDetail { }
+    static OrNormal OrNormal() {
+        return new OrNormal(); }
 }

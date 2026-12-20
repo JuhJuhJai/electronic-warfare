@@ -35,7 +35,14 @@ public class RandomControllerInstance implements Controller {
     public <T extends Chooseable> List<T> setChoice(Class<T> type, List<List<T>> availableChoices) {
         List<T> choices = new ArrayList<>();
         for (List<T> available : availableChoices) {
-            choices.add(available.get(random.nextInt(0, available.size())));
+            // Only options that keep the choices unique, unless there are none.
+            final List<T> allowed = available.stream().filter(option -> {
+                final List<T> test = new ArrayList<>(choices);
+                test.add(option);
+                return Chooseable.isUnique(test);
+            }).toList();
+            final List<T> from = allowed.isEmpty() ? available : allowed;
+            choices.add(from.get(random.nextInt(0, from.size())));
         }
         return choices;
     }

@@ -113,7 +113,7 @@ public class Condition implements hasOriginal, isOriginal {
     }
 
     public static Condition TargetDestroyed() {
-        return of(ConditionType.MinThings, List.of(TargetType.Target, TargetType.DestroyedCards), 1); }
+        return of(ConditionType.MinThings, List.of(TargetType.Target, TargetType.DestroyedCardsOnField), 1); }
 
     public static Condition CardInFrontOfThis() {
         return of(ConditionType.MinThings, List.of(TargetType.ZonesInFrontOfThis, TargetType.Cards), 1); }

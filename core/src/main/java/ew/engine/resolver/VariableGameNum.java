@@ -66,6 +66,13 @@ public class VariableGameNum {
         return ONE();
     }
 
+    /** Returns the lowest value that this can be based on its definition. */
+    public int getMin() {
+        if (this.min != null) return this.min.getMin();
+        else if (this.modifier != null) return this.modifier.getMin();
+        else return baseValue;
+    }
+
     public static VariableGameNum ZERO() {
         return Num(0);
     }
