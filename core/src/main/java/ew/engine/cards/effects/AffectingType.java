@@ -9,6 +9,7 @@ import ew.engine.board.zoneInstance.ZoneInstance;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static ew.engine.cards.effects.EffectChangeType.*;
 
@@ -21,13 +22,13 @@ import static ew.engine.cards.effects.EffectChangeType.*;
  * doesn't affect TargetType.
  */
 public enum AffectingType {
-    State(GameState.class, Arrays.asList(
+    State(GameState.class, () -> Arrays.asList(
         AddDrawPhase, AddBuildPhase, AddCombatPhase, AddAftermathPhase,
         SkipDrawPhase, SkipBuildPhase, SkipCombatPhase, SkipAftermathPhase, SkipCurrentPhase,
         RemoveDrawPhase, RemoveBuildPhase, RemoveCombatPhase, RemoveAftermathPhase, RemoveCurrentPhase,
         GainTriggerOpportunity
     )),
-    Commander(CommanderInstance.class, Arrays.asList(
+    Commander(CommanderInstance.class, () -> Arrays.asList(
         Production,
         IncreaseHandSize,
         IncreaseDamagePerCardDrawn,
@@ -44,7 +45,7 @@ public enum AffectingType {
 
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle
     )),
-    Card(CardInstance.class, Arrays.asList(
+    Card(CardInstance.class, () -> Arrays.asList(
         NotPlaceable,
         Rideable,
         ChangeToToken,
@@ -61,22 +62,25 @@ public enum AffectingType {
         ChangeToToken,
         GainOverclocked,
         OwnerBecomesThisCardsUser,
-        HalveDamageOnThis
+        HalveDamageOnThis,
+        // On the card that would be negated. Checked by the negation itself, which they replace.
+        YouWouldNegateTargetAddThisCardToHand,
+        WouldBeNegatedExceptByContinuousDestroyThisCard
     )),
-    Zone(ZoneInstance.class, Arrays.asList(
+    Zone(ZoneInstance.class, () -> Arrays.asList(
         CannotMoveOntoZone,
         CannotPlaceOnZone
     )),
     /// Just an abbreviation for affecting card, commander, and zone
-    LivingObject(ew.engine.board.LivingObject.class, Arrays.asList(
+    LivingObject(ew.engine.board.LivingObject.class, () -> Arrays.asList(
         Negate, NegateAll, ChangeToAnotherValidTarget, ThisGainsActionOf,
         DeclareAttribute, DeclareBothPiles, DeclareDirection, DeclareLane, DeclareName, DeclareNum,
         DeclareOpponentsPile, DeclareOwnPile, DeclareBothPiles
     )),
-    EffectObject(ew.engine.board.effectInstance.EffectObject.class, Arrays.asList(
+    EffectObject(ew.engine.board.effectInstance.EffectObject.class, () -> Arrays.asList(
         EditOpenMindTokenToBeForAnyToken
     )),
-    EffectInstance(ew.engine.board.effectInstance.EffectInstance.class, Arrays.asList(
+    EffectInstance(ew.engine.board.effectInstance.EffectInstance.class, () -> Arrays.asList(
         NegateOneEffect,
         TriggerCanBeUsedInHand,
         ActivatableCanBeUsedInHand,
@@ -86,18 +90,16 @@ public enum AffectingType {
         ResetTimesUsed,
         LowerTimesUsed
     )),
-    ConditionInstance(ew.engine.board.effectInstance.ConditionInstance.class, Arrays.asList(
+    ConditionInstance(ew.engine.board.effectInstance.ConditionInstance.class, () -> Arrays.asList(
         Negate,
         LessRequiredInOpenField,
         DamagingCardRequirementAutoMet
     )),
-    EffectChange(ImmutableEffectChangeObject.class, Arrays.asList(
+    EffectChange(ImmutableEffectChangeObject.class, () -> Arrays.asList(
         Negate,
         IncreaseAttackDamage,
         ExcavateMore,
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle,
-        YouWouldNegateTargetAddThisCardToHand,
-        WouldBeNegatedExceptByContinuousDestroyThisCard,
         HalveDamageOnThis
     ));
 
@@ -106,7 +108,7 @@ public enum AffectingType {
         for (EffectChangeType t : EffectChangeType.values()) {
             boolean found = false;
             for (AffectingType a : values()) {
-                if (a.changes.contains(t)) {
+                if (a.contains(t)) {
                     found = true;
                     break;
                 }
@@ -122,13 +124,16 @@ public enum AffectingType {
         }
         return found;
     }
-    private final List<EffectChangeType> changes;
+    /// Made the first time it's used.
+    private final Supplier<List<EffectChangeType>> makeChanges;
+    private List<EffectChangeType> changes;
     public final Class<?> affects;
-    AffectingType(Class<?> affects, List<EffectChangeType> changes) {
+    AffectingType(Class<?> affects, Supplier<List<EffectChangeType>> changes) {
         this.affects = affects;
-        this.changes = changes;
+        this.makeChanges = changes;
     }
     public boolean contains(EffectChangeType check) {
+        if (changes == null) changes = makeChanges.get();
         return changes.contains(check);
     }
 }

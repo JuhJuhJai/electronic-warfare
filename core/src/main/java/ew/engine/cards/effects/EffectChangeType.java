@@ -16,13 +16,12 @@ import static ew.engine.resolver.Engine.isAttack;
  * <p>Every possible effect change that can affect the GameState.
  *
  * <p>Resolution order (CR13.5.3, as extended for this engine):
- * 1 Pay, 2 Target, 3 Declare, 4 Reveal, 5 Unshroud, 6 Shuffle, 7 Discard,
- * 8 Draw/Return, 9 Place, 10 Search, 11 Excavate, 12 Displace, 13 Undisplace, 14 Ride,
- * 15 Swap, 16 Warp, 17 Move, 18 Gain/Lose Material, 19 Add Counters, 20 Remove Counters,
- * 21 Restore, 22 Damage, 23 Send to Decisive, 24 Destroy, 25 Change Control, 26 Become / Change User or Owner,
- * 27 Add Effect, 28 Unreveal, 29 Shroud, 30 Add Phase, 31 Skip Phase, 32 Remove Phase, 33 Put,
- * 34 Change Owner, 35 Change/Remove Name, 36 Change Effect 37 Remove Effect, 38 Change Attribute,
- * 39 Negate.
+ * 1 Pay, 2 Target, 3 Declare, 4 Reveal, 5 Unshroud, 6 Shuffle, 7 Discard, 8 Draw/Return, 9 Place,
+ * 10 Search, 11 Excavate, 12 Displace, 13 Undisplace, 14 Ride, 15 Swap, 16 Warp, 17 Move, 18 Gain/Lose Material,
+ * 19 Add Counters, 20 Remove Counters, 21 Change Attribute, 22 Restore, 23 Damage, 24 Send to Decisive,
+ * 25 Destroy, 26 Change Control, 27 Become / Change User or Owner, 28 Add Effect, 29 Unreveal, 30 Shroud,
+ * 31 Add Phase, 32 Skip Phase, 33 Remove Phase, 34 Put, 35 Change Owner, 36 Change/Remove Name, 37 Change Type,
+ * 38 Change Target, 39 Change Effect, 40 Remove Effect, 41 Negate.
  */
 public enum EffectChangeType {
     // --- 1 Pay ---
@@ -51,16 +50,16 @@ public enum EffectChangeType {
     Unshroud(5), targetUnshroud(5),
     // --- 6 Shuffle ---
     ShuffleCard(6), ShuffleDeck(6), ShuffleMaterial(6),
-    // --- 7 Discard ---
+// --- 7 Discard ---
     /// Should target the available cards in hand to discard.
     Discard(7), SendToDiscard(7), DiscardMaterial(7),
-    // --- 8 Draw / return to hand ---
+// --- 8 Draw / return to hand ---
     /// Should target the commander who is drawing
     Draw(8), DrawFromOpponentsDeck(8), // Every valid commander target draws strength
     AddToHand(8), AddToHandWith1Rage(8),
     ReturnMaterialToHand(8),
 
-    // --- 9 Place ---
+// --- 9 Place ---
     /// As the change portion of every PlaceCost, this change is what actually places the card.
     /// The target determines what types of zones the card can be placed on. Only targets zones.
     selfPlacementEffect(9),
@@ -100,10 +99,10 @@ public enum EffectChangeType {
     PlaceUsingZonesYouControl(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersZones)),
     PlaceUsingHandOrWithEffect(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersCardsInHandOrNormally)),
 
-    // --- 10 Search ---
+// --- 10 Search ---
     /// Do not use of() to make a search effect, it has a duration which must remain consistent given by {@link EffectChange#Search(TargetType...)}.
     Search(10),
-    // --- 11 Excavate ---
+// --- 11 Excavate ---
     /// Do not use of() to make an excavation effect, it has a duration which must remain consistent given by {@link EffectChange#Excavate(int)}.
     Excavate(11),
     /// Must have a duration which is at least EndOfLastResolution to do anything. {@code StopExcavationShuffling()} generates this minimum duration.
@@ -113,7 +112,7 @@ public enum EffectChangeType {
     // --- 13 Undisplace ---
     Undisplace(13),
     // --- 14 Ride ---
-    // Rideable effects target the cards that will ride a card.
+// Rideable effects target the cards that will ride a card.
     RideAdjacent(14), ThisCardRides(14),
     /// Doesn't heed restrictions
     RideWithoutCost(14), RideWithoutCostHeedingRestrictions(14),
@@ -130,7 +129,7 @@ public enum EffectChangeType {
     GainMaterial(18), LoseMaterial(18),
 
     // --- 19 Add counters ---
-    // Adds strength counters to one target
+// Adds strength counters to one target
     AddEnergyCounters(19, AddCounters(Energy)), AddBountyCounters(19, AddCounters(Bounty)),
     AddScrapCounters(19, AddCounters(Scrap)), AddTideCounters(19, AddCounters(Tide)),
     AddRageCounters(19, AddCounters(Rage)), AddSturdyCounters(19, AddCounters(Sturdy)),
@@ -185,65 +184,67 @@ public enum EffectChangeType {
     RemoveDamageEcho(20, RemoveCounters(DamageEcho)), RemoveRestoreEcho(20, RemoveCounters(RestoreEcho)),
 
     RemoveCountersFromMaterial(20),
-
-    // --- 21 Restore ---
-    Restore(21), DoubleHealth(21), RestoreAll(21),
-    // --- 22 Damage ---
-    Damage(22, DirectDamage()), DamageAll(22, DirectDamage()),
-    HalveHealthRoundedUp(22), HalveHealthRoundedDown(22), RemoveHealthFromMaterial(22),
-    // --- 23 Send to Decisive ---
-    SendToDecisiveDeck(23), SendMaterialToDecisiveDeck(23),
-    // --- 24 Destroy ---
-    Destroy(24), SendToDestroyed(24), DestroyMaterial(24),
-    // --- 25 Change Control ---
+    // --- 21 Change Attribute ---
+    ChangeAttributeToEther(21), ChangeAttributeToTarget(21),
+    // --- 22 Restore ---
+    Restore(22), DoubleHealth(22), RestoreAll(22),
+    // --- 23 Damage ---
+    Damage(23, DirectDamage()), DamageAll(23, DirectDamage()),
+    HalveHealthRoundedUp(23), HalveHealthRoundedDown(23), RemoveHealthFromMaterial(23),
+    // --- 24 Send to Decisive ---
+    SendToDecisiveDeck(24), SendMaterialToDecisiveDeck(24),
+    // --- 25 Destroy ---
+    Destroy(25), SendToDestroyed(25), DestroyMaterial(25),
+    // --- 26 Change Control ---
     /// Changes control, which allows the card to go back.
-    GainControl(25),
+    GainControl(26),
     /// Sets control, "stronger" than GainControl
-    ControllerBecomesThisCardsUser(25),
-    // --- 26 Become / Change User or Owner ---
-    UseActionOfCard(26),
-    // --- 27 Add Effect ---
-    GainOverclocked(27),
-    GainImmobile(27),
-    ThisGainsActionOf(27), // of your choice if multiple
-    ThisGainsRandomActionOf(27),
+    ControllerBecomesThisCardsUser(26),
+    // --- 27 Become / Change User or Owner ---
+    UseActionOfCard(27),
+    // --- 28 Add Effect ---
+    GainOverclocked(28),
+    GainImmobile(28),
+    ThisGainsActionOf(28), // of your choice if multiple
+    ThisGainsRandomActionOf(28),
     /// Target self with this effect. Must have made two targets beforehand.
-    Target1GainsActionOfTarget2(27),
-    // --- 28 Unreveal ---
-    Unreveal(28),
-    // --- 29 Shroud ---
-    Shroud(29), ShroudAll(29),
-    // --- 30 Add Phase --- (Phases are added after the current phase, needs a duration)
-    AddDrawPhase(30, AddPhase(Phase.DRAW)), AddBuildPhase(30, AddPhase(Phase.BUILD)),
-    AddCombatPhase(30, AddPhase(Phase.COMBAT)), AddAftermathPhase(30, AddPhase(Phase.AFTERMATH)),
-    // --- 31 Skip Phase ---
-    SkipDrawPhase(31, AddPhase(Phase.DRAW)), SkipBuildPhase(31, AddPhase(Phase.BUILD)),
-    SkipCombatPhase(31, AddPhase(Phase.COMBAT)), SkipAftermathPhase(31, AddPhase(Phase.AFTERMATH)), SkipCurrentPhase(31),
-    // --- 32 Remove Phase ---
-    RemoveDrawPhase(32, AddPhase(Phase.DRAW)), RemoveBuildPhase(32, AddPhase(Phase.BUILD)),
-    RemoveCombatPhase(32, AddPhase(Phase.COMBAT)), RemoveAftermathPhase(32, AddPhase(Phase.AFTERMATH)), RemoveCurrentPhase(32),
+    Target1GainsActionOfTarget2(28),
+    // --- 29 Unreveal ---
+    Unreveal(29),
+    // --- 30 Shroud ---
+    Shroud(30), ShroudAll(30),
+    // --- 31 Add Phase --- (Phases are added after the current phase, needs a duration)
+    AddDrawPhase(31, AddPhase(Phase.DRAW)), AddBuildPhase(31, AddPhase(Phase.BUILD)),
+    AddCombatPhase(31, AddPhase(Phase.COMBAT)), AddAftermathPhase(31, AddPhase(Phase.AFTERMATH)),
+    // --- 32 Skip Phase ---
+    SkipDrawPhase(32, AddPhase(Phase.DRAW)), SkipBuildPhase(32, AddPhase(Phase.BUILD)),
+    SkipCombatPhase(32, AddPhase(Phase.COMBAT)), SkipAftermathPhase(32, AddPhase(Phase.AFTERMATH)), SkipCurrentPhase(32),
+    // --- 33 Remove Phase ---
+    RemoveDrawPhase(33, AddPhase(Phase.DRAW)), RemoveBuildPhase(33, AddPhase(Phase.BUILD)),
+    RemoveCombatPhase(33, AddPhase(Phase.COMBAT)), RemoveAftermathPhase(33, AddPhase(Phase.AFTERMATH)), RemoveCurrentPhase(33),
 
-    // --- 33 Put ---
-    PutOnTopOfDeck(33), PutOnBottomOfDeck(33),
-    // --- 34 Change Owner ---
-    OwnerBecomesThisCardsUser(34),
-    // --- 35 Change / Remove Name ---
-    AddDoomedToName(35), AddVolcanicToName(35), RemoveName(35), CopyTargetsName(35),
-    // --- 36 Change Effect ---
-    ChangeToAnotherValidTarget(36),
-    // --- 37 Remove Effect ---
+    // --- 34 Put ---
+    PutOnTopOfDeck(34), PutOnBottomOfDeck(34),
+    // --- 35 Change Owner ---
+    OwnerBecomesThisCardsUser(35),
+    // --- 36 Change / Remove Name ---
+    AddDoomedToName(36), AddVolcanicToName(36), RemoveName(36), CopyTargetsName(36),
+    // --- 37 Change Type ---
+    ChangeToToken(37),
+    // --- 38 Change Target ---
+    ChangeTargetToOtherAvailableTarget(38),
+    // --- 39 Change Effect ---
+    ChangeToAnotherValidTarget(39),
+    // --- 40 Remove Effect ---
     /// Cannot remove place costs. Removes any one Effect of the target.
-    RemoveEffect(37),
-    // --- 38 Change Attribute ---
-    ChangeAttributeToEther(38), ChangeAttributeToTarget(38),
-    ChangeToToken(38),
-    // --- 39 Negate ---
+    RemoveEffect(40),
+    // --- 41 Negate ---
     /// Negates every change of the livingObject
-    Negate(39),
+    Negate(41),
     /// Negate all targets
-    NegateAll(39),
+    NegateAll(41),
     /// Choose a specific change to negate
-    NegateOneEffect(39),
+    NegateOneEffect(41),
 
     // --- Continuous effects ---
     // Simult num represents which Type the continuous affects:
@@ -299,12 +300,12 @@ public enum EffectChangeType {
     // -(EffectInstance)-
     WhileDestroyedActivatableAlsoUsableWhileDiscarded(0, AffectsEffect(EffectInstance.class,
         check -> check.getInstanceConditions().stream() // Effect has condition
-        .anyMatch(condition ->
-            new HashSet<>(condition.getTargetInstance()) // That makes it look for itself in the destroyed pile
-                .containsAll(List.of(TargetType.Self, TargetType.CardsInDestroyedPile))))),
+            .anyMatch(condition ->
+                new HashSet<>(condition.getTargetInstance()) // That makes it look for itself in the destroyed pile
+                    .containsAll(List.of(TargetType.Self, TargetType.CardsInDestroyedPile))))),
     RemoveNonMaterialPlacementRequirement(0, AffectsEffect(EffectInstance.class,
         check -> check.getTypeInstance() == EffectType.PlaceCost
-    && check.getInstanceCost().stream().anyMatch(e -> !e.getTypeInstance().getDetail().has(PayMaterial.class)))),
+            && check.getInstanceCost().stream().anyMatch(e -> !e.getTypeInstance().getDetail().has(PayMaterial.class)))),
     /// Only works on Effect
     ResetTimesUsed(0, AffectsEffect(EffectInstance.class,
         check -> true)),
@@ -323,9 +324,9 @@ public enum EffectChangeType {
         && change.getTypeInstance().getSimultType() == SimultType.Damage)),
     EditOpenMindTokenToBeForAnyToken(0, AffectsEffect(EffectObject.class,
         check -> check.getInstanceConditions().stream() // Object has condition on OpenMindToken
-        .anyMatch(condition -> condition.getTargetInstance().contains(TargetType.OpenMindTokenName))
-        || (check instanceof EffectStipulationObject obj // Or stipulation has targetType of OpenMindToken.
-        && obj.getTargetInstance().contains(TargetType.OpenMindTokenName)))),
+            .anyMatch(condition -> condition.getTargetInstance().contains(TargetType.OpenMindTokenName))
+            || (check instanceof EffectStipulationObject obj // Or stipulation has targetType of OpenMindToken.
+            && obj.getTargetInstance().contains(TargetType.OpenMindTokenName)))),
     /// Must have a duration of until the End Last Resolution.
     ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(19, AffectsEffect(EffectChangeInstance.class,
         check -> check.getTypeInstance().getSimultType() == SimultType.Excavate)),
@@ -333,7 +334,7 @@ public enum EffectChangeType {
         check -> check.getTypeInstance().getSimultType() == SimultType.Excavate)),
     YouWouldNegateTargetAddThisCardToHand(8, And(EffectInstead(() -> EffectChange.of(EffectChangeType.AddToHand, TargetType.ReplacementUser, 1)),
         AffectsEffect(EffectChangeInstance.class, check -> check.getTypeInstance().getSimultType() == SimultType.Negate))),
-    WouldBeNegatedExceptByContinuousDestroyThisCard(24, And(EffectInstead(() -> EffectChange.of(EffectChangeType.Destroy, TargetType.ReplacementUser, 1)),
+    WouldBeNegatedExceptByContinuousDestroyThisCard(25, And(EffectInstead(() -> EffectChange.of(EffectChangeType.Destroy, TargetType.ReplacementUser, 1)),
         AffectsEffect(EffectChangeInstance.class, check -> check.getEffectFrom().getTypeInstance() != EffectType.Continuous
             && check.getTypeInstance().getSimultType() == SimultType.Negate))),
 
@@ -347,16 +348,16 @@ public enum EffectChangeType {
     draw4AndRetry(0),
 
     gainCollectionMaterial(0), drawPhaseDraw(8),
-        setFirstOpportunity(0), startDrawPhase(0), endDrawPhase(0),
+    setFirstOpportunity(0), startDrawPhase(0), endDrawPhase(0),
 
     startBuildPhase(0), beforeOpportunity(0), commanderOpportunity(0),
-        pass(0), swapOpportunity(0), endBuildPhase(0),
+    pass(0), swapOpportunity(0), endBuildPhase(0),
 
     startCombatPhase(0), commanderLaneSelection(0), commanderActionListSelection(0),
-        doNextAction(0), swapLaneSelector(0), endCombatPhase(0),
+    doNextAction(0), swapLaneSelector(0), endCombatPhase(0),
 
     startAftermathPhase(0), checkForWin(0),
-        commanderAftermathMovement(0),
+    commanderAftermathMovement(0),
     endAftermathPhase(0),
 
     // --- System Resolution Changes ---
@@ -383,13 +384,12 @@ public enum EffectChangeType {
 
     private final SimultType simultaneousType;
     private final ChangeDetail detail;
-    private final List<AffectingType> affectingType;
+    private List<AffectingType> affectingType;
 
     EffectChangeType(int s) { this(s, None()); }
     EffectChangeType(int s, ChangeDetail detail) {
         this.simultaneousType = SimultType.get(s);
         this.detail = detail;
-        this.affectingType = AffectingType.getAffectingTypes(this);
     }
 
     /** The extra information for changes in a family (which counter, which token...), or {@code ChangeDetail.None}. */
@@ -406,7 +406,10 @@ public enum EffectChangeType {
     }
 
     /** The AffectingType of the change, used for continuous resolution. */
-    public List<AffectingType> getAffectingType() { return affectingType; }
+    public List<AffectingType> getAffectingType() {
+        if (affectingType == null) affectingType = AffectingType.getAffectingTypes(this);
+        return affectingType;
+    }
 
     /** Returns whether the effectChangeType is a "Beginning" of a phase / the game. */
     public static boolean isBeginning(EffectChangeType typeCheck) {

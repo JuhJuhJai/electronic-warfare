@@ -831,19 +831,8 @@ public class Engine {
                     getMutableEffect(info.as(ChangeInfo.EffectReference.class).orElseThrow().reference()).setNegation(true);
                 }
 
-                case EffectChangeType t when t.getDetail() instanceof ChangeDetail.EffectInstead(Supplier<EffectChange> instead) -> {
-                    // Replaces the effect with what to do instead.
-                    // Get effect target
-                    EffectChangeInstance toReplace = info.as(EffectChangeInstance.class).orElseThrow();
-                    // If the effect target is in the given card
-                    if (toReplace.getEffectFrom().has(toReplace)) {
-                        // Create replacement
-                        EffectChangeInstance replacingChange = new EffectChangeInstance(instead.get(), // Uses instead as reference to copy from
-                            info.as(LivingObject.class).orElseThrow(), // Owner, this targets the card which is b
-                            effectChange.getEffectID(), state.nextEffectID, toReplace.getEffectFrom());
-                        // Replace (Doesn't replace if it doesn't find the original effect)
-                        toReplace.getEffectFrom().replaceEffectChange(toReplace, replacingChange);
-                    }
+                case EffectChangeType t when t.getDetail().has(ChangeDetail.EffectInstead.class) -> {
+                    // Markers on the card they protect. The change they replace checks for them as it resolves (see replaceNegation).
                 }
 
                 default -> throw new IllegalArgumentException("Continuous " + currentType + " is not implemented.");
@@ -1592,6 +1581,12 @@ public class Engine {
         // --- Living Object Effects ---
         else for (LivingObject target : changeTargets) {
             switch (currentType) {
+                // The negation itself is its duration, created below for each target.
+                // Unless a continuous replaces negating this target with something else, which then happens instead.
+                case Negate, NegateAll -> {
+                    if (replaceNegation(effectChange, target, eventList, activeContinuous)) continue;
+                }
+
                 case pass -> {
                     eventList.add(GameEvent.of(state,
                         effectChange, EventInfo.pass(),
@@ -2161,12 +2156,15 @@ public class Engine {
                             EffectChangeInstance replacingChange = new EffectChangeInstance(instead.get(), // Uses instead as reference to copy from
                                 info.as(LivingObject.class).orElseThrow(), // Owner, this targets the card which is being affected
                                 effectChange.getEffectID(), state.nextEffectID, toReplace.getEffectFrom());
-                            // Replace (Doesn't replace if it doesn't find the original effect)
+                            // Replace
                             toReplace.getEffectFrom().replaceEffectChange(toReplace, replacingChange);
 
                             eventList.add(GameEvent.of(state, effectChange,
                                 EventInfo.replaceEffect(toReplace, replacingChange),
                                 toReplace.getUser().getCommanderOneVis(), toReplace.getUser().getCommanderTwoVis()));
+                        } else {
+                            // The effect doesn't have the thing to replace.
+                            eventList.add(GameEvent.failed(state, effectChange));
                         }
                     });
                 }
@@ -2176,6 +2174,50 @@ public class Engine {
             // Occurs for each target.
             createDuration(effectChange, info, target);
         }
+    }
+
+    /**
+     * Checks for continuous that would replace {@code negating} negating {@code target} with something else ("... instead"),
+     * and resolves one of them instead (CR13.5.3a). If they're all used by the same commander, that commander chooses which.
+     * Otherwise, the commander with the first opportunity to play this turn chooses.
+     * The replacing change resolves like any other, so it can be replaced too.
+     * @return true if the negation was replaced, so {@code target} isn't negated.
+     */
+    private boolean replaceNegation(ImmutableEffectChangeObject negating, LivingObject target,
+                                    List<GameEvent> eventList, List<ContinuousInstance> activeContinuous) {
+        final List<ContinuousInstance> replacements = activeContinuous.stream()
+            .filter(c -> c.effect().getTypeInstance().getDetail().has(ChangeDetail.EffectInstead.class)
+                // On the card being negated,
+                && isContinuousTargetingObject(target, c)
+                // that replaces this kind of negation (e.g. not by a continuous),
+                && isChangeTypeAffectingEffect(c.effect().getTypeInstance(), negating)
+                // and, for "if you would negate", negated by the continuous' user.
+                && (c.effect().getTypeInstance() != EffectChangeType.YouWouldNegateTargetAddThisCardToHand
+                    || c.effect().getUser().getUser() == negating.getUser().getUser()))
+            .toList();
+        if (replacements.isEmpty()) return false;
+
+        // Who chooses the replacement
+        final SideID firstUser = replacements.getFirst().effect().getUser().getUser();
+        final SideID chooser = replacements.stream().allMatch(c -> c.effect().getUser().getUser() == firstUser)
+            ? firstUser : state.firstOpportunity.getSide();
+        final ContinuousInstance replacing = getPlayerChangeChoice(toController(chooser), List.of(replacements.stream()
+                .map(c -> new Chooseable.GameChoiceChange(c.effect(), c.info())).toList()))
+            .stream().findFirst()
+            .flatMap(choice -> replacements.stream().filter(c -> c.effect() == choice.change()).findFirst())
+            .orElse(replacements.getFirst()); // A failed choice still has to replace with one of them
+
+        // Made from the continuous, so ReplacementUser targets the continuous' user (e.g. "destroy this card instead")
+        final EffectChangeInstance continuousChange = state.getEffectChange(replacing.effect().getEffectID());
+        final Supplier<EffectChange> instead = replacing.effect().getTypeInstance().getDetail()
+            .as(ChangeDetail.EffectInstead.class).orElseThrow().instead();
+        final EffectChangeInstance replacement = new EffectChangeInstance(instead.get(), continuousChange.getUser(),
+            continuousChange.getEffectID(), state.nextEffectID, continuousChange.getEffectFrom());
+        eventList.add(GameEvent.of(state, negating,
+            EventInfo.replaceEffect(negating instanceof EffectObject replaced ? replaced : continuousChange, replacement),
+            target.getCommanderOneVis(), target.getCommanderTwoVis()));
+        resolveChanges(List.of(replacement), state.getLivingObjects(), eventList, null);
+        return true;
     }
 
     /// Performs the consumer for {@code SideID.ONE} and {@code SideID.TWO} simultaneously.
@@ -4972,6 +5014,7 @@ public class Engine {
                     || !candidate.getInstancePosition().getBoardLocation().isCommander())
                 || !targetPositions.contains(candidate.getInstancePosition()));
         }
+
         // Written targets
         while (i < targetTypes.size()) {
             final TargetType currentType = targetTypes.get(i);
@@ -5013,11 +5056,14 @@ public class Engine {
 
                 // While these are implemented above, they can also not be used first.
                 case Self -> availableChoices.removeIf(candidate -> !candidate.equals(user));
+                case ReplacementUser -> { LivingObject replacement = state.getEffectChange(usingEffect.getAddedBy()).getUser();
+                    availableChoices.removeIf(candidate -> !candidate.equals(replacement)); }
 
                 case OwningCommander -> availableChoices.removeIf(candidate -> !candidate.equals(state.getCommander(user.getOwnerInstance())));
                 case ControllingCommander -> availableChoices.removeIf(candidate -> !candidate.equals(state.getCommander(user.getController())));
                 case UsingCommander -> availableChoices.removeIf(candidate -> !candidate.equals(state.getCommander(user.getUser())));
                 case OpponentCommander -> availableChoices.removeIf(candidate -> !candidate.equals(state.getCommander(user.getUser().opponentOf())));
+
 
                 // This is also checked for above, but may also be checked after.
                 case Target -> {
@@ -5140,7 +5186,6 @@ public class Engine {
                 case CardsYouUse -> availableChoices.removeIf(candidate -> candidate.getUser() != user.getUser());
                 case AttackCards -> availableChoices.removeIf(candidate -> candidate.getCardTypeInstance() != CardType.ATTACK);
                 case ProductionCards -> availableChoices.removeIf(candidate -> candidate.getCardTypeInstance() != CardType.PRODUCTION);
-                case NormalCards -> availableChoices.removeIf(candidate -> candidate.isDecisiveInstance() || candidate.isTokenInstance());
                 case DecisiveCards -> availableChoices.removeIf(candidate -> !candidate.isDecisiveInstance());
                 case TokenCards -> availableChoices.removeIf(candidate -> !candidate.isTokenInstance());
                 case CardsWithTheSameAttributeAsTarget -> {
@@ -5198,6 +5243,7 @@ public class Engine {
 
                 // Below check the last simultaneous
                 case CardsJustDestroyed, CardsJustDiscarded, CardsJustDisplaced, CardsJustDestroyedOrDiscarded,
+                     CardsJustDestroyedByOpponent, CardsJustDrawn,
                      CardsJustDestroyedExceptByAttack, CardsJustDestroyedExceptByAttackOrDiscarded,
                      CardsJustRestored, CardsJustDamaged, CardsJustPlaced, CardsJustUnshrouded,
                      JustActivated, JustTriggered, JustActed, JustUsedEffect -> {
@@ -5864,8 +5910,13 @@ public class Engine {
                     target,
                     ChangeInfo.Strength(strength)
                 );
-            case YouWouldNegateTargetAddThisCardToHand, WouldBeNegatedExceptByContinuousDestroyThisCard,
-                 ExcavateAddSiGNLtoExcavatedCardBeforeShuffle -> {
+            // Replacements of a negation are on the card that would be negated. The negation checks for them as it resolves.
+            case YouWouldNegateTargetAddThisCardToHand, WouldBeNegatedExceptByContinuousDestroyThisCard ->
+                ChangeInfo.ContinuousInfo(
+                    target,
+                    ChangeInfo.None()
+                );
+            case ExcavateAddSiGNLtoExcavatedCardBeforeShuffle -> {
                 if (!(effectInResponse instanceof EffectChangeInstance))
                     throw new IllegalArgumentException("Continuous " + change.getTypeInstance() + " cannot be made with " + effectInResponse + " (Not an EffectChangeInstance)");
                 yield ChangeInfo.ContinuousInfo(
