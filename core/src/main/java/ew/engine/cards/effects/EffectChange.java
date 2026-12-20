@@ -714,7 +714,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case YouWouldNegateAddThisCardToHand -> {
+            case YouWouldNegateTargetAddThisCardToHand -> {
                 return List.of(
                     Condition.inPosition(TargetType.canAddToHand),
                     Condition.Exists(targets)

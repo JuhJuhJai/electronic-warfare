@@ -105,7 +105,10 @@ public class Engine {
             while(CurrentPhaseIndex < state.phaseOrderInstance.size()) {
                 resolvePhase(state.phaseOrderInstance.get(CurrentPhaseIndex));
                 CurrentPhaseIndex++;
-                if (state.gameResult != null) return state.gameResult;
+                if (state.gameResult != null) {
+                    systemChange(EffectChangeType.matchEnd);
+                    return state.gameResult;
+                }
             }
             CurrentPhaseIndex = 0;
         }
@@ -237,13 +240,34 @@ public class Engine {
         }
     }
 
+    /// Set by the room when a commander surrenders. The engine thread does the surrender itself at its next check,
+    /// so only one thread ever changes the state.
+    private volatile SideID surrenderRequest = null;
+
+    /// Called by the room when a commander surrenders. Whatever either player is choosing ends early, as if it timed out.
+    public void requestSurrender(SideID surrendering) {
+        surrenderRequest = surrendering;
+        room.getController1().abandonChoice();
+        room.getController2().abandonChoice();
+    }
+
+    /// Resolves a requested surrender. Only called on the engine thread.
+    private void resolveSurrenderRequest() {
+        final SideID surrendering = surrenderRequest;
+        if (surrendering == null || !state.gameGoing) return;
+        surrenderRequest = null;
+        systemChange(EffectChangeType.surrender, ChangeInfo.Target(state.getCommander(surrendering)));
+    }
+
     /// Returns true unless the loop should stop.
     private boolean continueLoop() {
+        resolveSurrenderRequest();
         return SkipNumPhases == 0 && state.gameGoing;
     }
 
     /// Returns true if the state should stop resolving. Also lowers SkipNumPhases if that's the reason for stopping resolution.
     private boolean noFurtherResolution() {
+        resolveSurrenderRequest();
         if (SkipNumPhases > 0) { SkipNumPhases--; return true; }
         return !state.gameGoing;
     }
@@ -977,6 +1001,19 @@ public class Engine {
                 changeTargets.forEach(l -> l.setDestroyedState(true));
             }
 
+            // Takes a card out of the game. Called to removed tokens that leave their board location.
+            case removeFromGame -> {
+                for (CardInstance card : info.allAs(CardInstance.class)) {
+                    final Position oldPosition = card.getInstancePosition();
+                    if (oldPosition.getBoardLocation() == BoardLocation.REMOVED_FROM_GAME) continue;
+                    state.removeFromGame(card);
+                    card.setPosition(Position.NOWHERE());
+                    card.setUndisplacementPosition(Position.NOWHERE());
+                    eventList.add(GameEvent.of(state, effectChange, EventInfo.removedFromGame(card, oldPosition),
+                        card.getCommanderOneVis(), card.getCommanderTwoVis()));
+                }
+            }
+
             // Called when a card is on the same zone as a rideable card it didn't ride normally (CR16.1.3).
             // The first target becomes the rider of the second, paying its rideable cost (CR13.11.4).
             // If the cost can't be paid, the card is destroyed instead.
@@ -1090,77 +1127,87 @@ public class Engine {
             }
 
             case setupAddOrDraw -> {
-                final EffectChangeInstance addChange1 = // Target type doesn't matter
-                    new EffectChangeInstance(EffectChange.system(EffectChangeType.setupAdd),
-                        state.getCommander(SideID.ONE), 0, state.nextEffectID, null);
-                final EffectChangeInstance addChange2 =
-                    new EffectChangeInstance(EffectChange.system(EffectChangeType.setupAdd),
-                        state.getCommander(SideID.TWO), 0, state.nextEffectID, null);
-                Chooseable.GameChoiceChange[] choices = new Chooseable.GameChoiceChange[2];
-                Consumer<SideID> addOrDraw = side -> {
-                    // Make list of add choices
-                    List<List<Chooseable.GameChoiceChange>> ableToAdd = new ArrayList<>(state.getCommander(side).getDeck().contents.stream()
-                        // Get cards with <= the max material to add in the deck
-                        .filter(c -> {
-                            VariableGameNum payment = getMaterialPaymentNum(c, activeContinuous);
+                // Make every option for the players
+                final Map<SideID, List<List<Chooseable.GameChoiceChange>>> options = new EnumMap<>(SideID.class);
+                for (SideID side : List.of(SideID.ONE, SideID.TWO)) {
+                    final CommanderInstance commander = state.getCommander(side);
+                    final EffectChangeInstance addChange = // Target type doesn't matter
+                        new EffectChangeInstance(EffectChange.system(EffectChangeType.setupAdd), commander, 0, state.nextEffectID, null);
+                    // A choice for every card in the deck with <= the max material to add
+                    final List<List<Chooseable.GameChoiceChange>> sideOptions = new ArrayList<>(commander.getDeck().contents.stream()
+                        .filter(card -> {
+                            VariableGameNum payment = getMaterialPaymentNum(card, activeContinuous);
                             return payment != null && payment.baseValue <= MAX_MATERIAL_TO_ADD;
                         })
-                        // Make a choice for every card
-                        .map(c -> List.of(new Chooseable.GameChoiceChange((side == SideID.ONE ? addChange1 : addChange2),
-                            ChangeInfo.AndInfo(ChangeInfo.SetupDrawPaying(), ChangeInfo.Target(c)))))
+                        .map(card -> List.of(new Chooseable.GameChoiceChange(addChange,
+                            ChangeInfo.AndInfo(ChangeInfo.SetupDrawPaying(), ChangeInfo.Target(card)))))
                         .toList());
-                    // Add the choice to not
-                    ableToAdd.add(List.of(new Chooseable.GameChoiceChange(
-                        new EffectChangeInstance(
-                            EffectChange.system(EffectChangeType.setupDraw), state.getCommander(side), 0, state.nextEffectID, null),
-                        ChangeInfo.OnTarget(state.getCommander(side), 1))));
-                    // Get player choice
-                    choices[side == SideID.ONE ? 0 : 1] = getPlayerChangeChoice(toController(side), ableToAdd).getFirst();
-                };
+                    // And the choice to draw instead
+                    sideOptions.add(List.of(new Chooseable.GameChoiceChange(
+                        new EffectChangeInstance(EffectChange.system(EffectChangeType.setupDraw), commander, 0, state.nextEffectID, null),
+                        ChangeInfo.OnTarget(commander, 1))));
+                    options.put(side, sideOptions);
+                }
 
-                simultaneousSelection(addOrDraw);
+                // Ask which option is used.
+                final Chooseable.GameChoiceChange[] choices = new Chooseable.GameChoiceChange[2];
+                simultaneousSelection(side ->
+                    choices[side == SideID.ONE ? 0 : 1] = getPlayerChangeChoice(toController(side), options.get(side)).getFirst());
 
-                Arrays.stream(choices).forEach(c -> systemRecursiveChange(c.change().getTypeInstance(), c.info(), eventList));
+                for (Chooseable.GameChoiceChange choice : choices) {
+                    systemRecursiveChange(choice.change().getTypeInstance(), choice.info(), eventList);
+                }
             }
 
             case setupAdd -> {
-                CardInstance toAdd = info.as(CardInstance.class).orElseThrow();
-                Position newPosition = state.getCommander(toAdd.getOwnerInstance()).getHand().position;
+                final CardInstance toAdd = info.as(CardInstance.class).orElseThrow();
+                final CommanderInstance adding = state.getCommander(toAdd.getOwnerInstance());
+                // The added card's material cost is taken from the first turn's collection.
+                if (info.has(ChangeInfo.SetupDrawPaying.class)) {
+                    final VariableGameNum payment = getMaterialPaymentNum(toAdd, activeContinuous);
+                    adding.setStartingMaterialPayment(payment == null ? 0 : payment.baseValue);
+                }
+                final Position newPosition = adding.getHand().position;
                 effectAbbreviationMove(eventList, effectChange, toAdd, newPosition, newPosition, activeContinuous);
             }
 
             case setupDraw -> {
-                if (user.getUser() == SideID.ONE) effectAbbreviationDraw(eventList, effectChange, List.of(info.strengthOr0(), 0), activeContinuous);
-                else if (user.getUser() == SideID.TWO) effectAbbreviationDraw(eventList, effectChange, List.of(0, info.strengthOr0()), activeContinuous);
+                final CommanderInstance drawing = info.as(CommanderInstance.class).orElseThrow();
+                final int draws = info.strengthOr0();
+                effectAbbreviationDraw(eventList, effectChange,
+                    drawing.getSide() == SideID.ONE ? List.of(draws, 0) : List.of(0, draws), activeContinuous);
             }
 
             case draw4AndRetry -> {
-                // Both commanders draw 4
+                final List<CommanderInstance> commanders = List.of(state.getCommander(SideID.ONE), state.getCommander(SideID.TWO));
+                // Both commanders draw 4, keeping track of which cards each drew.
+                final List<List<CardInstance>> handsBefore = commanders.stream()
+                    .map(commander -> List.copyOf(commander.getHand().contents)).toList();
                 effectAbbreviationDraw(eventList, effectChange, List.of(4, 4), activeContinuous);
-                // Give both commanders the option to retry
-                boolean[] isRetrying = new boolean[2];
-                Consumer<SideID> retryChoice = side -> {
-                    if (getPlayerOption(toController(side), new Chooseable.GameChoice(null, EventInfo.retryForSetup()))) {
-                        isRetrying[side == SideID.ONE ? 0 : 1] = true;
-                    }
-                };
-                simultaneousSelection(retryChoice);
-                CommanderInstance retrying1 = state.getCommander(SideID.ONE);
-                CommanderInstance retrying2 = state.getCommander(SideID.TWO);
-                // To do the log in order...
-                // If the commander is retrying, shuffle their 4 cards back
-                if (isRetrying[0]) {
-                    retrying1.getHand().contents.subList(1, 5)
-                        .forEach(c -> effectAbbreviationMove(eventList, effectChange, c, retrying1.getDeck().position, activeContinuous));
-                } if (isRetrying[1]) {
-                    retrying2.getHand().contents.subList(1, 5)
-                        .forEach(c -> effectAbbreviationMove(eventList, effectChange, c, retrying2.getDeck().position, activeContinuous));
+                final List<List<CardInstance>> drawn = new ArrayList<>(2);
+                for (int i = 0; i < 2; i++) {
+                    final List<CardInstance> before = handsBefore.get(i);
+                    drawn.add(commanders.get(i).getHand().contents.stream().filter(card -> !before.contains(card)).toList());
                 }
-                // If the commander is retrying, they draw 4 more cards.
-                if (isRetrying[0]) {
-                    effectAbbreviationDraw(eventList, effectChange, List.of(4, 0), activeContinuous);
-                } if (isRetrying[1]) {
-                    effectAbbreviationDraw(eventList, effectChange, List.of(0, 4), activeContinuous);
+
+                // Give both commanders the option to retry
+                final boolean[] isRetrying = new boolean[2];
+                simultaneousSelection(side -> isRetrying[side == SideID.ONE ? 0 : 1] =
+                    getPlayerOption(toController(side), new Chooseable.GameChoice(null, EventInfo.retryForSetup())));
+
+                // Done for both before either draws, so the log reads in order.
+                // A retrying commander shuffles the 4 cards they drew back
+                for (int i = 0; i < 2; i++) {
+                    if (!isRetrying[i]) continue;
+                    final CommanderInstance retrying = commanders.get(i);
+                    drawn.get(i).forEach(card ->
+                        effectAbbreviationMove(eventList, effectChange, card, retrying.getDeck().position, activeContinuous));
+                    systemRecursiveChange(EffectChangeType.ShuffleDeck, ChangeInfo.Target(retrying), eventList);
+                }
+                // Then draws 4 again.
+                if (isRetrying[0] || isRetrying[1]) {
+                    effectAbbreviationDraw(eventList, effectChange,
+                        List.of(isRetrying[0] ? 4 : 0, isRetrying[1] ? 4 : 0), activeContinuous);
                 }
             }
 
@@ -1417,44 +1464,20 @@ public class Engine {
 
             case checkForWin -> {
                 // Commanders are destroyed when put below one health.
-                boolean commander1Destroyed = state.getCommander(SideID.ONE).isDestroyed();
-                boolean commander2Destroyed = state.getCommander(SideID.TWO).isDestroyed();
-                // If neither are destroyed, its a draw
-                if (commander1Destroyed && commander2Destroyed) {
-                    state.setGameResult(
-                        List.of(
-                            new GameResult(
-                                room.getController1().getCommander(),
-                                GameResultType.DRAW),
-                            new GameResult(
-                                room.getController2().getCommander(),
-                                GameResultType.DRAW)
-                        )
-                    );
-                    // If only 2 is destroyed, 1 wins
-                } else if (!commander1Destroyed && commander2Destroyed) {
-                    state.setGameResult(
-                        List.of(
-                            new GameResult(
-                                room.getController1().getCommander(),
-                                GameResultType.WIN),
-                            new GameResult(
-                                room.getController2().getCommander(),
-                                GameResultType.LOSS)
-                        )
-                    );
-                    // If only 1 is destroyed, 2 wins
-                } else if (commander1Destroyed) {
-                    state.setGameResult(
-                        List.of(
-                            new GameResult(
-                                room.getController1().getCommander(),
-                                GameResultType.LOSS),
-                            new GameResult(
-                                room.getController2().getCommander(),
-                                GameResultType.WIN)
-                        )
-                    );
+                final boolean commander1Destroyed = state.getCommander(SideID.ONE).isDestroyed();
+                final boolean commander2Destroyed = state.getCommander(SideID.TWO).isDestroyed();
+                if (commander1Destroyed || commander2Destroyed) {
+                    // If both are destroyed, it's a draw. Otherwise, the one that isn't destroyed wins.
+                    final GameResultType result1 = commander1Destroyed && commander2Destroyed ? GameResultType.DRAW
+                        : commander1Destroyed ? GameResultType.LOSS : GameResultType.WIN;
+                    final GameResultType result2 = commander1Destroyed && commander2Destroyed ? GameResultType.DRAW
+                        : commander2Destroyed ? GameResultType.LOSS : GameResultType.WIN;
+                    state.setGameResult(List.of(
+                        new GameResult(room.getController1().getCommander(), result1),
+                        new GameResult(room.getController2().getCommander(), result2)
+                    ));
+                    // The game ends.
+                    state.gameGoing = false;
                 } // Else continue
             }
 
@@ -1463,24 +1486,31 @@ public class Engine {
                 eventList.add(GameEvent.system(state, effectChange, EventInfo.newMainTiming(MainTimingPoint.A1)));
 
                 final EffectChangeInstance moveChange1 =
-                    new EffectChangeInstance(EffectChange.of(EffectChangeType.MoveForwards, TargetType.CardsYouControl),
+                    new EffectChangeInstance(EffectChange.of(EffectChangeType.MoveForwards, TargetType.CardsYouControl, 1),
                         state.getCommander(SideID.ONE), 0, state.nextEffectID, null);
                 final EffectChangeInstance moveChange2 =
-                    new EffectChangeInstance(EffectChange.of(EffectChangeType.MoveForwards, TargetType.CardsYouControl),
+                    new EffectChangeInstance(EffectChange.of(EffectChangeType.MoveForwards, TargetType.CardsYouControl, 1),
                         state.getCommander(SideID.TWO), 0, state.nextEffectID, null);
 
-                List<Chooseable.GameChoiceChange> movements = new ArrayList<>();
-                Consumer<SideID> movementSelection = side -> {
-                    // Generate movement choices
-                    List<List<Chooseable.GameChoiceChange>> movementChoices =
-                        getChoiceChanges(side == SideID.ONE ? moveChange1 : moveChange2, activeContinuous, state.justHappened);
-                    // Get player selection
-                    movements.add(getPlayerChangeChoice(toController(side), movementChoices).getFirst());
-                };
-                simultaneousSelection(movementSelection);
+                // Create options
+                final List<List<List<Chooseable.GameChoiceChange>>> movementChoices = List.of(
+                    getChoiceChanges(moveChange1, activeContinuous, state.justHappened),
+                    getChoiceChanges(moveChange2, activeContinuous, state.justHappened));
+                final Chooseable.GameChoiceChange[] chosen = new Chooseable.GameChoiceChange[2];
+                simultaneousSelection(side -> {
+                    final int i = side == SideID.ONE ? 0 : 1;
+                    // A commander with nothing that can move has no choice to make.
+                    final List<Chooseable.GameChoiceChange> choice = getPlayerChangeChoice(toController(side), movementChoices.get(i));
+                    if (!choice.isEmpty()) chosen[i] = choice.getFirst();
+                });
+                // In side order, so the log is the same every time.
+                final List<Chooseable.GameChoiceChange> movements = Arrays.stream(chosen)
+                    .filter(move -> move != null && !move.info().has(ChangeInfo.FailedUse.class))
+                    .toList();
                 for (Chooseable.GameChoiceChange move : movements) {
                     resolveSingleChange(move, movements, eventList, activeContinuous);
                 }
+                simultaneousMovement.remove(movements);
             }
 
             case endAftermathPhase -> {
@@ -2200,6 +2230,12 @@ public class Engine {
     private void effectAbbreviationMove(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange,
                                         CardInstance toMove, Position newPosition, Position undisplacementPosition,
                                         List<ContinuousInstance> activeContinuous, boolean addEvent) {
+        // A token that would change board location is removed from the game instead, unless it's entering the game.
+        final BoardLocation from = toMove.getInstancePosition().getBoardLocation();
+        if (toMove.isTokenInstance() && from != BoardLocation.REMOVED_FROM_GAME && from != newPosition.getBoardLocation()) {
+            systemRecursiveChange(EffectChangeType.removeFromGame, ChangeInfo.Target(toMove), eventList);
+            return;
+        }
         if (newPosition.getBoardLocation().isDestroyedPile()) {
             toMove.getCounters().clear();
             toMove.setAttributeInstance(toMove.original().attribute);
@@ -3990,7 +4026,7 @@ public class Engine {
             }
 
             // --- Effects which are done on every available target ---
-            case DamageAll, RestoreAll, TargetAll, MoveAllForwards, MoveAllDeclaredDirection, ShroudAll -> {
+            case DamageAll, RestoreAll, TargetAll, DisplaceAll, MoveAllForwards, MoveAllDeclaredDirection, ShroudAll -> {
                 choiceList.add(List.of(
                     new Chooseable.GameChoiceChange(
                         change,
@@ -4002,6 +4038,7 @@ public class Engine {
                                 case MoveAllForwards -> isAbleToMoveAnyDirection(l, Direction.FORWARD, activeContinuous);
                                 case MoveAllDeclaredDirection -> user.getDeclaredDirections().stream().anyMatch(d -> isAbleToMoveAnyDirection(l, d, activeContinuous));
                                 case ShroudAll -> !l.isShrouded() && isShroudable(l, activeContinuous);
+                                case DisplaceAll -> !l.location().isDisplacedPile();
                                 default -> throw new IllegalArgumentException("How did we get here?");
                             }).toList(),
 
@@ -4271,15 +4308,11 @@ public class Engine {
                         .flatMap(List::stream).map(ChangeInfo.EffectReference::new).toList();
                     if (!toIncrease.isEmpty()) {
                         choiceList.add(List.of(new Chooseable.GameChoiceChange(change, ChangeInfo.AndInfo(
-                            // Need to cast it for AndInfo to work.
-                            toIncrease.stream().map(c -> c.as(ChangeInfo.class).orElseThrow()).toList(),
+                            toIncrease // Need to cast it for AndInfo to work.
+                                .stream().map(c -> c.as(ChangeInfo.class).orElseThrow()).toList(),
                             ChangeInfo.Strength(strength)))));
                     }
                 }
-            }
-
-            case YouWouldNegateAddThisCardToHand -> {
-
             }
 
             default -> throw new IllegalArgumentException("Choice resolution for " + currentType + " doesn't exist. " +
@@ -4346,11 +4379,11 @@ public class Engine {
     }
 
     private boolean isDamageable(LivingObject check, List<ContinuousInstance> activeContinuous) {
-        return !isAnyContinuousOnObjectWith(check, activeContinuous, c -> c.effect().getTypeInstance() == EffectChangeType.NotDamageable);
+        return !check.getInstancePosition().isOffField() && !isAnyContinuousOnObjectWith(check, activeContinuous, c -> c.effect().getTypeInstance() == EffectChangeType.NotDamageable);
     }
 
     private boolean isRestorable(LivingObject check, List<ContinuousInstance> activeContinuous) {
-        return !isAnyContinuousOnObjectWith(check, activeContinuous, c -> c.effect().getTypeInstance() == EffectChangeType.NotRestoreable);
+        return !check.getInstancePosition().isOffField() && !isAnyContinuousOnObjectWith(check, activeContinuous, c -> c.effect().getTypeInstance() == EffectChangeType.NotRestoreable);
     }
 
     private boolean isNameChangeable(LivingObject check, List<ContinuousInstance> activeContinuous) {
@@ -5289,11 +5322,57 @@ public class Engine {
                     });
                 }
 
+                // --- Legality checks added based on EffectChangeType ---
                 case isPlaceable -> availableChoices.removeIf(a -> !isEffectLegal(a.getInstancedPlaceCost(), activeConstantContinuous, toTest)
-                || isAnyContinuousOnObjectWith(a, activeConstantContinuous, c -> c.effect().getTypeInstance() == EffectChangeType.NotPlaceable));
+                || isPreventedBy(a, EffectChangeType.NotPlaceable, activeConstantContinuous));
                 case isTargetable -> availableChoices.removeIf(a -> !isTargetable(a, activeConstantContinuous));
                 case isDamageable -> availableChoices.removeIf(a -> !isDamageable(a, activeConstantContinuous));
                 case isRestorable -> availableChoices.removeIf(a -> !isRestorable(a, activeConstantContinuous));
+                // Anything can happen unless a continuous prevents it.
+                // A change that puts a card somewhere can't happen to a card that's already there.
+                case isShroudable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.isShrouded()
+                    || !isShroudable(a, activeConstantContinuous));
+                case isUnshroudable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || !a.isShrouded());
+                case isRevealable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.isRevealed());
+                case isUnrevealable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || !a.isRevealed());
+                // Swapping and moving only happen on the field.
+                case isSwappable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || !a.location().isField());
+                case isMoveable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || !a.location().isField()
+                    || isPreventedBy(a, EffectChangeType.GainImmobile, activeConstantContinuous));
+                // A destroyed card on the field is already destroyed.
+                case isDestroyable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.isDestroyed()
+                    || a.location().isDestroyedPile());
+                case isDiscardable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.location().isDiscardPile());
+                case isDisplaceable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.location().isDisplacedPile());
+                case isSearchable -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || !a.location().isDeck());
+                case canAddToHand -> availableChoices.removeIf(a -> !(a instanceof CardInstance) || a.location().isHand());
+                case canDeclare, canChoose -> { } // Nothing prevents these yet.
+                case lessThan7DreamCountersORcanGainMoreThan7DreamCounter ->
+                    availableChoices.removeIf(a -> a.getCounterNum(CounterType.Dream) >= 7);
+                case canGainMaterial, canDraw -> availableChoices.removeIf(a -> !(a instanceof CommanderInstance));
+                // Zones don't have counters.
+                case CanGainCounters -> availableChoices.removeIf(a -> a instanceof ZoneInstance);
+                case TargetType t when t.getDetail() instanceof TargetDetail.CanGain ->
+                    availableChoices.removeIf(a -> a instanceof ZoneInstance);
+                case CanLoseCounters -> availableChoices.removeIf(a -> a.getCounters().isEmpty());
+                case CanGainEchoCounters -> availableChoices.removeIf(a -> a instanceof ZoneInstance);
+                case CanLoseEchoCounters -> availableChoices.removeIf(a -> !a.hasCounter(CounterType.getEchoCounters()));
+                // Doesn't check whether the zone is occupied, since what's there may move at the same time (CR16.4.1).
+                case CardsThatCanMoveForwards, CardsThatCanMoveBackwards, CardsThatCanMoveLeft, CardsThatCanMoveRight,
+                     CardsThatCanMoveForwardsOrBackwards, CardsThatCanMoveLeftOrRight, CardsThatCanMoveAnyDirection -> {
+                    final List<Direction> directions = switch (currentType) {
+                        case CardsThatCanMoveForwards -> List.of(Direction.FORWARD);
+                        case CardsThatCanMoveBackwards -> List.of(Direction.BACKWARD);
+                        case CardsThatCanMoveLeft -> List.of(Direction.LEFT);
+                        case CardsThatCanMoveRight -> List.of(Direction.RIGHT);
+                        case CardsThatCanMoveForwardsOrBackwards -> List.of(Direction.FORWARD, Direction.BACKWARD);
+                        case CardsThatCanMoveLeftOrRight -> List.of(Direction.LEFT, Direction.RIGHT);
+                        default -> List.of(Direction.values());
+                    };
+                    availableChoices.removeIf(a -> directions.stream().noneMatch(d -> isAbleToMoveAnyDirection(a, d, activeConstantContinuous)));
+                }
+                case TargetType t when t.getDetail() instanceof TargetDetail.CanLose(CounterType counter) ->
+                    availableChoices.removeIf(a -> !a.hasCounter(counter));
 
                 default -> throw new IllegalArgumentException("Target Type (" + currentType + ") not yet implemented.");
             }
@@ -5354,6 +5433,11 @@ public class Engine {
 
     private boolean isPlaceableCardInList(List<CardInstance> cards, List<ContinuousInstance> activeContinuous, List<LivingObject> toTest) {
         return cards.stream().anyMatch(c -> isEffectLegal(c.getInstancedPlaceCost(), activeContinuous, toTest));
+    }
+
+    /// @return true if a continuous of type {@code prevents} applies to {@code check}, so that change can't happen to it.
+    private boolean isPreventedBy(LivingObject check, EffectChangeType prevents, List<ContinuousInstance> activeContinuous) {
+        return isAnyContinuousOnObjectWith(check, activeContinuous, c -> c.effect().getTypeInstance() == prevents);
     }
 
     /** @return whether a check is a card with an "Unshroud" change that isn't negated, and can be done with activeContinuous.
@@ -5675,13 +5759,14 @@ public class Engine {
                 boolean resolved = true;
                 // Pay the cost
                 for (EffectChangeInstance change : chosenContinuous.getInstanceCost()) {
-                    if (!resolveChanges(List.of(change), state.getLivingObjects(), eventList, null).isEmpty()) { // Empty being successful, if it wasn't
+                    if (!resolveChanges(List.of(change), state.getLivingObjects(), eventList, null).isEmpty()) { // Empty being successful
+                        // So if it wasn't
                         resolved = false;
                         eventList.add(GameEvent.failed(state, change)); // Add that the change failed to EventList
                         break;
                     }
                 }
-                // If it resolved
+                // Else if it resolved
                 if (resolved) { // Resolve every change in the change portion
                     for (EffectChangeInstance change : chosenContinuous.getInstanceEffectChanges()) {
                         ChangeInfo.ContinuousInfo continuousInformation = getContinuousInformation(change, effect.getOwner(), change.getStrengthInstance()
@@ -5784,7 +5869,7 @@ public class Engine {
                     target,
                     ChangeInfo.Strength(strength)
                 );
-            case YouWouldNegateAddThisCardToHand, WouldBeNegatedExceptByContinuousDestroyThisCard,
+            case YouWouldNegateTargetAddThisCardToHand, WouldBeNegatedExceptByContinuousDestroyThisCard,
                  ExcavateAddSiGNLtoExcavatedCardBeforeShuffle -> {
                 if (!(effectInResponse instanceof EffectChangeInstance))
                     throw new IllegalArgumentException("Continuous " + change.getTypeInstance() + " cannot be made with " + effectInResponse + " (Not an EffectChangeInstance)");

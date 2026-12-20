@@ -92,7 +92,11 @@ public final class CardInstance implements LivingObject {
     /// For any card made during the course of the game.
     /// @param modifier should be set to the modifier of the card that created the card
     public static CardInstance token(CommanderInstance owner, CardDefinition newCard, CardModifier modifier, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
-        return new CardInstance(owner, newCard, modifier, nextCardIDs, nextEffectIDs);
+        final CardInstance token = new CardInstance(owner, newCard, modifier, nextCardIDs, nextEffectIDs);
+        // A token isn't in the game until it's placed.
+        token.setPosition(Position.NOWHERE());
+        token.setUndisplacementPosition(Position.NOWHERE());
+        return token;
     }
 
     private CardInstance(CommanderInstance owner, CardDefinition reference, CardModifier mod, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {

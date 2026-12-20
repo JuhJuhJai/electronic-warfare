@@ -96,7 +96,7 @@ public enum AffectingType {
         IncreaseAttackDamage,
         ExcavateMore,
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle,
-        YouWouldNegateAddThisCardToHand,
+        YouWouldNegateTargetAddThisCardToHand,
         WouldBeNegatedExceptByContinuousDestroyThisCard,
         HalveDamageOnThis
     ));

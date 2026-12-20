@@ -41,6 +41,7 @@ public sealed interface EventInfoRecord {
             case EventInfo.frozenRemoval a -> new frozenRemoval(a.target().getInstanceID());
             case EventInfo.etherealHalve a -> new etherealHalve(a.target().getInstanceID());
             case EventInfo.aftermathDiscard a -> new aftermathDiscard(a.target().getInstanceID());
+            case EventInfo.removedFromGame a -> new removedFromGame(a.target().getInstanceID());
             case EventInfo.ride a -> new ride(a.rider().getInstanceID(), a.rode().getInstanceID());
             case EventInfo.dismount a -> new dismount(a.target().getInstanceID());
             case EventInfo.rideDestruction a -> new rideDestruction(a.target().getInstanceID());
@@ -152,6 +153,7 @@ public sealed interface EventInfoRecord {
     record frozenRemoval(int target) implements EventInfoRecord { }
     record etherealHalve(int target) implements EventInfoRecord { }
     record aftermathDiscard(int target) implements EventInfoRecord { }
+    record removedFromGame(int target) implements EventInfoRecord { }
     record ride(int rider, int rode) implements EventInfoRecord { }
     record dismount(int target) implements EventInfoRecord { }
     record rideDestruction(int target) implements EventInfoRecord { }

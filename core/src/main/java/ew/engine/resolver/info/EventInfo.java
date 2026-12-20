@@ -173,6 +173,11 @@ public sealed interface EventInfo {
     static aftermathDiscard aftermathDiscard(LivingObject target) {
         return new aftermathDiscard(target); }
 
+    /// A card was removed from the game, such as a token leaving its board location.
+    record removedFromGame(CardInstance target, Position oldPosition) implements EventInfo { }
+    static removedFromGame removedFromGame(CardInstance target, Position oldPosition) {
+        return new removedFromGame(target, oldPosition); }
+
     /// A card became the rider of another card it was on the same zone as.
     record ride(CardInstance rider, CardInstance rode) implements EventInfo { }
     static ride ride(CardInstance rider, CardInstance rode) {

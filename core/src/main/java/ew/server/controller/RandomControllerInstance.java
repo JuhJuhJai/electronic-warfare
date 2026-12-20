@@ -30,6 +30,7 @@ public class RandomControllerInstance implements Controller {
     public List<List<? extends Chooseable>> getPossibleChoices() { return List.of(); }
     /// Does nothing on a RandomControllerInstance.
     public void deliverChoice(List<Integer> a) { }
+    public void abandonChoice() { }
 
     public <T extends Chooseable> List<T> setChoice(Class<T> type, List<List<T>> availableChoices) {
         List<T> choices = new ArrayList<>();

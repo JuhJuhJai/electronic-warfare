@@ -1010,17 +1010,19 @@ public enum CardDefinition {
 
                 effects = new ArrayList<Effect>(List.of(
                     Effect.PRODUCTION(1),
-                    Effect.FIELD_CONSTANT_CONTINUOUS("If a card you control would be negated by a non-continuous Effect, destroy this card instead.",
+                    Effect.FIELD_CONSTANT_CONTINUOUS("If a card you control would be negated by a non-continuous Effect, " +
+                            "destroy this card instead.",
                         EffectChange.of(EffectChangeType.WouldBeNegatedExceptByContinuousDestroyThisCard, TargetType.CardsYouControl)),
                     Effect.CONSTANT_CONTINUOUS("While this card is destroyed, if you would negate a card you don't own, " +
-                        "add this card to your hand instead",
+                            "add this card to your hand instead.",
                         Condition.inPosition(TargetType.DestroyedCards),
-                        EffectChange.of(EffectChangeType.YouWouldNegateAddThisCardToHand, TargetType.CardsYouDontOwn))
+                        EffectChange.of(EffectChangeType.YouWouldNegateTargetAddThisCardToHand, TargetType.CardsYouDontOwn))
                 ));
             }
 
             case "TestCard" -> {
                 // This isn't an actual card in tha game.
+                // This is to attempt to show the different things you can do with effects.
                 rarity = CardRarity.COMMON;
                 name = "Test Card";
                 isToken = false;
@@ -1029,7 +1031,6 @@ public enum CardDefinition {
                 attribute = CardAttribute.Human;
                 health = 2;
 
-                // This is to attempt to show the different things you can do with effects.
                 placeCost = Effect.PLACE_COST(
                     "1 Material. May only be placed Frontline.",
                     new ArrayList<EffectChange>(List.of(
@@ -1066,7 +1067,8 @@ public enum CardDefinition {
                             While you control no other attack cards, or, if you have no cards in your hand
                             Multiattack: 3 different zones
                             Displace every card in your hand until this card leaves the field or the second aftermath phase after resolution \
-                            ends → the target restores 1, and if they have more health than their original health, deal 3 damage to the target.
+                            ends → the target restores 1, and if they have more health than their original health, deal ? damage to the target \
+                            where ? is this card's health, doubled.
                             """,
                         new ArrayList<Condition>(List.of(
                             // Condition are also true if it's conditions are true. So this reads as "or". This can be chained infinitely.
@@ -1109,7 +1111,11 @@ public enum CardDefinition {
                             // implementation that doesn't damage other targets. This doesn't need the condition since an effect does not resolve
                             // if it's change would do nothing, as determined by the condition in {@link EffectChange#getChangeCondition}, which
                             // every EffectChange goes through.
-                            EffectChange.of(EffectChangeType.DamageAll, List.of(TargetType.Target, TargetType.WithMoreHealthThanOriginal), 3)
+                            EffectChange.of(EffectChangeType.DamageAll, List.of(TargetType.Target, TargetType.WithMoreHealthThanOriginal),
+                                VariableGameNum.DOUBLED(VariableGameNum.Variable(0, VariableNumType.UsersHealth)))
+                            // This can ALSO be written as VariableGameNum.Variable(0, VariableNumType.UsersHealth, 2), since a modifier of 2 makes each health count as two,
+                            // but that's less readable, I think.
+                            // Variable game num without a written modifier are generally modifier 1.
                         ))
                     )
                 ));

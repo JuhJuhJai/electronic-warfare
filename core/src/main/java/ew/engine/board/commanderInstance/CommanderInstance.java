@@ -196,7 +196,9 @@ public final class CommanderInstance implements LivingObject {
     /// <p>if {@code numOfCards < 0}, doesn't return any cards.
     public List<CardInstance> getCardsFromTopOfDeck(int numOfCards) {
         if (numOfCards < 0) return List.of();
-        return drawPile.contents.subList(Math.max(drawPile.contents.size() - 1 - numOfCards, 0), Math.max(drawPile.contents.size() - 1, 0));
+        // The top of the deck is the end of the list. A copy, since the cards are usually moved out of the deck after.
+        final int size = drawPile.contents.size();
+        return new ArrayList<>(drawPile.contents.subList(Math.max(size - numOfCards, 0), size)).reversed();
     }
 
     // Exceptions may be thrown for LivingObject cases that do not apply to Commanders.

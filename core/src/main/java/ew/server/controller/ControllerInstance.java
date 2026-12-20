@@ -10,6 +10,7 @@ import ew.server.room.Room;
 import ew.server.WaitType;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.TimeUnit;
@@ -17,6 +18,8 @@ import java.util.concurrent.TimeUnit;
 /** Class that saves future actions the commander will make. It is Match's only method of communication to commanders. */
 public class ControllerInstance implements Controller {
     private final SynchronousQueue<List<Integer>> responses = new SynchronousQueue<>();
+    /// Delivered by abandonChoice(). Checked by identity, so no real choice can be mistaken for it.
+    private static final List<Integer> ABANDONED = Collections.unmodifiableList(new ArrayList<>());
 
     // Some choices may be sequential and unrelated, in which case the
     volatile List<List<? extends Chooseable>> nextChoice;
@@ -47,6 +50,11 @@ public class ControllerInstance implements Controller {
         }
     }
 
+    /** Ends the choice the engine is waiting on, if it's waiting, as if it timed out. */
+    public void abandonChoice() {
+        responses.offer(ABANDONED); // Only succeeds if the engine thread is waiting
+    }
+
     public Commander getCommander() { return commander; }
     public Room getRoom() { return room; }
     public int getEffectTime() { return effectTime; }
@@ -61,7 +69,7 @@ public class ControllerInstance implements Controller {
 
     public <T extends Chooseable> List<T> setChoice(Class<T> type, List<List<T>> availableChoices) {
         if (availableChoices == null || availableChoices.isEmpty()) return List.of();
-        List<T> changes = new ArrayList<>(availableChoices.size());
+        List<T> changes = new ArrayList<>(Collections.nCopies(availableChoices.size(), null));
 
         // Add choices that don't need to be selected.
         // For every choice
@@ -84,7 +92,7 @@ public class ControllerInstance implements Controller {
         }
 
         // Get choices that need to be selected
-        List<List<? extends Chooseable>> neededChoices = new ArrayList<>(3); // Probably not more than 3 sequential choices
+        List<List<? extends Chooseable>> neededChoices = new ArrayList<>(2); // Probably not more than 2 sequential choices
         for (int i = 0; i < changes.size(); i++) {
             // Set needed choices for each choice that still needs to be selected
             if (changes.get(i) == null) neededChoices.add(availableChoices.get(i));
@@ -121,11 +129,11 @@ public class ControllerInstance implements Controller {
         return changes;
     }
 
-    /** Waits until server delivers a response. */
+    /** Waits until server delivers a response, which was given to them by the player. */
     private List<Integer> awaitResponse() {
         try {
             List<Integer> r = responses.poll(effectTime * 1000L, TimeUnit.MILLISECONDS);
-            return (r != null) ? r : handleTimeout();
+            return (r != null && r != ABANDONED) ? r : handleTimeout();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException("Interrupted awaiting player choice", e);

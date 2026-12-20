@@ -45,7 +45,8 @@ public interface LivingObject {
     default void addTarget(List<TargetInstance> target) { getTarget().addAll(target); }
     default void clearTargets() { getTarget().clear();}
     default void addDeclaredTarget(TargetInstance target) { getDeclaredTarget().add(target); }
-    default void addDeclaredTarget(List<TargetInstance> target) { getDeclaredTarget().addAll(target); };
+    default void addDeclaredTarget(List<TargetInstance> target) { getDeclaredTarget().addAll(target); }
+    default BoardLocation location() { return getInstancePosition().getBoardLocation(); }
 
     CardDefinition original();
     /// Implementation should just use the instanceID.

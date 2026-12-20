@@ -25,6 +25,9 @@ public interface Controller {
     /// Used by the server to deliver choices to a controller.
     void deliverChoice(List<Integer> choice);
 
+    /// Ends the choice being waited on, if any, as if it timed out. Used when the game ends during a choice.
+    void abandonChoice();
+
     /// Given one type of choice, returns what is chosen.
     ///
     <T extends Chooseable> List<T> setChoice(Class<T> type, List<List<T>> availableChoices);
