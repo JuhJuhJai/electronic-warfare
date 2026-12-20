@@ -3496,7 +3496,7 @@ public class Engine {
         if (user.getUser() == SideID.NEUTRAL) return false; // NEUTRAL is only applicable to zones who don't have a user, so those zones cannot use effects.
         if (user.isNegated() || effect.isNegated()) return false; // If negated
         if (!user.isFaceUp() && !user.isShrouded()) return false; // If the user isn't faceUp, and it's NOT because its shrouded
-        if (user.isShrouded() && !effect.getEffectFrom().isUsableWhileShroudedInstance()) return false; // If shrouded, the change must be able to be used while shrouded
+        if (user.isShrouded() && !effect.getEffectFrom().isUsableWhileShroudedInstance()) return false; // If shrouded, the effect must be able to be used while shrouded
 
         // Preconditions based on effectType that apply while the change is going on
         // (Must be true for each effectChange of the change during the change)

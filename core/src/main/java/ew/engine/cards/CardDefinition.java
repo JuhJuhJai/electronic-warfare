@@ -753,7 +753,7 @@ public enum CardDefinition {
                         EffectChange.of(EffectChangeType.MoveLeftOrRight, TargetType.Self, 1)),
                     Effect.STRATEGIC_TRIGGER("Strategic, if a card targets a zone(s) in this card's lane, except this card's zone, declare this card's lane and " +
                         "unshroud this card → change one of the targets in the declared lane to a different zone that would've been a possible target.",
-                        false,
+                        true,
                         new ArrayList<Condition>(List.of(
                             Condition.inPosition(TargetType.CardsOnTheField),
                             Condition.Exists(TargetType.ZonesOnly, TargetType.ZonesInThisLane, TargetType.Targeted, TargetType.ExceptThisZone)

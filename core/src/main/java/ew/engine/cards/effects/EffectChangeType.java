@@ -232,9 +232,9 @@ public enum EffectChangeType {
     // --- 37 Change Type ---
     ChangeToToken(37),
     // --- 38 Change Target ---
-    ChangeTargetToOtherAvailableTarget(38),
+    ChangeToAnotherValidTarget(38),
     // --- 39 Change Effect ---
-    ChangeToAnotherValidTarget(39),
+
     // --- 40 Remove Effect ---
     /// Cannot remove place costs. Removes any one Effect of the target.
     RemoveEffect(40),
