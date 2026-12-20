@@ -4,10 +4,12 @@ import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.EffectObject;
 import ew.engine.board.effectInstance.ImmutableEffectObject;
 import ew.engine.board.state.Phase;
+import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 
 import java.lang.reflect.RecordComponent;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -115,10 +117,16 @@ public sealed interface ChangeDetail {
     static RemovePhase RemovePhase(Phase phase) {
         return new RemovePhase(phase); }
 
+    /// @param fromRandom The effect change type to make random choices of.
+    /// That effect change type must include a {@link EventInfo#addRandom(ChangeInfo)} in it's EventInfo.
+    record Random(EffectChangeType fromRandom) implements ChangeDetail { }
+    static Random Random(EffectChangeType toRandom) {
+        return new Random(toRandom); }
+
     /// @param instead Used in continuous to replace an effect.
     /// <p>Made the first time it's used, since EffectChangeType can't make an EffectChange while it's still being created.
-    record EffectInstead(Supplier<EffectChange> instead) implements ChangeDetail {
-        public EffectInstead {
+    record ChangeInstead(Supplier<EffectChange> instead) implements ChangeDetail {
+        public ChangeInstead {
             final Supplier<EffectChange> make = instead;
             final EffectChange[] made = new EffectChange[1];
             instead = () -> {
@@ -127,12 +135,12 @@ public sealed interface ChangeDetail {
             };
         }
     }
-    static EffectInstead EffectInstead(Supplier<EffectChange> instead) {
-        return new EffectInstead(instead); }
+    static ChangeInstead ChangeInstead(Supplier<EffectChange> instead) {
+        return new ChangeInstead(instead); }
 
-    /// @param reference Used by changes to reference an effect. This is general and should thus not be switched on having.
-    record EffectReference(Supplier<EffectChange> reference) implements ChangeDetail {
-        public EffectReference {
+    /// @param reference Used by changes to reference an EffectChange. This is general and should thus not be switched on having.
+    record ChangeReference(Supplier<EffectChange> reference) implements ChangeDetail {
+        public ChangeReference {
             final Supplier<EffectChange> make = reference;
             final EffectChange[] made = new EffectChange[1];
             reference = () -> {
@@ -141,10 +149,18 @@ public sealed interface ChangeDetail {
             };
         }
     }
-    static EffectReference EffectReference(Supplier<EffectChange> reference) {
+    static ChangeReference ChangeReference(Supplier<EffectChange> reference) {
+        return new ChangeReference(reference); }
+
+    /// @param reference Used by changes to reference an Effect. This is general and should thus not be switched on having.
+    /// The strength of the reference may or may not do something.
+    record EffectReference(Function<Integer, Effect> reference) implements ChangeDetail { }
+    static EffectReference EffectReference(Function<Integer, Effect> reference) {
         return new EffectReference(reference); }
 
     record AffectsEffect(Predicate<ImmutableEffectObject> whenAffecting) implements ChangeDetail { }
     static <T extends EffectObject> AffectsEffect AffectsEffect(Class<T> check, Predicate<T> whenAffecting) {
         return new AffectsEffect(e -> check.isInstance(e) && whenAffecting.test(check.cast(e))); }
+
+
 }

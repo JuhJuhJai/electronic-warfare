@@ -10,6 +10,7 @@ import ew.engine.board.effectInstance.ImmutableEffectObject;
 import ew.engine.board.effectInstance.TargetInstance;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardAttribute;
+import ew.server.controller.Chooseable;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.RecordComponent;
@@ -137,6 +138,10 @@ public sealed interface ChangeInfo {
     static None None() {
         return new None(); }
 
+    record Random() implements ChangeInfo { }
+    static Random Random() {
+        return new Random(); }
+
     record EndLastResolution(ChangeInfo additionalInfo) implements ChangeInfo { }
     static EndLastResolution EndLastResolution(ChangeInfo additionalInfo) {
         return new EndLastResolution(additionalInfo); }
@@ -198,6 +203,9 @@ public sealed interface ChangeInfo {
 
     record EffectReference(ImmutableEffectObject reference) implements ChangeInfo { }
     static EffectReference EffectReference(ImmutableEffectObject e) { return new EffectReference(e); }
+
+    record EffectReferences(List<EffectReference> references) implements ChangeInfo { }
+    static EffectReferences EffectReferences(List<EffectReference> e) { return new EffectReferences(e); }
 
     record ContinuousReference(ContinuousInstance reference) implements ChangeInfo { }
     static ContinuousReference ContinuousReference(ContinuousInstance e) {

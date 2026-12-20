@@ -116,8 +116,6 @@ public enum TargetType {
     ZonesBehindThis,
     ZonesToTheLeftOfThis,
     ZonesToTheRightOfThis,
-    Zones1ZoneInFrontOfThis(ZonesInFrontOfThis, ZonesAdjacentToThis),
-    Zones1ZoneBehindThis(ZonesBehindThis, ZonesAdjacentToThis),
 
     TargetsZone(UserTarget(ThisZone)),
     ExceptTargetsZone(Zone, Reverse(TargetsZone)),
@@ -214,7 +212,7 @@ public enum TargetType {
 
     // Specific targets.
     HumanCardsYouControl(Card, CardsYouControl, HumanCards),
-    Zones1ZoneInFrontOfHumanCardsYouControl(Zone, FromTarget(HumanCardsYouControl, Zones1ZoneInFrontOfThis)),
+    Zones1ZoneInFrontOfHumanCardsYouControl(Zone, FromTarget(HumanCardsYouControl, Zone1f)),
 
     // Checks "Just Happened"
     CardsJustDestroyed(Card),

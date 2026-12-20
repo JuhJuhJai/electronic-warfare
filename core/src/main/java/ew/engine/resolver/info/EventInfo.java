@@ -324,6 +324,10 @@ public sealed interface EventInfo {
     static HalveHealth halveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) {
         return new HalveHealth(target, originalHealth, newHealth, roundedUp); }
 
+    record Negate(LivingObject target) implements EventInfo { }
+    static Negate negate(LivingObject target) {
+        return new Negate(target); }
+
     // --- Declarations ---
     record DeclaredAttribute(List<CardAttribute> attributes) implements EventInfo { }
     static DeclaredAttribute declaredAttribute(List<CardAttribute> attributes) {
@@ -371,20 +375,29 @@ public sealed interface EventInfo {
         return new ReplaceEffect(replaced, newEffect); }
 
     // --- Display ---
+    /// Used for GameChoice selection to give the player what the cost target and effect target are,
+    /// as well as additional information of the EffectInstance.
     record EffectInfo(List<LivingObject> costTarget, List<LivingObject> effectTarget, EventInfo other) implements EventInfo { }
     static EffectInfo effectInfo(List<LivingObject> costTarget, List<LivingObject> effectTarget, EventInfo other) {
         return new EffectInfo(costTarget, effectTarget, other); }
+
+    /// @param random being {@code true} means that the effect was chosen randomly.
+    record IsRandom(boolean random) implements EventInfo { }
+    static IsRandom isRandom(boolean random) {
+        return new IsRandom(random); }
+    /// Use to add {@link EventInfo#isRandom(boolean)} to EventInfo which could be random, for display.
+    default EventInfo addRandom(ChangeInfo possiblyRandom) { return andInfo(isRandom(possiblyRandom.has(ChangeInfo.Random.class)), this); }
 
     /// @param good being {@code true} causes the effect to display as green to the user, while {@code false} causes it to display as red.
     record Identifier(boolean good) implements EventInfo { }
     static Identifier identifier(boolean good) {
         return new Identifier(good); }
+    default EventInfo addIdentifier(boolean good) { return andInfo(identifier(good), this); }
 
-    /// Causes the effect to display as nothing happening or being "blocked".
-    record Unaffected() implements EventInfo { }
-    static Unaffected unaffected() { return new Unaffected(); }
-    /// In effects that can have something be unaffected, this is used to denote it was affected.
-    record Affected() implements EventInfo { }
-    static Affected affected() { return new Affected(); }
+    /// @param unaffected being true Causes the effect to display as nothing happening or being "blocked".
+    record Unaffected(boolean unaffected) implements EventInfo { }
+    static Unaffected unaffected(boolean unaffected) {
+        return new Unaffected(unaffected); }
+    default EventInfo addUnaffected(boolean unaffected) { return andInfo(unaffected(unaffected), this); }
 
 }

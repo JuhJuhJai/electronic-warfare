@@ -30,8 +30,8 @@ public enum EffectChangeType {
     PayHealth(1),
 
     // --- 2 Target ---
-    MultiTarget(2), RandomMultiTarget(2), // May target the same thing twice with 2+ targets. Other targets cannot.
-    UniqueTarget(2), RandomUniqueTarget(2),
+    MultiTarget(2), RandomMultiTarget(2, Random(MultiTarget)), // May target the same thing twice with 2+ targets. Other targets cannot.
+    UniqueTarget(2), RandomUniqueTarget(2, Random(UniqueTarget)),
     TargetAll(2),
     AdjacentTarget(2),           // 2+ targets: each adjacent to a previous target
     AdjacentToOriginalTarget(2), // 2+ targets: each adjacent to the first target
@@ -42,7 +42,8 @@ public enum EffectChangeType {
     // --- 3 Declare/Choose ---
     DeclareNum(3), DeclareLane(3), DeclareName(3), DeclareAttribute(3), DeclareDirection(3),
     DeclareOwnPile(3), DeclareOpponentsPile(3), DeclareBothPiles(3),
-    Choose1(3), Choose2(3), Choose3(3), // From the
+    Choose1(3), Choose2(3), Choose3(3),
+    RandomlyChoose1(3, Random(Choose1)), RandomlyChoose2(3, Random(Choose2)), RandomlyChoose3(3, Random(Choose3)),
 
     // --- 4 Reveal ---
     Reveal(4),
@@ -50,16 +51,16 @@ public enum EffectChangeType {
     Unshroud(5), targetUnshroud(5),
     // --- 6 Shuffle ---
     ShuffleCard(6), ShuffleDeck(6), ShuffleMaterial(6),
-// --- 7 Discard ---
+    // --- 7 Discard ---
     /// Should target the available cards in hand to discard.
     Discard(7), SendToDiscard(7), DiscardMaterial(7),
-// --- 8 Draw / return to hand ---
+    // --- 8 Draw / return to hand ---
     /// Should target the commander who is drawing
     Draw(8), DrawFromOpponentsDeck(8), // Every valid commander target draws strength
     AddToHand(8), AddToHandWith1Rage(8),
     ReturnMaterialToHand(8),
 
-// --- 9 Place ---
+    // --- 9 Place ---
     /// As the change portion of every PlaceCost, this change is what actually places the card.
     /// The target determines what types of zones the card can be placed on. Only targets zones.
     selfPlacementEffect(9),
@@ -99,10 +100,10 @@ public enum EffectChangeType {
     PlaceUsingZonesYouControl(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersZones)),
     PlaceUsingHandOrWithEffect(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersCardsInHandOrNormally)),
 
-// --- 10 Search ---
+    // --- 10 Search ---
     /// Do not use of() to make a search effect, it has a duration which must remain consistent given by {@link EffectChange#Search(TargetType...)}.
     Search(10),
-// --- 11 Excavate ---
+    // --- 11 Excavate ---
     /// Do not use of() to make an excavation effect, it has a duration which must remain consistent given by {@link EffectChange#Excavate(int)}.
     Excavate(11),
     /// Must have a duration which is at least EndOfLastResolution to do anything. {@code StopExcavationShuffling()} generates this minimum duration.
@@ -112,7 +113,7 @@ public enum EffectChangeType {
     // --- 13 Undisplace ---
     Undisplace(13),
     // --- 14 Ride ---
-// Rideable effects target the cards that will ride a card.
+    // Rideable effects target the cards that will ride a card.
     RideAdjacent(14), ThisCardRides(14),
     /// Doesn't heed restrictions
     RideWithoutCost(14), RideWithoutCostHeedingRestrictions(14),
@@ -129,7 +130,7 @@ public enum EffectChangeType {
     GainMaterial(18), LoseMaterial(18),
 
     // --- 19 Add counters ---
-// Adds strength counters to one target
+    // Adds strength counters to one target
     AddEnergyCounters(19, AddCounters(Energy)), AddBountyCounters(19, AddCounters(Bounty)),
     AddScrapCounters(19, AddCounters(Scrap)), AddTideCounters(19, AddCounters(Tide)),
     AddRageCounters(19, AddCounters(Rage)), AddSturdyCounters(19, AddCounters(Sturdy)),
@@ -203,12 +204,11 @@ public enum EffectChangeType {
     // --- 27 Become / Change User or Owner ---
     UseActionOfCard(27),
     // --- 28 Add Effect ---
-    GainOverclocked(28),
-    GainImmobile(28),
+    GainOverclocked(28, EffectReference(Effect::OVERCLOCKED)),
+    GainImmobile(28, EffectReference(x -> Effect.IMMOBILE())),
     ThisGainsActionOf(28), // of your choice if multiple
-    ThisGainsRandomActionOf(28),
-    /// Target self with this effect. Must have made two targets beforehand.
-    Target1GainsActionOfTarget2(28),
+    ThisGainsRandomActionOf(28, Random(ThisGainsActionOf)),
+
     // --- 29 Unreveal ---
     Unreveal(29),
     // --- 30 Shroud ---
@@ -240,7 +240,7 @@ public enum EffectChangeType {
     RemoveEffect(40),
     // --- 41 Negate ---
     /// Negates every change of the livingObject
-    Negate(41),
+    Negate(41), RandomlyNegate(41, Random(Negate)),
     /// Negate all targets
     NegateAll(41),
     /// Choose a specific change to negate
@@ -262,6 +262,8 @@ public enum EffectChangeType {
     NotPlaceable(0),
     /// Should never be written by itself, should only be defined implicitly using Effect.RIDEABLE
     Rideable(0),
+    /// Cannot be selected for aftermath phase movement or move by an effect
+    Immobile(0),
 
     // -(Zone)-
     CannotMoveOntoZone(0),
@@ -332,9 +334,9 @@ public enum EffectChangeType {
         check -> check.getTypeInstance().getSimultType() == SimultType.Excavate)),
     ExcavateMore(11, AffectsEffect(EffectChangeInstance.class,
         check -> check.getTypeInstance().getSimultType() == SimultType.Excavate)),
-    YouWouldNegateTargetAddThisCardToHand(8, And(EffectInstead(() -> EffectChange.of(EffectChangeType.AddToHand, TargetType.ReplacementUser, 1)),
+    YouWouldNegateTargetAddThisCardToHand(8, And(ChangeInstead(() -> EffectChange.of(EffectChangeType.AddToHand, TargetType.ReplacementUser, 1)),
         AffectsEffect(EffectChangeInstance.class, check -> check.getTypeInstance().getSimultType() == SimultType.Negate))),
-    WouldBeNegatedExceptByContinuousDestroyThisCard(25, And(EffectInstead(() -> EffectChange.of(EffectChangeType.Destroy, TargetType.ReplacementUser, 1)),
+    WouldBeNegatedExceptByContinuousDestroyThisCard(25, And(ChangeInstead(() -> EffectChange.of(EffectChangeType.Destroy, TargetType.ReplacementUser, 1)),
         AffectsEffect(EffectChangeInstance.class, check -> check.getEffectFrom().getTypeInstance() != EffectType.Continuous
             && check.getTypeInstance().getSimultType() == SimultType.Negate))),
 

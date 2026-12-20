@@ -93,6 +93,7 @@ public sealed interface EventInfoRecord {
             case EventInfo.FailedMove a -> new FailedMove(a.moved().getInstanceID(), new View.PositionView(a.attempted()));
             case EventInfo.HalveHealth a ->
                 new HalveHealth(a.target().getInstanceID(), a.originalHealth(), a.newHealth(), a.roundedUp());
+            case EventInfo.Negate a -> new Negate(a.target().getInstanceID());
 
             // --- Declarations ---
             case EventInfo.DeclaredAttribute a -> new DeclaredAttribute(a.attributes());
@@ -115,9 +116,9 @@ public sealed interface EventInfoRecord {
             case EventInfo.EffectInfo a ->
                 new EffectInfo(a.costTarget().stream().map(LivingObject::getInstanceID).toList(),
                     a.effectTarget().stream().map(LivingObject::getInstanceID).toList(), of(a.other()));
+            case EventInfo.IsRandom a -> new IsRandom(a.random());
             case EventInfo.Identifier a -> new Identifier(a.good());
-            case EventInfo.Unaffected a -> new Unaffected();
-            case EventInfo.Affected a -> new Affected();
+            case EventInfo.Unaffected a -> new Unaffected(a.unaffected());
         };
     }
     // --- Functions ---
@@ -174,7 +175,7 @@ public sealed interface EventInfoRecord {
     record Targets(List<Integer> targets) implements EventInfoRecord { }
     record EffectReference(int reference) implements EventInfoRecord { }
     record CounterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) implements EventInfoRecord { }
-    /// @param loss true if this is a "loss" by a rule, false if this was a willing removal.
+    /// @param loss {@code true} if this is a "loss" by a rule, false if this was a willing removal.
     record CounterRemoved(CounterType type, int originalNumOfCounter, int newNumOfCounter, boolean loss) implements EventInfoRecord { }
     record MaterialGain(int originalMaterial, int materialGain, int newMaterial) implements EventInfoRecord { }
     record MaterialPay(int originalMaterial, int materialOriginallyPaid, int materialActuallyPaid, int remainingMaterial) implements EventInfoRecord { }
@@ -192,6 +193,7 @@ public sealed interface EventInfoRecord {
     record MoveCard(int moved, View.PositionView oldPosition, View.PositionView newPosition, View.PositionView undisplacementPosition, int newPriority) implements EventInfoRecord { }
     record FailedMove(int moved, View.PositionView attempted) implements EventInfoRecord { }
     record HalveHealth(int target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfoRecord { }
+    record Negate(int target) implements EventInfoRecord { }
 
     // --- Declarations ---
     record DeclaredAttribute(List<CardAttribute> attributes) implements EventInfoRecord { }
@@ -209,9 +211,13 @@ public sealed interface EventInfoRecord {
     record ReplaceEffect(Targets target, EffectReference replaced, EffectReference newEffect) implements EventInfoRecord { }
 
     // --- Display ---
+    /// Used for GameChoice selection to give the player what the cost target and effect target are,
+    /// as well as additional information of the EffectInstance.
     record EffectInfo(List<Integer> costTarget, List<Integer> effectTarget, EventInfoRecord other) implements EventInfoRecord { }
+    /// @param random being {@code true} means that the effect was chosen randomly.
+    record IsRandom(boolean random) implements EventInfoRecord { }
     /// @param good being {@code true} causes the effect to display as green to the user, while {@code false} causes it to display as red.
     record Identifier(boolean good) implements EventInfoRecord { }
-    record Unaffected() implements EventInfoRecord { }
-    record Affected() implements EventInfoRecord { }
+    /// @param unaffected being true Causes the effect to display as nothing happening or being "blocked".
+    record Unaffected(boolean unaffected) implements EventInfoRecord { }
 }

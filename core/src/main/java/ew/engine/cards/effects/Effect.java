@@ -5,6 +5,7 @@ import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
+import ew.engine.resolver.view.EventInfoRecord;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -413,6 +414,13 @@ public class Effect implements hasOriginal, isOriginal {
             new ArrayList<EffectChange>(List.of(
                 EffectChange.of(EffectChangeType.Damage, TargetType.Self, strength)
             ))
+        );
+    }
+
+    /** Field Continuous */
+    public static Effect IMMOBILE() {
+        return Effect.FIELD_CONSTANT_CONTINUOUS("Immobile.",
+            EffectChange.of(EffectChangeType.Immobile, TargetType.Self)
         );
     }
 }

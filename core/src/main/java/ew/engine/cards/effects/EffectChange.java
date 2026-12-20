@@ -327,6 +327,10 @@ public class EffectChange implements hasOriginal, isOriginal {
         final VariableGameNum strengthCheck = VariableGameNum.MinCopy(strength);
         // Checks min strength for XVar effects. If the min is null, MinCopy just returns strength.
         switch(type) {
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.Random(EffectChangeType toRandom) -> {
+                return getChangeCondition(toRandom, targets, strength);
+            }
+
             case PayMaterial -> {
                 if (strength.getType() == VariableNumType.PerCardThisCardUses)
                     return List.of(
@@ -352,7 +356,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case MultiTarget, RandomMultiTarget, UniqueTarget, RandomUniqueTarget,
+            case MultiTarget, UniqueTarget,
                  TargetAll, AdjacentTarget, AdjacentToOriginalTarget, NonAdjacentTarget,
                  SameLaneTarget, SameFileTarget -> {
                 // Add proper conditions for these (It'd be a new condition type for field having the available target.)
@@ -674,7 +678,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case ThisGainsActionOf, ThisGainsRandomActionOf -> {
+            case ThisGainsActionOf -> {
                 targets.add(TargetType.HasAction);
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
