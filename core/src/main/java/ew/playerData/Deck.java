@@ -13,6 +13,7 @@ public class Deck {
     public final static int MAX_DECK_SIZE = 75;
     public final static int MAX_PRODUCTION_DECISIVE = 1;
     public final static int MAX_ATTACK_DECISIVE = 1;
+    public final static int MAX_COPIES_PER_CARD = 3;
 
     private final long owner;
     private String name;
@@ -59,10 +60,15 @@ public class Deck {
     /// @return {@code true} if the deck is valid.
     public boolean isValid() {
         List<CardStored> inDeck = Collections.list(cards.keys());
-        long normalCardNum = inDeck.stream().filter(c -> !CardDefinition.fromInt(c.cardID()).isDecisive).count();
+        List<CardDefinition> cards = inDeck.stream().map(c -> CardDefinition.fromInt(c.cardID())).toList();
+
+        long normalCardNum = cards.stream().filter(c -> !c.isDecisive).count();
         if (normalCardNum < MIN_DECK_SIZE || normalCardNum > MAX_DECK_SIZE) return false;
-        List<CardDefinition> decisive = inDeck.stream()
-            .map(c -> CardDefinition.fromInt(c.cardID()))
+
+        // Not enough cards yet.
+        // if (cards.stream().anyMatch(c -> cards.stream().filter(card -> card.equals(c)).count() > MAX_COPIES_PER_CARD))
+
+        List<CardDefinition> decisive = cards.stream()
             .filter(c -> c.isDecisive)
             .toList();
         return decisive.size() <= MAX_ATTACK_DECISIVE + MAX_PRODUCTION_DECISIVE

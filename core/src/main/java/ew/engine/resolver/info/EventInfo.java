@@ -291,9 +291,13 @@ public sealed interface EventInfo {
     static SuccessfulPlacement placement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<? extends LivingObject> usedCards) {
         return new SuccessfulPlacement(cardPlaced, zonePlacedOn, usedCards); }
 
-    record Unshroud(CardInstance target, boolean shroudedBefore, boolean shroudedAfter) implements EventInfo { }
-    static Unshroud unshroud(CardInstance target, boolean shroudedBefore, boolean shroudedAfter) {
-        return new Unshroud(target, shroudedBefore, shroudedAfter); }
+    record Shroud(CardInstance target) implements EventInfo { }
+    static Shroud shroud(CardInstance target) {
+        return new Shroud(target); }
+
+    record Unshroud(CardInstance target) implements EventInfo { }
+    static Unshroud unshroud(CardInstance target) {
+        return new Unshroud(target); }
 
     record RemoveDuration(ContinuousInstance duration) implements EventInfo { }
     static RemoveDuration removeDuration(ContinuousInstance duration) {
@@ -323,6 +327,10 @@ public sealed interface EventInfo {
     record HalveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfo { }
     static HalveHealth halveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) {
         return new HalveHealth(target, originalHealth, newHealth, roundedUp); }
+
+    record SetHealth(LivingObject target, int originalHealth, int setHealth) implements EventInfo { }
+    static SetHealth setHealth(LivingObject target, int originalHealth, int newHealth) {
+        return new SetHealth(target, originalHealth, newHealth); }
 
     record Negate(LivingObject target) implements EventInfo { }
     static Negate negate(LivingObject target) {

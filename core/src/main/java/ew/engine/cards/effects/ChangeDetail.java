@@ -117,6 +117,11 @@ public sealed interface ChangeDetail {
     static RemovePhase RemovePhase(Phase phase) {
         return new RemovePhase(phase); }
 
+    /// Used for placements that don't pay the placement cost of the card it's placing.
+    record PlaceNoCost() implements ChangeDetail { }
+    static PlaceNoCost PlaceNoCost() {
+        return new PlaceNoCost(); }
+
     /// @param fromRandom The effect change type to make random choices of.
     /// That effect change type must include a {@link EventInfo#addRandom(ChangeInfo)} in it's EventInfo.
     record Random(EffectChangeType fromRandom) implements ChangeDetail { }

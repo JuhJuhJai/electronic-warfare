@@ -697,7 +697,6 @@ public class Engine {
     private List<? extends ImmutableEffectChangeObject> resolveChanges(List<? extends ImmutableEffectChangeObject> effectChanges,
                                                              List<? extends LivingObject> wantedTargets, List<GameEvent> eventList,
                                                              ChangeInfo setInfo) {
-        record Resolvable(Chooseable.GameChoiceChange change, List<ContinuousInstance> activeContinuous) {}
         // Sort a copy based off of simult num. A copy, since callers often pass an unmodifiable List.of().
         // The first change in every change has the base effectChangeType, which is what's written on the card
         final List<ImmutableEffectChangeObject> sorted = new ArrayList<>(effectChanges);
@@ -713,7 +712,7 @@ public class Engine {
 
             // Every choice and legality check in the group is made before any of them resolve,
             // so none of them see the results of the others.
-            final List<Resolvable> toResolve = new ArrayList<>();
+            final List<ResolvingChange> toResolve = new ArrayList<>();
             for (ImmutableEffectChangeObject effectChange : sorted.subList(groupStart, groupEnd)) {
                 final List<ContinuousInstance> activeContinuous = getActiveOptionalContinuous(effectChange, getActiveContinuous(List.of(eventList)), eventList);
                 // Generate choices in simult order
@@ -729,7 +728,7 @@ public class Engine {
                     if (change.info().has(ChangeInfo.System.class)
                         || (!change.info().has(ChangeInfo.FailedUse.class)
                             && checkChangeConditions(change, activeContinuous, change.change().getEffectID()))) {
-                        toResolve.add(new Resolvable(change, activeContinuous));
+                        toResolve.add(new ResolvingChange(change, activeContinuous));
                     } else { // The living object's change resolution conditions weren't met.
                         eventList.add(GameEvent.of(state,
                             change.change(),
@@ -742,17 +741,107 @@ public class Engine {
                 }
             }
 
-            // Resolve the group, each change able to see every other change resolving with it.
-            final List<Chooseable.GameChoiceChange> simultaneous = toResolve.stream().map(Resolvable::change).toList();
-            for (Resolvable resolvable : toResolve) {
-                resolveSingleChange(resolvable.change(), resolvable.change().change().getTypeInstance(), simultaneous, eventList, resolvable.activeContinuous());
-            }
-            simultaneousMovement.remove(simultaneous);
+            // Resolve the group. A change that couldn't move a card because another change in the group already did
+            // doesn't resolve.
+            notResolved.addAll(resolveSimultaneous(toResolve, eventList));
             groupStart = groupEnd;
             // Continuous resolve between each SimultType, so the next one sees what this one changed.
             if (groupStart < sorted.size()) resolveContinuous(eventList);
         }
         return notResolved;
+    }
+
+    /// A change chosen and checked for legality, waiting to resolve with the rest of its group.
+    record ResolvingChange(Chooseable.GameChoiceChange change, List<ContinuousInstance> activeContinuous) {}
+
+    /// The order a group of simultaneous changes resolves in: the changes of the commander with the first opportunity
+    /// first, then by the highest priority of their user, then in the order written on the card.
+    /// When two of them would move the same card, the first one moves it.
+    Comparator<Chooseable.GameChoiceChange> simultaneousOrder() {
+        final SideID first = state.firstOpportunity.getSide();
+        return Comparator
+            .comparing((Chooseable.GameChoiceChange g) -> g.change().getUser() == null || g.change().getUser().getUser() != first)
+            .thenComparing((Chooseable.GameChoiceChange g) -> g.change().getUser() == null ? Integer.MIN_VALUE : g.change().getUser().getPriority(),
+                Comparator.reverseOrder())
+            .thenComparingInt(g -> g.change().getOriginalID());
+    }
+
+    /**
+     * Resolves a group of changes simultaneously, in {@link #simultaneousOrder()}, each able to see every other change in the group.
+     * <p>Two changes in the group never move the same card, or two cards onto the same field zone, unless it's field movement.
+     * The first change in order does it, and the other's move fails. That includes the moves done by the changes they resolve,
+     * like the costs of placements.
+     * <p>Field movement (SimultType Move) is the exception: every movement a card gets is applied, one after another in order,
+     * as far as its position allows (see {@link #getSimultaneousFieldMovement}).
+     * @return The changes that didn't resolve, because another change in the group already moved the card they would move.
+     */
+    List<ImmutableEffectChangeObject> resolveSimultaneous(List<ResolvingChange> group, List<GameEvent> eventList) {
+        final List<ResolvingChange> ordered = new ArrayList<>(group);
+        ordered.sort(Comparator.comparing(ResolvingChange::change, simultaneousOrder()));
+        final List<Chooseable.GameChoiceChange> simultaneous = ordered.stream().map(ResolvingChange::change).toList();
+
+        // A group resolving inside another's change (e.g. a placement's cost) is part of that change, so it shares its moves.
+        final SimultaneousMoves outer = simultaneousMoves;
+        final SimultaneousMoves moves = outer == null ? new SimultaneousMoves() : outer;
+        simultaneousMoves = moves;
+        try {
+            for (ResolvingChange resolving : ordered) {
+                if (outer == null) moves.resolving = resolving.change().change();
+                resolveSingleChange(resolving.change(), resolving.change().change().getTypeInstance(), simultaneous,
+                    eventList, resolving.activeContinuous());
+            }
+        } finally {
+            simultaneousMovement.remove(simultaneous);
+            simultaneousMoves = outer;
+        }
+        final Set<ImmutableEffectChangeObject> added = Collections.newSetFromMap(new IdentityHashMap<>());
+        return ordered.stream().map(r -> r.change().change())
+            .filter(moves.blocked::contains)
+            .filter(added::add)
+            .toList();
+    }
+
+    /// The cards and field zones moved onto by the changes of the group resolving, so another change in it can't move them too.
+    private static final class SimultaneousMoves {
+        /// Each card moved, with the change that moved it.
+        final Map<Integer, ImmutableEffectChangeObject> movedBy = new HashMap<>();
+        /// Each field zone a card moved onto, with the change that moved it there.
+        final List<Map.Entry<Position, ImmutableEffectChangeObject>> zonesMovedOnto = new ArrayList<>();
+        /// The changes with a move that failed because another change got there first.
+        final Set<ImmutableEffectChangeObject> blocked = Collections.newSetFromMap(new IdentityHashMap<>());
+        /// The change of the outermost group resolving. Every move done while it resolves is its move.
+        ImmutableEffectChangeObject resolving;
+
+        ImmutableEffectChangeObject owner(ImmutableEffectChangeObject effectChange) {
+            return resolving != null ? resolving : effectChange;
+        }
+    }
+
+    /// The moves done by the group of simultaneous changes resolving. {@code null} when none is.
+    private SimultaneousMoves simultaneousMoves = null;
+
+    /**
+     * @return true, adding a failed move to {@code eventList}, if another change resolving simultaneously with {@code effectChange}
+     * already moved {@code toMove}, or another card onto the field zone at {@code newPosition}.
+     * The change is then sent back to resolveChanges as not resolved.
+     */
+    private boolean isMoveTakenBySimultaneous(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange,
+                                              CardInstance toMove, Position newPosition) {
+        final SimultaneousMoves moves = simultaneousMoves;
+        if (moves == null) return false;
+        final ImmutableEffectChangeObject owner = moves.owner(effectChange);
+        final ImmutableEffectChangeObject movedBy = moves.movedBy.get(toMove.getInstanceID());
+        final boolean taken = (movedBy != null && movedBy != owner)
+            || (newPosition.getBoardLocation().isField() && moves.zonesMovedOnto.stream()
+                .anyMatch(z -> z.getValue() != owner && z.getKey().equalsWithoutRideState(newPosition)));
+        if (!taken) return false;
+        moves.blocked.add(effectChange);
+        moves.blocked.add(owner);
+        eventList.add(GameEvent.of(state,
+            effectChange,
+            EventInfo.failedMove(toMove, toMove.getInstancePosition()),
+            toMove.getCommanderOneVis(), toMove.getCommanderTwoVis()));
+        return true;
     }
 
     /**
@@ -1538,14 +1627,10 @@ public class Engine {
                     final List<Chooseable.GameChoiceChange> choice = getPlayerChangeChoice(toController(side), movementChoices.get(i));
                     if (!choice.isEmpty()) chosen[i] = choice.getFirst();
                 });
-                // In side order, so the log is the same every time.
                 final List<Chooseable.GameChoiceChange> movements = Arrays.stream(chosen)
                     .filter(move -> move != null && !move.info().has(ChangeInfo.FailedUse.class))
                     .toList();
-                for (Chooseable.GameChoiceChange move : movements) {
-                    resolveSingleChange(move, move.change().getTypeInstance(), movements, eventList, activeContinuous);
-                }
-                simultaneousMovement.remove(movements);
+                resolveSimultaneous(movements.stream().map(move -> new ResolvingChange(move, activeContinuous)).toList(), eventList);
             }
 
             case endAftermathPhase -> {
@@ -1648,24 +1733,29 @@ public class Engine {
                     if (targetUnshroud) effectRecursiveChange(EffectChangeType.targetUnshroud, user, eventList, ChangeInfo.Target(target));
                 }
 
-                case Unshroud, targetUnshroud -> {
+                case Shroud -> {
                     ensureMatches(CardInstance.class, target).ifPresent(c -> {
-                        boolean initialShrouded = target.isShrouded();
-                        if (target.isShrouded()) target.setShrouded(false);
-                        boolean afterShrouded = target.isShrouded();
+                        c.setShrouded(true);
                         eventList.add(GameEvent.of(state, effectChange,
-                            EventInfo.unshroud(
-                                c,
-                                initialShrouded,
-                                afterShrouded
-                            ),
+                            EventInfo.shroud(c),
                             target.getCommanderOneVis(),
                             target.getCommanderTwoVis()
                         ));
                     });
                 }
 
-                case Place, PlaceAsToken, PlaceWith1Health,
+                case Unshroud, targetUnshroud -> {
+                    ensureMatches(CardInstance.class, target).ifPresent(c -> {
+                        target.setShrouded(false);
+                        eventList.add(GameEvent.of(state, effectChange,
+                            EventInfo.unshroud(c),
+                            target.getCommanderOneVis(),
+                            target.getCommanderTwoVis()
+                        ));
+                    });
+                }
+
+                case PlaceFaceUp, PlaceAsToken, PlaceWith1Health,
                      PlaceAdjacentToThisCard, PlaceOnTarget, PlaceWithNoCost, PlaceWithNoCostOnTarget,
                      PlaceShrouded, PlaceMinusStrengthMaterialMin0, PlaceMinusStrengthMaterialNoMin,
                      PlaceAnyAmount,
@@ -1685,6 +1775,8 @@ public class Engine {
                     // only perform the placement if toPlace is the target.
                     if (!toPlace.equals(target)) continue;
                     final ZoneInstance zonePlacedOn = p.zonePlacedOn();
+                    // Checked before anything is used or paid, so a placement that fails costs nothing.
+                    if (isMoveTakenBySimultaneous(eventList, effectChange, toPlace, zonePlacedOn.getInstancePosition())) continue;
                     // Get what the target does to used cards
                     final List<EffectChangeInstance> usedChanges = getAllUsedChanges(toPlace, activeContinuous);
                     List<? extends LivingObject> allUsedCards = p.usedCards();
@@ -1696,30 +1788,14 @@ public class Engine {
                                 List.of(l), eventList, ChangeInfo.None());
                         }
                     }
-                    // Resolve the place cost of the card being placed. This includes any material cost to be used.
-                    resolveEffect(getGameChoice(target.getInstancedPlaceCost(), activeContinuous, List.of(eventList)));
-                    // The placement event below is the event for this move.
+                    // Resolve the place cost of the card being placed, unless it has no cost. This includes any material cost to be paid.
+                    if (!(currentType.getDetail() instanceof ChangeDetail.PlaceNoCost))
+                        resolveEffect(getGameChoice(target.getInstancedPlaceCost(), activeContinuous, List.of(eventList)));
+                    // The event below is the event for this move.
                     effectAbbreviationMove(eventList, effectChange, toPlace, zonePlacedOn.getInstancePosition(),
                         zonePlacedOn.getInstancePosition(), activeContinuous, false);
-                    // Effects that occur after the placement, determined by the effectChangeType.
-                    // The change was checked for legality before, so this is fine.
-                    switch (currentType) {
-                        case PlaceShrouded -> {
-                            target.setShrouded(true);
-                        }
-                        case PlaceAsToken -> {
-                            effectRecursiveChange(
-                                EffectChangeType.ChangeToToken, user, eventList,
-                                ChangeInfo.Target(target), VariableGameNum.ONE(), effectChange.getEffectID(),
-                                EffectDuration.UNTIL_TARGET_LEAVES_FIELD()
-                            );
-                        }
-                        case PlaceWith1Health -> {
-                            target.setHealthInstance(1);
-                        }
-                    }
 
-                    // This is just the event of placing the card, paying costs make their own events
+                    // This is just the event of placing the card, paying costs make all their own events.
                     eventList.add(GameEvent.of(state,
                         effectChange,
                         EventInfo.placement(
@@ -1730,6 +1806,27 @@ public class Engine {
                         target.getCommanderOneVis(),
                         target.getCommanderTwoVis()
                     ));
+                    // Effects that occur after the placement, determined by the effectChangeType.
+                    // The change was checked for legality before, so this is fine.
+                    switch (currentType) {
+                        case PlaceShrouded, PlaceWithNoCostShrouded -> {
+                            effectRecursiveChange(EffectChangeType.Shroud, user, eventList,
+                                ChangeInfo.OnTarget(target, ChangeInfo.Strength(1)));
+                        }
+                        case PlaceAsToken -> {
+                            effectRecursiveChange(
+                                EffectChangeType.ChangeToToken, user, eventList,
+                                ChangeInfo.Target(target), VariableGameNum.ONE(), effectChange.getEffectID(),
+                                EffectDuration.UNTIL_TARGET_LEAVES_FIELD()
+                            );
+                        }
+                        case PlaceWith1Health -> {
+                            eventList.add(GameEvent.of(state, effectChange,
+                                EventInfo.setHealth(target, target.getHealthInstance(), 1),
+                                target.getCommanderOneVis(), target.getCommanderTwoVis()));
+                            target.setHealthInstance(1);
+                        }
+                    }
                 }
                 // This is only for the information of the targetType of available zones the card can be placed on.
                 // Does nothing on resolution.
@@ -1984,9 +2081,9 @@ public class Engine {
                     ensureMatches(CardInstance.class, target).ifPresent(
                         c -> {
                             Position newPosition = state.getCommander(c.getOwnerInstance()).getHand().position;
-                            effectAbbreviationMove(eventList, effectChange,
-                                c, newPosition, newPosition, activeContinuous);
-                            effectRecursiveChange(EffectChangeType.AddRageCounters, user, eventList, ChangeInfo.OnTarget(target, ChangeInfo.Strength(1)));
+                            if (effectAbbreviationMove(eventList, effectChange,
+                                c, newPosition, newPosition, activeContinuous))
+                                effectRecursiveChange(EffectChangeType.AddRageCounters, user, eventList, ChangeInfo.OnTarget(target, ChangeInfo.Strength(1)));
                         }
                     );
                 }
@@ -2049,7 +2146,7 @@ public class Engine {
                      MoveAllForwards, MoveAllDeclaredDirection -> {
                     ensureMatches(CardInstance.class, target).ifPresent(
                         c -> {
-                            effectAbbreviationMove(eventList, effectChange, c, simultaneous, activeContinuous);
+                            effectAbbreviationMove(eventList, change, c, simultaneous, activeContinuous);
                         }
                     );
                 }
@@ -2301,32 +2398,49 @@ public class Engine {
     }
 
     /// Abbreviation for a move whose undisplacement position is the same as where it moves to, which is every move but a displacement.
-    private void effectAbbreviationMove(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange,
+    private boolean effectAbbreviationMove(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange,
                                         CardInstance toMove, Position newPosition, List<ContinuousInstance> activeContinuous) {
-        effectAbbreviationMove(eventList, effectChange, toMove, newPosition, newPosition, activeContinuous, true);
+        return effectAbbreviationMove(eventList, effectChange, toMove, newPosition, newPosition, activeContinuous, true);
     }
 
     /// Abbreviation that adds the move event.
-    private void effectAbbreviationMove(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange,
+    private boolean effectAbbreviationMove(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange,
                                         CardInstance toMove, Position newPosition, Position undisplacementPosition,
                                         List<ContinuousInstance> activeContinuous) {
-        effectAbbreviationMove(eventList, effectChange, toMove, newPosition, undisplacementPosition, activeContinuous, true);
+        return effectAbbreviationMove(eventList, effectChange, toMove, newPosition, undisplacementPosition, activeContinuous, true);
     }
 
     /**
      * Moves a card to {@code newPosition}. Every change that moves a card goes through here, so continuous apply to every move.
      * <p>When a card is sent to a destroyed pile, it loses all of its counters, and resets to its original attribute and name.
      * @param undisplacementPosition Should be the same as newPosition, unless it's a displacement.
+     * <p>Fails if another change resolving simultaneously already moved the card, or another card onto the field zone.
      * @param addEvent {@code false} when the change adds its own event for the move instead (e.g. draws and placements).
+     * @return Whether the card moved.
      */
-    private void effectAbbreviationMove(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange,
+    private boolean effectAbbreviationMove(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange,
                                         CardInstance toMove, Position newPosition, Position undisplacementPosition,
                                         List<ContinuousInstance> activeContinuous, boolean addEvent) {
+        return effectAbbreviationMove(eventList, effectChange, toMove, newPosition, undisplacementPosition, activeContinuous, addEvent, true);
+    }
+
+    /// @param checkSimultaneous {@code false} for field movement, which resolves every movement a card gets.
+    private boolean effectAbbreviationMove(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange,
+                                        CardInstance toMove, Position newPosition, Position undisplacementPosition,
+                                        List<ContinuousInstance> activeContinuous, boolean addEvent, boolean checkSimultaneous) {
+        if (checkSimultaneous) {
+            if (isMoveTakenBySimultaneous(eventList, effectChange, toMove, newPosition)) return false;
+            if (simultaneousMoves != null) {
+                final ImmutableEffectChangeObject owner = simultaneousMoves.owner(effectChange);
+                simultaneousMoves.movedBy.put(toMove.getInstanceID(), owner);
+                if (newPosition.getBoardLocation().isField()) simultaneousMoves.zonesMovedOnto.add(Map.entry(newPosition, owner));
+            }
+        }
         // A token that would change board location is removed from the game instead, unless it's entering the game.
         final BoardLocation from = toMove.getInstancePosition().getBoardLocation();
         if (toMove.isTokenInstance() && from != BoardLocation.REMOVED_FROM_GAME && from != newPosition.getBoardLocation()) {
             systemRecursiveChange(EffectChangeType.removeFromGame, ChangeInfo.Target(toMove), eventList);
-            return;
+            return true;
         }
         if (newPosition.getBoardLocation().isDestroyedPile()) {
             toMove.getCounters().clear();
@@ -2352,18 +2466,23 @@ public class Engine {
             EventInfo.moveCard(toMove, oldPosition, newPosition, undisplacementPosition, newPriority),
             toMove.getCommanderOneVis(), toMove.getCommanderTwoVis()
         ));
+        return true;
     }
 
     /**
      * Moves a card on the field by its change's direction and strength. Every field movement in {@code simultaneous}
-     * is resolved together, one zone at a time (CR16.2 - CR16.4), the first time any of them resolves.
+     * is worked out together, one zone at a time (CR16.2 - CR16.4), the first time any of them resolves.
+     * A card moved by more than one change gets every movement, one after another in {@link #simultaneousOrder()},
+     * so each change moves it from where the last one left it. A movement its position doesn't allow fails.
      * A card's rider on the same zone moves with it, unless a change moves the rider itself, in which case only the rider moves.
      */
-    private void effectAbbreviationMove(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange, CardInstance toMove,
+    private void effectAbbreviationMove(List<GameEvent> eventList, Chooseable.GameChoiceChange change, CardInstance toMove,
                                         List<Chooseable.GameChoiceChange> simultaneous, List<ContinuousInstance> activeContinuous) {
-        final FieldDestination destination = simultaneousMovement
+        final ImmutableEffectChangeObject effectChange = change.change();
+        final Map<Integer, FieldDestination> byCard = simultaneousMovement
             .computeIfAbsent(simultaneous, s -> getSimultaneousFieldMovement(s, activeContinuous))
-            .get(toMove.getInstanceID());
+            .getOrDefault(change, Map.of());
+        final FieldDestination destination = byCard.get(toMove.getInstanceID());
         if (destination != null && destination.followsMount()) return; // Moves when its mount does.
         if (destination == null || destination.position().equalsWithoutRideState(toMove.getInstancePosition())) {
             // The movement was negated.
@@ -2375,7 +2494,7 @@ public class Engine {
         }
         // Each card keeps its ride state. The resolve after change handles riders and mounts that end up apart or together.
         final CardInstance rider = toMove.getThisCardsRider();
-        final FieldDestination riderDestination = rider == null ? null : simultaneousMovement.get(simultaneous).get(rider.getInstanceID());
+        final FieldDestination riderDestination = rider == null ? null : byCard.get(rider.getInstanceID());
         moveOnField(eventList, effectChange, toMove, destination.position(), activeContinuous);
         // After so the log makes sense.
         if (riderDestination != null && riderDestination.followsMount())
@@ -2389,65 +2508,87 @@ public class Engine {
         // A displaced card's undisplacement position stays where it is.
         final Position undisplacementPosition = toMove.getUndisplacementPosition().getBoardLocation().isField()
             ? newPosition : toMove.getUndisplacementPosition();
-        effectAbbreviationMove(eventList, effectChange, toMove, newPosition, undisplacementPosition, activeContinuous, true);
+        effectAbbreviationMove(eventList, effectChange, toMove, newPosition, undisplacementPosition, activeContinuous, true, false);
     }
 
-    /// Where a card moved by a field movement ends up.
+    /// Where a change's field movement leaves a card.
     /// @param followsMount {@code true} for a rider that moves because its mount does, rather than by its own movement.
-    private record FieldDestination(Position position, boolean followsMount) {}
+    record FieldDestination(Position position, boolean followsMount) {}
 
     /// The field movement of the group of simultaneous changes resolving, worked out when the first of them resolves.
     /// Keyed by the group's list itself, and removed once the group has resolved.
-    private final Map<List<Chooseable.GameChoiceChange>, Map<Integer, FieldDestination>> simultaneousMovement = new IdentityHashMap<>();
+    private final Map<List<Chooseable.GameChoiceChange>, Map<Chooseable.GameChoiceChange, Map<Integer, FieldDestination>>>
+        simultaneousMovement = new IdentityHashMap<>();
 
     /**
-     * Works out where every card moved on the field by {@code simultaneous} ends up.
-     * A card moved by more than one change only moves by the change whose user has the highest priority.
+     * Works out where each field movement in {@code simultaneous} leaves the cards it moves.
+     * <p>A card moved by more than one change gets all of them, one after another in the order of {@code simultaneous},
+     * which is {@link #simultaneousOrder()}: it moves by the first change, then by the next from where it is, and so on.
      * Movement is resolved one zone at a time for every moving card together (CR16.3.1). In each step, a card's movement is negated if:
      * <p>a) the zone is off the field, the card's type can't move onto it, or a continuous prevents it (CR16.1.2, CR16.2.2);
      * <p>b) another card is also moving onto it (CR16.4.2);
      * <p>c) it's occupied by a card that isn't leaving it in this step (CR16.2.1, CR16.4.1),
      *    unless the moving card can ride the one card staying there (CR16.1.3).
-     * @return Each moved card's instanceID, with where it ends up.
+     * <p>A negated step still uses up a zone of the movement.
+     * @return For each change, each card it moves by instanceID, with where that change's movement leaves it.
      */
-    private Map<Integer, FieldDestination> getSimultaneousFieldMovement(List<Chooseable.GameChoiceChange> simultaneous,
-                                                                        List<ContinuousInstance> activeContinuous) {
+    Map<Chooseable.GameChoiceChange, Map<Integer, FieldDestination>> getSimultaneousFieldMovement(
+        List<Chooseable.GameChoiceChange> simultaneous, List<ContinuousInstance> activeContinuous) {
+        /// One change's movement of a card.
+        final class Segment {
+            final Chooseable.GameChoiceChange change;
+            final Direction direction;
+            int remaining;
+            /// Where the card is once this movement is done.
+            Position end;
+
+            Segment(Chooseable.GameChoiceChange change, Direction direction, int strength) {
+                this.change = change;
+                this.direction = direction;
+                this.remaining = strength;
+            }
+        }
         final class Mover {
             final CardInstance card;
-            final Direction direction;
-            /// The priority of the user of the change moving this card.
-            final int priority;
-            int remaining;
+            /// Every movement the card gets, in order.
+            final List<Segment> segments = new ArrayList<>();
+            int index = 0;
             Position position;
             ZoneInstance attempt;
 
-            Mover(CardInstance card, Direction direction, int strength, int priority) {
+            Mover(CardInstance card) {
                 this.card = card;
-                this.direction = direction;
-                this.remaining = strength;
-                this.priority = priority;
                 this.position = card.getInstancePosition();
+            }
+
+            /// @return The movement the card is on, finishing those with no zones left. {@code null} once all are done.
+            Segment current() {
+                while (index < segments.size() && segments.get(index).remaining <= 0) {
+                    segments.get(index).end = position;
+                    index++;
+                }
+                return index < segments.size() ? segments.get(index) : null;
             }
         }
 
-        // A card moved by more than one simultaneous change only moves by the change whose user has the highest priority.
         final Map<Integer, Mover> byCard = new LinkedHashMap<>();
         for (Chooseable.GameChoiceChange change : simultaneous) {
             final EffectChangeType type = change.change().getTypeInstance();
             if (type.getSimultType() != SimultType.Move) continue;
-            final Direction direction = change.info().as(ChangeInfo.StrengthInDirection.class)
+            final Optional<ChangeInfo.StrengthInDirection> inDirection = change.info().as(ChangeInfo.StrengthInDirection.class);
+            final Direction direction = inDirection
                 .map(ChangeInfo.StrengthInDirection::direction)
                 .orElseGet(() -> switch (type) {
                     case MoveAllForwards -> Direction.FORWARD;
                     case MoveAllDeclaredDirection -> change.change().getUser().getDeclaredDirections().getFirst();
                     default -> throw new IllegalArgumentException("Movement change (" + type + ") has no direction.");
                 });
-            final int priority = change.change().getUser().getPriority();
+            // A movement in a chosen direction has its strength with the direction. Moving all has a plain strength.
+            final int strength = inDirection.map(ChangeInfo::strengthOr0).orElse(change.info().strengthOr0());
             for (CardInstance card : change.info().allAs(CardInstance.class)) {
                 if (!card.getInstancePosition().getBoardLocation().isField()) continue;
-                final Mover current = byCard.get(card.getInstanceID());
-                if (current == null || priority > current.priority)
-                    byCard.put(card.getInstanceID(), new Mover(card, direction, change.info().strengthOr0(), priority));
+                byCard.computeIfAbsent(card.getInstanceID(), id -> new Mover(card))
+                    .segments.add(new Segment(change, direction, strength));
             }
         }
         final List<Mover> movers = new ArrayList<>(byCard.values());
@@ -2462,12 +2603,15 @@ public class Engine {
         state.field.getCards().stream().filter(CardInstance::fieldOccupation)
             .forEach(c -> positions.put(c.getInstanceID(), c.getInstancePosition()));
 
-        while (movers.stream().anyMatch(m -> m.remaining > 0)) {
-            final List<Mover> stepping = movers.stream().filter(m -> m.remaining > 0).toList();
-            // a) The zone one step in the direction
+        while (true) {
+            final List<Mover> stepping = movers.stream().filter(m -> m.current() != null).toList();
+            if (stepping.isEmpty()) break;
+            // a) The zone one step in the direction of the card's current movement
             for (Mover m : stepping) {
-                m.remaining--;
-                final ZoneInstance next = state.field.stepZone(m.card.getUser(), m.position, m.direction, 1);
+                final Segment segment = m.current();
+                assert segment != null;
+                segment.remaining--;
+                final ZoneInstance next = state.field.stepZone(m.card.getUser(), m.position, segment.direction, 1);
                 m.attempt = canMoveOnto(m.card, next, activeContinuous) ? next : null;
             }
             // b) Two cards moving onto the same zone
@@ -2508,10 +2652,14 @@ public class Engine {
             }
         }
 
-        final Map<Integer, FieldDestination> destinations = new HashMap<>();
+        final Map<Chooseable.GameChoiceChange, Map<Integer, FieldDestination>> destinations = new IdentityHashMap<>();
         for (Mover m : movers) {
-            destinations.put(m.card.getInstanceID(), new FieldDestination(m.position, false));
-            riderOf.apply(m).ifPresent(r -> destinations.put(r.getInstanceID(), new FieldDestination(m.position, true)));
+            final Optional<CardInstance> rider = riderOf.apply(m);
+            for (Segment segment : m.segments) {
+                final Map<Integer, FieldDestination> byChange = destinations.computeIfAbsent(segment.change, c -> new HashMap<>());
+                byChange.put(m.card.getInstanceID(), new FieldDestination(segment.end, false));
+                rider.ifPresent(r -> byChange.put(r.getInstanceID(), new FieldDestination(segment.end, true)));
+            }
         }
         return destinations;
     }
@@ -2527,7 +2675,7 @@ public class Engine {
         return zone != null
             && zone.getType().isField()
             && ZoneType.cardTypeForMovement(toMove.getCardTypeInstance(), zone)
-            && !isAnyContinuousOnObjectWith(zone, activeContinuous, c -> c.effect().getTypeInstance() == EffectChangeType.CannotMoveOntoZone);
+            && isContinuousOn(zone, EffectChangeType.CannotMoveOntoZone, activeContinuous);
     }
 
     /**
@@ -2548,9 +2696,9 @@ public class Engine {
                     final CardInstance drawn = cards.get(i);
                     if (!drawn.isTokenInstance()) { // Not a token
                         // The draws event below is the event for this move.
-                        effectAbbreviationMove(eventList, effectChange, drawn, commander.getHand().position,
-                            commander.getHand().position, activeContinuous, false);
-                        cardInfo.add(EventInfo.drawn(commander, drawn, false));
+                        if (effectAbbreviationMove(eventList, effectChange, drawn, commander.getHand().position,
+                            commander.getHand().position, activeContinuous, false))
+                            cardInfo.add(EventInfo.drawn(commander, drawn, false));
                     } else { // Token drawn
                         systemRecursiveChange(EffectChangeType.removeFromGame, ChangeInfo.Target(drawn), eventList);
                         cardInfo.add(EventInfo.drawn(commander, drawn, true));
@@ -3042,7 +3190,6 @@ public class Engine {
      * Continuous Instance, unless the continuous no longer applies.
      */
     private void resolveBaseLivingState(LivingObject l, List<GameEvent> lastSimultaneous, List<ContinuousInstance> continuous) {
-        l.setOwnerInstance(l.getOriginalOwner());
         l.setNegated(false);
         l.getDeclaredAttributes().clear();
         l.getDeclaredDirections().clear();
@@ -3060,6 +3207,7 @@ public class Engine {
                 card.setAttributeInstance(card.original().attribute); // original attribute
                 card.setTypeInstance(card.original().type); // original type
                 card.setHealthMaxInstance(card.original().health); // original health max
+                l.setOwnerInstance(l.getOriginalOwner()); // original owner
                 l.setSearched(false);
                 l.setExcavated(false);
                 l.setRevealed(false);
@@ -3116,6 +3264,7 @@ public class Engine {
                 l.setUser(SideID.NEUTRAL); // original user
             }
             case CommanderInstance commander -> {
+                l.setOwnerInstance(l.getOriginalOwner()); // original owner
                 l.setNameInstance(l.original().name); // original name
                 l.setHealthMaxInstance(l.original().health); // original health max
                 l.setDestroyedState(false); // destroyed state
@@ -4132,13 +4281,13 @@ public class Engine {
                         change,
                         ChangeInfo.OnTargets(
                             availableTargets.stream().filter(l -> switch(currentType) {
-                                case DamageAll -> isDamageable(l, activeContinuous);
-                                case RestoreAll -> isRestorable(l, activeContinuous);
-                                case TargetAll -> isTargetable(l, activeContinuous);
+                                case DamageAll -> isMatchingTargetType(l, TargetType.isDamageable, user, change, activeContinuous, lastSimultaneous);
+                                case RestoreAll -> isMatchingTargetType(l, TargetType.isRestorable, user, change, activeContinuous, lastSimultaneous);
+                                case TargetAll -> isMatchingTargetType(l, TargetType.isTargetable, user, change, activeContinuous, lastSimultaneous);
+                                case ShroudAll -> isMatchingTargetType(l, TargetType.isShroudable, user, change, activeContinuous, lastSimultaneous);
+                                case DisplaceAll -> isMatchingTargetType(l, TargetType.isDisplaceable, user, change, activeContinuous, lastSimultaneous);
                                 case MoveAllForwards -> isAbleToMoveAnyDirection(l, Direction.FORWARD, activeContinuous);
                                 case MoveAllDeclaredDirection -> user.getDeclaredDirections().stream().anyMatch(d -> isAbleToMoveAnyDirection(l, d, activeContinuous));
-                                case ShroudAll -> !l.isShrouded() && isShroudable(l, activeContinuous);
-                                case DisplaceAll -> !l.location().isDisplacedPile();
                                 default -> throw new IllegalArgumentException("How did we get here?");
                             }).toList(),
 
@@ -4268,7 +4417,7 @@ public class Engine {
             }
 
             // --- Placement ---
-            case Place, PlaceShrouded -> {
+            case PlaceFaceUp, PlaceShrouded -> { // Non shroudable cards may be shrouded.
                 choiceList.add(getPlacementChoice(controller, availableTargets, change, strength, true, activeContinuous,
                     z -> true,
                     c -> true)
@@ -4289,7 +4438,7 @@ public class Engine {
                 );
             }
 
-            case PlaceWithNoCost -> {
+            case PlaceWithNoCost, PlaceWithNoCostShrouded -> {
                 choiceList.add(getPlacementChoice(controller, availableTargets, change, strength, false, activeContinuous,
                     z -> true,
                     c -> true)
@@ -5010,6 +5159,18 @@ public class Engine {
         return !findChoicesFromList(LivingObject.class, List.of(check), usingEffect, activeContinuous, lastSimultaneous).isEmpty();
     }
 
+    /// @return {@code true} if {@code check} is a target of the given TargetType.
+    private boolean isMatchingTargetType(LivingObject check, TargetType targetTypes, LivingObject user, ImmutableEffectStipulationObject change,
+                                      List<ContinuousInstance> activeContinuous, List<List<GameEvent>> lastSimultaneous) {
+        return isMatchingTargetType(check, List.of(targetTypes), user, change, activeContinuous, lastSimultaneous);
+    }
+
+    /// @return {@code true} if {@code check} is a target of every given TargetType.
+    private boolean isMatchingTargetType(LivingObject check, List<TargetType> targetTypes, LivingObject user, ImmutableEffectStipulationObject change,
+                                      List<ContinuousInstance> activeContinuous, List<List<GameEvent>> lastSimultaneous) {
+        return !findChoicesFromList(LivingObject.class, List.of(check), targetTypes, user, change, activeContinuous, lastSimultaneous).isEmpty();
+    }
+
     /** Abbreviation for findChoicesFromList that uses the TargetTypes from the usingEffect.
      * Should almost always be used in preference to findChoiceFromList with arbitrary TargetTypes and User,
      * unless the change specifically needs some TargetType. */
@@ -5257,7 +5418,7 @@ public class Engine {
                 case TargetType t when t.getDetail() instanceof TargetDetail.Attribute(CardAttribute attribute) ->
                     availableChoices.removeIf(candidate -> candidate.getInstanceAttribute() != attribute);
                 case FaceUpCards -> availableChoices.removeIf(candidate -> !state.getCard(candidate.getInstanceID()).isFaceUp());
-                case ShroudableCards -> availableChoices.removeIf(candidate -> !isShroudable(candidate, activeConstantContinuous));
+                case ShroudableCards -> availableChoices.removeIf(candidate -> !hasUnshroud(candidate, activeConstantContinuous));
                 case ShroudedCards -> availableChoices.removeIf(candidate -> !candidate.isShrouded());
                 case CardsShroudedThisTurn -> availableChoices.removeIf(candidate -> !justHappenedThisTurn(e -> e.info().hasTarget(candidate)
                     && e.getChange().getTypeInstance().getSimultType() == SimultType.Shroud));
@@ -5423,21 +5584,20 @@ public class Engine {
 
                 // --- Legality checks added based on EffectChangeType ---
                 case isPlaceable -> availableChoices.removeIf(a -> !isEffectLegal(a.getInstancedPlaceCost(), activeConstantContinuous, toTest)
-                || isPreventedBy(a, EffectChangeType.NotPlaceable, activeConstantContinuous));
+                || isContinuousOn(a, EffectChangeType.NotPlaceable, activeConstantContinuous));
                 case isTargetable -> availableChoices.removeIf(a -> !isTargetable(a, activeConstantContinuous));
                 case isDamageable -> availableChoices.removeIf(a -> !isDamageable(a, activeConstantContinuous));
                 case isRestorable -> availableChoices.removeIf(a -> !isRestorable(a, activeConstantContinuous));
                 // Anything can happen unless a continuous prevents it.
                 // A change that puts a card somewhere can't happen to a card that's already there.
-                case isShroudable -> availableChoices.removeIf(a -> a.isShrouded()
-                    || !isShroudable(a, activeConstantContinuous));
+                case isShroudable -> availableChoices.removeIf(LivingObject::isShrouded);
                 case isUnshroudable -> availableChoices.removeIf(a -> !a.isShrouded());
                 case isRevealable -> availableChoices.removeIf(LivingObject::isRevealed);
                 case isUnrevealable -> availableChoices.removeIf(a -> !a.isRevealed());
                 // Swapping and moving only happen on the field.
                 case isSwappable -> availableChoices.removeIf(a -> !a.location().isField());
                 case isMoveable -> availableChoices.removeIf(a -> !a.location().isField()
-                    || isPreventedBy(a, EffectChangeType.GainImmobile, activeConstantContinuous));
+                    || isContinuousOn(a, EffectChangeType.GainImmobile, activeConstantContinuous));
                 // A destroyed card on the field is already destroyed.
                 case isDestroyable -> availableChoices.removeIf(a -> a.isDestroyed()
                     || a.location().isDestroyedPile());
@@ -5447,7 +5607,7 @@ public class Engine {
                 case canAddToHand -> availableChoices.removeIf(a -> a.location().isHand());
                 case canDeclare, canChoose -> { } // Nothing prevents these yet.
                 case canGainMinStrengthDreamCounters ->
-                    availableChoices.removeIf(a -> isPreventedBy(a, EffectChangeType.CannotGainMoreThan7DreamCounters, activeConstantContinuous)
+                    availableChoices.removeIf(a -> isContinuousOn(a, EffectChangeType.CannotGainMoreThan7DreamCounters, activeConstantContinuous)
                     && 7 <= usingEffect.getStrengthInstance().getMin() + a.getCounterNum(CounterType.Dream));
                 case canGainMaterial, canDraw -> { } // Only commanders, by its class. Nothing prevents these yet.
                 // Zones don't have counters.
@@ -5538,14 +5698,14 @@ public class Engine {
     }
 
     /// @return true if a continuous of type {@code prevents} applies to {@code check}, so that change can't happen to it.
-    private boolean isPreventedBy(LivingObject check, EffectChangeType prevents, List<ContinuousInstance> activeContinuous) {
+    public boolean isContinuousOn(LivingObject check, EffectChangeType prevents, List<ContinuousInstance> activeContinuous) {
         return isAnyContinuousOnObjectWith(check, activeContinuous, c -> c.effect().getTypeInstance() == prevents);
     }
 
     /** @return whether a check is a card with an "Unshroud" change that isn't negated, and can be done with activeContinuous.
      * Does not check whether the card is shrouded.
      */
-    private boolean isShroudable(LivingObject check, List<ContinuousInstance> activeContinuous) {
+    public boolean hasUnshroud(LivingObject check, List<ContinuousInstance> activeContinuous) {
         return (check instanceof CardInstance) && check.getInstancedEffects().stream()
             .anyMatch(candidate -> candidate.getTypeInstance() == EffectType.Unshroud
                 && !(candidate.isNegated() || candidate.getUser().isNegated()));

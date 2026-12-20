@@ -1,7 +1,5 @@
 package ew.engine.resolver;
 
-import java.util.function.Predicate;
-
 public enum VariableNumType {
     Num,
     RandomNum,
@@ -39,6 +37,7 @@ public enum VariableNumType {
     UsersOriginalHealth,
     UsersCommanderHealth,
     OpponentCommanderHealth,
+    FaceUpShroudableCardsControlled,
 
     // Below MUST resolve during resolution, as it checks something that can only happen during EffectChange
     // These are just displayed as ?, until the actual resolution

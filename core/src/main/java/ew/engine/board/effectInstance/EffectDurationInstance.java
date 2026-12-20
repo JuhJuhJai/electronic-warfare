@@ -105,7 +105,7 @@ public final class EffectDurationInstance implements EffectStipulationObject {
         }
         this.strengthInstance = duration.getStrength();
         this.ticksInstance = new ArrayList<ConditionInstance>();
-        for (Condition condition : duration.getDurationCondition()) {
+        for (Condition condition : duration.getTicksOn()) {
             ticksInstance.add(new ConditionInstance(condition, owner, addedBy, nextEffectIDs, changeFrom));
         }
         this.owner = owner;

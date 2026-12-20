@@ -10,7 +10,6 @@ import ew.engine.board.effectInstance.ImmutableEffectObject;
 import ew.engine.board.effectInstance.TargetInstance;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardAttribute;
-import ew.server.controller.Chooseable;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.RecordComponent;
@@ -227,9 +226,9 @@ public sealed interface ChangeInfo {
     static ContinuousInfo ContinuousInfo(ChangeInfo additional) {
         return new ContinuousInfo(Optional.empty(), additional); }
 
-    record StrengthInDirection(int strength, Direction direction) implements ChangeInfo { }
+    record StrengthInDirection(Strength strength, Direction direction) implements ChangeInfo { }
     static StrengthInDirection StrengthInDirection(int strength, Direction direction) {
-        return new StrengthInDirection(strength, direction);}
+        return new StrengthInDirection(new Strength(strength), direction);}
 
     record ReturnToHandInstead(CardInstance cardToReturn) implements ChangeInfo { }
     static ReturnToHandInstead ReturnToHandInstead(CardInstance cardToReturnInstead) {

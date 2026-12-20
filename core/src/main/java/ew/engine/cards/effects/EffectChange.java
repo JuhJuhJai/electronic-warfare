@@ -389,6 +389,14 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
+            case Shroud -> {
+                targets.add(TargetType.isShroudable);
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.of(ConditionType.MinThings, targets, strengthCheck)
+                );
+            }
+
             case Unshroud -> {
                 targets.addAll(List.of(TargetType.ShroudedCards, TargetType.isUnshroudable));
                 return List.of(
@@ -439,12 +447,24 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case Place, PlaceAdjacentToThisCard, PlaceOnTarget, PlaceWithNoCost, PlaceWithNoCostOnTarget,
-                 PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
-                 PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
-                 PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
-                 PlaceTargetNameToken -> {
+            case PlaceFaceUp, PlaceAdjacentToThisCard, PlaceOnTarget, PlaceShrouded, PlaceWith1Health -> {
                 targets.addAll(List.of(TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlaced));
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.of(ConditionType.MinThings, targets, strengthCheck)
+                );
+            }
+
+            case PlaceWithNoCostShrouded, PlaceWithNoCost, PlaceWithNoCostOnTarget -> {
+                targets.add(TargetType.CardsWithSpaceToBePlaced);
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.of(ConditionType.MinThings, targets, strengthCheck)
+                );
+            }
+
+            case PlaceAsToken -> {
+                targets.addAll(List.of(TargetType.NotTokenCards, TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlaced));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
                     Condition.of(ConditionType.MinThings, targets, strengthCheck)
@@ -453,6 +473,16 @@ public class EffectChange implements hasOriginal, isOriginal {
 
             case PlaceAnyAmount, PlaceMinusStrengthMaterialMin0 -> {
                 targets.addAll(List.of(TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlaced));
+                return List.of(
+                    Condition.Exists(targets)
+                );
+            }
+
+            case PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
+                 PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
+                 PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
+                 PlaceTargetNameToken -> { // The target is the zones it can be placed
+                targets.add(TargetType.UnoccupiedZones);
                 return List.of(
                     Condition.Exists(targets)
                 );

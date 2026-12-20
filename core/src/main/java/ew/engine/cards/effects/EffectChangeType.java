@@ -65,10 +65,10 @@ public enum EffectChangeType {
     /// The target determines what types of zones the card can be placed on. Only targets zones.
     selfPlacementEffect(9),
 
-    Place(9),
-    PlaceShrouded(9), PlaceAsToken(9), PlaceWith1Health(9),
-    PlaceWithNoCost(9), PlaceWithOnlyMaterialCost(9),
-    PlaceAdjacentToThisCard(9), PlaceOnTarget(9), PlaceWithNoCostOnTarget(9),
+    PlaceFaceUp(9), PlaceShrouded(9), PlaceAsToken(9), PlaceWith1Health(9),
+    PlaceWithNoCost(9, PlaceNoCost()), PlaceWithOnlyMaterialCost(9),
+    PlaceWithNoCostShrouded(9, PlaceNoCost()),
+    PlaceAdjacentToThisCard(9), PlaceOnTarget(9), PlaceWithNoCostOnTarget(9, PlaceNoCost()),
     /// Places 1 card, subtracting strength material from its placement cost, min 0.
     PlaceMinusStrengthMaterialMin0(9),
     /// Places 1 card, subtracting strength material from its placement cost, no min.
@@ -212,6 +212,7 @@ public enum EffectChangeType {
     // --- 29 Unreveal ---
     Unreveal(29),
     // --- 30 Shroud ---
+    /// Cards which do not have an unshroud effect are shroudable. You have to filter for that yourself.
     Shroud(30), ShroudAll(30),
     // --- 31 Add Phase --- (Phases are added after the current phase, needs a duration)
     AddDrawPhase(31, AddPhase(Phase.DRAW)), AddBuildPhase(31, AddPhase(Phase.BUILD)),

@@ -122,8 +122,16 @@ public class Condition implements hasOriginal, isOriginal {
         return of(ConditionType.MinThings, Arrays.asList(target), 1);
     }
 
+    public static Condition Exists(int num, TargetType... target) {
+        return of(ConditionType.MinThings, Arrays.asList(target), VariableGameNum.Num(num));
+    }
+
     public static Condition Exists(List<TargetType> target) {
-        return of(ConditionType.MinThings, target, 1);
+        return of(ConditionType.MinThings, target, VariableGameNum.ONE());
+    }
+
+    public static Condition Exists(int num, List<TargetType> target) {
+        return of(ConditionType.MinThings, target, VariableGameNum.Num(num));
     }
 
     public static Condition MET() { return of(ConditionType.ALWAYS_MET, TargetType.Self); } // Self is probably just the fastest targetType.

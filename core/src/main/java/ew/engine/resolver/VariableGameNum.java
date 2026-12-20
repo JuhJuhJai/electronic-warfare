@@ -3,12 +3,12 @@ package ew.engine.resolver;
 import ew.engine.board.LivingObject;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.effectInstance.ContinuousInstance;
+import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.effectInstance.ImmutableEffectStipulationObject;
 import ew.engine.board.state.GameState;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.effects.EffectChangeType;
-import ew.engine.cards.effects.EffectType;
 import ew.engine.resolver.info.EventInfo;
 import ew.server.controller.Chooseable;
 import ew.server.controller.Controller;
@@ -27,13 +27,24 @@ public class VariableGameNum {
     final VariableGameNum modifier;
 
     public String toString() {
-        if (type != VariableNumType.Num) {
-            if (max.baseValue != 99) {
-                return type + " (" + min + " to " + max + ") " + " for " + baseValue + " modified: (" + modifier + ")";
+        return switch (type) {
+            case Num -> "" + baseValue;
+            case Doubled -> this.modifier + " doubled.";
+            case HalvedRoundedDown -> this.modifier + " halved, rounded down.";
+            case HalvedRoundedUp -> this.modifier + "halved, rounded up.";
+            default -> {
+                StringBuilder builder = new StringBuilder();
+                if (baseValue != 0) builder.append(baseValue).append(" + ");
+                builder.append(type);
+                if (modifier != null && modifier.baseValue != 0) builder.append(" * ").append(modifier);
+                // If the min / max are something else.
+                if (max != null && max.baseValue != MAX().baseValue || min != null && min.baseValue != MIN().baseValue) {
+                    // If max isn't null min isn't null.
+                    builder.append(" (min ").append(min).append(", ").append(max).append(")");
+                }
+                yield builder.toString();
             }
-            return type + " for " + baseValue + " modified: (" + modifier + ")";
-        }
-        return "" + baseValue;
+        };
     }
 
     private VariableGameNum(int baseValue, VariableNumType type, VariableGameNum modifier, VariableGameNum min, VariableGameNum max) {
@@ -85,16 +96,16 @@ public class VariableGameNum {
 
     public static VariableGameNum MIN() { return Num(-99); }
 
-    public static VariableGameNum DOUBLED(VariableGameNum toDouble) { return new VariableGameNum(0, VariableNumType.Doubled, toDouble, null, null); }
+    public static VariableGameNum DOUBLED(VariableGameNum toDouble) { return new VariableGameNum(0, VariableNumType.Doubled, toDouble, MIN(), MAX()); }
 
-    public static VariableGameNum HALVED_ROUND_DOWN(VariableGameNum halved) { return new VariableGameNum(0, VariableNumType.HalvedRoundedDown, halved, null, null); }
+    public static VariableGameNum HALVED_ROUND_DOWN(VariableGameNum halved) { return new VariableGameNum(0, VariableNumType.HalvedRoundedDown, halved, MIN(), MAX()); }
 
-    public static VariableGameNum HALVED_ROUND_UP(VariableGameNum halved) { return new VariableGameNum(0, VariableNumType.HalvedRoundedUp, halved, null, null); }
+    public static VariableGameNum HALVED_ROUND_UP(VariableGameNum halved) { return new VariableGameNum(0, VariableNumType.HalvedRoundedUp, halved, MIN(), MAX()); }
 
 
     /** Normal num. */
     public static VariableGameNum Num(int value) {
-        return new VariableGameNum(value, VariableNumType.Num, null, null, null);
+        return new VariableGameNum(value, VariableNumType.Num, null, MIN(), MAX());
     }
 
     public static VariableGameNum Random(int minChoice, int maxChoice) {
@@ -111,36 +122,36 @@ public class VariableGameNum {
 
     /** Sets the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(int baseValue, VariableNumType type, int modifier) {
-        return Variable(baseValue, type, modifier, MIN(), MAX());
+        return Variable(baseValue, type, modifier, Num(0), MAX());
     }
 
     /** Sets the modifier to 1, the minimum to 0, and the maximum to 99. */
     public static VariableGameNum Variable(int baseValue, VariableNumType type) {
-        return Variable(baseValue, type, ONE(), MIN(), MAX());
+        return Variable(baseValue, type, ONE(), Num(0), MAX());
     }
 
     /** Sets the base value to 0, the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(VariableNumType type, VariableGameNum modifier) {
-        return Variable(0, type, modifier, MIN(), MAX());
+        return Variable(0, type, modifier, Num(0), MAX());
     }
 
     /** Sets the base value to 0, the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(VariableNumType type, int modifier) {
-        return Variable(0, type, modifier, MIN(), MAX());
+        return Variable(0, type, modifier, Num(0), MAX());
     }
 
-    /** Sets the base value to 0, the modifier to 0, the minimum to 0 and the maximum to 99. */
+    /** Sets the base value to 0, the modifier to 1, the minimum to 0 and the maximum to 99. */
     public static VariableGameNum Variable(VariableNumType type) {
-        return Variable(0, type, 0, MIN(), MAX()); }
+        return Variable(0, type, 1, Num(0), MAX()); }
 
     /** When X has been defined before in the same change, use this instead of defining X again. */
     public static VariableGameNum PreviousX() {
-        return new VariableGameNum(0, VariableNumType.PreviousX, null, null, null);
+        return new VariableGameNum(0, VariableNumType.PreviousX, null, MIN(), MAX());
     }
 
     /** When ? has been defined before in the same change, use this instead of defining X again. */
     public static VariableGameNum PreviousQ() {
-        return new VariableGameNum(0, VariableNumType.PreviousQ, null, null, null);
+        return new VariableGameNum(0, VariableNumType.PreviousQ, null, MIN(), MAX());
     }
 
     public static VariableGameNum DefineX(VariableGameNum min, VariableGameNum max) {
@@ -177,12 +188,12 @@ public class VariableGameNum {
 
     /** Abbreviation for defining Q that sets the minimum to 0 and the maximum to 99 */
     public static VariableGameNum DefineQ(int baseValue, VariableGameNum modifier) {
-        return DefineQ(baseValue, modifier, 0, 99);
+        return DefineQ(baseValue, modifier, MIN(), MAX());
     }
 
     /** Abbreviation for defining Q that sets the base value to 0, the minimum to 0, and the maximum to 99 */
     public static VariableGameNum DefineQ(VariableGameNum modifier) {
-        return DefineQ(0, modifier, 0, 99);
+        return DefineQ(0, modifier, MIN(), MAX());
     }
 
     public VariableNumType getType() { return type; }
@@ -393,7 +404,14 @@ public class VariableGameNum {
             }
 
             case ThisCardsEnergyCounters -> {
-                v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
+                v = baseValue + user.getCounterNum(CounterType.Energy) * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
+            }
+
+            case FaceUpShroudableCardsControlled -> {
+                v = baseValue + Math.toIntExact(e.state.getCards().stream()
+                    .filter(c -> c.getController().equals(user.getUser()) && c.isFaceUp()
+                        && e.hasUnshroud(c, activeContinuous)).count()
+                    * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false));
             }
 
             default -> throw new IllegalArgumentException("VariableGameNum type (" + type + ") not implemented.");

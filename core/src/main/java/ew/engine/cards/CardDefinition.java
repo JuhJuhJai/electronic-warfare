@@ -18,6 +18,7 @@ public enum CardDefinition {
     BackroomDealer(4),
     ConspiracyToken(5),
     Conscript(20),
+    TotalBlackoutProtocol(21),
 
     BombardWagon(6),
     Gadget(10),
@@ -42,7 +43,7 @@ public enum CardDefinition {
     SliceSnatcher(18),
     PacketSniffer(19),
     ;
-    // next id: 21
+    // next id: 22
 
     public final int cardID;
     public final CardRarity rarity;
@@ -60,6 +61,7 @@ public enum CardDefinition {
         this.cardID = id;
         cardArt = "Card Placeholder.jpg";
         // cardArt = originalName + ".png";
+
         switch(name()) {
             case "Commander" -> {
                 rarity = CardRarity.COMMON;
@@ -81,25 +83,25 @@ public enum CardDefinition {
                  *  e) destroy a production card they control on a production zone
                  *  f) make a card they control ride a rideable card they control adjacent to it.
                  */
-                effects = new ArrayList<Effect>(Arrays.asList(
+                effects = List.of(
                     Effect.OPPORTUNITY(
                         "Place a card from your hand.",
                         EffectChange.of(
-                            EffectChangeType.Place,
+                            EffectChangeType.PlaceFaceUp,
                             List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.PlacementCostIsMet),
                             1)
                     ),
                     Effect.OPPORTUNITY(
                         "Place a face down decisive card from your decisive deck.",
                         EffectChange.of(
-                            EffectChangeType.Place,
+                            EffectChangeType.PlaceFaceUp,
                             List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.DecisiveCards, TargetType.FaceDownCards, TargetType.PlacementCostIsMet),
                             1)
                     ),
                     Effect.OPPORTUNITY(
                         "Place a face up card from your decisive deck.",
                         EffectChange.of(
-                            EffectChangeType.Place,
+                            EffectChangeType.PlaceFaceUp,
                             List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.FaceUpCards, TargetType.PlacementCostIsMet),
                             1)
                     ),
@@ -124,7 +126,7 @@ public enum CardDefinition {
                             List.of(TargetType.CardsYouControl),
                             1)
                     )
-                ));
+                );
             }
 
             case "Zone" -> {
@@ -136,7 +138,7 @@ public enum CardDefinition {
                 isToken = false;
                 isDecisive = false;
                 placeCost = Effect.EMPTY(EffectType.PlaceCost);
-                effects = new ArrayList<>(0); // Zones will usually not have any Effect
+                effects = List.of(); // Zones will usually not have any Effect
             }
 
             case "PikeTrooper" -> {
@@ -150,7 +152,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 3);
 
-                effects = new ArrayList<Effect>(Arrays.asList(
+                effects = List.of(
                     Effect.UNSHROUD(
                         "Move this card forwards 1 zone.",
                         new ArrayList<EffectChange>(List.of(
@@ -181,7 +183,7 @@ public enum CardDefinition {
                                 VariableGameNum.Variable(3, VariableNumType.BonusForThisOnOpponentsSide, 1))
                         ))
                     )
-                ));
+                );
             }
 
             case "BombardWagon" -> {
@@ -195,7 +197,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 4);
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.ACTION(
                         "Bombard - Cannot Target Production Zones. Multiattack 3. 1 Damage.",
                         new ArrayList<EffectChange>(List.of(
@@ -217,7 +219,7 @@ public enum CardDefinition {
                             EffectChange.DamageTarget(1)
                         ))
                     )
-                ));
+                );
             }
 
             case "IronSmelter" -> {
@@ -231,7 +233,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.PRODUCTION, 4);
 
-                effects = new ArrayList<Effect>(Arrays.asList(
+                effects = List.of(
                     Effect.PRODUCTION(1),
                     Effect.FIELD_TRIGGER(
                         "Once per turn, if a production card you own is discarded or destroyed → gain 2 material.",
@@ -243,7 +245,7 @@ public enum CardDefinition {
                             EffectChange.of(EffectChangeType.GainMaterial, TargetType.UsingCommander, 2)
                         ))
                     )
-                ));
+                );
             }
 
             case "SolarCollector" -> {
@@ -257,7 +259,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.PRODUCTION, 3);
 
-                effects = new ArrayList<Effect>(Arrays.asList(
+                effects = List.of(
                     Effect.PRODUCTION(2),
                     Effect.FIELD_TRIGGER(
                         "If the build phase ends → add 1 Energy Counter to this card.",
@@ -285,7 +287,7 @@ public enum CardDefinition {
                             EffectChange.of(EffectChangeType.Restore, TargetType.Target, VariableGameNum.PreviousX())
                         ))
                     )
-                ));
+                );
             }
 
             case "Piranha" -> {
@@ -299,7 +301,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 2);
 
-                effects = new ArrayList<Effect>(Arrays.asList(
+                effects = List.of(
                     Effect.UNSHROUD(
                         "Move this card 1 zone forwards, backwards, left, or right.",
                         new ArrayList<EffectChange>(List.of(
@@ -344,7 +346,7 @@ public enum CardDefinition {
                                 VariableGameNum.Variable(0, VariableNumType.PerUniqueDamagedTarget, 1))
                         ))
                     )
-                ));
+                );
             }
 
             case "BackroomDealer" -> {
@@ -358,7 +360,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.PRODUCTION, 6);
 
-                effects = new ArrayList<Effect>(Arrays.asList(
+                effects = List.of(
                     Effect.PRODUCTION(2),
                     Effect.FIELD_ACTIVATABLE(
                         "While you control a shrouded card in attack zone(s), pay 3 material → " +
@@ -376,7 +378,7 @@ public enum CardDefinition {
                                 EffectChangeType.SecretlySwap2Choices, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
                         ))
                     )
-                ));
+                );
             }
 
             case "ConspiracyToken" -> {
@@ -390,12 +392,12 @@ public enum CardDefinition {
 
                 placeCost = Effect.TOKEN_COST(type); // which is nothing
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.UNSHROUD(
                         "Destroy this card.",
                         EffectChange.of(EffectChangeType.Destroy, TargetType.Self)
                     )
-                ));
+                );
             }
 
             case "TreeToken" -> {
@@ -409,7 +411,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.TOKEN_COST(type); // which is nothing
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.FIELD_TRIGGER("If the Aftermath Phase ends " +
                         "→ you gain 1 Energy Counter.",
                         new ArrayList<Condition>(List.of(
@@ -418,7 +420,7 @@ public enum CardDefinition {
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.AddEnergyCounters, TargetType.UsingCommander, 1)
                         )))
-                ));
+                );
             }
 
             case "Gadget" -> {
@@ -432,7 +434,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 2);
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.FIELD_ACTIVATABLE(
                         "Once per turn → " +
                             "randomly choose 1: (1) Move a machine card you control backwards 1 zone. (2) Move a machine card" +
@@ -456,7 +458,7 @@ public enum CardDefinition {
                                 List.of(TargetType.CardsInHand, TargetType.MachineCards, TargetType.CardsExceptThisCard), 2)
                         ))
                     )
-                ));
+                );
             }
 
             // To test a place cost that isn't just material, and also a discard of two things, and also 2 choices.
@@ -477,7 +479,7 @@ public enum CardDefinition {
                     ))
                 );
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.PLACED(
                         "Target a card in this card’s lane → the target ignites 3",
                         new ArrayList<EffectChange>(List.of(
@@ -530,7 +532,7 @@ public enum CardDefinition {
                                 TargetType.Self, 3)
                         ))
                     )
-                ));
+                );
             }
 
             // I don't want to have to change the resolving system later for rituals, so I'm just implementing one now.
@@ -554,7 +556,7 @@ public enum CardDefinition {
                     ))
                 );
 
-                effects = new ArrayList<Effect>(Arrays.asList(
+                effects = List.of(
                     Effect.PLACED(
                         "Placed: Target a card in this card's lane → the target restores 2.",
                         new ArrayList<EffectChange>(List.of(
@@ -619,7 +621,7 @@ public enum CardDefinition {
                             EffectChange.DamageTarget(1)
                         ))
                     )
-                ));
+                );
             }
 
             // Rideable card test 1
@@ -634,7 +636,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 2);
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.FIELD_RIDEABLE(2),
                     Effect.ACTION("""
                             Chew Charge
@@ -660,7 +662,7 @@ public enum CardDefinition {
                             EffectChange.DamageTarget(1)
                         ))
                     )
-                ));
+                );
             }
 
             // Rideable card test 2
@@ -678,7 +680,7 @@ public enum CardDefinition {
                     List.of( EffectChange.of(EffectChangeType.selfPlacementEffect, Target.YourBackline()))
                 );
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.FIELD_RIDEABLE("Rideable: must be beast, discard 1 card.",
                         List.of(TargetType.BeastCards),
                         new ArrayList<EffectChange>(List.of(
@@ -730,7 +732,7 @@ public enum CardDefinition {
                             EffectChange.conditional(Condition.TargetDestroyed(), EffectChangeType.AddTravelCounters, TargetType.Self, 1)
                         ))
                     )
-                ));
+                );
             }
 
             // Strategic trigger test
@@ -748,7 +750,7 @@ public enum CardDefinition {
                     List.of(EffectChange.of(EffectChangeType.selfPlacementEffect, Target.YourBackline()))
                 );
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.UNSHROUD("Move this card left or right 1 zone.",
                         EffectChange.of(EffectChangeType.MoveLeftOrRight, TargetType.Self, 1)),
                     Effect.STRATEGIC_TRIGGER("Strategic, if a card targets a zone(s) in this card's lane, except this card's zone, declare this card's lane and " +
@@ -790,7 +792,7 @@ public enum CardDefinition {
                                 EffectChangeType.Shroud, TargetType.Self, 1)
                         ))
                     )
-                ));
+                );
             }
 
             // Excavation test, and optional continuous test
@@ -805,7 +807,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.PRODUCTION, 6);
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.PLACED("Excavate 5 → add 1 SiGNL Counter to every excavated card.",
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.Excavate(5)
@@ -833,7 +835,7 @@ public enum CardDefinition {
                                 2)
                         ))
                     )
-                ));
+                );
             }
 
             // Excavation test
@@ -856,7 +858,7 @@ public enum CardDefinition {
                     ))
                 );
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.PLACED("Excavate 3 → add 1 SiGNL Counter to every excavated card." +
                             "Don't shuffle the deck after this excavation.",
                         new ArrayList<EffectChange>(List.of(
@@ -894,7 +896,7 @@ public enum CardDefinition {
                                 EffectChangeType.AddToHand, List.of(TargetType.ExcavatedCards, TargetType.WithSiGNLCounters), 1)
                         ))
                     )
-                ));
+                );
             }
 
             // Excavation test
@@ -909,7 +911,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 4);
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.UNSHROUD("Target a face up card you don't control and excavate 5 from your deck or your opponent's deck " +
                             "→ add 1 SiGNL Counter to every excavated card with the same attribute as the target.",
                         new ArrayList<EffectChange>(List.of(
@@ -946,7 +948,7 @@ public enum CardDefinition {
                             EffectChange.of(EffectChangeType.Destroy, TargetType.Self)
                         ))
                     )
-                ));
+                );
             }
 
             // Search Test
@@ -970,7 +972,7 @@ public enum CardDefinition {
                     ))
                 );
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.PLACED("Target the card 1 zone behind this card " +
                             "→ this card gains an action of your choice the target has.",
                         new ArrayList<EffectChange>(List.of(
@@ -993,7 +995,7 @@ public enum CardDefinition {
                             EffectChange.of(EffectChangeType.AddToHandWith1Rage, TargetType.SearchedCards, 1)
                         ))
                     )
-                ));
+                );
             }
 
             // Search Test
@@ -1008,7 +1010,7 @@ public enum CardDefinition {
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.PRODUCTION, 3);
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     Effect.PRODUCTION(1),
                     Effect.FIELD_CONSTANT_CONTINUOUS("If a card you control would be negated by a non-continuous Effect, " +
                             "destroy this card instead.",
@@ -1017,7 +1019,40 @@ public enum CardDefinition {
                             "add this card to your hand instead.",
                         Condition.inPosition(TargetType.DestroyedCardsOnField),
                         EffectChange.of(EffectChangeType.YouWouldNegateTargetAddThisCardToHand, TargetType.CardsYouDontOwn))
-                ));
+                );
+            }
+
+            case "TotalBlackoutProtocol" -> {
+                rarity = CardRarity.EXOTIC;
+                name = "Total Blackout Protocol";
+                isToken = false;
+                isDecisive = true;
+                type = CardType.PRODUCTION;
+                attribute = CardAttribute.Human;
+                health = 14;
+
+                placeCost = Effect.PLACE_COST(CardType.ATTACK,
+                    "15 material WHILE you control 4 or more shrouded cards on attack zones.",
+                    new ArrayList<Condition>(List.of(
+                        Condition.Exists(4, TargetType.CardsYouControl, TargetType.ShroudedCards)
+                    )),
+                    new ArrayList<EffectChange>(List.of(
+                        EffectChange.PayMaterial(15)
+                    ))
+                );
+
+                effects = List.of(
+                    Effect.UNSHROUD("Excavate 5 → place 1 excavated shroudable card shrouded, without paying its place cost.",
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.Excavate(5)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.of(EffectChangeType.PlaceWithNoCostShrouded, List.of(TargetType.ExcavatedCards, TargetType.ShroudableCards))
+                        ))
+                    ),
+                    Effect.PRODUCTION("Production: +?, where ? is the number of face up shroudable cards you control.",
+                        VariableGameNum.Variable(VariableNumType.FaceUpShroudableCardsControlled))
+                );
             }
 
             case "TestCard" -> {
@@ -1043,7 +1078,7 @@ public enum CardDefinition {
                     ))
                 );
 
-                effects = new ArrayList<Effect>(List.of(
+                effects = List.of(
                     // An Effect is a List<Condition> conditions, List<EffectChange> cost portion, and → List<EffectChange> effect portion.
                     Effect.ACTIVATABLE(
                         "Twice per turn, while you have more health than your opponent " +
@@ -1119,7 +1154,7 @@ public enum CardDefinition {
                             // VariableGameNum without a written modifier are generally modifier 1.
                         ))
                     )
-                ));
+                );
             }
 
             default -> throw new IllegalArgumentException("Card not implemented: " + name());

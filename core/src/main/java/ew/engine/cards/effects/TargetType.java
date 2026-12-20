@@ -146,8 +146,8 @@ public enum TargetType {
     AttackCards(Card),
     ProductionCards(Card),
     NormalCards(Card),
-    DecisiveCards(Card),
-    TokenCards(Card),
+    DecisiveCards(Card), NotDecisiveCards(Card, Reverse(DecisiveCards)),
+    TokenCards(Card), NotTokenCards(Card, Reverse(TokenCards)),
 
     HumanCards(Card, Attribute(CardAttribute.Human)),	ExceptHumanCards(Card, Reverse(HumanCards)),
     MachineCards(Card, Attribute(CardAttribute.Machine)), ExceptMachineCards(Card, Reverse(MachineCards)),
@@ -330,7 +330,9 @@ public enum TargetType {
     isPlaceable(Card),
     isDamageable,
     isRestorable,
+    /// Cards without an unshroud effect are shroudable.
     isShroudable(Card),
+    isUnshroudable(Card),
     isRevealable(Card),
     isUnrevealable(Card),
     isSwappable(Card),
@@ -338,7 +340,6 @@ public enum TargetType {
     isDestroyable(Card),
     isDiscardable(Card),
     isDisplaceable(Card),
-    isUnshroudable(Card),
     isSearchable(Card),
     canDeclare,
     canChoose,

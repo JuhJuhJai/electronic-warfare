@@ -109,8 +109,9 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
         this.targetRequirementsInstance = effectChange.getTarget();
         this.strengthInstance = effectChange.getStrength();
         this.instanceConditions = new ArrayList<ConditionInstance>();
+        // A change made by the match (like the movement phase's) has no effect, so its conditions are from the change itself.
         for (Condition condition : effectChange.getChangeConditions()) {
-            instanceConditions.add(new ConditionInstance(condition, owner, addedBy, nextEffectIDs, effectFrom));
+            instanceConditions.add(new ConditionInstance(condition, owner, addedBy, nextEffectIDs, effectFrom != null ? effectFrom : this));
         }
         this.durationInstance = new EffectDurationInstance(effectChange.getDuration(), owner, addedBy, nextEffectIDs, this);
     }

@@ -7,4 +7,10 @@ public interface ImmutableEffectChangeObject extends ImmutableEffectStipulationO
     EffectChange original();
     EffectChangeType getTypeInstance();
     EffectDurationInstance getDurationInstance();
+    /// Returns a new EffectChangeInstance with the same ID's that has the {@code newType} as it's TypeInstance.
+    default ImmutableEffectChangeObject mapTo(EffectChangeType newType) {
+        EffectChangeInstance set = new EffectChangeInstance(this.getEffectChangeFrom());
+        set.setTypeInstance(newType);
+        return new ImmutableEffectChangeInstance(set);
+    }
 }

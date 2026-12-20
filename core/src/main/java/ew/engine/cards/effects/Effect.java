@@ -400,7 +400,15 @@ public class Effect implements hasOriginal, isOriginal {
 
     /** Field Constant Continuous production abbreviation. */
     public static Effect PRODUCTION(int production) {
-        return Effect.FIELD_CONSTANT_CONTINUOUS("Production: " + production,
+        return PRODUCTION("Production: " + production, VariableGameNum.Num(production));
+    }
+
+    /** Field Constant Continuous production abbreviation. */
+    public static Effect PRODUCTION(String effectText, VariableGameNum production) {
+        if (!effectText.toLowerCase().contains("production")) {
+            throw new IllegalArgumentException("Production continuous (" + effectText + ") doesn't contain \"rideable\"");
+        }
+        return Effect.FIELD_CONSTANT_CONTINUOUS(effectText,
             EffectChange.of(EffectChangeType.Production, TargetType.UsingCommander, production)
         );
     }

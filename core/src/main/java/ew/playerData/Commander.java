@@ -24,7 +24,8 @@ public class Commander {
         throw new IllegalArgumentException("Not implemented.");
     }
 
-    /** Returns a commander which has a random collection of ~90 cards and a deck of 50-75 cards from that collection. */
+    /** Returns a commander which has a random collection of 77 cards (75 cards + 2 decisive maximum)
+     * and a deck of 50-75 cards from that collection. */
     public static Commander random(long playerID, String name, RandomGenerator random) {
         CardCollection randomCollection = new CardCollection(playerID);
         for (int i = 0 ; i < Deck.MAX_DECK_SIZE + 20;) {
