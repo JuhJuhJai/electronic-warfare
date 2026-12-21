@@ -79,10 +79,10 @@ public sealed interface EventInfoRecord {
             case EventInfo.Restoration a ->
                 new Restoration(a.startingRestoration(), a.restoration(), a.newHealth(), a.infectionReduction());
             case EventInfo.SuccessfulPlacement a ->
-                new SuccessfulPlacement(a.cardPlaced().getInstanceID(), a.zonePlacedOn().getInstanceID(),
+                new Placement(a.cardPlaced().getInstanceID(), a.zonePlacedOn().getInstanceID(), a.shrouded(),
                     a.usedThings().stream().map(LivingObject::getInstanceID).toList());
-            case EventInfo.Unshroud a ->
-                new Unshroud(a.target().getInstanceID(), a.shroudedBefore(), a.shroudedAfter());
+            case EventInfo.Shroud a -> new Shroud(a.target().getInstanceID());
+            case EventInfo.Unshroud a -> new Unshroud(a.target().getInstanceID());
             case EventInfo.RemoveDuration a -> new RemoveDuration(a.duration().effect().getEffectID());
             case EventInfo.TickDuration a -> new TickDuration(a.duration().effect().getEffectID(), a.oldTickNum(), a.newTickNum());
             case EventInfo.NewMainTiming a -> new NewMainTiming(a.timing());
@@ -93,6 +93,7 @@ public sealed interface EventInfoRecord {
             case EventInfo.FailedMove a -> new FailedMove(a.moved().getInstanceID(), new View.PositionView(a.attempted()));
             case EventInfo.HalveHealth a ->
                 new HalveHealth(a.target().getInstanceID(), a.originalHealth(), a.newHealth(), a.roundedUp());
+            case EventInfo.SetHealth a -> new SetHealth(a.target().getInstanceID(), a.originalHealth(), a.setHealth());
             case EventInfo.Negate a -> new Negate(a.target().getInstanceID());
 
             // --- Declarations ---
@@ -184,8 +185,9 @@ public sealed interface EventInfoRecord {
     record Damage(int startingDamage, int damage, int newHealth, int damageReduced) implements EventInfoRecord { }
     record Destroy(int destroyed, int healthRemaining) implements EventInfoRecord { }
     record Restoration(int startingRestoration, int restoration, int newHealth, int infectionReduction) implements EventInfoRecord { }
-    record SuccessfulPlacement(int cardPlaced, int zonePlacedOn, List<Integer> usedThings) implements EventInfoRecord { }
-    record Unshroud(int target, boolean shroudedBefore, boolean shroudedAfter) implements EventInfoRecord { }
+    record Placement(int cardPlaced, int zonePlacedOn, boolean shrouded, List<Integer> usedThings) implements EventInfoRecord { }
+    record Shroud(int target) implements EventInfoRecord { }
+    record Unshroud(int target) implements EventInfoRecord { }
     record RemoveDuration(int duration) implements EventInfoRecord { }
     record TickDuration(int duration, int oldTickNum, int newTickNum) implements EventInfoRecord { }
     record NewMainTiming(MainTimingPoint timing) implements EventInfoRecord { }
@@ -193,6 +195,7 @@ public sealed interface EventInfoRecord {
     record MoveCard(int moved, View.PositionView oldPosition, View.PositionView newPosition, View.PositionView undisplacementPosition, int newPriority) implements EventInfoRecord { }
     record FailedMove(int moved, View.PositionView attempted) implements EventInfoRecord { }
     record HalveHealth(int target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfoRecord { }
+    record SetHealth(int target, int originalHealth, int setHealth) implements EventInfoRecord { }
     record Negate(int target) implements EventInfoRecord { }
 
     // --- Declarations ---

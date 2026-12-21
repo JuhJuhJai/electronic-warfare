@@ -10,6 +10,8 @@ import ew.engine.board.effectInstance.ImmutableEffectObject;
 import ew.engine.board.effectInstance.TargetInstance;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardAttribute;
+import ew.engine.cards.CardDefinition;
+import ew.engine.resolver.VariableGameNum;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.RecordComponent;
@@ -17,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /** Class used to denote every bit of information needed to resolve effects. */
 public sealed interface ChangeInfo {
@@ -154,6 +157,10 @@ public sealed interface ChangeInfo {
     static KeepPlacing KeepPlacing() {
         return new KeepPlacing(); }
 
+    record PlaceShrouded(CardInstance toPlace) implements ChangeInfo { }
+    static PlaceShrouded PlaceShrouded(CardInstance toPlace) {
+        return new PlaceShrouded(toPlace); }
+
     // For additional information.
     record AndInfo(List<ChangeInfo> info, ChangeInfo payload) implements ChangeInfo {
         public AndInfo(ChangeInfo info, ChangeInfo payload) { this(List.of(info), payload); } }
@@ -187,6 +194,14 @@ public sealed interface ChangeInfo {
     static Strength Strength(int strength) {
         return new Strength(strength); }
 
+    record Nums(List<Integer> nums) implements ChangeInfo { }
+    static Nums Nums(List<Integer> nums) {
+        return new Nums(nums); }
+    static Nums Nums(int min, int max) {
+        return new Nums(VariableGameNum.getRange(min, max, i -> true)); }
+    static Nums Nums(int min, int max, Predicate<Integer> valid) {
+        return new Nums(VariableGameNum.getRange(min, max, valid)); }
+
     record Target(List<? extends LivingObject> targets) implements ChangeInfo {
         public Target(LivingObject target) { this(List.of(target)); }}
     static Target Target(LivingObject target) {
@@ -209,6 +224,10 @@ public sealed interface ChangeInfo {
     record ContinuousReference(ContinuousInstance reference) implements ChangeInfo { }
     static ContinuousReference ContinuousReference(ContinuousInstance e) {
         return new ContinuousReference(e); }
+
+    record CardDefinitionReference(CardDefinition definition) implements ChangeInfo { }
+    static CardDefinitionReference CardDefinitionReference(CardDefinition definition) {
+        return new CardDefinitionReference(definition); }
 
     /// @param payload Other info used on targets.
     record OnTarget(Target target, ChangeInfo payload) implements ChangeInfo { }
@@ -235,10 +254,10 @@ public sealed interface ChangeInfo {
         return new ReturnToHandInstead(cardToReturnInstead); }
 
     record Placement(CardInstance cardToPlace, ZoneInstance zonePlacedOn, int baseMaterial, int actualMaterial,
-                     int materialIncrease, List<? extends LivingObject> usedCards) implements ChangeInfo { }
+                     int materialIncrease, boolean shrouded, List<? extends LivingObject> usedCards) implements ChangeInfo { }
     static Placement Placement(CardInstance cardToBePlaced, ZoneInstance placeOn, int baseMaterial, int actualMaterial,
-                               int materialIncrease, List<? extends LivingObject> usedCards) {
-        return new Placement(cardToBePlaced, placeOn, baseMaterial, actualMaterial, materialIncrease, usedCards); }
+                               int materialIncrease, boolean shrouded, List<? extends LivingObject> usedCards) {
+        return new Placement(cardToBePlaced, placeOn, baseMaterial, actualMaterial, materialIncrease, shrouded, usedCards); }
 
     record Name(String name) implements ChangeInfo { }
     static Name Name(String name) {

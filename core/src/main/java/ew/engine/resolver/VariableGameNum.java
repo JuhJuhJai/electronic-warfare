@@ -109,7 +109,7 @@ public class VariableGameNum {
     }
 
     public static VariableGameNum Random(int minChoice, int maxChoice) {
-        return new VariableGameNum(minChoice, VariableNumType.RandomNum, VariableGameNum.Num(maxChoice), Num(0), Num(99));
+        return new VariableGameNum(minChoice, VariableNumType.RandomNum, VariableGameNum.Num(maxChoice), Num(minChoice), Num(maxChoice));
     }
 
     public static VariableGameNum Variable(int baseValue, VariableNumType type, VariableGameNum modifier, VariableGameNum min, VariableGameNum max) {
@@ -118,6 +118,11 @@ public class VariableGameNum {
 
     public static VariableGameNum Variable(int baseValue, VariableNumType type, int modifier, VariableGameNum min, VariableGameNum max) {
         return Variable(baseValue, type, Num(modifier), min, max);
+    }
+
+    /** Sets the base value to 0 and the modifier to 1. */
+    public static VariableGameNum Variable(VariableNumType type, VariableGameNum min, VariableGameNum max) {
+        return Variable(0, type, ONE(), min, max);
     }
 
     /** Sets the minimum to 0 and the maximum to 99. */
@@ -429,7 +434,7 @@ public class VariableGameNum {
     /**
      * Returns a list of Integer between the range, inclusive, which match the given predicate.
      */
-    private static List<Integer> getRange(int min, int max, Predicate<Integer> valid) {
+    public static List<Integer> getRange(int min, int max, Predicate<Integer> valid) {
         List<Integer> nums = new ArrayList<>();
         for (int i = min; i <= max; i++) {
             if (valid.test(i)) nums.add(i);

@@ -41,12 +41,13 @@ public enum AffectingType {
         ChangeToToken,
         GainOverclocked,
         OwnerBecomesThisCardsUser,
-        HalveDamageOnThis,
+        HalveDamageOn,
 
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle
     )),
     Card(CardInstance.class, () -> Arrays.asList(
         NotPlaceable,
+        NotShroudable,
         Rideable,
         ChangeToToken,
         ChangeAttributeToEther, ChangeAttributeToTarget,
@@ -62,7 +63,7 @@ public enum AffectingType {
         ChangeToToken,
         GainOverclocked,
         OwnerBecomesThisCardsUser,
-        HalveDamageOnThis,
+        HalveDamageOn,
         // On the card that would be negated. Checked by the negation itself, which they replace.
         YouWouldNegateTargetAddThisCardToHand,
         WouldBeNegatedExceptByContinuousDestroyThisCard
@@ -73,7 +74,7 @@ public enum AffectingType {
     )),
     /// Just an abbreviation for affecting card, commander, and zone
     LivingObject(ew.engine.board.LivingObject.class, () -> Arrays.asList(
-        Negate, NegateAll, ChangeToAnotherValidTarget, ThisGainsActionOf,
+        Negate, NegateAll, DoubleDamageOf, ChangeToAnotherValidTarget, ThisGainsActionOf,
         DeclareAttribute, DeclareBothPiles, DeclareDirection, DeclareLane, DeclareName, DeclareNum,
         DeclareOpponentsPile, DeclareOwnPile, DeclareBothPiles
     )),
@@ -100,7 +101,7 @@ public enum AffectingType {
         IncreaseAttackDamage,
         ExcavateMore,
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle,
-        HalveDamageOnThis
+        HalveDamageOn
     ));
 
     /// Throws if there's some EffectChangeType that's not included in any AffectingType. Use when

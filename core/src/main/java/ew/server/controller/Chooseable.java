@@ -17,13 +17,15 @@ public sealed interface Chooseable {
 
     /**
      * What can't be chosen more than once across the choices of one selection, or {@code null} if it can be.
+     * <p>Num: the option itself (equals is by identity), so two choices cannot be selected together only if
+     * they are the same Num reference.
      * <p>GameChoice: its effect's ID, so an action and its empty action count as the same choice.
      * <p>GameChoiceChange: the option itself (equals is by identity). So two choices only exclude each other's options
      * when they're given the same option objects, which is how a selection asks for unique choices.
      */
     default Object uniquenessKey() {
         return switch (this) {
-            case Num n -> null;
+            case Num n -> n.num;
             case GameChoice g -> g.effect() == null ? g : (Object) g.effect().getEffectID();
             case GameChoiceChange g -> g;
         };

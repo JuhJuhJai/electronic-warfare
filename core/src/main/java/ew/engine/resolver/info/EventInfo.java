@@ -287,9 +287,9 @@ public sealed interface EventInfo {
     static Restoration restoration(int startingRestoration, int restoration, int newHealth, int infectionReduction) {
         return new Restoration(startingRestoration, restoration, newHealth, infectionReduction); }
 
-    record SuccessfulPlacement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<? extends LivingObject> usedThings) implements EventInfo { }
-    static SuccessfulPlacement placement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, List<? extends LivingObject> usedCards) {
-        return new SuccessfulPlacement(cardPlaced, zonePlacedOn, usedCards); }
+    record SuccessfulPlacement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, boolean shrouded, List<? extends LivingObject> usedThings) implements EventInfo { }
+    static SuccessfulPlacement placement(CardInstance cardPlaced, ZoneInstance zonePlacedOn, boolean shrouded, List<? extends LivingObject> usedCards) {
+        return new SuccessfulPlacement(cardPlaced, zonePlacedOn, shrouded, usedCards); }
 
     record Shroud(CardInstance target) implements EventInfo { }
     static Shroud shroud(CardInstance target) {

@@ -68,7 +68,8 @@ public final class Field {
     /** Returns every zone on the field */
     public List<ZoneInstance> getZones() { return Arrays.stream(zoneInstances).flatMap(Arrays::stream).toList(); }
     /** Returns the zone of a given position */
-    public ZoneInstance getZoneAt(Position p) { if (p.isOffField()) throw new IllegalArgumentException("Cannot get zone for off field position (" + p + ")");
+    public ZoneInstance getZoneAt(Position p) {
+        if (p.isOffField()) throw new IllegalArgumentException("Cannot get zone for off field position (" + p + ")");
         return zoneInstances[p.getLane()][p.getFile()]; }
     /** Returns the zone from a given lane and file */
     public ZoneInstance getZoneAt(int lane, int file) { return zoneInstances[lane][file]; }
@@ -96,20 +97,9 @@ public final class Field {
         return out;
     }
 
-    /** Returns a List of every zonePlacedOn on the field */
-    public List<ZoneInstance> getBoard() {
-        List<ZoneInstance> out = new ArrayList<>(23);
-        for (int lane = 1; lane <= 5; lane++) {
-            for (int file = 1; file <= 5; file++) {
-                if (zoneInstances[lane][file].getType().isField()) out.add(zoneInstances[lane][file]);
-            }
-        }
-        return out;
-    }
-
     /**
      * Removes a card from its old position on field (if available), then adds it to the given position.
-     * Checks for a valid zonePlacedOn on the field, does NOT check for occupancy.
+     * Checks for a valid zone on the field, does NOT check for occupancy.
      * Returns true if the original card was removed from the field, otherwise returns false.
      */
     public boolean moveCard(CardInstance card, Position newPosition, Position undisplacementPosition) {
@@ -117,9 +107,8 @@ public final class Field {
         || newPosition.getLane() < 1 || newPosition.getLane() > 5
         || newPosition.getFile() < 1 || newPosition.getFile() > 5
         || (newPosition.getFile() == 3 && (newPosition.getLane() == 1 || newPosition.getLane() == 5)))
-            throw new IllegalArgumentException("Invalid zonePlacedOn for field position.");
+            throw new IllegalArgumentException("Invalid zone for field position.");
 
-        boolean wasRemoved = true;
         // A card coming from a pile or hand isn't in any zone yet.
         if (card.getInstancePosition().getBoardLocation() == BoardLocation.FIELD) {
             try { getZoneAt(card.getInstancePosition()).removeCard(card.getInstanceID()); }
@@ -131,7 +120,7 @@ public final class Field {
         getZoneAt(newPosition).addCard(card);
         card.setPosition(newPosition);
         card.setUndisplacementPosition(undisplacementPosition);
-        return wasRemoved;
+        return true;
     }
 
     /**
@@ -140,7 +129,7 @@ public final class Field {
      */
     public void removeCard(int cardID) throws IllegalStateException {
         boolean removed = false;
-        for (ZoneInstance zone : getBoard()) {
+        for (ZoneInstance zone : getZones()) {
             removed |= zone.getCards().removeIf(candidate -> candidate.getInstanceID() == cardID);
         }
         if (!removed) {
@@ -148,16 +137,16 @@ public final class Field {
         }
     }
 
-    /** Returns a List of every card on the field, without positions */
+    /** Returns a List of every card on the field */
     public List<CardInstance> getCards() {
         List<CardInstance> cards = new ArrayList<CardInstance>();
-        for (ZoneInstance zoneInstance : this.getBoard()) {
+        for (ZoneInstance zoneInstance : getZones()) {
             cards.addAll(zoneInstance.getCards());
         }
         return cards;
     }
 
-    /** Returns a List of every zonePlacedOn on a player's side */
+    /** Returns a List of every zone on a player's side */
     public List<ZoneInstance> getSide(SideID player) {
         List<ZoneInstance> out = new ArrayList<ZoneInstance>(10);
         if (player == SideID.ONE) {
@@ -177,7 +166,7 @@ public final class Field {
         return out;
     }
 
-    /** Returns a List of every attack zonePlacedOn on a player's side */
+    /** Returns a List of every attack zone on a player's side */
     public List<ZoneInstance> getPlayerAttackZones(SideID player) {
         List<ZoneInstance> out = new ArrayList<ZoneInstance>(6);
         if (player == SideID.ONE) {
@@ -197,7 +186,7 @@ public final class Field {
         return out;
     }
 
-    /** Returns a list of every production zonePlacedOn on a player's side */
+    /** Returns a list of every production zone on a player's side */
     public List<ZoneInstance> getPlayerProductionZones(SideID player) {
         List<ZoneInstance> out = new ArrayList<ZoneInstance>(6);
         if (player == SideID.ONE) {
@@ -226,5 +215,15 @@ public final class Field {
         Position attempted = Position.step(viewer, from, dir, strength);
         if (attempted.isOffField()) return null;
         return getZoneAt(attempted);
+    }
+
+    public List<ZoneInstance> adjacent(Position position) {
+        if (position.isOffField()) return List.of();
+        List<ZoneInstance> adjacent = new ArrayList<>();
+        for (Direction direction : Direction.values()) {
+            ZoneInstance zone = stepZone(SideID.ONE, position, direction, 1);
+            if (zone != null) adjacent.add(zone);
+        }
+        return adjacent;
     }
 }

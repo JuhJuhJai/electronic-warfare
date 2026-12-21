@@ -59,12 +59,14 @@ public enum TargetType {
     /// Only targets self. Main use is when self has a Condition, like being on the field.
     Self,
     NotSelf(Reverse(Self)),
+    YouOwn, YouDontOwn(Reverse(YouOwn)),
+    YouControl, YouDontControl(Reverse(YouControl)),
+    YouUse, YouDontUse(Reverse(YouUse)),
 
     Commanders(Commander),
-    OpponentCommander(Commander),
-    OwningCommander(Commander), // Cards the owner put in their deck / tokens they created
-    ControllingCommander(Commander), // Cards that are on the field
-    UsingCommander(Commander), // The Commander that pays the cost when the card isn't on the field (before being placed, activated in hand, etc.)
+    OpponentCommander(Commander, YouDontOwn),
+    OwningCommander(Commander, YouOwn), // Cards the owner put in their deck / tokens they created
+    UsingCommander(Commander, YouUse), // The Commander that pays the cost when the card isn't on the field (before being placed, activated in hand, etc.)
     PassedCommanders(Commander), // Commanders that have used the Pass during build phase
     NotPassedCommanders(Commander, Reverse(PassedCommanders)),
 
@@ -78,15 +80,16 @@ public enum TargetType {
     Revealed,
     NotRevealed(Reverse(Revealed)),
 
-    // "only" makes it so that these don't also target the cards on the zones.
+    /// "only" makes it so that these don't also target the cards on the zones.
     ZonesOnly(Zone),
     // Zone targets below include the cards on the zonePlacedOn.
+    /// Every zone on the field, including the cards on them.
     FieldZones,
     OccupiedZones,
     UnoccupiedZones(Zone, Reverse(OccupiedZones)),
     ZonesOnYourSide,
-    ZonesOnYourOpponentsSide,
-    ZonesYouControl,
+    ZonesOnYourOpponentsSide, // Not the reverse since open field exists
+    ZonesYouControl(),
     ZonesYouDontControl(Zone, Reverse(ZonesYouControl)),
 
     OpenFieldZones,
@@ -110,8 +113,7 @@ public enum TargetType {
     ZonesAdjacentToThis,
     ZonesInThisLane,
     ZonesInThisFile,
-    // Does not include the zone the card is on.
-    // Returns every zone in the direction, not in a straight line. More like a block.
+    // Returns every zone in the direction, not in a straight line. More like a block. Doesn't include the zone the card is on.
     ZonesInFrontOfThis,
     ZonesBehindThis,
     ZonesToTheLeftOfThis,
@@ -131,16 +133,19 @@ public enum TargetType {
     ZonesAdjacentToThisLane,
     ZonesAdjacentToThisFile,
 
+    // Specific
+    ZonesAdjacentTo2PlusShroudedCards,
+
     // Card targets
     Cards(Card),
     ThisCard(Card),
     CardsExceptThisCard(Card, Reverse(ThisCard)),
 
-    CardsYouOwn(Card),
+    CardsYouOwn(Card, YouOwn),
     CardsYouDontOwn(Card, Reverse(CardsYouOwn)),
-    CardsYouControl(Card),
+    CardsYouControl(Card, YouControl),
     CardsYouDontControl(Card, Reverse(CardsYouControl)),
-    CardsYouUse(Card),
+    CardsYouUse(Card, YouUse),
     CardsYouDontUse(Card, Reverse(CardsYouUse)),
 
     AttackCards(Card),
@@ -234,6 +239,11 @@ public enum TargetType {
     CardsJustRestored(Card),
     CardsJustDamaged(Card),
     CardsJustDrawn(Card),
+
+    // Further duration
+    CardsUnshroudedThisPhase(Card),
+    DamagedThisPhase(Card),
+    RestoredThisPhase(Card),
 
     // Named Targets
     OpenMindTokenName(Card),

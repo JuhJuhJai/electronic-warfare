@@ -7,6 +7,7 @@ import ew.engine.resolver.VariableNumType;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 public enum CardDefinition {
     Commander(0),
@@ -46,6 +47,8 @@ public enum CardDefinition {
     // next id: 22
 
     public final int cardID;
+    /// Is able to be put into a deck
+    boolean isStorable = true;
     public final CardRarity rarity;
     public final String cardArt;
     public final String name;
@@ -64,6 +67,7 @@ public enum CardDefinition {
 
         switch(name()) {
             case "Commander" -> {
+                isStorable = false;
                 rarity = CardRarity.COMMON;
                 name = "Commander";
                 type = CardType.COMMANDER;
@@ -87,21 +91,21 @@ public enum CardDefinition {
                     Effect.OPPORTUNITY(
                         "Place a card from your hand.",
                         EffectChange.of(
-                            EffectChangeType.PlaceFaceUp,
+                            EffectChangeType.Place,
                             List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.PlacementCostIsMet),
                             1)
                     ),
                     Effect.OPPORTUNITY(
                         "Place a face down decisive card from your decisive deck.",
                         EffectChange.of(
-                            EffectChangeType.PlaceFaceUp,
+                            EffectChangeType.Place,
                             List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.DecisiveCards, TargetType.FaceDownCards, TargetType.PlacementCostIsMet),
                             1)
                     ),
                     Effect.OPPORTUNITY(
                         "Place a face up card from your decisive deck.",
                         EffectChange.of(
-                            EffectChangeType.PlaceFaceUp,
+                            EffectChangeType.Place,
                             List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.FaceUpCards, TargetType.PlacementCostIsMet),
                             1)
                     ),
@@ -130,6 +134,7 @@ public enum CardDefinition {
             }
 
             case "Zone" -> {
+                isStorable = false;
                 name = "Zone";
                 rarity = CardRarity.COMMON;
                 type = CardType.ZONE;
@@ -448,11 +453,11 @@ public enum CardDefinition {
 
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.Choose(1, VariableGameNum.Random(1, 5)),
+                            EffectChange.RandomlyChoose(5, 1),
                             EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.MoveBackwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
                             EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.MoveForwards, List.of(TargetType.CardsYouControl, TargetType.MachineCards), 1),
                             EffectChange.conditional(Condition.CHOICE3(), EffectChangeType.Draw, TargetType.Commanders, 1),
-                            EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.DrawFromOpponentsDeck, TargetType.ControllingCommander, 1),
+                            EffectChange.conditional(Condition.CHOICE4(), EffectChangeType.DrawFromOpponentsDeck, TargetType.UsingCommander, 1),
                             EffectChange.conditional(Condition.CHOICE5(), EffectChangeType.AddToHand, TargetType.Self, 1),
                             EffectChange.conditional(Condition.AndIfYouDo(), EffectChangeType.PlaceMinusStrengthMaterialMin0,
                                 List.of(TargetType.CardsInHand, TargetType.MachineCards, TargetType.CardsExceptThisCard), 2)
@@ -491,7 +496,7 @@ public enum CardDefinition {
                     ),
                     Effect.FIELD_TRIGGER(
                         "If this card is destroyed while it has Flame Counter(s), discard 1 card → " +
-                            "Choose 2 different options: (1) Place this card, only paying its material cost. " +
+                            "Choose 2: (1) Place this card, only paying its material cost. " +
                             "(2) Add 1 discarded Flame card you own to your hand. (3) Draw 1 card.",
                         new ArrayList<Condition>(List.of(
                             Condition.Exists(TargetType.Self, TargetType.CardsJustDestroyed),
@@ -501,7 +506,7 @@ public enum CardDefinition {
                             EffectChange.of(EffectChangeType.Discard, List.of(TargetType.CardsInHand, TargetType.CardsYouUse), 1)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.Choose(2, 3),
+                            EffectChange.Choose(3, 2),
                             EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.PlaceWithOnlyMaterialCost, TargetType.Self, 1),
                             EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.AddToHand,
                                 List.of(TargetType.CardsInDiscardPile, TargetType.CardsYouUse, TargetType.FlameCards), 1),
@@ -1051,7 +1056,36 @@ public enum CardDefinition {
                         ))
                     ),
                     Effect.PRODUCTION("Production: +?, where ? is the number of face up shroudable cards you control.",
-                        VariableGameNum.Variable(VariableNumType.FaceUpShroudableCardsControlled))
+                        VariableGameNum.Variable(VariableNumType.FaceUpShroudableCardsControlled)),
+                    Effect.STRATEGIC_TRIGGER("Strategic, once per turn, while a card you own has unshrouded this phase, " +
+                            "target a shrouded card you control or a card you control with an Unshroud effect " +
+                            "→ choose 1: (1) The target unshrouds. (2) The target shrouds.",
+                        new ArrayList<Condition>(List.of(
+                            Condition.inPosition(TargetType.CardsOnTheField),
+                            Condition.UsesPerTurn(1),
+                            Condition.Exists(TargetType.CardsYouOwn, TargetType.CardsUnshroudedThisPhase)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            Target.of(TargetType.CardsYouControl, TargetType.ShroudableCards)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.Choose(2, 1),
+                            EffectChange.conditional(Condition.CHOICE1(), EffectChangeType.UnshroudAll, TargetType.Target, 1),
+                            EffectChange.conditional(Condition.CHOICE2(), EffectChangeType.ShroudAll, TargetType.Target, 1)
+                        ))
+                    ),
+                    Effect.ACTION("""
+                        Enagage
+                        Target a face up card adjacent to 2 or more shrouded cards you control →
+                        unshroud all cards adjacent to the target, and deal ? damage to your opponent, \
+                        where ? is the number of cards unshrouded by this Effect.
+                        """,
+                        new ArrayList<EffectChange>(List.of(
+
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+
+                        )))
                 );
             }
 
@@ -1166,6 +1200,7 @@ public enum CardDefinition {
         static final AtomicInteger next = new AtomicInteger(1);
     }
     public static int getNextOriginalEffectID() { return EffectIDs.next.getAndIncrement(); }
+
     private static final Map<Integer, CardDefinition> cards = new HashMap<>();
     static {
         for (CardDefinition def : values()) {
@@ -1173,6 +1208,11 @@ public enum CardDefinition {
                 throw new IllegalStateException("Duplicate cardID " + def.cardID);
         }
     }
+
+    public static Set<CardDefinition> getPlayableCards() {
+        return Arrays.stream(values()).filter(c -> c.isStorable).collect(Collectors.toSet());
+    }
+
     public static CardDefinition fromInt(int cardID) {
         CardDefinition def = cards.get(cardID);
         if (def == null) throw new IllegalArgumentException("No card for ID " + cardID);

@@ -117,6 +117,12 @@ public sealed interface ChangeDetail {
     static RemovePhase RemovePhase(Phase phase) {
         return new RemovePhase(phase); }
 
+    /// @param options The number of choices written for the choice.
+    /// @param unique Whether the same choice can be selected multiple times.
+    record Choice(int options) implements ChangeDetail { }
+    static Choice Choice(int options) {
+        return new Choice(options); }
+
     /// Used for placements that don't pay the placement cost of the card it's placing.
     record PlaceNoCost() implements ChangeDetail { }
     static PlaceNoCost PlaceNoCost() {

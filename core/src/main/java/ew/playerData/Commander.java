@@ -24,23 +24,27 @@ public class Commander {
         throw new IllegalArgumentException("Not implemented.");
     }
 
-    /** Returns a commander which has a random collection of 77 cards (75 cards + 2 decisive maximum)
+    /** Returns a commander which has a random collection of at least 77 cards (~75 cards + 2 decisive)
      * and a deck of 50-75 cards from that collection. */
     public static Commander random(long playerID, String name, RandomGenerator random) {
         CardCollection randomCollection = new CardCollection(playerID);
-        for (int i = 0 ; i < Deck.MAX_DECK_SIZE + 20;) {
+        for (int i = 0; i < Deck.MAX_DECK_SIZE;) {
+            // Doesn't restrict the card to add, since I don't have enough cards to even make 50.
             int numToAdd = random.nextInt(1, 3);
             i += numToAdd;
-            randomCollection.addCard(new CardStored(
-                // starts from 2 to not hit Zone or Commander
-                random.nextInt(2, CardDefinition.values().length),
-                CardModifier.NORMAL));
+            // starts from 2 to not hit Zone or Commander
+            int addNum = random.nextInt(2, CardDefinition.values().length);
+            for (int a = i; a > 0; a--) {
+                CardStored stored = new CardStored(addNum, CardModifier.NORMAL);
+                if (CardDefinition.fromInt(stored))
+                randomCollection.addCard(new CardStored(addNum, CardModifier.NORMAL));
+            }
         }
         Deck deck;
         int attempts = 0;
         do {
             deck = new Deck(playerID, name + "RandomDeck");
-            for (int i = 0; i < random.nextInt(Deck.MIN_DECK_SIZE, Deck.MIN_DECK_SIZE); i++) {
+            for (int i = 0; i < random.nextInt(Deck.MIN_DECK_SIZE, Deck.MAX_DECK_SIZE); i++) {
                 deck.addCard(Collections.list(randomCollection.getStorage().keys()).get(i));
             }
             attempts++;

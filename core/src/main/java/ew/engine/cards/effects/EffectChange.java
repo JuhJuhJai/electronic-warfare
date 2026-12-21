@@ -111,21 +111,49 @@ public class EffectChange implements hasOriginal, isOriginal {
         return new EffectChange(type, EffectDuration.INSTANT(), VariableGameNum.ONE());
     }
 
-    /// @param selections the number of options they can choose
-    /// @param methodOfChoosing min and max must be within range of the corresponding checks of the choice.
-    public static EffectChange Choose(int selections, VariableGameNum methodOfChoosing) {
-        return switch (selections) {
-            case 1 -> of(EffectChangeType.Choose1, TargetType.Self, methodOfChoosing);
-            case 2 -> of(EffectChangeType.Choose2, TargetType.Self, methodOfChoosing);
-            case 3 -> of(EffectChangeType.Choose3, TargetType.Self, methodOfChoosing);
-            default -> throw new IllegalArgumentException("Case " + selections + " not covered in Choose.");
-        };
+    /// @param options the number of options they can choose
+    /// @param numOfSelections the number of selections they can make
+    /// @return a Duration of the {@code Choose{options}} and {@code numOfSelections} until the End of Last Resolution.
+    /// This may choose multiple of the same choice.
+    public static EffectChange Choose(int options, VariableGameNum numOfSelections) {
+        return duration(switch (options) {
+            case 1 -> EffectChangeType.Choose1;
+            case 2 -> EffectChangeType.Choose2;
+            case 3 -> EffectChangeType.Choose3;
+            case 4 -> EffectChangeType.Choose4;
+            case 5 -> EffectChangeType.Choose5;
+            case 6 -> EffectChangeType.Choose6;
+            default -> new IllegalArgumentException("Case " + options + " not covered in Choose.");
+        }, TargetType.Self, numOfSelections, EffectDuration.END_RESOLUTION());
+
     }
 
-    public static EffectChange Choose(int selections, int maxChoice) {
-        return Choose(selections, VariableGameNum.Variable(0, VariableNumType.ChosenNum, 0,
-            VariableGameNum.Num(1), VariableGameNum.Num(maxChoice)));
+    /// This may choose multiple of the same choice.
+    public static EffectChange Choose(int options, int numOfSelections) {
+        return Choose(options, VariableGameNum.Num(numOfSelections));
     }
+
+    /// @param options the number of options they can choose
+    /// @param numOfSelections the number of selections they can make
+    /// @return a Duration of the {@code RandomlyChoose{options}} and {@code numOfSelections} until the End of Last Resolution.
+    /// This may choose multiple of the same choice.
+    public static EffectChange RandomlyChoose(int options, VariableGameNum numOfSelections) {
+        return duration(switch (options) {
+            case 1 -> EffectChangeType.RandomlyChoose1;
+            case 2 -> EffectChangeType.RandomlyChoose2;
+            case 3 -> EffectChangeType.RandomlyChoose3;
+            case 4 -> EffectChangeType.RandomlyChoose4;
+            case 5 -> EffectChangeType.RandomlyChoose5;
+            case 6 -> EffectChangeType.RandomlyChoose6;
+            default -> new IllegalArgumentException("Case " + options + " not covered in Choose.");
+        }, TargetType.Self, numOfSelections, EffectDuration.END_RESOLUTION());
+    }
+
+    /// This may choose multiple of the same choice.
+    public static EffectChange RandomlyChoose(int options, int numOfSelections) {
+        return RandomlyChoose(options, VariableGameNum.Num(numOfSelections));
+    }
+
 
     /// Returns a {@code DamageAll} with the {@code TargetType.Target},
     /// so that if your action has more than 1 target, all of them are damaged.
@@ -397,7 +425,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case Unshroud -> {
+            case Unshroud, UnshroudAll -> {
                 targets.addAll(List.of(TargetType.ShroudedCards, TargetType.isUnshroudable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
@@ -447,7 +475,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case PlaceFaceUp, PlaceAdjacentToThisCard, PlaceOnTarget, PlaceShrouded, PlaceWith1Health -> {
+            case Place, PlaceAdjacentToThisCard, PlaceOnTarget, PlaceFaceUp, PlaceWith1Health -> {
                 targets.addAll(List.of(TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlaced));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
@@ -455,7 +483,23 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case PlaceWithNoCostShrouded, PlaceWithNoCost, PlaceWithNoCostOnTarget -> {
+            case PlaceShrouded -> {
+                targets.addAll(List.of(TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlaced, TargetType.ShroudableCards));
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.of(ConditionType.MinThings, targets, strengthCheck)
+                );
+            }
+
+            case PlaceWithNoCostShrouded -> {
+                targets.addAll(List.of(TargetType.CardsWithSpaceToBePlaced, TargetType.ShroudableCards));
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.of(ConditionType.MinThings, targets, strengthCheck)
+                );
+            }
+
+            case PlaceWithNoCost, PlaceWithNoCostOnTarget -> {
                 targets.add(TargetType.CardsWithSpaceToBePlaced);
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),

@@ -42,13 +42,17 @@ public enum EffectChangeType {
     // --- 3 Declare/Choose ---
     DeclareNum(3), DeclareLane(3), DeclareName(3), DeclareAttribute(3), DeclareDirection(3),
     DeclareOwnPile(3), DeclareOpponentsPile(3), DeclareBothPiles(3),
-    Choose1(3), Choose2(3), Choose3(3),
+    // Refers to the number of choices to select from. Strength is the number of selections you get.
+    Choose1(3, Choice(1)), Choose2(3, Choice(2)),
+    Choose3(3, Choice(3)), Choose4(3, Choice(4)),
+    Choose5(3, Choice(5)), Choose6(3, Choice(6)),
     RandomlyChoose1(3, Random(Choose1)), RandomlyChoose2(3, Random(Choose2)), RandomlyChoose3(3, Random(Choose3)),
+    RandomlyChoose4(3, Random(Choose4)), RandomlyChoose5(3, Random(Choose5)), RandomlyChoose6(3, Random(Choose6)),
 
     // --- 4 Reveal ---
     Reveal(4),
     // --- 5 Unshroud ---
-    Unshroud(5), targetUnshroud(5),
+    Unshroud(5), targetUnshroud(5), UnshroudAll(5),
     // --- 6 Shuffle ---
     ShuffleCard(6), ShuffleDeck(6), ShuffleMaterial(6),
     // --- 7 Discard ---
@@ -65,10 +69,11 @@ public enum EffectChangeType {
     /// The target determines what types of zones the card can be placed on. Only targets zones.
     selfPlacementEffect(9),
 
-    PlaceFaceUp(9), PlaceShrouded(9), PlaceAsToken(9), PlaceWith1Health(9),
-    PlaceWithNoCost(9, PlaceNoCost()), PlaceWithOnlyMaterialCost(9),
+    Place(9), PlaceFaceUp(9), PlaceShrouded(9), PlaceAsToken(9), PlaceWith1Health(9),
+    PlaceWithOnlyMaterialCost(9), PlaceAdjacentToThisCard(9), PlaceOnTarget(9),
+    PlaceWithNoCost(9, PlaceNoCost()),
     PlaceWithNoCostShrouded(9, PlaceNoCost()),
-    PlaceAdjacentToThisCard(9), PlaceOnTarget(9), PlaceWithNoCostOnTarget(9, PlaceNoCost()),
+    PlaceWithNoCostOnTarget(9, PlaceNoCost()),
     /// Places 1 card, subtracting strength material from its placement cost, min 0.
     PlaceMinusStrengthMaterialMin0(9),
     /// Places 1 card, subtracting strength material from its placement cost, no min.
@@ -265,13 +270,14 @@ public enum EffectChangeType {
     Rideable(0),
     /// Cannot be selected for aftermath phase movement or move by an effect
     Immobile(0),
+    NotShroudable(0),
 
     // -(Zone)-
     CannotMoveOntoZone(0),
     CannotPlaceOnZone(0),
 
     // -(Card And Commander)-
-    HalveDamageOnThis(0),
+    HalveDamageOn(0),
     UnaffectedByFlameCounters(0),
     UnaffectedByFrozenCounters(0),
     UnaffectedByInfectionCounters(0),
@@ -284,6 +290,7 @@ public enum EffectChangeType {
     CannotGainMoreThan7DreamCounters(0),
 
     // -(Living Object)-
+    DoubleDamageOf(0),
     // Adds that it can be used in [position] - doesn't replace the normal activation position
     TriggerCanBeUsedInHand(0, AffectsEffect(EffectInstance.class,
         check -> check.getTypeInstance() == EffectType.Trigger // Is trigger
