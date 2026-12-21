@@ -85,7 +85,6 @@ public class RandomMatchTest {
     }
 
     @Test
-    @Disabled("A match doesn't get past its first system change yet: resolveBaseLivingState sets the owner of every LivingObject, and field zones throw when their owner is set.")
     public void randomMatches_finish() {
         for (long seed = 1; seed <= 5; seed++) {
             final RandomRoom room = new RandomRoom(seed);

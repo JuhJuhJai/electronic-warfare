@@ -181,9 +181,12 @@ public enum TargetType {
     DestroyedCardsOnField(Card),
     NotDestroyedCardsOnField(Card),
     RidingCards(Card),
-    RodeCards(Card), CardsWithARider(Card),
+    /// Refers to cards whose position has RODE
+    RodeCards(Card),
+    /// Refers to cards whose ThisCardsRider isn't null.
+    CardsWithARider(Card),
 
-    CardsOnTheField(Card),
+    CardsOnTheField(Card, FieldZones),
     CardsInHand(Card),
     CardsInDeck(Card),
     CardsInDecisiveDeck(Card),

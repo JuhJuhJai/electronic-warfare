@@ -1075,23 +1075,27 @@ public enum CardDefinition {
                         ))
                     ),
                     Effect.ACTION("""
-                        Enagage
-                        Target a face up card adjacent to 2 or more shrouded cards you control →
+                        Engage
+                        Target a face up card adjacent to 2 or more shrouded cards you control → \
                         unshroud all cards adjacent to the target, and deal ? damage to your opponent, \
                         where ? is the number of cards unshrouded by this Effect.
                         """,
                         new ArrayList<EffectChange>(List.of(
-
+                            Target.of(TargetType.FaceUpCards, TargetType.ZonesAdjacentTo2PlusShroudedCards)
                         )),
                         new ArrayList<EffectChange>(List.of(
-
-                        )))
+                            EffectChange.of(EffectChangeType.UnshroudAll, TargetType.ZonesAdjacentToTarget),
+                            EffectChange.of(EffectChangeType.Damage, TargetType.OpponentCommander,
+                                VariableGameNum.Variable(VariableNumType.NumberAffectedByLastEffect))
+                        ))
+                    )
                 );
             }
 
             case "TestCard" -> {
                 // This isn't an actual card in tha game.
                 // This is to attempt to show the different things you can do with effects.
+                // isStorable = false;
                 rarity = CardRarity.COMMON;
                 name = "Test Card";
                 isToken = false;
@@ -1134,8 +1138,8 @@ public enum CardDefinition {
                     ),
                     Effect.ACTION("""
                             Invisible Knife
-                            While you control no other attack cards, or, if you have no cards in your hand,
-                            Multiattack: 3 different zones
+                            While you control no other attack cards, or, if you have no cards in your hand, \
+                            Multiattack: 3 different zones.
                             Displace every card in your hand until the second aftermath phase after resolution or this card leaves the field \
                             → the target restores 1, and if they have more health than their original health, deal ? damage to the target \
                             where ? is this card's health, doubled.

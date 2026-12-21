@@ -175,7 +175,7 @@ public class Effect implements hasOriginal, isOriginal {
     }
 
     public static Effect UNSHROUD(String effectText, boolean optional, List<EffectChange> cost, List<EffectChange> effect) {
-        return UNSHROUD(effectText, optional, List.of(), cost, effect);
+        return UNSHROUD(effectText, optional, List.of(Condition.inPosition(TargetType.CardsOnTheField)), cost, effect);
     }
 
     public static Effect UNSHROUD(String effectText, List<EffectChange> cost, List<EffectChange> effect) {
@@ -183,15 +183,15 @@ public class Effect implements hasOriginal, isOriginal {
     }
 
     public static Effect UNSHROUD(String effectText, List<EffectChange> effect) {
-        return UNSHROUD(effectText, false, List.of(), effect);
+        return UNSHROUD(effectText, List.of(), effect);
     }
 
     public static Effect UNSHROUD(String effectText, List<EffectChange> cost, EffectChange effect) {
-        return UNSHROUD(effectText, false, cost, List.of(effect));
+        return UNSHROUD(effectText, cost, List.of(effect));
     }
 
     public static Effect UNSHROUD(String effectText, EffectChange effect) {
-        return UNSHROUD(effectText, false, List.of(), List.of(effect));
+        return UNSHROUD(effectText, List.of(), List.of(effect));
     }
 
 

@@ -257,7 +257,6 @@ public class VariableGameNum {
                          List<LivingObject> target, // May be empty
                          List<ContinuousInstance> activeContinuous,
                          boolean f) {
-        GameState state = e.state;
         final LivingObject user = effectUsing.getUser();
         final EffectChangeInstance change = effectUsing.getEffectChangeFrom(); // May be null, meaning it's a condition.
 
@@ -351,7 +350,7 @@ public class VariableGameNum {
 
             // Specific case
             case BonusForThisOnOpponentsSide -> {
-                for (ZoneInstance zoneInstance : state.field.getSide(user.getController().opponentOf())) {
+                for (ZoneInstance zoneInstance : e.state.field.getSide(user.getController().opponentOf())) {
                     for (CardInstance card : zoneInstance.getCards()) {
                         if (user.getInstanceID() == card.getInstanceID()) bonus = modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
                     }
@@ -361,7 +360,7 @@ public class VariableGameNum {
 
             case PerUniqueDamagedTarget -> {
                 v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false)
-                    * Math.toIntExact(state.justHappened.stream()
+                    * Math.toIntExact(e.state.justHappened.stream()
                     .flatMap(List::stream)
                     .filter(t -> t.getChange().getTypeInstance() == EffectChangeType.Damage
                         && t.getChange().getUser().equals(user) && t.info().as(EventInfo.Strength.class)
@@ -374,7 +373,7 @@ public class VariableGameNum {
             }
 
             case UsersPrecision -> {
-                v = baseValue + state.getCommander(user.getUser()).getPrecision()
+                v = baseValue + e.state.getCommander(user.getUser()).getPrecision()
                     * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
             }
 
@@ -410,6 +409,14 @@ public class VariableGameNum {
 
             case ThisCardsEnergyCounters -> {
                 v = baseValue + user.getCounterNum(CounterType.Energy) * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
+            }
+
+            case NumberAffectedByLastEffect -> {
+                EffectChangeInstance lastEffect = Engine.getPreviousChange(effectUsing, 1);
+                v = baseValue + (lastEffect == null ? 0 : Engine.getJustOccursInGameEvents(
+                    g -> g.getChange().equals(lastEffect), e.state.justHappened)
+                    .stream().map(g -> g.info().allAs(LivingObject.class)).mapToInt(List::size)
+                    .sum() * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false));
             }
 
             case FaceUpShroudableCardsControlled -> {

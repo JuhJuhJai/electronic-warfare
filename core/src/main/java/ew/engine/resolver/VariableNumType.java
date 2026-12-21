@@ -42,7 +42,7 @@ public enum VariableNumType {
     // Below MUST resolve during resolution, as it checks something that can only happen during EffectChange
     // These are just displayed as ?, until the actual resolution
     ThisTargetsOriginalHealth,
-    NumberOfCardsAffectedByLastEffect;
+    NumberAffectedByLastEffect;
 
     /// @return Whether the VariableNumType must be chosen by a player.
     /// @apiNote Condition cannot have a variableGameNum that is chosen.

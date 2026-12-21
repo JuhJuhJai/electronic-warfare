@@ -5549,6 +5549,8 @@ public class Engine {
                 case DestroyedCardsOnField -> availableChoices.removeIf(candidate -> !candidate.isDestroyed());
                 case NotDestroyedCardsOnField -> availableChoices.removeIf(LivingObject::isDestroyed);
                 case RidingCards -> availableChoices.removeIf(candidate -> candidate.getInstancePosition().getRideState() != CardRideState.RIDER);
+                case CardsWithARider -> availableChoices.removeIf(candidate -> ensureMatches(CardInstance.class, candidate)
+                    .map(c -> c.getThisCardsRider() != null).orElse(true));
                 case RodeCards -> availableChoices.removeIf(candidate -> candidate.getInstancePosition().getRideState() != CardRideState.RODE);
                 case CardsOnTheField -> availableChoices.removeIf(candidate -> !candidate.location().isField());
                 case CardsInHand -> availableChoices.removeIf(candidate -> !candidate.location().isHand());
@@ -5938,7 +5940,7 @@ public class Engine {
 
     /** @return the effectChange before the given change, assuming that the user has their previous change,
      * otherwise returns null if the current change is the first change. */
-    private EffectChangeInstance getPreviousChange(EffectStipulationObject currentChange, int effectsBack) {
+    public static EffectChangeInstance getPreviousChange(ImmutableEffectStipulationObject currentChange, int effectsBack) {
         final LivingObject user = currentChange.getUser();
         final int checkID = currentChange.getEffectID();
         // Checking the user's instancedPlaceCost
@@ -6395,13 +6397,18 @@ public class Engine {
     }
 
     /** @return whether the predicate is met for any GameEvent in the given {@code List<List<GameEvent>>}. */
-    private boolean justOccursInGameEvents(Predicate<? super GameEvent> condition, List<List<GameEvent>> check) {
+    public static boolean justOccursInGameEvents(Predicate<? super GameEvent> condition, List<List<GameEvent>> check) {
         return occursInList(check.stream().flatMap(List::stream).toList(), condition);
     }
 
     /** @return whether the number of times the predicate is met for any GameEvent in the given {@code List<List<GameEvent>>}. */
-    private int justOccursInGameEventsNum(Predicate<? super GameEvent> condition, List<List<GameEvent>> check) {
+    public static int justOccursInGameEventsNum(Predicate<? super GameEvent> condition, List<List<GameEvent>> check) {
         return numOccursInList(check.stream().flatMap(List::stream).toList(), condition);
+    }
+
+    /** @return every {@code GameEvent} in check that matches the given condition. */
+    public static List<GameEvent> getJustOccursInGameEvents(Predicate<? super GameEvent> condition, List<List<GameEvent>> check) {
+        return check.stream().flatMap(List::stream).filter(condition).toList();
     }
 
     /** @return the end of the log, going towards the start, until the StartOfResolution. */
@@ -6409,7 +6416,7 @@ public class Engine {
         return getLogUntil(g -> g.stream().anyMatch(e -> e.info().has(EventInfo.StartOfResolution.class)));
     }
 
-    /** @return the end of the log, going towards the start, until stopAt is met, including the event(s) that met stopAt. */
+    /** @return the end of the log, going towards the start, until stopAt is met, including the event, multiple if simultaneous, that met stopAt. */
     private List<List<GameEvent>> getLogUntil(Predicate<List<GameEvent>> stopAt) {
         List<List<GameEvent>> events = new ArrayList<>();
         for (int i = room.getLog().getLog().size(); i > 0; i--) {

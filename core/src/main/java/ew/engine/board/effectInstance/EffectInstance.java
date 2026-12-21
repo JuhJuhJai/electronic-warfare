@@ -135,9 +135,9 @@ public class EffectInstance implements EffectObject {
     public Effect original() { return original; }
     public int getOriginalID() { return original.getOriginalID(); }
 
-    public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = (ArrayList<ConditionInstance>) conditions; }
-    public void setInstanceCost(List<EffectChangeInstance> costs) { this.instanceCost = (ArrayList<EffectChangeInstance>) costs; }
-    public void setInstanceEffects(List<EffectChangeInstance> effectChanges) { this.instanceEffectChanges = (ArrayList<EffectChangeInstance>) effectChanges; }
+    public void setInstanceConditions(List<ConditionInstance> conditions) { this.instanceConditions = conditions; }
+    public void setInstanceCost(List<EffectChangeInstance> costs) { this.instanceCost = costs; }
+    public void setInstanceEffects(List<EffectChangeInstance> effectChanges) { this.instanceEffectChanges = effectChanges; }
     public void setTypeInstance(EffectType newType) { this.typeInstance = newType; }
     public void setNegation(boolean negated) { this.isNegated = negated; }
     public void setUser(LivingObject newUser) { this.user = newUser; }

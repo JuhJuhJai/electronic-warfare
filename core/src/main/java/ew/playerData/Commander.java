@@ -3,6 +3,7 @@ package ew.playerData;
 import ew.engine.cards.CardDefinition;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.random.RandomGenerator;
@@ -28,15 +29,15 @@ public class Commander {
      * and a deck of 50-75 cards from that collection. */
     public static Commander random(long playerID, String name, RandomGenerator random) {
         CardCollection randomCollection = new CardCollection(playerID);
+        List<CardDefinition> validNormalCards = CardDefinition.getPlayableCards().stream()
+            .filter(p -> !p.isDecisive).toList();
+        final int maxInt = validNormalCards.size();
         for (int i = 0; i < Deck.MAX_DECK_SIZE;) {
-            // Doesn't restrict the card to add, since I don't have enough cards to even make 50.
+            // Still allows adding one card more than
             int numToAdd = random.nextInt(1, 3);
             i += numToAdd;
-            // starts from 2 to not hit Zone or Commander
-            int addNum = random.nextInt(2, CardDefinition.values().length);
+            int addNum = random.nextInt(0, maxInt);
             for (int a = i; a > 0; a--) {
-                CardStored stored = new CardStored(addNum, CardModifier.NORMAL);
-                if (CardDefinition.fromInt(stored))
                 randomCollection.addCard(new CardStored(addNum, CardModifier.NORMAL));
             }
         }
