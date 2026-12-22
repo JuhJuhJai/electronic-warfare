@@ -1,9 +1,11 @@
 package ew.engine.resolver.log;
 
+import ew.engine.board.effectInstance.ImmutableEffectChangeObject;
 import ew.engine.cards.effects.EffectChangeType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class Log {
     List<List<GameEvent>> log = new ArrayList<>();
@@ -26,7 +28,7 @@ public class Log {
 
     public List<List<GameEvent>> getLog(int turn) {
         return log.stream()
-            .filter(e -> e.get(0).getTurn() == turn)
+            .filter(e -> e.getFirst().getTurn() == turn)
             .toList();
     }
 
@@ -34,7 +36,8 @@ public class Log {
     public List<List<GameEvent>> currentPhase() {
         int i = log.size() - 1;
         while (i > 0) {
-            if (EffectChangeType.isBeginning(log.get(i).getFirst().getChange().getTypeInstance())) break;
+            Optional<ImmutableEffectChangeObject> change = log.get(i).getFirst().getChange();
+            if (change.isPresent() && EffectChangeType.isBeginning(log.get(i).getFirst().getChange().get().getTypeInstance())) break;
             i--;
         }
         final List<List<GameEvent>> events = new ArrayList<>();

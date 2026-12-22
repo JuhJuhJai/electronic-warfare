@@ -75,8 +75,7 @@ public sealed interface View {
         public GameEventView(GameEvent check, boolean visible) {
             this(
                 visible ? check.toVisibleString() : check.toHiddenString(),
-                visible && check.getChange() != null
-                    ? check.getChange().getTypeInstance().toString() : "",
+                visible ? check.getChange().map(o -> o.getTypeInstance().toString()).orElse("") : "",
                 new EventInfoView(check.info(), visible)
             );
         }

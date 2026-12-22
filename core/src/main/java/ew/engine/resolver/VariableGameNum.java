@@ -362,8 +362,8 @@ public class VariableGameNum {
                 v = baseValue + modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false)
                     * Math.toIntExact(e.state.justHappened.stream()
                     .flatMap(List::stream)
-                    .filter(t -> t.getChange().getTypeInstance() == EffectChangeType.Damage
-                        && t.getChange().getUser().equals(user) && t.info().as(EventInfo.Strength.class)
+                    .filter(t -> t.getChange().isPresent() && t.getChange().get().getTypeInstance() == EffectChangeType.Damage
+                        && t.getChange().get().getUser().equals(user) && t.info().as(EventInfo.Strength.class)
                         .map(EventInfo.Strength::strength).orElse(0) > 0) // 1 is how much actual damage impacted health
                     .map(g -> g.info().allAs(LivingObject.class))
                     .flatMap(List::stream)
@@ -418,7 +418,7 @@ public class VariableGameNum {
             case NumberAffectedByLastEffect -> {
                 EffectChangeInstance lastEffect = Engine.getPreviousChange(effectUsing, 1);
                 v = baseValue + (lastEffect == null ? 0 : Engine.getJustOccursInGameEvents(
-                    g -> g.getChange().equals(lastEffect), e.state.justHappened)
+                    g -> g.getChange().isPresent() && g.getChange().get().equals(lastEffect), e.state.justHappened)
                     .stream().map(g -> g.info().allAs(LivingObject.class)).mapToInt(List::size)
                     .sum() * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false));
             }

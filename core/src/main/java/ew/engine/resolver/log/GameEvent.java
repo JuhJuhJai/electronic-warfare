@@ -9,6 +9,7 @@ import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 
 import java.util.List;
+import java.util.Optional;
 
 public class GameEvent {
     final ImmutableEffectChangeObject change;
@@ -20,7 +21,7 @@ public class GameEvent {
 
     private record TargetInfo(int id, String originalName, String nameInstance) { }
 
-    public ImmutableEffectChangeObject getChange() { return change; }
+    public Optional<ImmutableEffectChangeObject> getChange() { return Optional.ofNullable(change); }
     public EventInfo info() { return eventInfo; }
     public boolean getPlayer1Vis() { return player1Vis; }
     public boolean getPlayer2Vis() { return player2Vis; }
