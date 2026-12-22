@@ -40,12 +40,14 @@ public class SimultaneousMoveTest {
         .orElseThrow();
 
     private static Engine newEngine() {
+        Commander commander1 = Commander.withDeck("One", SimultaneousMoveTest::deck);
+        Commander commander2 = Commander.withDeck("Two", SimultaneousMoveTest::deck);
         return new Engine(null, 0, MatchFormat.STANDARD, new Random(1),
-            Commander.givenDeck(1, "One", deck(1)), deck(1),
-            Commander.givenDeck(2, "Two", deck(2)), deck(2));
+            commander1, commander1.getSavedDecks().getFirst(),
+            commander2, commander2.getSavedDecks().getFirst());
     }
 
-    private static Deck deck(long owner) {
+    private static Deck deck(Commander owner) {
         return new Deck(owner, "Test", new ConcurrentHashMap<>(Map.of(new CardStored(MOVER.cardID, CardModifier.NORMAL), 10)));
     }
 

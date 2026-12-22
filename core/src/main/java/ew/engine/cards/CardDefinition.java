@@ -4,6 +4,7 @@ import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.cards.effects.*;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
+import ew.playerData.CardStored;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -47,7 +48,6 @@ public enum CardDefinition {
     // next id: 22
 
     public final int cardID;
-    /// Is able to be put into a deck
     boolean isStorable = true;
     public final CardRarity rarity;
     public final String cardArt;
@@ -387,6 +387,7 @@ public enum CardDefinition {
             }
 
             case "ConspiracyToken" -> {
+                isStorable = false;
                 rarity = CardRarity.TOKEN;
                 name = "Conspiracy Token";
                 isToken = true;
@@ -406,6 +407,7 @@ public enum CardDefinition {
             }
 
             case "TreeToken" -> {
+                isStorable = false;
                 rarity = CardRarity.TOKEN;
                 name = "Tree Token";
                 isToken = true;
@@ -1093,7 +1095,7 @@ public enum CardDefinition {
             }
 
             case "TestCard" -> {
-                // This isn't an actual card in tha game.
+                // This isn't an actual card in tha game, rather,
                 // This is to attempt to show the different things you can do with effects.
                 // isStorable = false;
                 rarity = CardRarity.COMMON;
@@ -1123,7 +1125,9 @@ public enum CardDefinition {
                             "→ restore a card you control 1, and if you do, deal 1 damage to yourself.",
                         false,
                         new ArrayList<Condition>(List.of(
-                            Condition.inPosition(TargetType.CardsOnTheField), // This is implicit for every action and FIELD Effect.
+                            // This is implicit for every action, unshroud and FIELD Effect.
+                            // It means the card must be on the field to use its effect, which is most effects.
+                            Condition.inPosition(TargetType.CardsOnTheField),
                             Condition.of(ConditionType.MaxEffectPerTurn, TargetType.Self, VariableGameNum.Num(2)),
                             Condition.of(ConditionType.MinHealth, TargetType.UsingCommander,  // Your health
                                 VariableGameNum.Variable(1, VariableNumType.OpponentCommanderHealth, 1)) // Is at least the opponent's + 1
@@ -1166,7 +1170,8 @@ public enum CardDefinition {
                                 }
                             ), // You don't just have to have the target as the cost of an action.
                             EffectChange.duration(EffectChangeType.DisplaceAll, List.of(TargetType.CardsInHand, TargetType.CardsYouUse),
-                                1, // Strength for this change doesn't matter.
+                                1, // Strength for this change type doesn't matter.
+                                // Then, the effect has a duration.
                                 // Duration end immediately if their condition is false (the first condition in this case).
                                 // Duration tick when their ticksOn condition is true (checked after every simultaneous event)
                                 // When a duration ticks it's tickNum number of times, it ends.
@@ -1176,7 +1181,8 @@ public enum CardDefinition {
                                     // Ticks when the aftermath phase ends
                                     Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate),
                                     // Ticks twice to end
-                                    2))
+                                    2)
+                            )
                         )),
                         new ArrayList<EffectChange>(List.of(
                             // Multiattack targets multiple cards, so this is RestoreAll rather than restore.
@@ -1186,7 +1192,7 @@ public enum CardDefinition {
                             // if it's change would do nothing, as determined by the condition in {@link EffectChange#getChangeCondition}, which
                             // every EffectChange goes through.
                             EffectChange.of(EffectChangeType.DamageAll, List.of(TargetType.Target, TargetType.WithMoreHealthThanOriginal),
-                                VariableGameNum.DOUBLED(VariableGameNum.Variable(0, VariableNumType.UsersHealth)))
+                                VariableGameNum.DOUBLED(VariableGameNum.Variable(VariableNumType.UsersHealth)))
                             // This can ALSO be written as VariableGameNum.Variable(0, VariableNumType.UsersHealth, 2),
                             // since a modifier of 2 makes each health count as two, but that's less readable, I think.
                             // VariableGameNum without a written modifier are generally modifier 1.
@@ -1205,6 +1211,8 @@ public enum CardDefinition {
     }
     public static int getNextOriginalEffectID() { return EffectIDs.next.getAndIncrement(); }
 
+    public boolean isStorable() { return isStorable; }
+
     private static final Map<Integer, CardDefinition> cards = new HashMap<>();
     static {
         for (CardDefinition def : values()) {
@@ -1215,6 +1223,10 @@ public enum CardDefinition {
 
     public static Set<CardDefinition> getPlayableCards() {
         return Arrays.stream(values()).filter(c -> c.isStorable).collect(Collectors.toSet());
+    }
+
+    public static CardDefinition fromStored(CardStored stored) {
+        return fromInt(stored.cardID());
     }
 
     public static CardDefinition fromInt(int cardID) {

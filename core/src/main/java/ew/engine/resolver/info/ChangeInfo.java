@@ -184,6 +184,12 @@ public sealed interface ChangeInfo {
     static System System(ChangeInfo change) {
         return new System(change); }
 
+    /// Include to not check the effect for legality when it resolves.
+    /// This should only be used for SystemChange calling EffectRecursiveChange.
+    record NoLegalityCheck(ChangeInfo change) implements ChangeInfo { }
+    static NoLegalityCheck NoLegalityCheck(ChangeInfo change) {
+        return new NoLegalityCheck(change); }
+
     /// For the setup "add to hand" change, include to signify this was from an add and material should be taken equal to the cost, later.
     record SetupDrawPaying() implements ChangeInfo { }
     static SetupDrawPaying SetupDrawPaying() {

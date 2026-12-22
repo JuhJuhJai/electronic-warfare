@@ -97,6 +97,7 @@ public sealed interface EventInfoRecord {
             case EventInfo.Negate a -> new Negate(a.target().getInstanceID());
 
             // --- Declarations ---
+            case EventInfo.Choice a -> new Choice(a.choice());
             case EventInfo.DeclaredAttribute a -> new DeclaredAttribute(a.attributes());
             case EventInfo.DeclaredDirection a -> new DeclaredDirection(a.directions());
             case EventInfo.DeclaredZones a -> new DeclaredZones(a.zones().stream().map(LivingObject::getInstanceID).toList());
@@ -199,6 +200,7 @@ public sealed interface EventInfoRecord {
     record Negate(int target) implements EventInfoRecord { }
 
     // --- Declarations ---
+    record Choice(List<Integer> choices) implements EventInfoRecord { }
     record DeclaredAttribute(List<CardAttribute> attributes) implements EventInfoRecord { }
     record DeclaredDirection(List<Direction> directions) implements EventInfoRecord { }
     record DeclaredZones(List<Integer> zones) implements EventInfoRecord { }

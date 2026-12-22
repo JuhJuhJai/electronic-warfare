@@ -39,7 +39,7 @@ public final class EffectDurationInstance implements EffectStipulationObject {
 
         List<String> conditions = instanceConditions.stream().map(Object::toString).toList();
         if (!conditions.isEmpty()) { // It has conditions
-            builder.append("(Ends if: ");
+            builder.append(" (Ends if: ");
             for (int i = 0; i < conditions.size(); i++) {
                 builder.append(conditions.get(i));
                 if (i < conditions.size() - 1) builder.append(", ");

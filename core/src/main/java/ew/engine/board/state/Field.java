@@ -12,6 +12,7 @@ import ew.engine.board.zoneInstance.ZoneType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -66,7 +67,8 @@ public final class Field {
     }
 
     /** Returns every zone on the field */
-    public List<ZoneInstance> getZones() { return Arrays.stream(zoneInstances).flatMap(Arrays::stream).toList(); }
+    public List<ZoneInstance> getZones() { return Arrays.stream(zoneInstances)
+        .map(Arrays::asList).flatMap(List::stream).filter(Objects::nonNull).toList(); }
     /** Returns the zone of a given position */
     public ZoneInstance getZoneAt(Position p) {
         if (p.isOffField()) throw new IllegalArgumentException("Cannot get zone for off field position (" + p + ")");
@@ -139,11 +141,7 @@ public final class Field {
 
     /** Returns a List of every card on the field */
     public List<CardInstance> getCards() {
-        List<CardInstance> cards = new ArrayList<CardInstance>();
-        for (ZoneInstance zoneInstance : getZones()) {
-            cards.addAll(zoneInstance.getCards());
-        }
-        return cards;
+        return getZones().stream().map(ZoneInstance::getCards).flatMap(List::stream).toList();
     }
 
     /** Returns a List of every zone on a player's side */

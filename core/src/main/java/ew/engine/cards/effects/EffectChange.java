@@ -117,13 +117,12 @@ public class EffectChange implements hasOriginal, isOriginal {
     /// This may choose multiple of the same choice.
     public static EffectChange Choose(int options, VariableGameNum numOfSelections) {
         return duration(switch (options) {
-            case 1 -> EffectChangeType.Choose1;
             case 2 -> EffectChangeType.Choose2;
             case 3 -> EffectChangeType.Choose3;
             case 4 -> EffectChangeType.Choose4;
             case 5 -> EffectChangeType.Choose5;
             case 6 -> EffectChangeType.Choose6;
-            default -> new IllegalArgumentException("Case " + options + " not covered in Choose.");
+            default -> throw new IllegalArgumentException("Case " + options + " not covered in Choose.");
         }, TargetType.Self, numOfSelections, EffectDuration.END_RESOLUTION());
 
     }
@@ -139,13 +138,12 @@ public class EffectChange implements hasOriginal, isOriginal {
     /// This may choose multiple of the same choice.
     public static EffectChange RandomlyChoose(int options, VariableGameNum numOfSelections) {
         return duration(switch (options) {
-            case 1 -> EffectChangeType.RandomlyChoose1;
             case 2 -> EffectChangeType.RandomlyChoose2;
             case 3 -> EffectChangeType.RandomlyChoose3;
             case 4 -> EffectChangeType.RandomlyChoose4;
             case 5 -> EffectChangeType.RandomlyChoose5;
             case 6 -> EffectChangeType.RandomlyChoose6;
-            default -> new IllegalArgumentException("Case " + options + " not covered in Choose.");
+            default -> throw new IllegalArgumentException("Case " + options + " not covered in Choose.");
         }, TargetType.Self, numOfSelections, EffectDuration.END_RESOLUTION());
     }
 
@@ -402,7 +400,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case Choose1, Choose2, Choose3 -> {
+            case Choose2, Choose3, Choose4, Choose5, Choose6 -> {
                 targets.add(TargetType.canChoose);
                 return List.of(
                     Condition.Exists(targets)
@@ -797,6 +795,11 @@ public class EffectChange implements hasOriginal, isOriginal {
                     Condition.inPosition(TargetType.canAddToHand),
                     Condition.Exists(targets)
                 );
+            }
+
+            // Pass should never be illegal.
+            case pass -> {
+                return List.of();
             }
 
             default -> throw new IllegalArgumentException("EffectChangeType (" + type + ") conditions not implemented.");

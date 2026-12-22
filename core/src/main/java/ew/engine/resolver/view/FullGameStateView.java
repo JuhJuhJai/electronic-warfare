@@ -71,6 +71,7 @@ public class FullGameStateView {
             visibleLog,
             visibleState);
     }
+
     private static View.CommanderView makeView(CommanderInstance c, SideID viewer, boolean vis, Engine e, List<ContinuousInstance> duration) {
         return new View.CommanderView(c, living(c, viewer, vis, e, duration), vis);
     }

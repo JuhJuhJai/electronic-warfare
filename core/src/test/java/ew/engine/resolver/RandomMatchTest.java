@@ -5,15 +5,11 @@ import ew.engine.resolver.log.Log;
 import ew.engine.resolver.view.FullGameStateView;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
-import ew.playerData.CardModifier;
-import ew.playerData.CardStored;
-import ew.playerData.Commander;
-import ew.playerData.Deck;
+import ew.playerData.*;
 import ew.server.controller.Chooseable;
 import ew.server.controller.Controller;
 import ew.server.controller.RandomControllerInstance;
 import ew.server.room.Room;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -37,8 +33,8 @@ public class RandomMatchTest {
         public RandomRoom(long seed) {
             this.seed = seed;
             final Random random = new Random(seed);
-            one = Commander.givenDeck(1, "One", randomDeck(1, random));
-            two = Commander.givenDeck(2, "Two", randomDeck(2, random));
+            one = Commander.random("One", random);
+            two = Commander.random("Two", random);
             controller1 = new RandomControllerInstance(this, one, new Random(seed + 1));
             controller2 = new RandomControllerInstance(this, two, new Random(seed + 2));
             engine = new Engine(this, seed, MatchFormat.STANDARD, random,
@@ -71,27 +67,17 @@ public class RandomMatchTest {
         public List<GameResult> getGameResult() { return result; }
     }
 
-    /// A deck of the minimum size, of random cards that aren't tokens or decisive.
-    static Deck randomDeck(long owner, Random random) {
-        final List<CardDefinition> playable = Arrays.stream(CardDefinition.values())
-            .filter(d -> !d.isToken && !d.isDecisive && (d.type == CardType.ATTACK || d.type == CardType.PRODUCTION))
-            .filter(d -> d != CardDefinition.TestCard)
-            .toList();
-        final ConcurrentHashMap<CardStored, Integer> cards = new ConcurrentHashMap<>();
-        for (int i = 0; i < Deck.MIN_DECK_SIZE; i++) {
-            cards.merge(new CardStored(playable.get(random.nextInt(playable.size())).cardID, CardModifier.NORMAL), 1, Integer::sum);
-        }
-        return new Deck(owner, "Random", cards);
-    }
-
     @Test
     public void randomMatches_finish() {
         for (long seed = 1; seed <= 5; seed++) {
             final RandomRoom room = new RandomRoom(seed);
             try {
+                System.out.println(room);
                 room.start();
+                System.out.println(room.getLog());
             } catch (RuntimeException e) {
-                throw new AssertionError("Match with seed " + seed + " threw on turn " + room.engine.state.turn, e);
+                throw new AssertionError("Match with seed " + seed + " threw on turn " + room.engine.state.turn
+                    + " " + room.engine.state.mainTimingPoint + " " + room.engine.state.subTimingPoint, e);
             }
             assertFalse(room.isGameGoing());
         }

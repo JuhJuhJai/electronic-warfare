@@ -86,20 +86,28 @@ public final class CardInstance implements LivingObject {
 
     /// To make a card at the beginning of the game using CardStored.
     public static CardInstance of(CommanderInstance owner, CardStored card, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
-        return new CardInstance(owner, CardDefinition.fromInt(card.cardID()), card.modifier(), nextCardIDs, nextEffectIDs);
+        return new CardInstance(owner, owner == null ? SideID.ONE : owner.getSide(), CardDefinition.fromInt(card.cardID()), card.modifier(), nextCardIDs, nextEffectIDs);
     }
 
     /// For any card made during the course of the game.
     /// @param modifier should be set to the modifier of the card that created the card
     public static CardInstance token(CommanderInstance owner, CardDefinition newCard, CardModifier modifier, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
-        final CardInstance token = new CardInstance(owner, newCard, modifier, nextCardIDs, nextEffectIDs);
+        final CardInstance token = new CardInstance(owner, owner.getSide(), newCard, modifier, nextCardIDs, nextEffectIDs);
         // A token isn't in the game until it's placed.
         token.setPosition(Position.NOWHERE());
         token.setUndisplacementPosition(Position.NOWHERE());
         return token;
     }
 
-    private CardInstance(CommanderInstance owner, CardDefinition reference, CardModifier mod, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
+    /// Returns a card instance only designed to be used in tests.
+    public static CardInstance test(CardDefinition reference, SideID side, AtomicInteger nextCardID, AtomicInteger nextEffectID) {
+        CardInstance test = new CardInstance(null, side, reference, CardModifier.NORMAL, nextCardID, nextEffectID);
+        test.setPosition(Position.NOWHERE());
+        test.setUndisplacementPosition(Position.NOWHERE());
+        return test;
+    }
+
+    private CardInstance(CommanderInstance owner, SideID side, CardDefinition reference, CardModifier mod, AtomicInteger nextCardIDs, AtomicInteger nextEffectIDs) {
         this.original = reference;
         this.typeInstance = reference.type;
         this.healthInstance = reference.health;
@@ -109,9 +117,9 @@ public final class CardInstance implements LivingObject {
         this.isDecisiveInstance = reference.isDecisive;
 
         this.owner = owner;
-        this.ownerInstance = owner.getUser();
-        this.user = owner.getSide();
-        this.position = owner.getSide() == SideID.ONE ?
+        this.ownerInstance = side;
+        this.user = side;
+        this.position = side == SideID.ONE ?
             Position.pile(BoardLocation.DECK_ONE, CardRideState.NORMAL)
             : Position.pile(BoardLocation.DECK_TWO, CardRideState.NORMAL);
         this.undisplacementPosition = position;

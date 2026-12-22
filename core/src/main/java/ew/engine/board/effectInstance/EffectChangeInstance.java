@@ -25,37 +25,7 @@ public final class EffectChangeInstance implements EffectStipulationObject, Immu
     final int effectInstanceID; // effectTargetID's can conflict with living targets. They aren't living targets.
     boolean isNegated = false;
 
-    public String toString() {
-        StringBuilder builder = new StringBuilder();
-        if (isNegated) builder.append("[NEGATED] ");
-        builder.append(typeInstance.toString()).append(" ").append(strengthInstance.toString()).append(" "); // Always append type and strength
-
-        List<String> conditions = instanceConditions.stream().map(Object::toString).toList();
-        if (!conditions.isEmpty()) { // It has conditions
-            builder.append("(Conditions: ");
-            for (int i = 0; i < conditions.size(); i++) {
-                builder.append(conditions.get(i));
-                if (i < conditions.size() - 1) builder.append(", ");
-            }
-            builder.append(")");
-        }
-
-        List<String> targets = targetRequirementsInstance.stream().map(Object::toString).toList();
-        if (!targets.isEmpty()) { // It has targets
-            builder.append(" on ");
-            for (int i = 0; i < targets.size(); i++) {
-                builder.append(targets.get(i));
-                if (i < targets.size() - 1) builder.append(" && ");
-            }
-        } // If it doesn't
-        else builder.append(" on the GameState");
-
-        // If it has a duration
-        if (durationInstance.getTicksOnInstance().getFirst().getTypeInstance() != ConditionType.ALWAYS_MET) {
-            builder.append(" for ").append(durationInstance);
-        }
-        return builder.toString();
-    }
+    public String toString() { return ImmutableEffectChangeObject.toString(this); }
 
     public boolean equals(Object other) {
         if (!(other instanceof EffectChangeInstance e)) return false;

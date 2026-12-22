@@ -107,7 +107,7 @@ public final class CommanderInstance implements LivingObject {
 
     @Override
     public String toString() {
-        return "Commander " + name + " " + sideID + " with " + health + " health.";
+        return "Commander " + sideID + " (" + name + ")";
     }
     public boolean equals(Object o) {
         if (!(o instanceof CommanderInstance other)) return false;
@@ -216,7 +216,7 @@ public final class CommanderInstance implements LivingObject {
     public void setInstancedPlaceCost(EffectInstance newPlaceCost) { throw new ClassCastException("Attempted to change place cost of " + this); }
     public void setTypeInstance(CardType newType) { throw new ClassCastException("Attempted to set " + this + " CardType."); }
     public void setNameInstance(String newName) { throw new ClassCastException("Attempted to set " + this + " name."); }
-    public void setOwnerInstance(SideID newOwner) { throw new ClassCastException("Attempted to set " + this + "name."); }
+    public void setOwnerInstance(SideID newOwner) { throw new ClassCastException("Attempted to set " + this + " owner instance."); }
     public void setAttributeInstance(CardAttribute attribute) { throw new ClassCastException("Attempted to set " + this + " attribute."); }
     public void setPriority(int priority) { throw new ClassCastException("Attempted to set " + this + " priority."); }
     public void setPosition(Position newPosition) { throw new ClassCastException("Attempted to set " + this + " position."); }

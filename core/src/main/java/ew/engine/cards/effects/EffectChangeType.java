@@ -43,10 +43,10 @@ public enum EffectChangeType {
     DeclareNum(3), DeclareLane(3), DeclareName(3), DeclareAttribute(3), DeclareDirection(3),
     DeclareOwnPile(3), DeclareOpponentsPile(3), DeclareBothPiles(3),
     // Refers to the number of choices to select from. Strength is the number of selections you get.
-    Choose1(3, Choice(1)), Choose2(3, Choice(2)),
+    Choose2(3, Choice(2)),
     Choose3(3, Choice(3)), Choose4(3, Choice(4)),
     Choose5(3, Choice(5)), Choose6(3, Choice(6)),
-    RandomlyChoose1(3, Random(Choose1)), RandomlyChoose2(3, Random(Choose2)), RandomlyChoose3(3, Random(Choose3)),
+    RandomlyChoose2(3, Random(Choose2)), RandomlyChoose3(3, Random(Choose3)),
     RandomlyChoose4(3, Random(Choose4)), RandomlyChoose5(3, Random(Choose5)), RandomlyChoose6(3, Random(Choose6)),
 
     // --- 4 Reveal ---

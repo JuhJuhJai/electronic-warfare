@@ -337,6 +337,10 @@ public sealed interface EventInfo {
         return new Negate(target); }
 
     // --- Declarations ---
+    record Choice(List<Integer> choice) implements EventInfo { }
+    static Choice choice(List<Integer> choice) {
+        return new Choice(choice); }
+
     record DeclaredAttribute(List<CardAttribute> attributes) implements EventInfo { }
     static DeclaredAttribute declaredAttribute(List<CardAttribute> attributes) {
         return new DeclaredAttribute(attributes); }

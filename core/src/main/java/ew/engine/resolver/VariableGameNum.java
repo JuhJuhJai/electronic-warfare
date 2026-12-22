@@ -105,7 +105,7 @@ public class VariableGameNum {
 
     /** Normal num. */
     public static VariableGameNum Num(int value) {
-        return new VariableGameNum(value, VariableNumType.Num, null, MIN(), MAX());
+        return new VariableGameNum(value, VariableNumType.Num, null, null, null);
     }
 
     public static VariableGameNum Random(int minChoice, int maxChoice) {
@@ -409,6 +409,10 @@ public class VariableGameNum {
 
             case ThisCardsEnergyCounters -> {
                 v = baseValue + user.getCounterNum(CounterType.Energy) * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
+            }
+
+            case TriggerChainLength -> {
+                v = baseValue + e.state.triggerChainLength * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
             }
 
             case NumberAffectedByLastEffect -> {

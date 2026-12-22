@@ -65,7 +65,7 @@ public enum ConditionType {
     /// Only for INSTANT EffectDuration. Always returns true.
     ALWAYS_MET,
 
-    /// The strength determines which value of choice is needed.
+    /// Returns true when strength is equal to any {@code choice} the user made previously.
     Choice,
     /// Only use optional for EffectChange Conditions. Mark an Effect as optional in the main constructor instead.
     Optional;

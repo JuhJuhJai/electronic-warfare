@@ -38,10 +38,12 @@ public enum VariableNumType {
     UsersCommanderHealth,
     OpponentCommanderHealth,
     FaceUpShroudableCardsControlled,
+    TriggerChainLength,
 
     // Below MUST resolve during resolution, as it checks something that can only happen during EffectChange
     // These are just displayed as ?, until the actual resolution
     ThisTargetsOriginalHealth,
+    /// Do not use on a Condition.
     NumberAffectedByLastEffect;
 
     /// @return Whether the VariableNumType must be chosen by a player.

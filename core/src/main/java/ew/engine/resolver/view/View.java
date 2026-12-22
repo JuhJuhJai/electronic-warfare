@@ -48,7 +48,7 @@ public sealed interface View {
                      Commander winner, CommanderInstance firstOpportunity, CommanderInstance opportunityHolder,
                      CommanderInstance firstTriggerOpportunity, CommanderInstance triggerOpportunity, CommanderInstance firstToPass,
                      List<List<GameEventView>> justHappened, List<DurationView> activeDuration,
-                     int selectedLane, List<Integer> resolvedLanes,
+                     Integer selectedLane, List<Integer> resolvedLanes,
                      List<EffectInstanceView> playerOneRevealedActionList,
                      List<EffectInstanceView> playerTwoRevealedActionList) implements View {
         public StateView(GameState state, SideID sideFor, List<ContinuousInstance> continuous) {
@@ -59,8 +59,8 @@ public sealed interface View {
                     new GameEventView(e, isEventVisible(sideFor, e))).toList()).toList(),
                 continuous.stream().filter(e -> (e.info().target().isEmpty())).map(DurationView::new).toList(),
                 state.selectedLane, state.resolvedLanes,
-                state.playerOneChosenActionList.stream().map(EffectInstanceView::new).toList(),
-                state.playerTwoChosenActionList.stream().map(EffectInstanceView::new).toList()
+                state.playerOneChosenActionList == null ? null : state.playerOneChosenActionList.stream().map(EffectInstanceView::new).toList(),
+                state.playerTwoChosenActionList == null ? null : state.playerTwoChosenActionList.stream().map(EffectInstanceView::new).toList()
             );
         }
     }
@@ -75,7 +75,8 @@ public sealed interface View {
         public GameEventView(GameEvent check, boolean visible) {
             this(
                 visible ? check.toVisibleString() : check.toHiddenString(),
-                visible ? check.getChange().getTypeInstance().toString() : "",
+                visible && check.getChange() != null
+                    ? check.getChange().getTypeInstance().toString() : "",
                 new EventInfoView(check.info(), visible)
             );
         }

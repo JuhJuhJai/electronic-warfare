@@ -71,7 +71,7 @@ public final class GameState {
     public CommanderInstance triggerOpportunity; // Resets to the player who has the first opportunity
     public int triggerChainLength = 0; // Set to the number of triggers chosen for the current trigger chain
     /** Who passed first in the final consecutive passes; picks the first lane in Combat (CR10.1.1). */
-    public CommanderInstance firstToPass;
+    public CommanderInstance firstToPass = null;
 
     // For Combat substate. Null while it's not the combat phase.
     public CommanderInstance laneSelector = null;
@@ -115,7 +115,7 @@ public final class GameState {
         else throw new IllegalArgumentException("Invalid int (" + id + ") for getCommander."); }
     public CommanderInstance getCommander(SideID id) { if (id == SideID.ONE) return playerOne; if (id == SideID.TWO) return playerTwo;
         else throw new IllegalArgumentException("Invalid SideID (" + id + ") for getCommander."); }
-    public Commander getWinner() { return gameResult.stream().filter(e -> e.commanderResult() == GameResultType.WIN)
+    public Commander getWinner() { return gameResult == null ? null : gameResult.stream().filter(e -> e.commanderResult() == GameResultType.WIN)
         .map(GameResult::commanderInGame).findFirst().orElse(null); }
 
     /** Sets selectedLane, resolvedLanes, playerOneRemainingActionList, and playerTwoRemainingActionList to null. */

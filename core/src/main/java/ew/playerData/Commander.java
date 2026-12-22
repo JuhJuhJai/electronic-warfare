@@ -6,14 +6,18 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
 
 /** This is an information class that the server uses. */
 public class Commander {
+    private final static AtomicLong nextCommanderID = new AtomicLong(1);
     final long playerID;
     String name;
-    final CardCollection collection;
-    final List<Deck> savedDecks;
+    /// Must be immediately set by any constructor.
+    CardCollection collection;
+    final List<Deck> savedDecks = new ArrayList<>();
     int datagrams = 0;
     int selectedDeck = 0;
     int wins = 0;
@@ -25,42 +29,32 @@ public class Commander {
         throw new IllegalArgumentException("Not implemented.");
     }
 
-    /** Returns a commander which has a random collection of at least 77 cards (~75 cards + 2 decisive)
-     * and a deck of 50-75 cards from that collection. */
-    public static Commander random(long playerID, String name, RandomGenerator random) {
-        CardCollection randomCollection = new CardCollection(playerID);
-        List<CardDefinition> validNormalCards = CardDefinition.getPlayableCards().stream()
-            .filter(p -> !p.isDecisive).toList();
-        final int maxInt = validNormalCards.size();
-        for (int i = 0; i < Deck.MAX_DECK_SIZE;) {
-            // Still allows adding one card more than
-            int numToAdd = random.nextInt(1, 3);
-            i += numToAdd;
-            int addNum = random.nextInt(0, maxInt);
-            for (int a = i; a > 0; a--) {
-                randomCollection.addCard(new CardStored(addNum, CardModifier.NORMAL));
-            }
-        }
-        Deck deck;
-        int attempts = 0;
-        do {
-            deck = new Deck(playerID, name + "RandomDeck");
-            for (int i = 0; i < random.nextInt(Deck.MIN_DECK_SIZE, Deck.MAX_DECK_SIZE); i++) {
-                deck.addCard(Collections.list(randomCollection.getStorage().keys()).get(i));
-            }
-            attempts++;
-        } while (!deck.isValid() && attempts <= 10);
-        if (attempts == 10) throw new IllegalArgumentException("Real unlucky.");
-        return new Commander(playerID, name, randomCollection, List.of(deck));
+    /** Returns a commander which has a random collection and random deck from that collection. */
+    public static Commander random(String name, RandomGenerator random) {
+        long playerID = nextCommanderID.getAndIncrement();
+        Commander c =  new Commander(playerID, name);
+        CardCollection randomCollection =
+            CardCollection.random(c, 50, 50, 1, 1, random);
+        c.collection = randomCollection;
+        c.savedDecks.add(Deck.random(randomCollection, c, random));
+        return c;
     }
 
-    /** Returns a commander which has a collection every card in the deck and a deck of the given deck. */
-    public static Commander givenDeck(long playerID, String name, Deck deck) {
-        return new Commander(playerID, name, new CardCollection(playerID, deck.getCards()), List.of(deck));
+    /** Returns a commander with the given function for a deck, once the commander is created. */
+    public static Commander withDeck(String name, Function<Commander, Deck> deck) {
+        long playerID = nextCommanderID.getAndIncrement();
+        Commander c =  new Commander(playerID, name);
+        Deck start = deck.apply(c);
+        c.collection = new CardCollection(c, start.getCards());
+        c.savedDecks.add(start);
+        return c;
     }
 
-    public static Commander empty(long playerID, String name) {
-        return new Commander(playerID, name, new CardCollection(playerID), new ArrayList<Deck>());
+    public static Commander empty(String name) {
+        long playerID = nextCommanderID.getAndIncrement();
+        Commander c = new Commander(playerID, name);
+        c.collection = new CardCollection(c);
+        return c;
     }
 
     @Override
@@ -70,14 +64,12 @@ public class Commander {
     }
 
     public String toString() {
-        return name + " (" + wins + " - " + losses + " - " + draws + ")";
+        return name;
     }
 
-    private Commander(long playerID, String name, CardCollection collection, List<Deck> savedDecks) {
+    private Commander(long playerID, String name) {
         this.playerID = playerID;
         this.name = name;
-        this.collection = collection;
-        this.savedDecks = savedDecks;
     }
 
     public long getPlayerID() { return playerID; }

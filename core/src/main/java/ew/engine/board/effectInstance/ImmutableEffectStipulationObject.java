@@ -1,6 +1,5 @@
 package ew.engine.board.effectInstance;
 
-import ew.engine.cards.effects.AffectingType;
 import ew.engine.cards.effects.TargetType;
 import ew.engine.resolver.VariableGameNum;
 
