@@ -37,10 +37,7 @@ public sealed interface View {
 
     record LogView(List<List<GameEventView>> events) implements View {
         public LogView(Log log, SideID sideFor) {
-            this(
-                log.getLog().stream().map(l -> l.stream().map(e ->
-                    new GameEventView(e, isEventVisible(sideFor, e))).toList()).toList()
-            );
+            this(log.getViews(sideFor));
         }
     }
 
@@ -64,7 +61,7 @@ public sealed interface View {
             );
         }
     }
-    private static boolean isEventVisible(SideID sideFor, GameEvent e) {
+    static boolean isEventVisible(SideID sideFor, GameEvent e) {
         return (sideFor == SideID.ONE && e.getPlayer1Vis())
             || (sideFor == SideID.TWO && e.getPlayer2Vis())
             || (sideFor == SideID.NEUTRAL && e.getPlayer1Vis() && e.getPlayer2Vis())

@@ -57,7 +57,7 @@ public class Engine {
     private final static int MAX_CONTINUOUS_RESOLUTION_DEPTH = 4;
     /// CR7.1 test rule (Draw 2 per turn instead)
     private final static boolean Draw2PerTurn = false;
-    /// CR10.1.1 test rule (All remaining lanes are selected by the commander who didn't select the first one
+    /// CR10.1.1 test rule (All remaining lanes are selected by the commander who didn't select the first one)
     private final static boolean UsingAlternateLaneSelection = false;
 
     /**
@@ -300,11 +300,18 @@ public class Engine {
         final List<EffectChangeType> passesAndUses = room.getLog().getLog(state.turn).stream()
             .flatMap(List::stream)
             .filter(c -> c.getChange().isPresent())
-            .map(c -> c.getChange().get().getTypeInstance())
+            .map(c -> c.getChange().orElseThrow().getTypeInstance())
             .filter(type -> type == EffectChangeType.commanderOpportunity || type == EffectChangeType.pass)
             .toList();
-        for (int i = 1; i < passesAndUses.size(); i++) {
-            if (passesAndUses.get(i) == EffectChangeType.pass && passesAndUses.get(i - 1) == EffectChangeType.pass) return false;
+        // Each opportunity logs commanderOpportunity, then pass if it was passed, so a pass is never right after another.
+        // Instead, check whether each opportunity was passed.
+        final List<Boolean> passed = new ArrayList<>();
+        for (EffectChangeType type : passesAndUses) {
+            if (type == EffectChangeType.commanderOpportunity) passed.add(false);
+            else if (!passed.isEmpty()) passed.set(passed.size() - 1, true);
+        }
+        for (int i = 1; i < passed.size(); i++) {
+            if (passed.get(i) && passed.get(i - 1)) return false;
         }
         return true;
     }
@@ -1485,6 +1492,7 @@ public class Engine {
 
             case startCombatPhase -> {
                 state.phase = Phase.COMBAT;
+                state.resolvedLanes = new ArrayList<>();
                 state.mainTimingPoint = MainTimingPoint.C0;
                 eventList.add(GameEvent.system(state, effectChange, EventInfo.newMainTiming(MainTimingPoint.C0)));
 
@@ -1615,6 +1623,38 @@ public class Engine {
                 eventList.add(GameEvent.system(state, effectChange, EventInfo.newMainTiming(MainTimingPoint.A0)));
             }
 
+            case commanderAftermathMovement -> {
+                state.mainTimingPoint = MainTimingPoint.A1;
+                eventList.add(GameEvent.system(state, effectChange, EventInfo.newMainTiming(MainTimingPoint.A1)));
+
+                final EffectChangeInstance moveChange1 =
+                    new EffectChangeInstance(EffectChange.of(EffectChangeType.MoveForwards, List.of(TargetType.CardsYouControl,
+                        TargetType.AttackZonesAndOpenField), 1),
+                        state.getCommander(SideID.ONE), 0, state.nextEffectID, null);
+                final EffectChangeInstance moveChange2 =
+                    new EffectChangeInstance(EffectChange.of(EffectChangeType.MoveForwards, List.of(TargetType.CardsYouControl,
+                            TargetType.AttackZonesAndOpenField), 1),
+                        state.getCommander(SideID.TWO), 0, state.nextEffectID, null);
+
+                // Create options
+                final List<List<List<Chooseable.GameChoiceChange>>> movementChoices = List.of(
+                    getChoiceChanges(moveChange1, activeContinuous, state.justHappened),
+                    getChoiceChanges(moveChange2, activeContinuous, state.justHappened));
+                final Chooseable.GameChoiceChange[] chosen = new Chooseable.GameChoiceChange[2];
+                simultaneousSelection(side -> {
+                    final int i = side == SideID.ONE ? 0 : 1;
+                    // A commander with nothing that can move has no choice to make.
+                    var choiceList = movementChoices.get(i);
+                    if (choiceList.isEmpty() || choiceList.getFirst().isEmpty()) return;
+                    final List<Chooseable.GameChoiceChange> choice = getPlayerChangeChoice(toController(side), choiceList);
+                    chosen[i] = choice.getFirst();
+                });
+                final List<Chooseable.GameChoiceChange> movements = Arrays.stream(chosen)
+                    .filter(move -> move != null && !move.info().has(ChangeInfo.FailedUse.class))
+                    .toList();
+                resolveSimultaneous(movements.stream().map(move -> new ResolvingChange(move, activeContinuous)).toList(), eventList);
+            }
+
             case checkForWin -> {
                 // Commanders are destroyed when put below one health.
                 final boolean commander1Destroyed = state.getCommander(SideID.ONE).isDestroyed();
@@ -1632,34 +1672,6 @@ public class Engine {
                     // The game ends.
                     state.gameGoing = false;
                 } // Else continue
-            }
-
-            case commanderAftermathMovement -> {
-                state.mainTimingPoint = MainTimingPoint.A1;
-                eventList.add(GameEvent.system(state, effectChange, EventInfo.newMainTiming(MainTimingPoint.A1)));
-
-                final EffectChangeInstance moveChange1 =
-                    new EffectChangeInstance(EffectChange.of(EffectChangeType.MoveForwards, TargetType.CardsYouControl, 1),
-                        state.getCommander(SideID.ONE), 0, state.nextEffectID, null);
-                final EffectChangeInstance moveChange2 =
-                    new EffectChangeInstance(EffectChange.of(EffectChangeType.MoveForwards, TargetType.CardsYouControl, 1),
-                        state.getCommander(SideID.TWO), 0, state.nextEffectID, null);
-
-                // Create options
-                final List<List<List<Chooseable.GameChoiceChange>>> movementChoices = List.of(
-                    getChoiceChanges(moveChange1, activeContinuous, state.justHappened),
-                    getChoiceChanges(moveChange2, activeContinuous, state.justHappened));
-                final Chooseable.GameChoiceChange[] chosen = new Chooseable.GameChoiceChange[2];
-                simultaneousSelection(side -> {
-                    final int i = side == SideID.ONE ? 0 : 1;
-                    // A commander with nothing that can move has no choice to make.
-                    final List<Chooseable.GameChoiceChange> choice = getPlayerChangeChoice(toController(side), movementChoices.get(i));
-                    if (!choice.isEmpty()) chosen[i] = choice.getFirst();
-                });
-                final List<Chooseable.GameChoiceChange> movements = Arrays.stream(chosen)
-                    .filter(move -> move != null && !move.info().has(ChangeInfo.FailedUse.class))
-                    .toList();
-                resolveSimultaneous(movements.stream().map(move -> new ResolvingChange(move, activeContinuous)).toList(), eventList);
             }
 
             case endAftermathPhase -> {
@@ -2773,6 +2785,7 @@ public class Engine {
      * @param activeContinuous used to update views
      */
     private void resolveLogAdding(List<GameEvent> eventList, List<ContinuousInstance> activeContinuous) {
+        if (eventList.isEmpty()) return;
         room.getLog().addEvent(eventList);
         state.justHappened.add(eventList);
         room.getController1().updateView(new FullGameStateView(state, SideID.ONE, activeContinuous, this));

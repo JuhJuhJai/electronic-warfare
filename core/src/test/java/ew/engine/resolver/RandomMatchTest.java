@@ -74,6 +74,7 @@ public class RandomMatchTest {
             try {
                 System.out.println(room);
                 room.start();
+                System.out.println(room.getGameResult());
                 System.out.println(room.getLog());
             } catch (RuntimeException e) {
                 throw new AssertionError("Match with seed " + seed + " threw on turn " + room.engine.state.turn
