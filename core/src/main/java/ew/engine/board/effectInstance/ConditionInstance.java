@@ -32,7 +32,7 @@ public final class ConditionInstance implements EffectStipulationObject {
         StringBuilder builder = new StringBuilder();
         if (isNegated) builder.append("[NEGATED] ");
 
-        builder.append(typeInstance.toString()).append(" ").append(checkInstance.toString()).append(" "); // Always append type and strength
+        builder.append(typeInstance.toString()).append(" ").append(checkInstance.toString()); // Always append type and strength
 
         List<String> targets = targetRequirementsInstance.stream().map(Object::toString).toList();
         if (!targets.isEmpty()) { // It has targets

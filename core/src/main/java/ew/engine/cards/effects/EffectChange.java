@@ -431,7 +431,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case Discard -> {
+            case Discard, aftermathDiscard -> {
                 // You don't necessarily have to discard a card in hand.
                 targets.addAll(List.of(TargetType.isDiscardable, TargetType.CardsNotDiscarded));
                 return List.of(

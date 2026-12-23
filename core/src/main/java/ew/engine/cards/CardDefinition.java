@@ -14,6 +14,7 @@ public enum CardDefinition {
     Commander(0),
     Zone(1),
     TestCard(2),
+    Win(22),
 
     // Ordered by attribute.
     PikeTrooper(3),
@@ -45,7 +46,7 @@ public enum CardDefinition {
     SliceSnatcher(18),
     PacketSniffer(19),
     ;
-    // next id: 22
+    // next id: 23
 
     public final int cardID;
     boolean isStorable = true;
@@ -1091,6 +1092,33 @@ public enum CardDefinition {
                                 VariableGameNum.Variable(VariableNumType.NumberAffectedByLastEffect))
                         ))
                     )
+                );
+            }
+
+            case "Win" -> {
+                // Delete this card later.
+                // isStorable = false;
+                rarity = CardRarity.COMMON;
+                name = "Win";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.ATTACK;
+                attribute = CardAttribute.Human;
+                health = 2;
+
+                placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 1);
+
+                effects = List.of(
+                    Effect.ACTION("Big Shot", 10,
+                        new Boolean[][] {
+                            {false, false, false, false, false, false, false},
+                            {false, false, false, false, false, false, false},
+                            {false, false, false, true , false, false, false},
+                            {false, false, false, false, false, false, false},
+                            {false, false, false, true , false, false, false},
+                            {false, false, false, false, false, false, false},
+                            {false, false, false, false, false, false, false}
+                        })
                 );
             }
 

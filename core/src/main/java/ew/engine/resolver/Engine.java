@@ -105,6 +105,8 @@ public class Engine {
 
         // Game Begins.
         while(state.gameGoing) {
+            // Each pass through the phase order is a turn, so an added draw phase doesn't start a new one. The turn count begins at 0.
+            state.turn = state.turn + 1;
             while(CurrentPhaseIndex < state.phaseOrderInstance.size()) {
                 resolvePhase(state.phaseOrderInstance.get(CurrentPhaseIndex));
                 CurrentPhaseIndex++;
@@ -133,10 +135,6 @@ public class Engine {
                 room.setControllerMaxPhaseTime(60);
                 room.setControllerMaxEffectTime(60);
                 if (noFurtherResolution()) { break; }
-                // If another draw phase already occurred, then don't increase the turn count. The turn count begins at 0.
-                if (!justHappenedThisTurn(e -> e.getChange()
-                    .map(o -> o.getTypeInstance() == EffectChangeType.startDrawPhase).orElse(false)))
-                    state.turn = state.turn + 1;
 
                 // Start phase
                 systemChange(EffectChangeType.setFirstOpportunity);
@@ -1029,7 +1027,7 @@ public class Engine {
                     ));
                     // Remove 1 frozen counter
                     effectRecursiveChange(EffectChangeType.RemoveFrozenCounters, null, eventList,
-                        ChangeInfo.OnTarget(obj, ChangeInfo.Strength(1)));
+                        ChangeInfo.NoLegalityCheck(ChangeInfo.OnTarget(obj, ChangeInfo.Strength(1))));
                 }
             }
 
@@ -1044,7 +1042,7 @@ public class Engine {
                     ));
                     // Double the number of ethereal counters
                     effectRecursiveChange(EffectChangeType.AddEtherealCounters, null, eventList,
-                        ChangeInfo.OnTarget(obj, ChangeInfo.Strength(originalEthereal)));
+                        ChangeInfo.NoLegalityCheck(ChangeInfo.OnTarget(obj, ChangeInfo.Strength(originalEthereal))));
                 }
             }
 
@@ -1086,10 +1084,12 @@ public class Engine {
                         eventList.add(GameEvent.of(state, effectChange,
                             EventInfo.etherealHalve(l),
                             l.getCommanderOneVis(), l.getCommanderTwoVis()));
-                        // Halve health
-                        effectRecursiveChange(EffectChangeType.HalveHealthRoundedDown, null, eventList, ChangeInfo.Target(l));
+                        // Halve health.
+                        effectRecursiveChange(EffectChangeType.HalveHealthRoundedDown, null, eventList,
+                            ChangeInfo.NoLegalityCheck(ChangeInfo.Target(l)));
                         // Remove all ethereal counters
-                        effectRecursiveChange(EffectChangeType.RemoveEtherealCounters, null, eventList, ChangeInfo.OnTarget(l, ChangeInfo.Strength(etherealNum)));
+                        effectRecursiveChange(EffectChangeType.RemoveEtherealCounters, null, eventList,
+                            ChangeInfo.NoLegalityCheck(ChangeInfo.OnTarget(l, ChangeInfo.Strength(etherealNum))));
                     }
                 );
             }
@@ -1109,10 +1109,11 @@ public class Engine {
 
                     // Damage equal to flame
                     effectRecursiveChange(EffectChangeType.Damage, null, eventList,
-                        ChangeInfo.OnTarget(obj, ChangeInfo.Strength(damage)));
+                        ChangeInfo.NoLegalityCheck(ChangeInfo.OnTarget(obj, ChangeInfo.Strength(damage))));
                     // Halve flame (rounded down)
                     effectRecursiveChange(EffectChangeType.RemoveFlameCounters, null, eventList,
-                        ChangeInfo.AndInfo(ChangeInfo.CounterLoss(), ChangeInfo.OnTarget(obj, ChangeInfo.Strength(flameToRemove))));
+                        ChangeInfo.NoLegalityCheck(ChangeInfo.AndInfo(ChangeInfo.CounterLoss(),
+                            ChangeInfo.OnTarget(obj, ChangeInfo.Strength(flameToRemove)))));
                 }
             }
 
@@ -1690,8 +1691,9 @@ public class Engine {
                         for (Chooseable.GameChoiceChange discard : getPlayerChangeChoice(
                             toController(commander.getSide()),
                             getChoiceChanges(
-                                new EffectChangeInstance( // The number of cards they're over.
-                                    EffectChange.system(EffectChangeType.aftermathDiscard, numDiscards),
+                                new EffectChangeInstance( // The number of cards they're over, from their own hand.
+                                    EffectChange.of(EffectChangeType.aftermathDiscard,
+                                        List.of(TargetType.CardsInHand, TargetType.CardsYouOwn), VariableGameNum.Num(numDiscards)),
                                     commander, 0, state.nextEffectID, null
                                 ),
                                 activeContinuous,
@@ -1953,7 +1955,7 @@ public class Engine {
                      */
                     if (startingDamage >= 2
                         && !info.has(ChangeInfo.FortificationImmune.class)
-                        && effectChange.getEffectFrom().getTypeInstance() == EffectType.Action) {
+                        && isAttack(effectChange.getEffectFrom())) {
                         fortificationRemoved = Math.min(curFortification, startingDamage - 1);
                         damage = startingDamage - fortificationRemoved;
                     } else {
@@ -1962,6 +1964,7 @@ public class Engine {
                     }
                     final int newHealth = target.getHealthInstance() - startingDamage;
                     target.setHealthInstance(newHealth);
+                    final boolean destroyed = target.getHealthInstance() <= 0;
 
                     eventList.add(GameEvent.of(state,
                         effectChange,
@@ -2176,6 +2179,11 @@ public class Engine {
                             } else {
                                 effectRecursiveChange(EffectChangeType.SendToDestroyed, user, eventList, change.info());
                             }
+                        }
+                    );
+                    ensureMatches(CommanderInstance.class, target).ifPresent(
+                        c -> {
+                            c.setDestroyedState(true);
                         }
                     );
                 }
