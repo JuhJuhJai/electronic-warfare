@@ -8,23 +8,11 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Abbreviation for the change change type that gives a card a target.
- * Stipulations represent limitations on target choices.
- * Accepts a target pattern which is converted into stipulations.
+ * Helper class which provides both creation of Targets (providing proper duration), and target pattern resolution.
  */
 public final class Target {
-    /// Only targets zones.
-    public static List<TargetType> YourBackline() { return List.of(TargetType.OnlyAttackZonesOnYourSide, TargetType.BacklineZones); }
-    /// Only targets zones.
-    public static List<TargetType> YourFrontline() { return List.of(TargetType.OnlyAttackZonesOnYourSide, TargetType.FrontlineZones); }
-    /// Only targets zones.
-    public static List<TargetType> YourFarProduction() { return List.of(TargetType.OnlyProductionZonesOnYourSide, TargetType.FarProductionZones); }
-    /// Only targets zones.
-    public static List<TargetType> YourCloseProduction() { return List.of(TargetType.OnlyProductionZonesOnYourSide, TargetType.CloseProductionZones); }
-    public static List<TargetType> thisRodeCard() { return List.of(TargetType.Self, TargetType.RodeCards); }
-    public static List<TargetType> thisRidingCard() { return List.of(TargetType.Self, TargetType.RidingCards); }
+    private Target() {}
 
-    /** TargetType must be EffectChangeType that mentions Target. Makes the target a UniqueTarget. */
     public static EffectChange of(EffectChangeType targetType, List<TargetType> stipulations, VariableGameNum numOfTargets) {
         if (targetType.getSimultType() != SimultType.Target)
             throw new IllegalArgumentException("Invalid targetType for target constructor (" + targetType + ")");
@@ -33,33 +21,41 @@ public final class Target {
     }
 
     public static EffectChange of(EffectChangeType targetType, TargetType stipulations, VariableGameNum numOfTargets) {
-        return Target.of(targetType, List.of(stipulations), numOfTargets);
+        return of(targetType, List.of(stipulations), numOfTargets);
     }
 
     public static EffectChange of(EffectChangeType targetType, List<TargetType> stipulations, int numOfTargets) {
-        return Target.of(targetType, stipulations, VariableGameNum.Num(numOfTargets));
+        return of(targetType, stipulations, VariableGameNum.Num(numOfTargets));
     }
 
     public static EffectChange of(EffectChangeType targetType, TargetType stipulations, int numOfTargets) {
-        return Target.of(targetType, List.of(stipulations), VariableGameNum.Num(numOfTargets));
+        return of(targetType, List.of(stipulations), VariableGameNum.Num(numOfTargets));
+    }
+
+    public static EffectChange of(EffectChangeType targetType, List<TargetType> stipulations) {
+        return of(targetType, stipulations, VariableGameNum.Num(1));
+    }
+
+    public static EffectChange of(EffectChangeType targetType, TargetType stipulations) {
+        return of(targetType, List.of(stipulations), VariableGameNum.Num(1));
     }
 
     // Targeting explicitly one card is a "MultiTarget" because effects could theoretically raise the number of targets, which wouldn't hold them to targeting different things.
     public static EffectChange of(TargetType... stipulations) {
-        return Target.of(EffectChangeType.MultiTarget, Arrays.asList(stipulations), VariableGameNum.ONE());
+        return of(EffectChangeType.MultiTarget, Arrays.asList(stipulations), VariableGameNum.ONE());
     }
 
     /** If you want a random target with multiple targets, or conditions, use "of" or "conditional" instead. */
     public static EffectChange random(List<TargetType> stipulations) {
-        return Target.of(EffectChangeType.RandomMultiTarget, stipulations, VariableGameNum.ONE());
+        return of(EffectChangeType.RandomMultiTarget, stipulations, VariableGameNum.ONE());
     }
 
     /** If you want a random target with multiple targets, or conditions, use "of" or "conditional" instead. */
     public static EffectChange random(TargetType stipulations) {
-        return Target.random(List.of(stipulations));
+        return random(List.of(stipulations));
     }
 
-    /** TargetType must be EffectChangeType UniqueTarget, MultiTarget, RandomTarget, or RandomMultiTarget. */
+    /** TargetType must have the SimultType of target. */
     public static EffectChange conditional(EffectChangeType targetType, List<Condition> targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets) {
         if (targetType.getSimultType() != SimultType.Target)
             throw new IllegalArgumentException("Invalid targetType for target constructor (" + targetType + ")");
@@ -68,38 +64,38 @@ public final class Target {
     }
 
     public static EffectChange conditional(EffectChangeType targetType, Condition targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets) {
-        return Target.conditional(targetType, List.of(targetCondition), stipulations, numOfTargets);
+        return conditional(targetType, List.of(targetCondition), stipulations, numOfTargets);
     }
 
     public static EffectChange conditional(EffectChangeType targetType, Condition targetCondition, List<TargetType> stipulations, int numOfTargets) {
-        return Target.conditional(targetType, List.of(targetCondition), stipulations, VariableGameNum.Num(numOfTargets));
+        return conditional(targetType, List.of(targetCondition), stipulations, VariableGameNum.Num(numOfTargets));
     }
 
     public static EffectChange conditional(EffectChangeType targetType, Condition targetCondition, TargetType stipulations, VariableGameNum numOfTargets) {
-        return Target.conditional(targetType, List.of(targetCondition), List.of(stipulations), numOfTargets);
+        return conditional(targetType, List.of(targetCondition), List.of(stipulations), numOfTargets);
     }
 
     public static EffectChange conditional(EffectChangeType targetType, Condition targetCondition, TargetType stipulations, int numOfTargets) {
-        return Target.conditional(targetType, List.of(targetCondition), List.of(stipulations), VariableGameNum.Num(numOfTargets));
+        return conditional(targetType, List.of(targetCondition), List.of(stipulations), VariableGameNum.Num(numOfTargets));
     }
 
     public static EffectChange conditional(EffectChangeType targetType, List<Condition> targetCondition, List<TargetType> stipulations) {
-        return Target.conditional(targetType, targetCondition, stipulations, VariableGameNum.ONE());
+        return conditional(targetType, targetCondition, stipulations, VariableGameNum.ONE());
     }
 
     public static EffectChange conditional(EffectChangeType targetType, Condition targetCondition, List<TargetType> stipulations) {
-        return Target.conditional(targetType, List.of(targetCondition), stipulations);
+        return conditional(targetType, List.of(targetCondition), stipulations);
     }
 
     public static EffectChange conditional(EffectChangeType targetType, List<Condition> targetCondition, TargetType stipulations) {
-        return Target.conditional(targetType, targetCondition, List.of(stipulations));
+        return conditional(targetType, targetCondition, List.of(stipulations));
     }
 
     public static EffectChange conditional(EffectChangeType targetType, Condition targetCondition, TargetType stipulations) {
-        return Target.conditional(targetType, List.of(targetCondition), List.of(stipulations));
+        return conditional(targetType, List.of(targetCondition), List.of(stipulations));
     }
 
-    /** TargetType must be EffectChangeType UniqueTarget, MultiTarget, RandomTarget, or RandomMultiTarget. */
+    /** TargetType must be EffectChangeType UniqueTarget, MultiTarget, RandomTarget, or RandomMulti */
     public static EffectChange pattern(EffectChangeType targetType, List<Condition> condition, List<TargetType> stipulations, Boolean[][] pattern, VariableGameNum numOfTargets) {
         if (targetType.getSimultType() != SimultType.Target)
             throw new IllegalArgumentException("Invalid targetType for target constructor (" + targetType + ")");
@@ -109,61 +105,61 @@ public final class Target {
     }
 
     public static EffectChange pattern(EffectChangeType targetType, Condition condition, List<TargetType> stipulations, VariableGameNum numOfTargets, Boolean[][] pattern) {
-        return Target.pattern(targetType, List.of(condition), stipulations, pattern, numOfTargets);
+        return pattern(targetType, List.of(condition), stipulations, pattern, numOfTargets);
     }
 
     public static EffectChange pattern(EffectChangeType targetType, List<TargetType> stipulations, VariableGameNum numOfTargets, Boolean[][] pattern) {
-        return Target.pattern(targetType, List.of(), stipulations, pattern, numOfTargets);
+        return pattern(targetType, List.of(), stipulations, pattern, numOfTargets);
     }
 
     public static EffectChange pattern(EffectChangeType targetType, TargetType stipulations,  VariableGameNum numOfTargets, Boolean[][] pattern) {
-        return Target.pattern(targetType, List.of(stipulations), numOfTargets, pattern);
+        return pattern(targetType, List.of(stipulations), numOfTargets, pattern);
     }
 
     public static EffectChange pattern(EffectChangeType targetType, List<TargetType> stipulations, int numOfTargets, Boolean[][] pattern) {
-        return Target.pattern(targetType, List.of(), stipulations, pattern, VariableGameNum.Num(numOfTargets));
+        return pattern(targetType, List.of(), stipulations, pattern, VariableGameNum.Num(numOfTargets));
     }
 
     public static EffectChange pattern(EffectChangeType targetType, TargetType stipulations, int numOfTargets, Boolean[][] pattern) {
-        return Target.pattern(targetType, List.of(stipulations), VariableGameNum.Num(numOfTargets), pattern);
+        return pattern(targetType, List.of(stipulations), VariableGameNum.Num(numOfTargets), pattern);
     }
 
     public static EffectChange pattern(EffectChangeType targetType, VariableGameNum numOfTargets, Boolean[][] pattern) {
-        return Target.pattern(targetType, List.of(), List.of(), pattern, numOfTargets);
+        return pattern(targetType, List.of(), List.of(), pattern, numOfTargets);
     }
 
     public static EffectChange pattern(EffectChangeType targetType, int numOfTargets, Boolean[][] pattern) {
-        return Target.pattern(targetType, List.of(), VariableGameNum.Num(numOfTargets), pattern);
+        return pattern(targetType, List.of(), VariableGameNum.Num(numOfTargets), pattern);
     }
 
     public static EffectChange pattern(List<TargetType> stipulations, Boolean[][] pattern) {
-        return Target.pattern(EffectChangeType.MultiTarget, stipulations, VariableGameNum.Num(1), pattern);
+        return pattern(EffectChangeType.MultiTarget, stipulations, VariableGameNum.Num(1), pattern);
     }
 
     public static EffectChange pattern(TargetType stipulations, Boolean[][] pattern) {
-        return Target.pattern(List.of(stipulations), pattern);
+        return pattern(List.of(stipulations), pattern);
     }
 
     public static EffectChange pattern(Boolean[][] pattern) {
-        return Target.pattern(List.of(), pattern);
+        return pattern(List.of(), pattern);
     }
 
     /**
      * <p>Generates a list of target stipulations from a 7x7 boolean array that corresponds to the following list of zones</p>
-     *
-     *     Zone3f3l, Zone3f2l, Zone3f1l, Zone3f, Zone3f1r, Zone3f2r, Zone3f3r,
-     *     Zone2f3l, Zone2f2l, Zone2f1l, Zone2f, Zone2f1r, Zone2f2r, Zone2f3r,
-     *     Zone1f3l, Zone1f2l, Zone1f1l, Zone1f, Zone1f1r, Zone1f2r, Zone1f3r,
-     *     Zone3l,   Zone2l,   Zone1l,  ZoneSelf, Zone1r,  Zone2r,   Zone3r,
-     *     Zone1b3l, Zone1b2l, Zone1b1l, Zone1b, Zone1b1r, Zone1b2r, Zone1b3r,
-     *     Zone2b3l, Zone2b2l, Zone2b1l, Zone2b, Zone2b1r, Zone2b2r, Zone2b3r,
-     *     Zone3b3l, Zone3b2l, Zone3b1l, Zone3b, Zone3b1r, Zone3b2r, Zone3b3r
+     *     <p>Zone3f3l, Zone3f2l, Zone3f1l, Zone3f, Zone3f1r, Zone3f2r, Zone3f3r,
+     *     <p>Zone2f3l, Zone2f2l, Zone2f1l, Zone2f, Zone2f1r, Zone2f2r, Zone2f3r,
+     *     <p>Zone1f3l, Zone1f2l, Zone1f1l, Zone1f, Zone1f1r, Zone1f2r, Zone1f3r,
+     *     <p>Zone3l,   Zone2l,   Zone1l,  ZoneSelf, Zone1r,  Zone2r,   Zone3r,
+     *     <p>Zone1b3l, Zone1b2l, Zone1b1l, Zone1b, Zone1b1r, Zone1b2r, Zone1b3r,
+     *     <p>Zone2b3l, Zone2b2l, Zone2b1l, Zone2b, Zone2b1r, Zone2b2r, Zone2b3r,
+     *     <p>Zone3b3l, Zone3b2l, Zone3b1l, Zone3b, Zone3b1r, Zone3b2r, Zone3b3r
      */
     private static List<TargetType> patternToStipulation(Boolean[][] pattern) throws IllegalArgumentException {
-        if (pattern.length != 7) throw new IllegalArgumentException("Pattern must be 7x7.");
+        if (pattern == null || pattern.length != 7)
+            throw new IllegalArgumentException("Pattern to make stipulation not 7x7\n" + Arrays.deepToString(pattern));
         List<TargetType> stipulations = new ArrayList<>();
         for (int x = 0; x < 7; x++) {
-            for (int y = 0; y < 7; y++) {
+            for (int y = 0; y < pattern[x].length; y++) {
                 if (pattern[x][y]) switch(x) {
                     case 0 -> {
                         switch(y) {
@@ -245,6 +241,9 @@ public final class Target {
                 }
             }
         }
+        if (stipulations.isEmpty())
+            throw new IllegalArgumentException("Attempted to create stipulations from pattern with zero true values "
+                + Arrays.deepToString(pattern));
         return stipulations;
     }
 }

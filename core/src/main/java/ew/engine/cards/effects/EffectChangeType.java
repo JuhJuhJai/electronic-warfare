@@ -30,6 +30,7 @@ public enum EffectChangeType {
     PayHealth(1),
 
     // --- 2 Target ---
+    // All target effects should come from the Target class, unless the duration isn't until the end of the last resolution.
     MultiTarget(2), RandomMultiTarget(2, Random(MultiTarget)), // May target the same thing twice with 2+ targets. Other targets cannot.
     UniqueTarget(2), RandomUniqueTarget(2, Random(UniqueTarget)),
     TargetAll(2),
@@ -119,7 +120,10 @@ public enum EffectChangeType {
     Undisplace(13),
     // --- 14 Ride ---
     // Rideable effects target the cards that will ride a card.
-    RideAdjacent(14), ThisCardRides(14),
+    RideAdjacent(14),
+    RideAdjacentNoCost(14, RideNoCost(false, RideAdjacent)),
+    RideAdjacentNoCostWithRestrictions(14, RideNoCost(true, RideAdjacent)),
+    ThisCardRides(14),
     /// Doesn't heed restrictions
     RideWithoutCost(14), RideWithoutCostHeedingRestrictions(14),
     // --- 15 Swap ---
@@ -266,7 +270,7 @@ public enum EffectChangeType {
 
     // -(Card)-
     NotPlaceable(0),
-    /// Should never be written by itself, should only be defined implicitly using Effect.RIDEABLE
+    /// Should never be written, must only be defined using Effect.RIDEABLE
     Rideable(0),
     /// Cannot be selected for aftermath phase movement or move by an effect
     Immobile(0),
@@ -380,7 +384,8 @@ public enum EffectChangeType {
     /// For when a commander gains more ethereal than health
     etherealHalve(0),
     removeFromGame(0), tickDuration(0), removeDuration(0),
-    setController(0), setUser(0), setOwner(0), setName(0),
+    setController(0), setUser(0), setOwner(0),
+    setName(0),
     /// For when a rider loses its rode card
     dismount(0),
     /// For when a non-rider is on the same zonePlacedOn as a rideable card, but not because they rode normally,

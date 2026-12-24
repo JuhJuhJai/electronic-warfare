@@ -248,7 +248,7 @@ public sealed interface EventInfo {
         return new Target(targets); }
 
     record EffectReference(ImmutableEffectObject reference) implements EventInfo { }
-    static EffectReference effectReference(EffectObject reference) {
+    static EffectReference effectReference(ImmutableEffectObject reference) {
         return new EffectReference(reference); }
 
     record CounterGain(CounterType type, int originalNumOfCounter, int newNumOfCounter) implements EventInfo { }

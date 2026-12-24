@@ -100,14 +100,14 @@ public enum CardDefinition {
                         "Place a face down decisive card from your decisive deck.",
                         EffectChange.of(
                             EffectChangeType.Place,
-                            List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.DecisiveCards, TargetType.FaceDownCards, TargetType.PlacementCostIsMet),
+                            List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouUse, TargetType.DecisiveCards, TargetType.FaceDownCards, TargetType.PlacementCostIsMet),
                             1)
                     ),
                     Effect.OPPORTUNITY(
                         "Place a face up card from your decisive deck.",
                         EffectChange.of(
                             EffectChangeType.Place,
-                            List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouOwn, TargetType.FaceUpCards, TargetType.PlacementCostIsMet),
+                            List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouUse, TargetType.FaceUpCards, TargetType.PlacementCostIsMet),
                             1)
                     ),
                     Effect.OPPORTUNITY(
@@ -683,10 +683,8 @@ public enum CardDefinition {
                 attribute = CardAttribute.Beast;
                 health = 7;
 
-                placeCost = Effect.PLACE_COST("6 Material (Must be placed backline)",
-                    List.of( EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, 6)),
-                    List.of( EffectChange.of(EffectChangeType.selfPlacementEffect, Target.YourBackline()))
-                );
+                placeCost = Effect.BASIC_MATERIAL("6 Material (Must be placed backline)",
+                    6, TargetType.YourBackline);
 
                 effects = List.of(
                     Effect.FIELD_RIDEABLE("Rideable: must be beast, discard 1 card.",
@@ -720,7 +718,7 @@ public enum CardDefinition {
                     Effect.ACTION("""
                             Trample
                             2 damage.
-                            If this attack destroys a card → this card gains 1 Travel Counter.
+                            If this attack destroys a card, this card gains 1 Travel Counter.
                             """,
                         new ArrayList<EffectChange>(List.of(
                             Target.pattern(
@@ -753,10 +751,8 @@ public enum CardDefinition {
                 attribute = CardAttribute.Wind;
                 health = 1;
 
-                placeCost = Effect.PLACE_COST("4 Material (Must be placed backline)",
-                    List.of(EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, 4)),
-                    List.of(EffectChange.of(EffectChangeType.selfPlacementEffect, Target.YourBackline()))
-                );
+                placeCost = Effect.BASIC_MATERIAL("4 Material (Must be placed backline)",
+                4, TargetType.YourBackline);
 
                 effects = List.of(
                     Effect.UNSHROUD("Move this card left or right 1 zone.",
@@ -976,7 +972,7 @@ public enum CardDefinition {
                     )),
                     new ArrayList<EffectChange>(List.of(
                         EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyAttackZonesOnYourSideAndOpenField,
-                            TargetType.Zones1ZoneInFrontOfHumanCardsYouControl), 1)
+                            TargetType.Zones1ZoneInFrontOfHumanCardsYouControl))
                     ))
                 );
 

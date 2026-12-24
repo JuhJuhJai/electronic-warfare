@@ -178,7 +178,6 @@ public final class GameState {
     /// Doesn't return uninitialized zones.
     public List<ZoneInstance> getZones() {
         return field.getZones().stream()
-            .filter(Objects::nonNull)
             .sorted(Comparator.comparingInt(LivingObject::getPriority).reversed())
             .toList();
     }

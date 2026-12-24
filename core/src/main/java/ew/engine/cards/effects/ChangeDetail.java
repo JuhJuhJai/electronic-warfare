@@ -33,7 +33,6 @@ public sealed interface ChangeDetail {
         return searchFirst(this, type).isPresent();
     }
 
-
     /// @param value the object being checked
     /// @param type the class to find
     private static <T> java.util.Optional<T> searchFirst(Object value, Class<T> type) {
@@ -71,6 +70,10 @@ public sealed interface ChangeDetail {
     record PayMaterial() implements ChangeDetail { }
     static PayMaterial PayMaterial() {
         return new PayMaterial(); }
+
+    record RideNoCost(boolean withRestriction, EffectChangeType rideFrom) implements ChangeDetail { }
+    static RideNoCost RideNoCost(boolean withRestriction, EffectChangeType rideFrom) {
+        return new RideNoCost(withRestriction, rideFrom); }
 
     record And(ChangeDetail one, ChangeDetail two) implements ChangeDetail { }
     static And And(ChangeDetail one, ChangeDetail two) {
@@ -118,7 +121,6 @@ public sealed interface ChangeDetail {
         return new RemovePhase(phase); }
 
     /// @param options The number of choices written for the choice.
-    /// @param unique Whether the same choice can be selected multiple times.
     record Choice(int options) implements ChangeDetail { }
     static Choice Choice(int options) {
         return new Choice(options); }
@@ -172,6 +174,4 @@ public sealed interface ChangeDetail {
     record AffectsEffect(Predicate<ImmutableEffectObject> whenAffecting) implements ChangeDetail { }
     static <T extends EffectObject> AffectsEffect AffectsEffect(Class<T> check, Predicate<T> whenAffecting) {
         return new AffectsEffect(e -> check.isInstance(e) && whenAffecting.test(check.cast(e))); }
-
-
 }

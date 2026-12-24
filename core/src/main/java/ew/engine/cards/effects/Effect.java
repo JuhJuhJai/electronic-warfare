@@ -1,11 +1,9 @@
 package ew.engine.cards.effects;
 
-import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.CardType;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
-import ew.engine.resolver.view.EventInfoRecord;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -116,8 +114,8 @@ public class Effect implements hasOriginal, isOriginal {
     public static Effect PLACE_COST(CardType type, String effectText, List<Condition> conditions, List<EffectChange> cost) {
         return PLACE_COST(effectText, conditions, cost, List.of(
             switch(type) {
-                case ATTACK -> EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyAttackZonesOnYourSide), 1);
-                case PRODUCTION -> EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyProductionZonesOnYourSide), 1);
+                case ATTACK -> EffectChange.of(EffectChangeType.selfPlacementEffect, TargetType.OnlyAttackZonesOnYourSide, 1);
+                case PRODUCTION -> EffectChange.of(EffectChangeType.selfPlacementEffect, TargetType.OnlyProductionZonesOnYourSide, 1);
                 default -> throw new IllegalArgumentException(type + " is not valid CardType for PLACE_COST.");
             }
         ));
@@ -126,6 +124,20 @@ public class Effect implements hasOriginal, isOriginal {
     /** Automatically adds the selfPlacementEffect, based on the given CardType. */
     public static Effect PLACE_COST(CardType type, String effectText, List<EffectChange> cost) {
         return PLACE_COST(type, effectText, List.of(), cost);
+    }
+
+    /** Abbreviation for PLACE_COST that must manually define the placement restriction.
+     * @param placementRestrictions Must only target zones. */
+    public static Effect BASIC_MATERIAL(String effectText, int placeMaterialCost, List<TargetType> placementRestrictions) {
+        return PLACE_COST(effectText, List.of(EffectChange.PayMaterial(placeMaterialCost)),
+            List.of(EffectChange.of(EffectChangeType.selfPlacementEffect, placementRestrictions, 1)));
+    }
+
+    /** Abbreviation for PLACE_COST that must manually define the placement restriction.
+     * @param placementRestriction Must be a zone target. */
+    public static Effect BASIC_MATERIAL(String effectText, int placeMaterialCost, TargetType placementRestriction) {
+        return PLACE_COST(effectText, List.of(EffectChange.PayMaterial(placeMaterialCost)),
+            List.of(EffectChange.of(EffectChangeType.selfPlacementEffect, placementRestriction, 1)));
     }
 
     /** Abbreviation for PLACE_COST that generates change text. */
@@ -305,7 +317,8 @@ public class Effect implements hasOriginal, isOriginal {
         return Effect.ACTION(effectText, List.of(), cost, effect);
     }
 
-    /** Action abbreviation that assumes no stipulations on the pattern and generates change text. */
+    /** Action abbreviation that assumes no stipulations on the pattern and generates change text.
+     * @param pattern must be a 7 x 7 array. The center of it is the card targeting. */
     public static Effect ACTION(String actionName, int actionDamage, Boolean[][] pattern) {
         return Effect.ACTION(actionName + " - " + actionDamage + " Damage.",
             List.of(),
@@ -371,20 +384,27 @@ public class Effect implements hasOriginal, isOriginal {
                 .flatMap(List::stream).toList(), List.of(effect));
     }
 
-    public static Effect RIDEABLE(String effectText, List<Condition> conditions, List<EffectChange> cost, List<TargetType> validRideable) {
+    public static Effect RIDEABLE(String effectText, List<Condition> conditions, List<TargetType> validRideable, List<EffectChange> cost) {
         if (!effectText.toLowerCase().contains("rideable"))
             throw new IllegalArgumentException("Rideable change (" + effectText + ") doesn't contain \"rideable\"");
-        return Effect.CONSTANT_CONTINUOUS(effectText, false, conditions, cost,
+        return Effect.CONSTANT_CONTINUOUS(effectText, false,
+            // A rideable card that is riding cannot be ridden
+            Stream.concat(Stream.of(Condition.Exists(TargetType.Self, TargetType.NotRidingCards)), conditions.stream()).toList(),
+            cost,
+            // The actual rideable change
             List.of(EffectChange.of(EffectChangeType.Rideable,
-                // No restriction means any card can ride it.
+                // The targetType of the rideable effect determines which types of cards can ride.
                 validRideable.isEmpty() ? List.of(TargetType.Cards) : validRideable,
                 VariableGameNum.ONE()))); // strength doesn't matter
     }
 
     /** No restriction on what types of cards can ride this card. */
+    public static Effect RIDEABLE(String effectText, List<Condition> conditions, List<EffectChange> cost) {
+        return RIDEABLE(effectText, conditions, List.of(), cost);
+    }
+
     public static Effect FIELD_RIDEABLE(String effectText, List<TargetType> validRideable, List<EffectChange> cost) {
-        return Effect.RIDEABLE(effectText,
-            List.of(Condition.inPosition(TargetType.CardsOnTheField)), cost, validRideable);
+        return Effect.RIDEABLE(effectText, List.of(Condition.inPosition(TargetType.CardsOnTheField)), validRideable, cost);
     }
 
     /** No restriction on what types of cards can ride this card. */
@@ -392,7 +412,7 @@ public class Effect implements hasOriginal, isOriginal {
         return Effect.FIELD_RIDEABLE(effectText, List.of(), cost);
     }
 
-    /** Basic rideable cost of just material. Generates change text. */
+    /** Basic rideable cost of just material. Generates change text. Every type of card can ride this card. */
     public static Effect FIELD_RIDEABLE(int rideableMaterialCost) {
         return Effect.FIELD_RIDEABLE(rideableMaterialCost > 0 ? "Rideable: pay " + rideableMaterialCost + " material." : "Rideable.",
             List.of(EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, rideableMaterialCost)));
@@ -400,7 +420,7 @@ public class Effect implements hasOriginal, isOriginal {
 
     /** Field Constant Continuous production abbreviation. */
     public static Effect PRODUCTION(int production) {
-        return PRODUCTION("Production: " + production, VariableGameNum.Num(production));
+        return PRODUCTION("Production: +" + production, VariableGameNum.Num(production));
     }
 
     /** Field Constant Continuous production abbreviation. */

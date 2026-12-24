@@ -76,7 +76,13 @@ public final class ZoneInstance implements LivingObject {
         this.priority = instanceID;
     }
 
-    public String toString() { return type.toString() + " at " + position; }
+    public String toString() {
+        StringBuilder builder = new StringBuilder(type.toString()).append(" at ").append(position);
+        if (!cards.isEmpty()) {
+            builder.append(" with ").append(cards);
+        }
+        return builder.toString();
+    }
 
     public boolean equals(Object o) {
         if (!(o instanceof ZoneInstance other)) return false;

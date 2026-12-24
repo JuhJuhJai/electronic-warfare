@@ -89,7 +89,7 @@ public enum TargetType {
     UnoccupiedZones(Zone, Reverse(OccupiedZones)),
     ZonesOnYourSide,
     ZonesOnYourOpponentsSide, // Not the reverse since open field exists
-    ZonesYouControl(),
+    ZonesYouControl,
     ZonesYouDontControl(Zone, Reverse(ZonesYouControl)),
 
     OpenFieldZones,
@@ -101,12 +101,19 @@ public enum TargetType {
     FarProductionZones,
 
     AttackZonesAndOpenField(Compound(AttackZones, OpenFieldZones)),
+
     /// Mainly used for placement effects
-    OnlyAttackZonesOnYourSide(Zone, ZonesOnly, ZonesOnYourSide, AttackZones),
+    OnlyAttackZonesOnYourSide(Zone, ZonesOnYourSide, AttackZones),
+    /// Mainly used for placement effects
+    OnlyProductionZonesOnYourSide(Zone, ZonesOnYourSide, ProductionZones),
     /// For cards that can also be placed on Open Field
-    OnlyAttackZonesOnYourSideAndOpenField(Zone, ZonesOnly, AttackZonesAndOpenField),
-    /// Mainly used for placement effects
-    OnlyProductionZonesOnYourSide(Zone, ZonesOnly, ZonesOnYourSide, ProductionZones),
+    OnlyAttackZonesOnYourSideAndOpenField(Zone, Compound(OnlyAttackZonesOnYourSide, OpenFieldZones)),
+
+    YourBackline(Zone, OnlyAttackZonesOnYourSide, BacklineZones),
+    YourFrontline(Zone, OnlyAttackZonesOnYourSide, FrontlineZones),
+    YourFarProduction(Zone, OnlyProductionZonesOnYourSide, FarProductionZones),
+    YourCloseProduction(Zone, OnlyProductionZonesOnYourSide, CloseProductionZones),
+    TheOpenField(Zone, OpenFieldZones),
 
     /// Refers to everything on this card's zone, including this card's zone
     ThisZone, ExceptThisZone(Zone, Reverse(ThisZone)),
@@ -180,11 +187,11 @@ public enum TargetType {
     /// Refers to isDestroyed state, which is only true for destroyed cards on the field.
     DestroyedCardsOnField(Card),
     NotDestroyedCardsOnField(Card),
-    RidingCards(Card),
-    /// Refers to cards whose position has RODE
-    RodeCards(Card),
+    RidingCards(Card), NotRidingCards(Card, Reverse(RidingCards)),
+    /// Refers to cards whose position has RideState RODE
+    RodeCards(Card), NotRodeCards(Card, Reverse(RodeCards)),
     /// Refers to cards whose ThisCardsRider isn't null.
-    CardsWithARider(Card),
+    CardsWithARider(Card), CardsWithoutARider(Card, Reverse(CardsWithARider)),
 
     CardsOnTheField(Card, FieldZones),
     CardsInHand(Card),
