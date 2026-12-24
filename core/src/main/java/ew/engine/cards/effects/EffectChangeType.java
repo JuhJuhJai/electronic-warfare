@@ -120,12 +120,15 @@ public enum EffectChangeType {
     Undisplace(13),
     // --- 14 Ride ---
     // Rideable effects target the cards that will ride a card.
-    RideAdjacent(14),
-    RideAdjacentNoCost(14, RideNoCost(false, RideAdjacent)),
-    RideAdjacentNoCostWithRestrictions(14, RideNoCost(true, RideAdjacent)),
     ThisCardRides(14),
-    /// Doesn't heed restrictions
-    RideWithoutCost(14), RideWithoutCostHeedingRestrictions(14),
+    ThisCardRidesNoCost(14, RideNoCost(false)),
+    ThisCardRidesNoCostWithRestrictions(14, RideNoCost(true)),
+    TargetRides(14),
+    TargetRidesNoCost(14, RideNoCost(false)),
+    TargetRidesNoCostWithRestrictions(14, RideNoCost(true)),
+    RideAdjacent(14),
+    RideAdjacentNoCost(14, RideNoCost(false)),
+    RideAdjacentNoCostWithRestrictions(14, RideNoCost(true)),
     // --- 15 Swap ---
     SwapSelf(15), SecretlySwapSelf(15), Swap2Choices(15), SecretlySwap2Choices(15),
     // --- 16 Warp ---

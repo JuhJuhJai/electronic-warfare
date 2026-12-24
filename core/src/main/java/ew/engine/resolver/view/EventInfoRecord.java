@@ -41,7 +41,6 @@ public sealed interface EventInfoRecord {
             case EventInfo.etherealHalve a -> new etherealHalve(a.target().getInstanceID());
             case EventInfo.aftermathDiscard a -> new aftermathDiscard(a.target().getInstanceID());
             case EventInfo.removedFromGame a -> new removedFromGame(a.target().getInstanceID());
-            case EventInfo.ride a -> new ride(a.rider().getInstanceID(), a.rode().getInstanceID());
             case EventInfo.dismount a -> new dismount(a.target().getInstanceID());
             case EventInfo.rideDestruction a -> new rideDestruction(a.target().getInstanceID());
 
@@ -95,6 +94,7 @@ public sealed interface EventInfoRecord {
                 new HalveHealth(a.target().getInstanceID(), a.originalHealth(), a.newHealth(), a.roundedUp());
             case EventInfo.SetHealth a -> new SetHealth(a.target().getInstanceID(), a.originalHealth(), a.setHealth());
             case EventInfo.Negate a -> new Negate(a.target().getInstanceID());
+            case EventInfo.Ride a -> new Ride(a.rider().getInstanceID(), a.rode().getInstanceID(), a.successful());
 
             // --- Declarations ---
             case EventInfo.Choice a -> new Choice(a.choice());
@@ -156,7 +156,6 @@ public sealed interface EventInfoRecord {
     record etherealHalve(int target) implements EventInfoRecord { }
     record aftermathDiscard(int target) implements EventInfoRecord { }
     record removedFromGame(int target) implements EventInfoRecord { }
-    record ride(int rider, int rode) implements EventInfoRecord { }
     record dismount(int target) implements EventInfoRecord { }
     record rideDestruction(int target) implements EventInfoRecord { }
 
@@ -198,6 +197,7 @@ public sealed interface EventInfoRecord {
     record HalveHealth(int target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfoRecord { }
     record SetHealth(int target, int originalHealth, int setHealth) implements EventInfoRecord { }
     record Negate(int target) implements EventInfoRecord { }
+    record Ride(int rider, int rode, boolean successful) implements EventInfoRecord { }
 
     // --- Declarations ---
     record Choice(List<Integer> choices) implements EventInfoRecord { }

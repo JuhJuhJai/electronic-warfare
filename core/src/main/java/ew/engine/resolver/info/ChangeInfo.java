@@ -144,6 +144,12 @@ public sealed interface ChangeInfo {
     static Random Random() {
         return new Random(); }
 
+    /// Changes the way Chooseable.GameChoiceChange checks for equality by allowing change with the same EqualsNum to also be legal,
+    /// which would make them the "Same Change" and thus unable to be selected together.
+    record EqualsNum(int num, ChangeInfo info) implements ChangeInfo { }
+    static EqualsNum EqualsNum(int num, ChangeInfo info) {
+        return new EqualsNum(num, info); }
+
     record EndLastResolution(ChangeInfo additionalInfo) implements ChangeInfo { }
     static EndLastResolution EndLastResolution(ChangeInfo additionalInfo) {
         return new EndLastResolution(additionalInfo); }

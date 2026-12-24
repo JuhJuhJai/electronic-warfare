@@ -593,7 +593,7 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
 
             case ThisCardRides -> {
-                targets.addAll(List.of(TargetType.RideableCardsWithoutARider, TargetType.RideableCardsWhoseRideableCostCanBePaidByUser));
+                targets.addAll(List.of(TargetType.RideableCardsWithoutARider, TargetType.CardsWhoseRideableCostCanBePaidByThis));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
                     Condition.Exists(targets)

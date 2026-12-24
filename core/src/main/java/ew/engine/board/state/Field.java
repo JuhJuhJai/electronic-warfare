@@ -215,6 +215,7 @@ public final class Field {
         return getZoneAt(attempted);
     }
 
+    /// Returns an empty list if the position isn't on the field, otherwise, returns every zone orthogonally adjacent to the given position.
     public List<ZoneInstance> adjacent(Position position) {
         if (position.isOffField()) return List.of();
         List<ZoneInstance> adjacent = new ArrayList<>();

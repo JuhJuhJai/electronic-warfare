@@ -93,6 +93,10 @@ public sealed interface Chooseable {
 
         public boolean equals(Object other) {
             if (!(other instanceof GameChoiceChange(ImmutableEffectChangeObject effect1, ChangeInfo i))) return false;
+            if (info.has(ChangeInfo.EqualsNum.class) && i.has(ChangeInfo.EqualsNum.class)) {
+                return info.as(ChangeInfo.EqualsNum.class).orElseThrow().num()
+                    == i.as(ChangeInfo.EqualsNum.class).orElseThrow().num();
+            }
             return effect1 == change && i == info;
         }
 

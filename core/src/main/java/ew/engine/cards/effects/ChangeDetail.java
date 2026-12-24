@@ -71,9 +71,9 @@ public sealed interface ChangeDetail {
     static PayMaterial PayMaterial() {
         return new PayMaterial(); }
 
-    record RideNoCost(boolean withRestriction, EffectChangeType rideFrom) implements ChangeDetail { }
-    static RideNoCost RideNoCost(boolean withRestriction, EffectChangeType rideFrom) {
-        return new RideNoCost(withRestriction, rideFrom); }
+    record RideNoCost(boolean withRestriction) implements ChangeDetail { }
+    static RideNoCost RideNoCost(boolean withRestriction) {
+        return new RideNoCost(withRestriction); }
 
     record And(ChangeDetail one, ChangeDetail two) implements ChangeDetail { }
     static And And(ChangeDetail one, ChangeDetail two) {

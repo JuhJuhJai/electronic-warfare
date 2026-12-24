@@ -6,7 +6,7 @@ import ew.engine.board.Position;
 import ew.engine.board.ReferentialPosition;
 
 /** Class used to store a card's Target for later use. */
-public class TargetInstance {
+public final class TargetInstance {
     Position target;
     int knownTargetID;
 

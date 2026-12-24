@@ -34,6 +34,14 @@ public sealed interface TargetDetail {
     static FromTarget UserTarget(TargetType to) {
         return new FromTarget(TargetType.Target, to); }
 
+    /// Keeps targets which have the given number of targets after TargetType resolution from their perspective.
+    record TargetHas(int amount, TargetType... mustHave) implements TargetDetail { }
+    static TargetHas TargetHas(int amount, TargetType... mustHave) {
+        return new TargetHas(amount, mustHave); }
+    /// Keeps targets which have at least one target after TargetType resolution from their perspective.
+    static TargetHas TargetHas(TargetType... mustHave) {
+        return new TargetHas(1, mustHave); }
+
     record With(CounterType counter) implements TargetDetail { }
     static With With(CounterType counter) {
         return new With(counter); }

@@ -41,6 +41,7 @@ public enum TargetType {
     Targeted,
     /// Refers to everything that is currently targeting something
     Targeting,
+    TargetingThis,
     /// True for cards that are currently targeting something and who are able to choose a different target
     HasOtherAvailableTargets,
     /// True for cards that have any target in this card's declared lane(s).
@@ -62,6 +63,9 @@ public enum TargetType {
     YouOwn, YouDontOwn(Reverse(YouOwn)),
     YouControl, YouDontControl(Reverse(YouControl)),
     YouUse, YouDontUse(Reverse(YouUse)),
+
+    /// Only used for recursive targets (that use TargetDetail) which need to reference the original user of the target.
+    OriginalSelf,
 
     Commanders(Commander),
     OpponentCommander(Commander, YouDontOwn),
@@ -175,6 +179,7 @@ public enum TargetType {
     RitualCards(Card, Attribute(CardAttribute.Ritual)), ExceptRitualCards(Card, Reverse(RitualCards)),
 
     CardsWithTheSameAttributeAsTarget(Card),
+    CardsAdjacentToThisCard(Card, ZonesAdjacentToThis),
 
     FaceUpCards(Card),
     FaceDownCards(Card, Reverse(FaceUpCards)),
@@ -208,6 +213,13 @@ public enum TargetType {
     CardsNotDestroyed(Card, Reverse(CardsInDestroyedPile)),
     CardsNotDiscarded(Card, Reverse(CardsInDiscardPile)),
     CardsNotDisplaced(Card, Reverse(CardsInDisplacedPile)),
+
+    CardsInYourHand(Card, CardsInHand, CardsYouUse),
+    CardsInYourDeck(Card, CardsInDeck, CardsYouUse),
+    CardsInYourDecisiveDeck(Card, CardsInDecisiveDeck, CardsYouUse),
+    CardsInYourDestroyedPile(Card, CardsInDestroyedPile, CardsYouUse),
+    CardsInYourDiscardPile(Card, CardsInDiscardPile, CardsYouUse),
+    CardsInYourDisplacedPile(Card, CardsInDisplacedPile, CardsYouUse),
 
     CardsThatCanMoveForwards(Card),
     CardsThatCanMoveBackwards(Card),
@@ -262,9 +274,15 @@ public enum TargetType {
     // Rideability checks
     RideableCards(Card),
     RideableCardsWithoutARider(Card),
-    RideableCardsWhoseRideableCostCanBePaidByUser(Card),
-    CardsThatCanRideAnAdjacentCard(Card), // CardsAdjacentToARideableCardWithNoRiderANDWhoseRideableCostCanBePaidByUser
-    CardsThatCanRideThisTarget(Card),
+    /// Does NOT check whether the rideable's cost can be paid
+    CardsWhoseRideableTargetsThis(Card),
+    CardsWhoseRideableCostCanBePaidByThis(Card),
+    /// Equivalent to CardsWhoseRideableTargetsThis and CardsWhoseRideableCostCanBePaidByThis
+    CardsThisCardCanRide(Card),
+
+    CardsThatCanRideAnAdjacentCard(Card, TargetHas(CardsAdjacentToThisCard, CardsThisCardCanRide)),
+    CardsThisTargetCanRide(Card, FromTarget(Target, CardsThisCardCanRide)),
+    CardsThatCanRideThisCard(Card, TargetHas(OriginalSelf, CardsThisCardCanRide)),
 
     // Counter checks
     WithCounters,

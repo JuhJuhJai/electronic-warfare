@@ -93,21 +93,21 @@ public enum CardDefinition {
                         "Place a card from your hand.",
                         EffectChange.of(
                             EffectChangeType.Place,
-                            List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.PlacementCostIsMet),
+                            List.of(TargetType.CardsInYourHand, TargetType.PlacementCostIsMet),
                             1)
                     ),
                     Effect.OPPORTUNITY(
                         "Place a face down decisive card from your decisive deck.",
                         EffectChange.of(
                             EffectChangeType.Place,
-                            List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouUse, TargetType.DecisiveCards, TargetType.FaceDownCards, TargetType.PlacementCostIsMet),
+                            List.of(TargetType.CardsInYourDecisiveDeck, TargetType.DecisiveCards, TargetType.FaceDownCards, TargetType.PlacementCostIsMet),
                             1)
                     ),
                     Effect.OPPORTUNITY(
                         "Place a face up card from your decisive deck.",
                         EffectChange.of(
                             EffectChangeType.Place,
-                            List.of(TargetType.CardsInDecisiveDeck, TargetType.CardsYouUse, TargetType.FaceUpCards, TargetType.PlacementCostIsMet),
+                            List.of(TargetType.CardsInYourDecisiveDeck, TargetType.FaceUpCards, TargetType.PlacementCostIsMet),
                             1)
                     ),
                     Effect.OPPORTUNITY(
@@ -128,7 +128,7 @@ public enum CardDefinition {
                         "Make a card you control ride a rideable card adjacent to it, paying its rideable cost.",
                         EffectChange.of(
                             EffectChangeType.RideAdjacent,
-                            List.of(TargetType.CardsYouControl),
+                            TargetType.CardsYouControl,
                             1)
                     )
                 );

@@ -451,7 +451,7 @@ public class Engine {
         }
     }
 
-    /** Abbreviation for resolveEffects which only needs one change. */
+    /** Abbreviation for resolveEffects which only needs one effect. */
     private void resolveEffect(Chooseable.GameChoice effect) {
         resolveEffects(Collections.singletonList(effect), true);
     }
@@ -1174,7 +1174,7 @@ public class Engine {
                     setRideState(rider, CardRideState.RIDER);
                     setRideState(rode, CardRideState.RODE);
                     rode.setThisCardsRider(rider);
-                    eventList.add(GameEvent.of(state, effectChange, EventInfo.ride(rider, rode),
+                    eventList.add(GameEvent.of(state, effectChange, EventInfo.ride(rider, rode, true),
                         rider.getCommanderOneVis(), rider.getCommanderTwoVis()));
                 } else {
                     systemRecursiveChange(EffectChangeType.rideDestruction, ChangeInfo.Target(rider), eventList);
@@ -1840,20 +1840,10 @@ public class Engine {
                     });
                 }
 
-                case Place, PlaceAsToken, PlaceWith1Health,
-                     PlaceAdjacentToThisCard, PlaceOnTarget, PlaceWithNoCost, PlaceWithNoCostOnTarget,
-                     PlaceShrouded, PlaceMinusStrengthMaterialMin0, PlaceMinusStrengthMaterialNoMin,
-                     PlaceAnyAmount,
-
-                     PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken,
-                     PlaceShrubToken, PlaceSpiritToken, PlacePilotFishToken, PlaceHillToken, PlaceEchoToken,
-                     PlaceRatToken, PlaceDemonToken, PlaceImitationToken, PlaceLabSubject00Token, PlaceSoulToken,
-                     PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken, PlaceTargetNameToken,
-
-                     PlaceUsingHand, PlaceUsingYourCardsOnField, PlaceUsingDestroyed, PlaceUsingDiscard,
-                     PlaceUsingDisplaced, PlaceUsingDeck, PlaceUsingDecisivePile, PlaceUsingCardsOnField,
-                     PlaceUsingOpponentsCardsOnField, PlaceUsingTarget, PlaceUsingZonesYouControl,
-                     PlaceUsingHandOrWithEffect -> {
+                case EffectChangeType t when t.getSimultType() == SimultType.Place -> {
+                    // The self placement effect is only for the information of what zones the card can be placed on.
+                    if (t == EffectChangeType.selfPlacementEffect) continue;
+                    
                     ChangeInfo.Placement p = change.info().as(ChangeInfo.Placement.class).orElseThrow();
                     final CardInstance toPlace = p.cardToPlace();
                     // Since the loop is over every LivingObject, and the UsedCards are also LivingObject,
@@ -1917,9 +1907,6 @@ public class Engine {
                         }
                     }
                 }
-                // This is only for the information of the targetType of available zones the card can be placed on.
-                // Does nothing on resolution.
-                case selfPlacementEffect -> {}
 
                 case PayMaterial -> {
                     final CommanderInstance usingCommander = ensureMatches(CommanderInstance.class, target).orElse(state.getCommander(user.getUser()));
@@ -2245,6 +2232,47 @@ public class Engine {
                             effectAbbreviationMove(eventList, change, c, simultaneous, activeContinuous);
                         }
                     );
+                }
+
+                case EffectChangeType t when t.getSimultType() == SimultType.Ride -> {
+                    List<CardInstance> targets = info.allAs(CardInstance.class);
+                    // The first target is the rider, and the second target is the card to ride.
+                    CardInstance rider = targets.getFirst();
+                    // Only perform the effect is the target is the rider.
+                    if (!target.equals(rider)) continue;
+                    CardInstance rode = targets.get(1);
+                    // Get the cost changes.
+                    boolean resolvedSuccessfully = true;
+                    // Resolve the cost changes
+                    // (this should be a function, the only reason I'm not using resolve changes is because I need to change the user to be the rider)
+                    for (ImmutableEffectChangeObject cost : info.allAs(ImmutableEffectChangeObject.class)) {
+                        List<LivingObject> wantedTargets = state.getLivingObjects();
+                        if (!isEffectLegal(cost, rider, activeContinuous, wantedTargets, 0)) {
+                            resolvedSuccessfully = false;
+                            break;
+                        }
+                        List<List<Chooseable.GameChoiceChange>> costChoices =
+                            getChoiceChanges(cost, rider, wantedTargets, activeContinuous, state.justHappened);
+                        if (costChoices.isEmpty() || costChoices.getFirst().isEmpty()) {
+                            resolvedSuccessfully = false;
+                            break;
+                        }
+                        List<Chooseable.GameChoiceChange> playerChoice = getPlayerChangeChoice(toController(rider.getUser()), costChoices);
+                        for (Chooseable.GameChoiceChange choiceCost : playerChoice) {
+                            resolveSingleChange(choiceCost, choiceCost.change().getTypeInstance(), List.of(choiceCost), eventList, activeContinuous);
+                        }
+                    }
+                    if (resolvedSuccessfully) {
+                        rider.setPosition(rode.getInstancePosition());
+                        setRideState(rider, CardRideState.RIDER);
+                        setRideState(rode, CardRideState.RODE);
+                        rode.setThisCardsRider(rider);
+                        eventList.add(GameEvent.of(state, effectChange, EventInfo.ride(rider, rode, true),
+                            rode.getCommanderOneVis(), rode.getCommanderTwoVis()));
+                    } else {
+                        eventList.add(GameEvent.of(state, effectChange, EventInfo.ride(rider, rode, false),
+                            rode.getCommanderOneVis(), rode.getCommanderTwoVis()));
+                    }
                 }
 
                 // --- Possible Continuous/Duration ---
@@ -3729,6 +3757,7 @@ public class Engine {
     }
 
     /**
+     * Abbreviation for isEffectLegal that sets the user to the user of the {@code effect} and {@code usedByEffectID} to 0 (not checking for use).
      * @return true if an EffectStipulation Object (ConditionInstance, EffectChangeInstance, EffectDurationInstance) is legal to use.
      */
     private boolean isEffectLegal(ImmutableEffectStipulationObject effect, List<ContinuousInstance> activeConstantContinuous, List<LivingObject> toTest) {
@@ -3736,17 +3765,28 @@ public class Engine {
     }
 
     /**
+     * Abbreviation for isEffectLegal that sets the user to the user of the {@code effect}.
+     * @return true if an EffectStipulation Object (ConditionInstance, EffectChangeInstance, EffectDurationInstance) is legal to use.
+     */
+    private boolean isEffectLegal(ImmutableEffectStipulationObject effect,
+                                  List<ContinuousInstance> activeConstantContinuous,
+                                  List<LivingObject> toTest,
+                                  int usedByEffectID) {
+        return isEffectLegal(effect, effect.getUser(), activeConstantContinuous, toTest, usedByEffectID);
+    }
+
+    /**
      * @return true if an EffectStipulation Object (ConditionInstance, EffectChangeInstance, EffectDurationInstance) is legal to use.
      * @apiNote This is the ONLY way that effects are checked for legality right before resolution.
      */
     private boolean isEffectLegal(ImmutableEffectStipulationObject effect,
+                                  LivingObject user,
                                   List<ContinuousInstance> activeConstantContinuous,
                                   List<LivingObject> toTest,
                                   int usedByEffectID) {
         if (!state.gameGoing) return false;
 
         final EffectType type = effect.getEffectFrom().getTypeInstance();
-        final LivingObject user = effect.getUser();
 
         // --- Preconditions based on type ---
         if (user.getUser() == SideID.NEUTRAL) return false; // NEUTRAL is only applicable to zones who don't have a user, so those zones cannot use effects.
@@ -3770,7 +3810,7 @@ public class Engine {
 
 
         if (type == EffectType.Placed && (!justHappened(e -> e.getChange().isPresent() && e.info().hasTarget(user)
-                && e.getChange().get().getTypeInstance().getSimultType() == SimultType.Place) // Must have just been placed
+            && e.getChange().get().getTypeInstance().getSimultType() == SimultType.Place) // Must have just been placed
         )) return false;
 
         if ((type == EffectType.Activatable || type == EffectType.Opportunity)
@@ -4211,15 +4251,26 @@ public class Engine {
                                                                      List<? extends LivingObject> wantedTargets,
                                                                      List<ContinuousInstance> activeContinuous,
                                                                      List<List<GameEvent>> lastSimultaneous) {
+        return getChoiceChanges(change, change.getUser(), wantedTargets, activeContinuous, lastSimultaneous);
+    }
+
+    /**
+     * Extension of getChoiceChanges that allows the user to be set.
+     */
+    private List<List<Chooseable.GameChoiceChange>> getChoiceChanges(ImmutableEffectChangeObject change, LivingObject setUser,
+                                                                     List<? extends LivingObject> wantedTargets,
+                                                                     List<ContinuousInstance> activeContinuous,
+                                                                     List<List<GameEvent>> lastSimultaneous) {
         final List<List<Chooseable.GameChoiceChange>> choiceList = new ArrayList<>();
 
         final Controller controller = toController(change.getUser().getUser());
-        final LivingObject user = change.getUser();
-        final List<LivingObject> availableTargets = findChoicesFromList(LivingObject.class, ensureMatches(LivingObject.class, wantedTargets), change, activeContinuous, lastSimultaneous);
+        final List<LivingObject> availableTargets =
+            findChoicesFromList(LivingObject.class, ensureMatches(LivingObject.class, wantedTargets),
+                change.getTargetInstance(), setUser, change, activeContinuous, lastSimultaneous);
         final int strength;
-        strength = change.getStrengthInstance().getValue(this, toController(user.getUser()), change, activeContinuous);
+        strength = change.getStrengthInstance().getValue(this, toController(setUser.getUser()), change, activeContinuous);
 
-        setChoices(choiceList, change, change.getTypeInstance(), controller, user, availableTargets, strength, activeContinuous, lastSimultaneous);
+        setChoices(choiceList, change, change.getTypeInstance(), controller, setUser, availableTargets, strength, activeContinuous, lastSimultaneous);
 
         return choiceList;
     }
@@ -4670,6 +4721,34 @@ public class Engine {
                 choiceList.add(List.of(new Chooseable.GameChoiceChange(change, ChangeInfo.Target(user))));
             }
 
+            // --- Ride ---
+            case ThisCardRides, ThisCardRidesNoCost, ThisCardRidesNoCostWithRestrictions -> {
+                if (user instanceof CardInstance card) {
+                    choiceList.addAll(getRideableChoice(change, strength, List.of(card), ensureMatches(CardInstance.class, availableTargets), activeContinuous, lastSimultaneous));
+                }
+            }
+
+            case TargetRides, TargetRidesNoCost, TargetRidesNoCostWithRestrictions -> {
+                choiceList.addAll(getRideableChoice(change, strength, ensureMatches(CardInstance.class, getWhatThisTargets(user)),
+                    ensureMatches(CardInstance.class, availableTargets), activeContinuous, lastSimultaneous));
+            }
+
+            case RideAdjacent, RideAdjacentNoCost, RideAdjacentNoCostWithRestrictions -> {
+                // Gets ride choices
+                List<List<Chooseable.GameChoiceChange>> rideChoices = new ArrayList<>();
+                for (CardInstance card : ensureMatches(CardInstance.class, availableTargets)) {
+                    rideChoices.addAll(getRideableChoice(change, 1, List.of(card),
+                        findChoicesFromList(CardInstance.class, state.field.getCards(), List.of(TargetType.CardsAdjacentToThisCard),
+                            card, change, activeContinuous, lastSimultaneous), activeContinuous, lastSimultaneous));
+                }
+                // Puts it into one selection
+                List<Chooseable.GameChoiceChange> rideList = rideChoices.stream().flatMap(List::stream).toList();
+                for (int i = 0; i < strength; i++) {
+                    // Multiplies selection for each strength (Fine because the rideable choice has an equals num)
+                    choiceList.add(rideList);
+                }
+            }
+
             // --- Effects which take some Effect Reference ---
             case IncreaseAttackDamage -> {
                 choiceList.addAll(getChoicePerTarget(change, strength, availableTargets, true,
@@ -4713,6 +4792,41 @@ public class Engine {
             default -> throw new IllegalArgumentException("Choice resolution for " + currentType + " doesn't exist. " +
                 "It is either only used by other effects during resolution, or can only be called by the System.");
         }
+    }
+
+    /// @return every rideable choice the {@code rider} can use to ride the {@code targets}.
+    /// @param strength Determines the number of times different riders can ride an available rode. Multiple riders cannot ride the same card, however.
+    private List<List<Chooseable.GameChoiceChange>> getRideableChoice(ImmutableEffectChangeObject change,
+                                                                      int strength,
+                                                                      List<CardInstance> riders,
+                                                                      List<CardInstance> availableTargets,
+                                                                      List<ContinuousInstance> activeContinuous,
+                                                                      List<List<GameEvent>> lastSimultaneous) {
+        if (change.getTypeInstance().getSimultType() != SimultType.Ride)
+            throw new IllegalArgumentException("Cannot get rideable choice of non-ride effect (" + change + ")");
+        if (availableTargets.isEmpty()) return List.of();
+        List<Chooseable.GameChoiceChange> rideList = new ArrayList<>();
+        riders.forEach(rider -> {
+            rideList.addAll(availableTargets.stream()
+                .map(rode -> switch (change.getTypeInstance()) {
+                    case EffectChangeType t when t.getDetail() instanceof ChangeDetail.RideNoCost(boolean withRestriction) ->
+                        getRideableContinuous(rode, activeContinuous).stream()
+                            .filter(e -> !withRestriction // Doesn't care about ride target restriction
+                                // Or just is a target of the ride effect
+                                || isTargetedBy(rider, e.effect(), activeContinuous, lastSimultaneous))
+                            .toList();
+                    // But if it does ride with cost, then it must be a target and be able to pay the rideable cost.
+                    default -> getAvailableRideableContinuous(rider, rode, activeContinuous, lastSimultaneous);
+                })
+                .flatMap(List::stream)
+                .map(c -> new Chooseable.GameChoiceChange(change,
+                    // Set equals num to the instanceID of the user so no two cards can ride the same card, if the strength is higher than 1.
+                    ChangeInfo.EqualsNum(c.effect().getUser().getInstanceID(), ChangeInfo.OnTarget(rider, c.info()))))
+                .toList());
+        });
+        List<List<Chooseable.GameChoiceChange>> choiceList = new ArrayList<>();
+        for (int i = 0; i < strength; i++) choiceList.add(rideList);
+        return choiceList;
     }
 
     /// @return each target choice for the given target, removing the proper targets which are already declared.
@@ -4826,6 +4940,7 @@ public class Engine {
                                                                       Predicate<LivingObject> usedFilter) {
         final List<CardInstance> tokens = new ArrayList<>();
         for (int i = 0; i < strength; i++) {
+            // Change the modifier to the modifier of the card making the token, if the creator is a card.
             if (change.getUser() instanceof CardInstance c) {
                 tokens.add(CardInstance.token(state.getCommander(change.getUser().getUser()),
                     CardDefinition.getTokenID(change.getTypeInstance()), c.getModifier(), state.nextLivingID, state.nextEffectID));
@@ -5370,7 +5485,6 @@ public class Engine {
                                                                  List<List<GameEvent>> lastSimultaneous) {
         return findChoicesFromList(type, list, usingEffect.getTargetInstance(), usingEffect.getUser(), usingEffect, activeConstantContinuous, lastSimultaneous);
     }
-
     /**
      * Finds every available living thing (card, commander, or zonePlacedOn) that fits the
      * described target, for the information provided by the usingEffect.
@@ -5382,6 +5496,22 @@ public class Engine {
                                                                  ImmutableEffectStipulationObject usingEffect,
                                                                  List<ContinuousInstance> activeConstantContinuous,
                                                                  List<List<GameEvent>> lastSimultaneous) {
+        return findChoicesFromList(type, list, targetTypes, user, user, usingEffect, activeConstantContinuous, lastSimultaneous);
+    }
+
+    /**
+     * Finds every available living thing (card, commander, or zonePlacedOn) that fits the
+     * described target, for the information provided by the usingEffect.
+     * @param originalUser Only used for SelfThroughTargetHas.
+     */
+    private <T extends LivingObject> List<T> findChoicesFromList(Class<T> type,
+                                                                 List<T> list,
+                                                                 List<TargetType> targetTypes,
+                                                                 LivingObject user,
+                                                                 LivingObject originalUser,
+                                                                 ImmutableEffectStipulationObject usingEffect,
+                                                                 List<ContinuousInstance> activeConstantContinuous,
+                                                                 List<List<GameEvent>> lastSimultaneous) {
         if (targetTypes == null || targetTypes.contains(TargetType.Gamestate)) return List.of();
         if (targetTypes.isEmpty()) return list;
         List<LivingObject> toTest = state.getLivingObjects();
@@ -5389,10 +5519,11 @@ public class Engine {
         int i = 0;
         final List<T> availableChoices = switch(targetTypes.getFirst()) {
             // These are checked first and/or used by themselves, which lets the list be set to it.
-            case Self, OwningCommander, UsingCommander, OpponentCommander, Target, ReplacementUser -> {
+            case Self, OriginalSelf, OwningCommander, UsingCommander, OpponentCommander, Target, ReplacementUser -> {
                 i++;
                 yield ensureMatches(type, switch (targetTypes.getFirst()) {
-                    case Self -> List.of(usingEffect.getUser());
+                    case Self -> List.of(user);
+                    case OriginalSelf -> List.of(originalUser);
                     case OwningCommander -> List.of(state.getCommander(user.getOwnerInstance()));
                     case UsingCommander -> List.of(state.getCommander(user.getUser()));
                     case OpponentCommander -> List.of(state.getCommander(user.getUser().opponentOf()));
@@ -5407,7 +5538,7 @@ public class Engine {
         availableChoices.removeIf(candidate -> !targetTypes.getFirst().getLivingType().isInstance(candidate));
 
         // Pattern target check, which are always at the beginning of the list.
-        if (usingEffect.getUser().getInstancePosition().getBoardLocation() == BoardLocation.FIELD
+        if (usingEffect != null && usingEffect.getUser().getInstancePosition().getBoardLocation() == BoardLocation.FIELD
         && targetTypes.stream().anyMatch(TargetType::isPatternTarget)) {
             final List<TargetType> patternTarget = new ArrayList<>(6); // usually actions don't have more than 6 params
             while (i < targetTypes.size() && TargetType.isPatternTarget(targetTypes.get(i))) {
@@ -5437,19 +5568,19 @@ public class Engine {
 
                 case TargetType t when t.getDetail() instanceof TargetDetail.Abbreviation(TargetType[] from) -> {
                     availableChoices.removeIf(candidate -> !Arrays.stream(from).allMatch(target ->
-                         findChoicesFromList(type, availableChoices, List.of(target), user, usingEffect, activeConstantContinuous, lastSimultaneous)
+                         findChoicesFromList(type, availableChoices, List.of(target), user, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous)
                             .contains(candidate)));
                 }
 
                 case TargetType t when t.getDetail() instanceof TargetDetail.Compound(TargetType[] or) -> {
                     availableChoices.removeIf(candidate -> Arrays.stream(or).noneMatch(target ->
-                        findChoicesFromList(type, availableChoices, List.of(target), user, usingEffect, activeConstantContinuous, lastSimultaneous)
+                        findChoicesFromList(type, availableChoices, List.of(target), user, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous)
                             .contains(candidate)));
                 }
 
                 case TargetType t when t.getDetail() instanceof TargetDetail.Reverse(TargetType from) -> {
                     availableChoices.removeIf(candidate ->
-                        findChoicesFromList(type, availableChoices, List.of(from), user, usingEffect, activeConstantContinuous, lastSimultaneous)
+                        findChoicesFromList(type, availableChoices, List.of(from), user, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous)
                             .contains(candidate));
                     // Every zone reverse has the zone class to not also target cards in the hand and such, since they aren't on the zone.
                     // They, however, should include the cards on the zone that they're referring to. This adds back the cards on the zones.
@@ -5477,17 +5608,24 @@ public class Engine {
                     List<LivingObject> living = state.getLivingObjects();
                     Set<LivingObject> targetsTo =
                     // Find the targets from
-                        findChoicesFromList(type, list, List.of(from), user, usingEffect, activeConstantContinuous, lastSimultaneous)
+                        findChoicesFromList(type, list, List.of(from), user, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous)
                             // Find the targets to, using every from
-                            .stream().map(target -> findChoicesFromList(LivingObject.class, living, List.of(to), target, usingEffect, activeConstantContinuous, lastSimultaneous))
+                            .stream().map(target ->
+                                findChoicesFromList(LivingObject.class, living, List.of(to), target, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous))
                             .flatMap(List::stream)
                             .collect(Collectors.toSet());
                     // Remove all that aren't targets
                     availableChoices.removeIf(candidate -> !targetsTo.contains(candidate));
                 }
 
+                case TargetType t when t.getDetail() instanceof TargetDetail.TargetHas(int num, TargetType[] has) ->
+                    availableChoices.removeIf(candidate ->
+                        findChoicesFromList(type, new ArrayList<>(availableChoices), Arrays.asList(has), candidate, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous)
+                            .size() < num);
+
                 // While these are implemented above, they can also not be used first.
                 case Self -> availableChoices.removeIf(candidate -> !candidate.equals(user));
+                case OriginalSelf -> availableChoices.removeIf(candidate -> !candidate.equals(originalUser));
                 case ReplacementUser -> { LivingObject replacement = state.getEffectChange(usingEffect.getAddedBy()).getUser();
                     availableChoices.removeIf(candidate -> !candidate.equals(replacement)); }
                 case YouOwn -> availableChoices.removeIf(candidate -> !candidate.getOwnerInstance().equals(user.getUser()));
@@ -5609,7 +5747,7 @@ public class Engine {
                 case ZonesAdjacentTo2PlusShroudedCards -> keepOnZones(availableChoices,
                     zone -> findChoicesFromList(CardInstance.class, state.field.adjacent(zone.getInstancePosition()).stream()
                         .map(ZoneInstance::getCards).flatMap(List::stream).toList(), List.of(TargetType.ShroudedCards),
-                        user, usingEffect, activeConstantContinuous, lastSimultaneous).size() >= 2);
+                        user, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous).size() >= 2);
 
                 // --- Card targets. Only cards get here, by their class. ---
                 case Cards -> { } // Only its class
@@ -5731,8 +5869,38 @@ public class Engine {
                         .map(c -> !isRideable(c, activeConstantContinuous)).orElse(true));
                 }
 
-                case CardsThatCanRideAnAdjacentCard -> {
+                case RideableCardsWithoutARider -> {
+                    availableChoices.removeIf(candidate -> ensureMatches(CardInstance.class, candidate)
+                        .map(c -> c.getThisCardsRider() == null && !isRideable(c, activeConstantContinuous)).orElse(true));
+                }
 
+                case CardsWhoseRideableTargetsThis -> {
+                    if (user instanceof CardInstance cardUser) {
+                        availableChoices.removeIf(candidate -> ensureMatches(CardInstance.class, candidate)
+                            // Remove if there are no rideable continuous which targets the rider
+                            .map(c -> getRideableContinuous(c, activeConstantContinuous).stream()
+                                .noneMatch(e -> isTargetedBy(cardUser, e.effect(), activeConstantContinuous, lastSimultaneous)))
+                            .orElse(true));
+                    } else availableChoices.clear();
+                }
+
+                case CardsWhoseRideableCostCanBePaidByThis -> {
+                    if (user instanceof CardInstance cardUser) {
+                        availableChoices.removeIf(candidate -> ensureMatches(CardInstance.class, candidate)
+                            // Remove if there are no rideable continuous which can be paid by the rider
+                            .map(c -> getRideableContinuous(c, activeConstantContinuous).stream()
+                                .noneMatch(rideable -> isAbleToPayRideableCost(cardUser, rideable, activeConstantContinuous, lastSimultaneous, toTest)))
+                            .orElse(true));
+                    } else availableChoices.clear();
+                }
+
+                case CardsThisCardCanRide -> {
+                    if (user instanceof CardInstance cardUser) {
+                        availableChoices.removeIf(candidate -> ensureMatches(CardInstance.class, candidate)
+                            // Remove if there are no rideable continuous which targets the rider and can be paid by the rider
+                            .map(c -> getAvailableRideableContinuous(cardUser, c, activeConstantContinuous, lastSimultaneous).isEmpty())
+                            .orElse(true));
+                    } else availableChoices.clear();
                 }
 
                 case PlacementCostIsMet ->
@@ -5754,7 +5922,7 @@ public class Engine {
                         if (currentType.getDetail() instanceof TargetDetail.OrNormal) {
                             // If the normal placement cost can be used, then check if it matches PlacementCostIsMet targetType
                             if (!findChoicesFromList(LivingObject.class, ensureMatches(LivingObject.class, List.of(candidate)), List.of(TargetType.PlacementCostIsMet),
-                                user, usingEffect, activeConstantContinuous, lastSimultaneous).isEmpty()) {
+                                user, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous).isEmpty()) {
                                 // And return true if so
                                 return true;
                             }
@@ -5876,7 +6044,7 @@ public class Engine {
         return availableChoices;
     }
 
-    /// @return every rideable continuous that the rider can use to ride the card
+    /// @return Every rideable continuous that the rider can use to ride the card, where the rider is the target of the continuous and can pay it's cost.
     private List<ContinuousInstance> getAvailableRideableContinuous(CardInstance rider, CardInstance attemptedRode,
                                                                     List<ContinuousInstance> activeContinuous, List<List<GameEvent>> lastSimultaneous) {
         List<ContinuousInstance> rideables;
@@ -5884,23 +6052,22 @@ public class Engine {
         if (attemptedRode.getThisCardsRider() == null // If it doesn't have a rider
             && !(rideables = getRideableContinuous(attemptedRode, activeContinuous)).isEmpty()) { // And has rideable continuous
             return rideables.stream().filter(e ->
-                isTargetOfRideable(attemptedRode, e.effect(), activeContinuous, lastSimultaneous)
-                && isAbleToPayRideableCost(rider, e.effect(), activeContinuous, lastSimultaneous, testing)).toList();
+                isTargetedBy(attemptedRode, e.effect(), activeContinuous, lastSimultaneous)
+                && isAbleToPayRideableCost(rider, e, activeContinuous, lastSimultaneous, testing)).toList();
         }
         return List.of();
     }
 
-    private boolean isTargetOfRideable(CardInstance rider, ImmutableEffectChangeObject rideEffect,
-                                       List<ContinuousInstance> activeContinuous, List<List<GameEvent>> lastSimultaneous) {
-        return isTargetedBy(rider, rideEffect, activeContinuous, lastSimultaneous);
-    }
-
     /// @return whether {@code rider} can pay the {@code rideableEffect's} cost.
-    /// @param targets for effect legality checking.
-    private boolean isAbleToPayRideableCost(CardInstance rider, ImmutableEffectStipulationObject rideableEffect,
+    /// Does not consider whether the rider is a target of the rideable card.
+    /// @param toTest for effect legality checking.
+    private boolean isAbleToPayRideableCost(CardInstance rider, ContinuousInstance rideableEffect,
                                             List<ContinuousInstance> activeContinuous, List<List<GameEvent>> lastSimultaneous,
-                                            List<LivingObject> targets) {
-
+                                            List<LivingObject> toTest) {
+        // Every rideable effect has the information of the cost.
+        return rideableEffect.info().allAs(EffectChangeInstance.class)
+            // If a cost isn't payable with the rider as the user, then it can't be performed.
+            .stream().noneMatch(e -> isEffectLegal(e, rider, activeContinuous, toTest, 0));
     }
 
     /** @return all rideable continuous change on a card. Empty if none. */

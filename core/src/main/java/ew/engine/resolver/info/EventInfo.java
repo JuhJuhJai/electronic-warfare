@@ -178,11 +178,6 @@ public sealed interface EventInfo {
     static removedFromGame removedFromGame(CardInstance target, Position oldPosition) {
         return new removedFromGame(target, oldPosition); }
 
-    /// A card became the rider of another card it was on the same zone as.
-    record ride(CardInstance rider, CardInstance rode) implements EventInfo { }
-    static ride ride(CardInstance rider, CardInstance rode) {
-        return new ride(rider, rode); }
-
     /// A card stopped riding, or being ridden.
     record dismount(CardInstance target) implements EventInfo { }
     static dismount dismount(CardInstance target) {
@@ -335,6 +330,10 @@ public sealed interface EventInfo {
     record Negate(LivingObject target) implements EventInfo { }
     static Negate negate(LivingObject target) {
         return new Negate(target); }
+
+    record Ride(CardInstance rider, CardInstance rode, boolean successful) implements EventInfo { }
+    static Ride ride(CardInstance rider, CardInstance rode, boolean successful) {
+        return new Ride(rider, rode, successful); }
 
     // --- Declarations ---
     record Choice(List<Integer> choice) implements EventInfo { }
