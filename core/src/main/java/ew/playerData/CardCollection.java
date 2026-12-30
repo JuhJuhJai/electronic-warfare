@@ -27,7 +27,7 @@ public class CardCollection {
 
     /// @return A random collection with the given number of normal attack, normal production, production decisive, and attack decisive.
     public static CardCollection random(Commander owner, int attackCards, int productionCards, int attackDecisive, int productionDecisive, RandomGenerator random) {
-        ConcurrentHashMap<CardStored, Integer> store = new ConcurrentHashMap<>();
+        HashMap<CardStored, Integer> store = new HashMap<>();
         Set<CardDefinition> reference = CardDefinition.getPlayableCards();
 
         List<CardDefinition> attackList = reference.stream().filter(e -> e.type == CardType.ATTACK && !e.isDecisive).toList();
@@ -54,7 +54,7 @@ public class CardCollection {
             store.merge(card, 1, Integer::sum);
         }
 
-        return new CardCollection(owner, store);
+        return new CardCollection(owner, new ConcurrentHashMap<>(store));
     }
 
     public ConcurrentHashMap<CardStored, Integer> getStorage() { return storage; }

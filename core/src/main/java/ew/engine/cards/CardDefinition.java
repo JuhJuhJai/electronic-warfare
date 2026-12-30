@@ -40,7 +40,7 @@ public enum CardDefinition {
     Raptor(13),
     TradeElephant(14),
 
-    Plantsheep(16),
+    // Plantsheep(16),
 
     InterceptNode(17),
     SliceSnatcher(18),
@@ -640,7 +640,7 @@ public enum CardDefinition {
                 isDecisive = false;
                 type = CardType.ATTACK;
                 attribute = CardAttribute.Beast;
-                health = 2;
+                health = 3;
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 2);
 
@@ -1247,6 +1247,10 @@ public enum CardDefinition {
 
     public static Set<CardDefinition> getPlayableCards() {
         return Arrays.stream(values()).filter(c -> c.isStorable).collect(Collectors.toSet());
+    }
+
+    public static Set<CardDefinition> getPlayableCardsAndTokens() {
+        return Arrays.stream(values()).filter(c -> c.isStorable || c.isToken).collect(Collectors.toSet());
     }
 
     public static CardDefinition fromStored(CardStored stored) {

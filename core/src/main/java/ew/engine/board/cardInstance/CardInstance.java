@@ -68,7 +68,7 @@ public final class CardInstance implements LivingObject {
     boolean isSearched = false;
     boolean isDecisiveInstance;
     boolean isTokenInstance;
-    List<Integer> usedByEffectID = null;
+    List<Integer> usedByEffectID = new ArrayList<>(1);
 
     List<TargetInstance> target = new ArrayList<>(3);
     List<TargetInstance> declaredTargets = new ArrayList<>(3);

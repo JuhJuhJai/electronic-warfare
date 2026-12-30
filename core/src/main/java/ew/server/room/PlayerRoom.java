@@ -48,8 +48,8 @@ public final class PlayerRoom implements Room {
             controller2 = new ControllerInstance(this, one);
         }
         this.engine = new Engine(this, roomID, format, random,
-            one, one.getSavedDecks().get(one.getSelectedDeck()),
-            two, two.getSavedDecks().get(two.getSelectedDeck()));
+            one, one.getCurrentDeck(),
+            two, two.getCurrentDeck());
     }
 
     public void start() {

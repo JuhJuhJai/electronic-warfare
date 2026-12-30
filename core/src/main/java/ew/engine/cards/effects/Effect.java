@@ -250,7 +250,7 @@ public class Effect implements hasOriginal, isOriginal {
     }
 
     public static Effect TRIGGER(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return TRIGGER(effectText, usableWhileShrouded, false, conditions, cost, effect);
+        return TRIGGER(effectText, false, usableWhileShrouded, conditions, cost, effect);
     }
 
     public static Effect TRIGGER(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
@@ -271,7 +271,7 @@ public class Effect implements hasOriginal, isOriginal {
 
 
     public static Effect ACTIVATABLE(String effectText, boolean mandatory, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, mandatory, usableWhileShrouded, false, EffectType.Activatable, conditions, cost, effect);
+        return new Effect(effectText, !mandatory, usableWhileShrouded, false, EffectType.Activatable, conditions, cost, effect);
     }
 
     public static Effect ACTIVATABLE(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {

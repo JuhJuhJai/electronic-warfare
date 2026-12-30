@@ -70,8 +70,6 @@ public sealed interface EventInfoRecord {
             case EventInfo.MaterialGain a -> new MaterialGain(a.originalMaterial(), a.materialGain(), a.newMaterial());
             case EventInfo.MaterialPay a ->
                 new MaterialPay(a.originalMaterial(), a.materialOriginallyPaid(), a.materialActuallyPaid(), a.remainingMaterial());
-            case EventInfo.Drawn a -> new Drawn(a.drawnFor().getInstanceID(), a.cardDrawn().getInstanceID(), a.removedFromGame());
-            case EventInfo.Draws a -> new Draws(a.drawn().stream().map(EventInfoRecord::toDrawn).toList());
             case EventInfo.Damage a ->
                 new Damage(a.startingDamage(), a.damage(), a.newHealth(), a.damageReduced());
             case EventInfo.Destroy a -> new Destroy(a.destroyed().getInstanceID(), a.healthRemaining());
@@ -122,14 +120,6 @@ public sealed interface EventInfoRecord {
             case EventInfo.Identifier a -> new Identifier(a.good());
             case EventInfo.Unaffected a -> new Unaffected(a.unaffected());
         };
-    }
-    // --- Functions ---
-    /// So that Draws can properly map to Drawn for it to hold.
-    static Drawn toDrawn(EventInfo toView) {
-        return toView.as(EventInfo.Drawn.class)
-            .map(a ->
-                new Drawn(a.drawnFor().getInstanceID(), a.cardDrawn().getInstanceID(), a.removedFromGame()))
-            .orElseThrow();
     }
 
     // --- Terminal Values Info ---

@@ -14,7 +14,7 @@ public class MainMenu extends Game {
 
     public MainMenu(String[] args) {
         if (Arrays.asList(args).contains("Test")) {
-            tester = Commander.starter(0, "Tester");
+            tester = Commander.starter("Tester");
             server = new TestServer(tester);
         }
         else {

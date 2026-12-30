@@ -3,8 +3,6 @@ package ew.engine.resolver;
 import ew.engine.board.state.GameResult;
 import ew.engine.resolver.log.Log;
 import ew.engine.resolver.view.FullGameStateView;
-import ew.engine.cards.CardDefinition;
-import ew.engine.cards.CardType;
 import ew.playerData.*;
 import ew.server.controller.Chooseable;
 import ew.server.controller.Controller;
@@ -12,10 +10,9 @@ import ew.server.controller.RandomControllerInstance;
 import ew.server.room.Room;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,8 +35,8 @@ public class RandomMatchTest {
             controller1 = new RandomControllerInstance(this, one, new Random(seed + 1));
             controller2 = new RandomControllerInstance(this, two, new Random(seed + 2));
             engine = new Engine(this, seed, MatchFormat.STANDARD, random,
-                one, one.getSavedDecks().get(one.getSelectedDeck()),
-                two, two.getSavedDecks().get(two.getSelectedDeck()));
+                one, one.getCurrentDeck(),
+                two, two.getCurrentDeck());
         }
 
         public long getRoomID() { return seed; }
@@ -69,18 +66,37 @@ public class RandomMatchTest {
 
     @Test
     public void randomMatches_finish() {
-        for (long seed = 1; seed <= 5; seed++) {
+        final long maxSeed = 5;
+        List<String> exceptions = new ArrayList<>();
+        System.out.print("Seed testing...");
+        for (long seed = 1; seed <= maxSeed; seed++) {
             final RandomRoom room = new RandomRoom(seed);
             try {
-                System.out.println(room);
+                System.out.print(" " + seed);
                 room.start();
-                System.out.println(room.getGameResult());
-                System.out.println(room.getLog());
+                assertFalse(room.isGameGoing());
             } catch (RuntimeException e) {
-                throw new AssertionError("Match with seed " + seed + " threw on turn " + room.engine.state.turn
-                    + " " + room.engine.state.mainTimingPoint + " " + room.engine.state.subTimingPoint, e);
+                exceptions.add("Match with seed " + seed + " threw on turn " + room.engine.state.turn
+                    + " " + room.engine.state.mainTimingPoint + " " + room.engine.state.subTimingPoint + "(" + e + ")\n");
             }
+        }
+        if (!exceptions.isEmpty()) {
+            throw new AssertionError("\n" + exceptions.stream().reduce(String::concat).get());
+        }
+    }
+
+    @Test
+    /// Should have the same result as {@link RandomMatchTest#randomMatches_finish()} for the given seed.
+    public void specificMatch_finish() {
+        final int seed = 3;
+        final RandomRoom room = new RandomRoom(seed);
+        try {
+            System.out.print(" " + seed);
+            room.start();
             assertFalse(room.isGameGoing());
+        } catch (RuntimeException e) {
+            throw new AssertionError("Match with seed " + seed + " threw on turn " + room.engine.state.turn
+                + " " + room.engine.state.mainTimingPoint + " " + room.engine.state.subTimingPoint + "(" + e + ")\n");
         }
     }
 }

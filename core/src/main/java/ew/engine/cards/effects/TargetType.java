@@ -36,9 +36,6 @@ public enum TargetType {
     // For a card that makes multiple targets, first target only refers to the first. {@code Target} refers to every target made.
     FirstTarget, SecondTarget,
     ExceptUsersTargets(Reverse(Target)),
-    OccupyingTargetsZone,
-    /// Refers to everything that is being targeted by another thing
-    Targeted,
     /// Refers to everything that is currently targeting something
     Targeting,
     TargetingThis,
@@ -347,6 +344,8 @@ public enum TargetType {
     LastSuccessfulTarget, // E.g. place a card, and if you do, this card rides that placed card
     /// Checks for which change in the continuous duration this originates from, then finds it's target(s).
     ThisDurationTarget,
+    /// Refers to everything that is being targeted by another thing
+    Targeted(FromTarget(Cards, Target)),
 
     // PlacementCostCanBeMet excludes the card that would be placed from using itself.
     PlacementCostCanBeMetByUsersFieldCards(Card), PlacementCostCanBeMetByUsersFieldCardsOrNormally(Card, OrNormal()),

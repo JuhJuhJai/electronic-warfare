@@ -263,13 +263,6 @@ public sealed interface EventInfo {
     static MaterialPay materialPay(int originalMaterial, int materialOriginallyPaid, int materialActuallyPaid, int remainingMaterial) {
         return new MaterialPay(originalMaterial, materialOriginallyPaid, materialActuallyPaid, remainingMaterial); }
 
-    record Drawn(CommanderInstance drawnFor, CardInstance cardDrawn, boolean removedFromGame) implements EventInfo { }
-    static Drawn drawn(CommanderInstance drawnFor, CardInstance drawn, boolean removedFromGame) {
-        return new Drawn(drawnFor, drawn, removedFromGame); }
-
-    record Draws(List<Drawn> drawn) implements EventInfo { }
-    static Draws draws(List<Drawn> drawn) { return new Draws(drawn); }
-
     record Damage(int startingDamage, int damage, int newHealth, int damageReduced) implements EventInfo { }
     static Damage damage(int startingDamage, int damage, int newHealth, int fortificationReduction) {
         return new Damage(startingDamage, damage, newHealth, fortificationReduction); }

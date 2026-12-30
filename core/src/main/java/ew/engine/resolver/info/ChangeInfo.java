@@ -2,6 +2,7 @@
 package ew.engine.resolver.info;
 
 import ew.engine.board.LivingObject;
+import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
 import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.ContinuousInstance;
@@ -166,6 +167,10 @@ public sealed interface ChangeInfo {
     record PlaceShrouded(CardInstance toPlace) implements ChangeInfo { }
     static PlaceShrouded PlaceShrouded(CardInstance toPlace) {
         return new PlaceShrouded(toPlace); }
+
+    record Side(SideID side) implements ChangeInfo { }
+    static Side Side(SideID side) {
+        return new Side(side); }
 
     // For additional information.
     record AndInfo(List<ChangeInfo> info, ChangeInfo payload) implements ChangeInfo {

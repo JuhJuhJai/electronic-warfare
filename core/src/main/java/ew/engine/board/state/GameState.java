@@ -110,7 +110,7 @@ public final class GameState {
         this.triggerOpportunity = playerOne;
     }
 
-    /// Returns commander 1 given 0, and commander 2 given 1.
+    /// Returns commander ONE given 0, and commander TWO given 1.
     public CommanderInstance getCommander(int id) { if (id == 0) return playerOne; else if (id == 1) return playerTwo;
         else throw new IllegalArgumentException("Invalid int (" + id + ") for getCommander."); }
     public CommanderInstance getCommander(SideID id) { if (id == SideID.ONE) return playerOne; if (id == SideID.TWO) return playerTwo;

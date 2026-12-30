@@ -143,7 +143,7 @@ public class EffectInstance implements EffectObject {
     public void setUser(LivingObject newUser) { this.user = newUser; }
     public void setUsableBetweenEffectsInstance(boolean usableBetweenEffects) { this.usableBetweenEffectsInstance = usableBetweenEffects; }
     public void setUsableWhileShroudedInstance(boolean usableWhileShrouded) { this.usableWhileShroudedInstance = usableWhileShrouded; }
-    public void setIsOptionalInstance(boolean optional) { this.usableWhileShroudedInstance = optional; }
+    public void setIsOptionalInstance(boolean optional) { this.isOptionalInstance = optional; }
     public EffectInstance toEmpty() { return new EffectInstance(Effect.EMPTY_ACTION(), owner, 0, effectInstanceID); }
 
     public EffectInstance(Effect effect, LivingObject owner, int addedBy, AtomicInteger nextEffectIDs) {

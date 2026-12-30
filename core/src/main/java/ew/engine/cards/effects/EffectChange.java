@@ -117,11 +117,11 @@ public class EffectChange implements hasOriginal, isOriginal {
     /// This may choose multiple of the same choice.
     public static EffectChange Choose(int options, VariableGameNum numOfSelections) {
         return duration(switch (options) {
-            case 2 -> EffectChangeType.Choose2;
-            case 3 -> EffectChangeType.Choose3;
-            case 4 -> EffectChangeType.Choose4;
-            case 5 -> EffectChangeType.Choose5;
-            case 6 -> EffectChangeType.Choose6;
+            case 2 -> EffectChangeType.ChooseFrom2;
+            case 3 -> EffectChangeType.ChooseFrom3;
+            case 4 -> EffectChangeType.ChooseFrom4;
+            case 5 -> EffectChangeType.ChooseFrom5;
+            case 6 -> EffectChangeType.ChooseFrom6;
             default -> throw new IllegalArgumentException("Case " + options + " not covered in Choose.");
         }, TargetType.Self, numOfSelections, EffectDuration.END_RESOLUTION());
 
@@ -400,7 +400,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case Choose2, Choose3, Choose4, Choose5, Choose6 -> {
+            case ChooseFrom2, ChooseFrom3, ChooseFrom4, ChooseFrom5, ChooseFrom6 -> {
                 targets.add(TargetType.canChoose);
                 return List.of(
                     Condition.Exists(targets)

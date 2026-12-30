@@ -167,14 +167,15 @@ public class Deck {
      * @return {@code true} If, given a card collection, every card
      * (not counting modifier) in the deck is also in the collection.
      */
-    public boolean allCardsOwned(CardCollection collection) {
+    public boolean allCardsPlayable(CardCollection collection) {
         for (Map.Entry<CardStored, Integer> entry : collection.getStorage().entrySet()) {
             if (!cards.containsKey(entry.getKey()) || cards.get(entry.getKey()) <= 0) return false;
         }
         return true;
     }
 
-    /// @return {@code true} if the deck is valid. Should only be checked before a game is played, not when constructing a deck.
+    /// @return {@code true} if the deck is valid.
+    /// @apiNote Should only be checked before a game is played with the deck, not when constructing a deck.
     public boolean isValid() {
         List<CardStored> inDeck = Collections.list(cards.keys());
         List<CardDefinition> cards = inDeck.stream().map(c -> CardDefinition.fromInt(c.cardID())).toList();

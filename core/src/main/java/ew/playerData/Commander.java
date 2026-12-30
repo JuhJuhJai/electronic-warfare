@@ -1,10 +1,6 @@
 package ew.playerData;
 
-import ew.engine.cards.CardDefinition;
-
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
@@ -25,7 +21,7 @@ public class Commander {
     int draws = 0;
 
     /** Returns a commander which has the starter collection and starter decks. */
-    public static Commander starter(long playerID, String name) {
+    public static Commander starter(String name) {
         throw new IllegalArgumentException("Not implemented.");
     }
 
@@ -40,7 +36,9 @@ public class Commander {
         return c;
     }
 
-    /** Returns a commander with the given function for a deck, once the commander is created. */
+    /** Returns a commander with the given function for a deck, once the commander is created.
+     * @param deck is a function since a deck also points to its creator.
+     */
     public static Commander withDeck(String name, Function<Commander, Deck> deck) {
         long playerID = nextCommanderID.getAndIncrement();
         Commander c =  new Commander(playerID, name);
@@ -76,7 +74,8 @@ public class Commander {
     public CardCollection getCardCollection() { return collection; }
     public String getName() { return name; }
     public List<Deck> getSavedDecks() { return savedDecks; }
-    public int getSelectedDeck() { return selectedDeck; }
+    public int getDeckSelection() { return selectedDeck; }
+    public Deck getCurrentDeck() { return getSavedDecks().get(getDeckSelection()); }
     public int getDatagrams() { return datagrams; }
 
     public void setName(String newName) { this.name = newName; }

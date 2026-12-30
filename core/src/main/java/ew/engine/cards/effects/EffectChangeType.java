@@ -41,14 +41,22 @@ public enum EffectChangeType {
     SameFileTarget(2),           // 2+ targets: each in the same file as the first target
 
     // --- 3 Declare/Choose ---
-    DeclareNum(3), DeclareLane(3), DeclareName(3), DeclareAttribute(3), DeclareDirection(3),
+    DeclareNum(3),
+    DeclareLane(3),
+    DeclareName(3), DeclareNonUniqueName(3),
+    DeclareAttribute(3),
+    DeclareDirection(3),
     DeclareOwnPile(3), DeclareOpponentsPile(3), DeclareBothPiles(3),
     // Refers to the number of choices to select from. Strength is the number of selections you get.
-    Choose2(3, Choice(2)),
-    Choose3(3, Choice(3)), Choose4(3, Choice(4)),
-    Choose5(3, Choice(5)), Choose6(3, Choice(6)),
-    RandomlyChoose2(3, Random(Choose2)), RandomlyChoose3(3, Random(Choose3)),
-    RandomlyChoose4(3, Random(Choose4)), RandomlyChoose5(3, Random(Choose5)), RandomlyChoose6(3, Random(Choose6)),
+    ChooseFrom2(3, Choice(2)),
+    ChooseFrom3(3, Choice(3)), ChooseFrom4(3, Choice(4)),
+    ChooseFrom5(3, Choice(5)), ChooseFrom6(3, Choice(6)),
+    RandomlyChoose2(3, Random(ChooseFrom2)),
+    RandomlyChoose3(3, Random(ChooseFrom3)), RandomlyChoose4(3, Random(ChooseFrom4)),
+    RandomlyChoose5(3, Random(ChooseFrom5)), RandomlyChoose6(3, Random(ChooseFrom6)),
+    OpponentChoosesFrom2(3, OpponentControls(ChooseFrom2)),
+    OpponentChoosesFrom3(3, OpponentControls(ChooseFrom3)), OpponentChoosesFrom4(3, OpponentControls(ChooseFrom4)),
+    OpponentChoosesFrom5(3, OpponentControls(ChooseFrom5)), OpponentChoosesFrom6(3, OpponentControls(ChooseFrom6)),
 
     // --- 4 Reveal ---
     Reveal(4),
@@ -382,6 +390,8 @@ public enum EffectChangeType {
     setSubTimingStrategic(0), setSubTimingUnshroud(0), setSubTimingLastResolution(0), resetSubTimingPoint(0),
     /// For when a card would undisplace onto an occupied place
     systemDisplace(0),
+    /// For when a card is no longer displaced by a duration
+    systemUndisplace(13),
     /// For when a card gains more ethereal than health
     etherealDisplace(12),
     /// For when a commander gains more ethereal than health
@@ -433,6 +443,14 @@ public enum EffectChangeType {
     public static boolean isBeginning(EffectChangeType typeCheck) {
         return switch (typeCheck) {
             case startDrawPhase, startBuildPhase, startAftermathPhase, startCombatPhase, matchStart -> true;
+            default -> false;
+        };
+    }
+
+    /// @return {@code true} if the given type changes the position of affected cards
+    public static boolean isPositionChanging(EffectChangeType typeCheck) {
+        return switch (typeCheck.getSimultType()) {
+            case Shuffle, Discard, Draw_ReturnToHand, Displace, SendToDecisive, Destroy -> true;
             default -> false;
         };
     }

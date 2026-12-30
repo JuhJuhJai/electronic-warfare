@@ -1,14 +1,18 @@
 package ew.engine.cards.effects;
 
+import ew.engine.board.commanderInstance.CommanderInstance;
+import ew.engine.board.commanderInstance.Pile;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.EffectObject;
 import ew.engine.board.effectInstance.ImmutableEffectObject;
 import ew.engine.board.state.Phase;
+import ew.engine.cards.CardAttribute;
 import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 
 import java.lang.reflect.RecordComponent;
 import java.util.List;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -129,6 +133,11 @@ public sealed interface ChangeDetail {
     record PlaceNoCost() implements ChangeDetail { }
     static PlaceNoCost PlaceNoCost() {
         return new PlaceNoCost(); }
+
+    /// @param fromChoice The effect change type to change the controller of to opponent.
+    record OpponentControls(EffectChangeType fromChoice) implements ChangeDetail { }
+    static OpponentControls OpponentControls(EffectChangeType fromChoice) {
+        return new OpponentControls(fromChoice); }
 
     /// @param fromRandom The effect change type to make random choices of.
     /// That effect change type must include a {@link EventInfo#addRandom(ChangeInfo)} in it's EventInfo.

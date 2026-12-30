@@ -161,6 +161,7 @@ public class ControllerInstance implements Controller {
         final List<T> chosen = new ArrayList<>(needed.size());
         for (List<T> options : needed) {
             final Chooseable choice = switch (options.getFirst()) {
+                // This is Math.random() since a timeout should not affect the random of the engine
                 case Chooseable.Num a -> options.get((int) (Math.random() * options.size()));
                 case Chooseable.GameChoice a -> options.stream()
                     .filter(o -> o instanceof Chooseable.GameChoice g && g.info().has(EventInfo.Pass.class))

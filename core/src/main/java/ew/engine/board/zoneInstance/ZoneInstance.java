@@ -57,7 +57,7 @@ public final class ZoneInstance implements LivingObject {
 
     List<TargetInstance> target = new ArrayList<>(3);
     List<TargetInstance> declaredTargets = new ArrayList<>(3);
-    List<Integer> usedByEffectID;
+    List<Integer> usedByEffectID = new ArrayList<>(1);
     int Xvariable = 0;
     int Qvariable = 0;
     final List<Integer> declaredNum = new ArrayList<>(2);

@@ -20,10 +20,10 @@ public class ReferentialPosition extends Position {
 
     private ReferentialPosition(LivingObject from, Position to) {
         super(to.getRideState(), to.getBoardLocation());
-        if (switch (to.getBoardLocation()) {
-            case FIELD, COMMANDER_ONE, COMMANDER_TWO -> true;
-            default -> false; })
-            throw new IllegalArgumentException("Position of To for ReferentialPosition not on the field.");
+        switch (to.getBoardLocation()) {
+            case FIELD, COMMANDER_ONE, COMMANDER_TWO -> { }
+            default -> throw new IllegalArgumentException("Position of To for ReferentialPosition not on the field.");
+        }
         this.reference = from;
         this.originalSide = from.getUser();
         this.toRideState = to.getRideState();
@@ -32,6 +32,7 @@ public class ReferentialPosition extends Position {
     }
 
     public Position getReferencePosition() {
+        if (reference.getInstancePosition().isOffField()) return Position.NOWHERE();
         int tryLane = reference.getInstancePosition().getLane() + right;
         // Want to reverse only file if the perspective changes.
         int tryFile = reference.getInstancePosition().getFile() + forwards;
