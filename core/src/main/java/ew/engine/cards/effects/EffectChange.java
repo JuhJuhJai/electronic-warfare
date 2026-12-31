@@ -220,6 +220,11 @@ public class EffectChange implements hasOriginal, isOriginal {
                 Condition.of(ConditionType.EndOfResolution, TargetType.Gamestate, 1), 1));
     }
 
+    /// Adds the selfPlacementEffect using the given TargetTypes.
+    public static EffectChange PlacementZones(TargetType... zones) {
+        return of(EffectChangeType.selfPlacementEffect, Arrays.asList(zones), 1);
+    }
+
     public static EffectChange of(EffectChangeType type, List<TargetType> targets, VariableGameNum strength) {
         targets = new ArrayList<>(targets);
         return new EffectChange(getChangeCondition(type, targets, strength), type, targets, strength, EffectDuration.INSTANT());

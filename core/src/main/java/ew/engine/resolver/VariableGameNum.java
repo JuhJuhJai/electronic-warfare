@@ -6,7 +6,6 @@ import ew.engine.board.effectInstance.ContinuousInstance;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.effectInstance.ImmutableEffectStipulationObject;
-import ew.engine.board.state.GameState;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.resolver.info.EventInfo;
@@ -415,7 +414,7 @@ public class VariableGameNum {
                 v = baseValue + e.state.triggerChainLength * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false);
             }
 
-            case NumberAffectedByLastEffect -> {
+            case NumberAffectedByLastChange -> {
                 EffectChangeInstance lastEffect = Engine.getPreviousChange(effectUsing, 1);
                 v = baseValue + (lastEffect == null ? 0 : Engine.getJustOccursInGameEvents(
                     g -> g.getChange().isPresent() && g.getChange().get().equals(lastEffect), e.state.justHappened)

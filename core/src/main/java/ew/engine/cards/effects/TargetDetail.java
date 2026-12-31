@@ -74,4 +74,8 @@ public sealed interface TargetDetail {
     record OrNormal() implements TargetDetail { }
     static OrNormal OrNormal() {
         return new OrNormal(); }
+
+    record Name(String check) implements TargetDetail { }
+    static Name Name(String check) {
+        return new Name(check); }
 }

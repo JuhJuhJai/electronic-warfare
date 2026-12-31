@@ -44,7 +44,7 @@ public enum VariableNumType {
     // These are just displayed as ?, until the actual resolution
     ThisTargetsOriginalHealth,
     /// Do not use on a Condition.
-    NumberAffectedByLastEffect;
+    NumberAffectedByLastChange;
 
     /// @return Whether the VariableNumType must be chosen by a player.
     /// @apiNote Condition cannot have a variableGameNum that is chosen.

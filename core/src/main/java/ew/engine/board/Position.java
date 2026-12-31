@@ -60,11 +60,10 @@ public class Position {
      * or the other position is on the same zonePlacedOn as this position, but has a different FieldState.
      */
     public boolean isAdjacent(Position other) {
-        return this.location == BoardLocation.FIELD
+        return this.location == BoardLocation.FIELD && other.getBoardLocation() == BoardLocation.FIELD
             && (
                 // The position is adjacent
-                (((this.lane == other.getLane() - 1) || (this.lane == other.getLane() + 1))
-                    && ((this.file == other.getFile() - 1) || (this.file == other.getFile() + 1)))
+                Math.abs(this.lane - other.getLane()) + Math.abs(this.file - other.getFile()) == 1
                     // The position is on the same zonePlacedOn, but with a different RideState
                 || (this.lane == other.getLane()
                     && this.file == other.getFile()
@@ -78,7 +77,7 @@ public class Position {
     public double getDistance(Position other) {
         if (this.isOffField() || other.isOffField())
             throw new IllegalArgumentException("Cannot compare the distance of a Position(s) not on the field:\n  (" + this + ", " + other + ")");
-        return Math.hypot((this.lane + other.lane), (this.file + other.file));
+        return Math.hypot((this.lane - other.lane), (this.file - other.file));
     }
 
     protected Position(int lane, int file, CardRideState rideState, BoardLocation location) {

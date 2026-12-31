@@ -349,9 +349,9 @@ public enum EffectChangeType {
         && change.getTypeInstance().getSimultType() == SimultType.Damage)),
     EditOpenMindTokenToBeForAnyToken(0, AffectsEffect(EffectObject.class,
         check -> check.getInstanceConditions().stream() // Object has condition on OpenMindToken
-            .anyMatch(condition -> condition.getTargetInstance().contains(TargetType.OpenMindTokenName))
+            .anyMatch(condition -> condition.getTargetInstance().contains(TargetType.NameOpenMindToken))
             || (check instanceof EffectStipulationObject obj // Or stipulation has targetType of OpenMindToken.
-            && obj.getTargetInstance().contains(TargetType.OpenMindTokenName)))),
+            && obj.getTargetInstance().contains(TargetType.NameOpenMindToken)))),
     /// Must have a duration of until the End Last Resolution.
     ExcavateAddSiGNLtoExcavatedCardBeforeShuffle(19, AffectsEffect(EffectChangeInstance.class,
         check -> check.getTypeInstance().getSimultType() == SimultType.Excavate)),

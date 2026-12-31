@@ -265,8 +265,8 @@ public enum TargetType {
     RestoredThisPhase(Card),
 
     // Named Targets
-    OpenMindTokenName(Card),
-    ConscriptName(Card),
+    NameOpenMindToken(Card, Name("Open Mind Token")),
+    NameConscript(Card, Name("Conscript")),
 
     // Rideability checks
     RideableCards(Card),

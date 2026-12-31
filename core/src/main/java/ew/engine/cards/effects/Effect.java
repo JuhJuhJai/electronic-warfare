@@ -105,9 +105,19 @@ public class Effect implements hasOriginal, isOriginal {
         return PLACE_COST(effectText, false, false, conditions, cost, effect);
     }
 
+    /** The selfPlacementEffect must be the effect. */
+    public static Effect PLACE_COST(String effectText, List<Condition> conditions, List<EffectChange> cost, EffectChange effect) {
+        return PLACE_COST(effectText, false, false, conditions, cost, List.of(effect));
+    }
+
     /** The selfPlacementEffect must be added manually. */
     public static Effect PLACE_COST(String effectText, List<EffectChange> cost, List<EffectChange> effect) {
         return PLACE_COST(effectText, List.of(), cost, effect);
+    }
+
+    /** The selfPlacementEffect must be the effect. */
+    public static Effect PLACE_COST(String effectText, List<EffectChange> cost, EffectChange effect) {
+        return PLACE_COST(effectText, List.of(), cost, List.of(effect));
     }
 
     /** Automatically adds the selfPlacementEffect, based on the given CardType. */
@@ -127,17 +137,10 @@ public class Effect implements hasOriginal, isOriginal {
     }
 
     /** Abbreviation for PLACE_COST that must manually define the placement restriction.
-     * @param placementRestrictions Must only target zones. */
-    public static Effect BASIC_MATERIAL(String effectText, int placeMaterialCost, List<TargetType> placementRestrictions) {
-        return PLACE_COST(effectText, List.of(EffectChange.PayMaterial(placeMaterialCost)),
-            List.of(EffectChange.of(EffectChangeType.selfPlacementEffect, placementRestrictions, 1)));
-    }
-
-    /** Abbreviation for PLACE_COST that must manually define the placement restriction.
      * @param placementRestriction Must be a zone target. */
-    public static Effect BASIC_MATERIAL(String effectText, int placeMaterialCost, TargetType placementRestriction) {
+    public static Effect BASIC_MATERIAL(String effectText, int placeMaterialCost, TargetType... placementRestriction) {
         return PLACE_COST(effectText, List.of(EffectChange.PayMaterial(placeMaterialCost)),
-            List.of(EffectChange.of(EffectChangeType.selfPlacementEffect, placementRestriction, 1)));
+            List.of(EffectChange.PlacementZones(placementRestriction)));
     }
 
     /** Abbreviation for PLACE_COST that generates change text. */

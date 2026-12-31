@@ -2295,10 +2295,10 @@ public class Engine {
                     List<CardInstance> targets = info.allAs(CardInstance.class);
                     // The first target is the rider, and the second target is the card to ride.
                     CardInstance rider = targets.getFirst();
-                    // Only perform the effect is the target is the rider.
+                    // Only perform the effect if the target is the rider.
                     if (!target.equals(rider)) continue;
                     CardInstance rode = targets.get(1);
-                    // Get the cost changes.
+
                     boolean resolvedSuccessfully = true;
                     // Resolve the cost changes
                     // (this should be a function, the only reason I'm not using resolve changes is because I need to change the user to be the rider)
@@ -2319,8 +2319,10 @@ public class Engine {
                             resolveSingleChange(choiceCost, choiceCost.change().getTypeInstance(), List.of(choiceCost), eventList, activeContinuous);
                         }
                     }
-                    if (resolvedSuccessfully) {
-                        rider.setPosition(rode.getInstancePosition());
+                    // Moves by the state, which also updates the zones' cards and its undisplacement position.
+                    // Otherwise, the rider would be treated as a displaced card.
+                    if (resolvedSuccessfully && effectAbbreviationMove(eventList, effectChange, rider,
+                        rode.getInstancePosition(), rode.getInstancePosition(), activeContinuous, false)) {
                         setRideState(rider, CardRideState.RIDER);
                         setRideState(rode, CardRideState.RODE);
                         rode.setThisCardsRider(rider);
@@ -2892,8 +2894,10 @@ public class Engine {
     }
 
     /// Sets the ride state of a card on the field, without moving it.
+    /// Does nothing for a card that isn't on the field (e.g. a rider that was returned to the hand, which then dismounts).
     private static void setRideState(CardInstance card, CardRideState rideState) {
         final Position position = card.getInstancePosition();
+        if (!position.getBoardLocation().isField()) return;
         card.setPosition(Position.field(position.getLane(), position.getFile(), rideState));
     }
 
@@ -3048,10 +3052,12 @@ public class Engine {
                     }
                     case RODE -> {
                         if (cardCount == 1) systemRecursiveChange(EffectChangeType.dismount,
-                            ChangeInfo.DualTarget(
-                                card.getThisCardsRider(), // Card to dismount and stop being a rider
-                                card // The rode card which has the rider, to remove the rider from its list.
-                            ), eventList);
+                            card.getThisCardsRider() == null // Its rider may have already been removed (e.g. it left the field)
+                                ? ChangeInfo.Target(card)
+                                : ChangeInfo.DualTarget(
+                                    card.getThisCardsRider(), // Card to dismount and stop being a rider
+                                    card // The rode card which has the rider, to remove the rider from its list.
+                                ), eventList);
 
                         else rideDestroy.accept(card);
                     }
@@ -3418,10 +3424,10 @@ public class Engine {
                                 systemRecursiveChange(EffectChangeType.systemDisplace, ChangeInfo.Target(card), EffectDuration.END_AFTERMATH(), eventList);
                             }
                             // Else put position to undisplacement position
-                            else systemRecursiveChange(EffectChangeType.Undisplace, ChangeInfo.Target(card), eventList);
+                            else systemRecursiveChange(EffectChangeType.systemUndisplace, ChangeInfo.Target(card), eventList);
                         }
                         // Else put position to undisplacement position
-                        else systemRecursiveChange(EffectChangeType.Undisplace, ChangeInfo.Target(card), eventList);
+                        else systemRecursiveChange(EffectChangeType.systemUndisplace, ChangeInfo.Target(card), eventList);
                     }
                 }
                 // Ethereal rule, if on field with more ethereal than health
@@ -4054,6 +4060,11 @@ public class Engine {
             case MinHealth -> {
                 for (LivingObject check : getLivingChoices(condition, available, activeContinuous, justHappened)) checkVal -= check.getHealthMaxInstance();
                 return checkVal <= 0;
+            }
+
+            case MaxHealth -> {
+                for (LivingObject check : getLivingChoices(condition, available, activeContinuous, justHappened)) checkVal -= check.getHealthMaxInstance();
+                return checkVal >= 0;
             }
 
             case MinMaterial -> {
@@ -4960,7 +4971,9 @@ public class Engine {
                 .flatMap(List::stream)
                 .map(c -> new Chooseable.GameChoiceChange(change,
                     // Set equals num to the instanceID of the user so no two cards can ride the same card, if the strength is higher than 1.
-                    ChangeInfo.EqualsNum(c.effect().getUser().getInstanceID(), ChangeInfo.OnTarget(rider, c.info()))))
+                    // Only the payload (the cost) of the rideable is used. With its ContinuousInfo, the ride would resolve as a continuous.
+                    ChangeInfo.EqualsNum(c.effect().getUser().getInstanceID(), ChangeInfo.OnTargets(List.of(rider, c.effect().getUser()),
+                        change.getTypeInstance().getDetail() instanceof ChangeDetail.RideNoCost ? ChangeInfo.None() : c.info().payload()))))
                 .toList());
         });
         List<List<Chooseable.GameChoiceChange>> choiceList = new ArrayList<>();
@@ -5275,7 +5288,8 @@ public class Engine {
 
     /** Helper function for setSinglePlacementChoice.
      * @apiNote Do not use directly (use {@link Engine#setSinglePlacementChoice}) unless you need control over strength.
-     * @return Every choice for one placement. */
+     * @return Every choice for one placement.
+     */
     private List<Chooseable.GameChoiceChange> addSinglePlacement(List<Chooseable.GameChoiceChange> placements,
                                                                  Controller controller,
                                                                  List<CardInstance> availableTargets,
@@ -5714,14 +5728,17 @@ public class Engine {
                     case Target -> getWhatThisTargets(user);
                     case ReplacementUser -> List.of(state.getEffectChange(usingEffect.getAddedBy()).getUser());
                     default -> throw new IllegalArgumentException("How did we get here?");
-                }).stream().filter(candidate -> !targetTypes.getFirst().getLivingType().isInstance(candidate)).toList();
+                }).stream().filter(candidate -> targetTypes.getFirst().getLivingType().isInstance(candidate))
+                    .collect(Collectors.toCollection(ArrayList::new)); // Must be mutable, since the rest of the target types remove from it
             }
             default -> new ArrayList<>(list);
         };
 
         // Pattern target check, which are always at the beginning of the list.
-        if (usingEffect != null && usingEffect.getUser().getInstancePosition().getBoardLocation() == BoardLocation.FIELD
-        && targetTypes.stream().anyMatch(TargetType::isPatternTarget)) {
+        // The pattern is from the position of the user, which isn't always the user of the effect (e.g. FromTarget uses each "from").
+        if (targetTypes.stream().anyMatch(TargetType::isPatternTarget)) {
+            // There's no pattern from something that isn't on the field.
+            if (user.getInstancePosition().getBoardLocation() != BoardLocation.FIELD) return new ArrayList<>();
             final List<TargetType> patternTarget = new ArrayList<>(6); // usually actions don't have more than 6 params
             while (i < targetTypes.size() && TargetType.isPatternTarget(targetTypes.get(i))) {
                 patternTarget.add(targetTypes.get(i));
@@ -5798,7 +5815,8 @@ public class Engine {
                     List<LivingObject> living = state.getLivingObjects();
                     Set<LivingObject> targetsTo =
                     // Find the targets from
-                        findChoicesFromList(type, list, List.of(from), user, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous)
+                        // (Any LivingObject, since they may not be the type being looked for. e.g. zones in front of cards)
+                        findChoicesFromList(LivingObject.class, living, List.of(from), user, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous)
                             // Find the targets to, using every from
                             .stream().map(target ->
                                 findChoicesFromList(LivingObject.class, living, List.of(to), target, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous))
@@ -5807,6 +5825,11 @@ public class Engine {
                     // Remove all that aren't targets
                     availableChoices.removeIf(candidate -> !targetsTo.contains(candidate));
                 }
+
+                // Only checks for having the type of effect, not whether it's legal.
+                case TargetType t when t.getDetail() instanceof TargetDetail.HasEffect(EffectType effectType) ->
+                    availableChoices.removeIf(candidate -> candidate.getInstancedEffects().stream()
+                        .noneMatch(e -> e.getTypeInstance() == effectType));
 
                 case TargetType t when t.getDetail() instanceof TargetDetail.TargetHas(int num, TargetType[] has) ->
                     availableChoices.removeIf(candidate ->
@@ -5968,7 +5991,7 @@ public class Engine {
                 case NotDestroyedCardsOnField -> availableChoices.removeIf(LivingObject::isDestroyed);
                 case RidingCards -> availableChoices.removeIf(candidate -> candidate.getInstancePosition().getRideState() != CardRideState.RIDER);
                 case CardsWithARider -> availableChoices.removeIf(candidate -> ensureMatches(CardInstance.class, candidate)
-                    .map(c -> c.getThisCardsRider() != null).orElse(true));
+                    .map(c -> c.getThisCardsRider() == null).orElse(true));
                 case RodeCards -> availableChoices.removeIf(candidate -> candidate.getInstancePosition().getRideState() != CardRideState.RODE);
                 case CardsOnTheField -> availableChoices.removeIf(candidate -> !candidate.location().isField());
                 case CardsInHand -> availableChoices.removeIf(candidate -> !candidate.location().isHand());
@@ -5988,6 +6011,7 @@ public class Engine {
                             .allMatch(LivingObject::fieldOccupation)));
                 case ExcavatedCards -> availableChoices.removeIf(candidate -> !candidate.isExcavated());
                 case SearchedCards -> availableChoices.removeIf(candidate -> !candidate.isSearched());
+                case HasMaterialCost -> availableChoices.removeIf(candidate -> getMaterialPayment(candidate, activeConstantContinuous) == null);
 
                 case TargetType t when t.getDetail() instanceof TargetDetail.With(CounterType counter) -> {
                     availableChoices.removeIf(candidate -> !candidate.hasCounter(counter));
@@ -6064,7 +6088,7 @@ public class Engine {
 
                 case RideableCardsWithoutARider -> {
                     availableChoices.removeIf(candidate -> ensureMatches(CardInstance.class, candidate)
-                        .map(c -> c.getThisCardsRider() == null && !isRideable(c, activeConstantContinuous)).orElse(true));
+                        .map(c -> c.getThisCardsRider() != null || !isRideable(c, activeConstantContinuous)).orElse(true));
                 }
 
                 case CardsWhoseRideableTargetsThis -> {
@@ -6101,6 +6125,9 @@ public class Engine {
 
                 case CurrentlyUsable ->
                     availableChoices.removeIf(candidate -> candidate.getUsedByEffectID().stream().noneMatch(id -> id == usingEffect.getEffectID()));
+
+                case TargetType t when t.getDetail() instanceof TargetDetail.Name(String check) ->
+                    availableChoices.removeIf(candidate -> !candidate.getNameInstance().contains(check));
 
                 case PlacementCostCanBeMetByUsersFieldCards, PlacementCostCanBeMetByUsersCardsInHand,
                      PlacementCostCanBeMetByUsersDestroyedCards, PlacementCostCanBeMetByUsersDiscardedCards,
@@ -6224,7 +6251,8 @@ public class Engine {
                         case CardsThatCanMoveRight -> List.of(Direction.RIGHT);
                         case CardsThatCanMoveForwardsOrBackwards -> List.of(Direction.FORWARD, Direction.BACKWARD);
                         case CardsThatCanMoveLeftOrRight -> List.of(Direction.LEFT, Direction.RIGHT);
-                        default -> List.of(Direction.values());
+                        case CardsThatCanMoveAnyDirection -> List.of(Direction.values());
+                        default -> throw new IllegalArgumentException("How did we get here?");
                     };
                     availableChoices.removeIf(a -> directions.stream().noneMatch(d -> isAbleToMoveAnyDirection(a, d, activeConstantContinuous)));
                 }
@@ -6245,7 +6273,7 @@ public class Engine {
         if (attemptedRode.getThisCardsRider() == null // If it doesn't have a rider
             && !(rideables = getRideableContinuous(attemptedRode, activeContinuous)).isEmpty()) { // And has rideable continuous
             return rideables.stream().filter(e ->
-                isTargetedBy(attemptedRode, e.effect(), activeContinuous, lastSimultaneous)
+                isTargetedBy(rider, e.effect(), activeContinuous, lastSimultaneous)
                 && isAbleToPayRideableCost(rider, e, activeContinuous, lastSimultaneous, testing)).toList();
         }
         return List.of();
@@ -6260,7 +6288,7 @@ public class Engine {
         // Every rideable effect has the information of the cost.
         return rideableEffect.info().allAs(EffectChangeInstance.class)
             // If a cost isn't payable with the rider as the user, then it can't be performed.
-            .stream().noneMatch(e -> isEffectLegal(e, rider, activeContinuous, toTest, 0));
+            .stream().allMatch(e -> isEffectLegal(e, rider, activeContinuous, toTest, 0));
     }
 
     /** @return all rideable continuous change on a card. Empty if none. */

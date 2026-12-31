@@ -12,6 +12,7 @@ import static ew.engine.board.effectInstance.CounterType.*;
 public enum ConditionType {
     MinMaterial,
     MinHealth,
+    MaxHealth,
     MinPrecision,
     HigherThan0Strength, // Check the given check variableGameNum has a value that resolves higher than 0.
 

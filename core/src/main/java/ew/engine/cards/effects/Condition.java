@@ -2,6 +2,7 @@ package ew.engine.cards.effects;
 
 import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
+import ew.engine.resolver.VariableNumType;
 
 import java.util.Arrays;
 import java.util.List;
@@ -72,6 +73,39 @@ public class Condition implements hasOriginal, isOriginal {
 
     public static Condition Exclusive(int perTurn) {
         return new Condition(List.of(), ConditionType.ExclusivePerTurn, List.of(TargetType.Self), VariableGameNum.Num(perTurn));
+    }
+
+    /// The using commander has less health than the opponent
+    public static Condition LowerHealthThanOpponent() {
+        return HasLowerHealth(TargetType.UsingCommander, VariableNumType.OpponentCommanderHealth);
+    }
+
+    public static Condition HasLowerHealth(TargetType has, VariableNumType than) {
+        return HasLowerHealth(List.of(has), than);
+    }
+
+    public static Condition HasLowerHealth(List<TargetType> has, VariableNumType than) {
+        // Min health of has
+        return of(ConditionType.MaxHealth, has,
+            // Is greater than the num of than + 1
+            VariableGameNum.Variable(-1, than));
+    }
+
+
+    /// The using commander has more health than the opponent.
+    public static Condition HigherHealthThanOpponent() {
+        return HasHigherHealth(TargetType.UsingCommander, VariableNumType.OpponentCommanderHealth);
+    }
+
+    public static Condition HasHigherHealth(TargetType has, VariableNumType than) {
+        return HasHigherHealth(List.of(has), than);
+    }
+
+    public static Condition HasHigherHealth(List<TargetType> has, VariableNumType than) {
+        // Min health of has
+        return of(ConditionType.MinHealth, has,
+            // Is greater than the num of than + 1
+            VariableGameNum.Variable(1, than));
     }
 
     /// Only use AndIfYouDo for EffectChange Condition.

@@ -566,7 +566,7 @@ public enum CardDefinition {
 
                 effects = List.of(
                     Effect.PLACED(
-                        "Placed: Target a card in this card's lane → the target restores 2.",
+                        "Target a card in this card's lane → the target restores 2.",
                         new ArrayList<EffectChange>(List.of(
                             Target.of(TargetType.ZonesInThisLane, TargetType.Cards)
                         )),
@@ -970,10 +970,8 @@ public enum CardDefinition {
                     new ArrayList<EffectChange>(List.of(
                         EffectChange.of(EffectChangeType.Discard, List.of(TargetType.CardsInHand, TargetType.CardsYouUse), 1)
                     )),
-                    new ArrayList<EffectChange>(List.of(
-                        EffectChange.of(EffectChangeType.selfPlacementEffect, List.of(TargetType.OnlyAttackZonesOnYourSideAndOpenField,
-                            TargetType.Zones1ZoneInFrontOfHumanCardsYouControl))
-                    ))
+                    EffectChange.PlacementZones(TargetType.OnlyAttackZonesOnYourSideAndOpenField,
+                        TargetType.Zones1ZoneInFrontOfHumanCardsYouControl)
                 );
 
                 effects = List.of(
@@ -990,10 +988,10 @@ public enum CardDefinition {
                     Effect.FIELD_TRIGGER("If this card is destroyed, search a \"Conscript\" card " +
                         "→ add the searched card to your hand with 1 Rage Counter.",
                         new ArrayList<Condition>(List.of(
-                            Condition.Exists(TargetType.Self, TargetType.DestroyedCardsOnField)
+                            Condition.inPosition(TargetType.CardsJustDestroyed)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.Search(TargetType.ConscriptName)
+                            EffectChange.Search(TargetType.NameConscript)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.AddToHandWith1Rage, TargetType.SearchedCards, 1)
@@ -1085,7 +1083,7 @@ public enum CardDefinition {
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.UnshroudAll, TargetType.ZonesAdjacentToTarget),
                             EffectChange.of(EffectChangeType.Damage, TargetType.OpponentCommander,
-                                VariableGameNum.Variable(VariableNumType.NumberAffectedByLastEffect))
+                                VariableGameNum.Variable(VariableNumType.NumberAffectedByLastChange))
                         ))
                     )
                 );
@@ -1133,12 +1131,14 @@ public enum CardDefinition {
                 placeCost = Effect.PLACE_COST(
                     "1 Material. May only be placed Frontline.",
                     new ArrayList<EffectChange>(List.of(
-                        EffectChange.conditional(List.of(), EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Num(1))
+                        EffectChange.PayMaterial(1)
                     )),
                     new ArrayList<EffectChange>(List.of(
-                        EffectChange.conditional(List.of(), EffectChangeType.selfPlacementEffect,
+                        EffectChange.of(EffectChangeType.selfPlacementEffect,
                             // The target type on the self placement effect is what determines the types of zones the card can be placed on.
                             List.of(TargetType.OnlyAttackZonesOnYourSide, TargetType.FrontlineZones), VariableGameNum.ONE())
+                        // This can also be written as:
+                        // EffectChange.PlacementRestriction(TargetType.OnlyAttackZonesOnYourSide, TargetType.FrontlineZones)
                     ))
                 );
 
@@ -1155,6 +1155,7 @@ public enum CardDefinition {
                             Condition.of(ConditionType.MaxEffectPerTurn, TargetType.Self, VariableGameNum.Num(2)),
                             Condition.of(ConditionType.MinHealth, TargetType.UsingCommander,  // Your health
                                 VariableGameNum.Variable(1, VariableNumType.OpponentCommanderHealth, 1)) // Is at least the opponent's + 1
+                            // The abbreviation for this is Condition.HigherHealthThanOpponent()
                         )),
                         new ArrayList<EffectChange>(),
                         new ArrayList<EffectChange>(List.of(
@@ -1183,7 +1184,7 @@ public enum CardDefinition {
                         new ArrayList<EffectChange>(List.of( // Since it's different zones, it's a unique target.
                             Target.pattern(EffectChangeType.UniqueTarget,
                                 3, // Multiattack is just an abbreviation for making multiple targets. Putting 3 here is the same as if you had duplicated the target 3 times.
-                                new Boolean[][] { // Where the array is true is where the card can target. Highlight true.
+                                new Boolean[][] { // Where the array is true is where the card can target. Highlight true for it to be more visible.
                                     {false, false, false, false, false, false, false},
                                     {false, false, false, true , false, false, false},
                                     {false, true , true , false, true , false, false},
