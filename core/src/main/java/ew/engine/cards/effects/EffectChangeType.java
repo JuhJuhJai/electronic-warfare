@@ -64,7 +64,9 @@ public enum EffectChangeType {
     // --- 4 Reveal ---
     Reveal(4),
     // --- 5 Unshroud ---
-    Unshroud(5), targetUnshroud(5), UnshroudAll(5),
+    Unshroud(5), UnshroudAll(5),
+    /// Only for when a damaging target is put on a shrouded card
+    targetUnshroud(5),
     // --- 6 Shuffle ---
     ShuffleCard(6), ShuffleDeck(6), ShuffleMaterial(6),
     // --- 7 Discard ---
@@ -372,7 +374,7 @@ public enum EffectChangeType {
             && check.getTypeInstance().getSimultType() == SimultType.Negate))),
 
 
-    // --- System Game Flow Changes (all begin with a lowercase letter) ---
+    // --- System Game Flow Changes ---
     matchStart(0), matchEnd(0), surrender(0),
     aftermathDiscard(0), frozenRemoval(0), flameRemoval(0), etherealDouble(0),
     clearJustHappened(0),

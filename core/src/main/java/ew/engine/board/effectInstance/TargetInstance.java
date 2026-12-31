@@ -39,6 +39,8 @@ public final class TargetInstance {
 
     public static TargetInstance to(LivingObject from, LivingObject target, ImmutableEffectChangeObject change) {
         if (target.getInstancePosition().getBoardLocation().isFieldOrCommander()) {
+            // A commander doesn't have a lane or file to make a reference with, and never changes position (CR17.3.5)
+            if (target.getInstancePosition().getBoardLocation().isCommander()) return onField(change, target.getInstancePosition());
             // If the targeting card is on the field, make a reference
             if (from.getInstancePosition().getBoardLocation().isField())
                 return onField(change, target.getInstancePosition().toReference(from));

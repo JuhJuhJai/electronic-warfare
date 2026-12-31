@@ -337,6 +337,7 @@ public enum TargetType {
     PlacementCostCanBeMetByUsersZones(Card),
 
     // Declared types are used when a Declaration is made beforehand. Refers to the declared of the user only.
+    // Every declaration should have a duation of AT LEAST the end of last resolution.
     DeclaredName,
     DeclaredAttribute,
     DeclaredPile,

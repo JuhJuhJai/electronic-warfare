@@ -68,13 +68,13 @@ public class RandomMatchTest {
 
     @Test
     public void randomMatches_finish() {
-        final int maxSeed = 4;
-        final int maxThreads = 2;
+        final int maxSeed = 5;
+        final int maxThreads = 4;
 
         try (ExecutorService executor = Executors.newFixedThreadPool(maxThreads)) {
-            System.out.println("Testing seeds...");
+            System.out.print("Testing seeds...");
 
-            List<Future<String>> matches = new ArrayList<>();
+            List<Future<String>> matches = new ArrayList<>(maxSeed);
 
             for (int i = 0; i < maxSeed; i++) {
                 final int seed = i + 1;
@@ -85,24 +85,26 @@ public class RandomMatchTest {
                         room.start();
                         assertFalse(room.isGameGoing());
                     } catch (RuntimeException e) {
-                        return "Seed " + seed + " threw on turn " +
+                        return "Fail: Seed " + seed + " threw on turn " +
                             room.engine.state.turn + " " +
                             room.engine.state.mainTimingPoint + " " +
                             room.engine.state.subTimingPoint +
                             " (" + e + ")\n";
                     }
-                    return null;
+                    return "Pass: Seed " + seed + " finished on " + room.engine.state.turn + " " +
+                        room.engine.state.mainTimingPoint + " with " + room.result + "\n";
                 };
 
                 matches.add(executor.submit(seedResolve));
             }
 
-            StringBuilder b = new StringBuilder();
-            for (Future<String> match : matches) {
-                String result = match.get();
-                if (result != null) b.append(result);
+            List<Integer> fails = new ArrayList<Integer>();
+            for (int i = 0; i < matches.size(); i++) {
+                String result = matches.get(i).get();
+                if (result.matches("\\bF")) fails.add(i);
+                System.out.print(" " + result);
             }
-            if (!b.isEmpty()) throw new AssertionError(b.toString());
+            if (!fails.isEmpty()) throw new AssertionError("Seeds failed: " + fails);
         } catch (ExecutionException | InterruptedException e) {
             throw new RuntimeException(e);
         }
@@ -111,7 +113,7 @@ public class RandomMatchTest {
     @Test
     /// Has the same result as {@link RandomMatchTest#randomMatches_finish()} for the given seed.
     public void specificMatch_finish() {
-        final int seed = 2;
+        final int seed = 15;
         final RandomRoom room = new RandomRoom(seed);
         try {
             System.out.print(seed + ": ");

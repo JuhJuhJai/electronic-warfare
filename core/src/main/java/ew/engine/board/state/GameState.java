@@ -128,7 +128,7 @@ public final class GameState {
     /**
      * Removes a card from its old position,
      * adds the card to the given position,
-     * and updates the card's position. (There isn't ever a case the position wouldn't be updated).
+     * and updates the card's position. (There isn't ever a case where the position wouldn't be updated).
      * @param undisplacementPosition At the end of each change, a card's position
      *                               is changed to it's undisplacement position. If you want to stay in
      *                               the moved position, then this should be the same as {@code newPosition}.

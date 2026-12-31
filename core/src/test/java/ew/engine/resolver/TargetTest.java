@@ -7,8 +7,11 @@ import ew.engine.board.cardInstance.CardRideState;
 import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.EffectInstance;
 import ew.engine.board.effectInstance.TargetInstance;
+import ew.engine.board.state.SubTimingPoint;
 import ew.engine.cards.CardDefinition;
+import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.cards.effects.EffectType;
+import ew.engine.cards.effects.SimultType;
 import ew.engine.resolver.info.EventInfo;
 import ew.engine.resolver.log.GameEvent;
 import ew.playerData.CardModifier;
@@ -23,10 +26,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /// Effects that do something to a target, which isn't chosen until they're used.
 public class TargetTest {
-    private final RandomMatchTest.RandomRoom room = new RandomMatchTest.RandomRoom(1);
-    private final Engine engine = room.getEngine();
+    private RandomMatchTest.RandomRoom room;
+    private Engine engine;
 
-    public TargetTest() {
+    public TargetTest() { setup(1); }
+
+    /// Starts over with an empty field. Different seeds make different random choices.
+    private void setup(long seed) {
+        room = new RandomMatchTest.RandomRoom(seed);
+        engine = room.getEngine();
         engine.state.gameGoing = true;
         engine.state.turn = 1;
         room.getLog().addEvent(List.of(GameEvent.startOfResolution(engine.state)));
@@ -153,5 +161,169 @@ public class TargetTest {
         assertEquals(0, two.getHealthInstance());
         assertTrue(two.isDestroyed());
         assertFalse(engine.state.getCommander(SideID.ONE).isDestroyed());
+    }
+
+    /* --- Wind Magician --- */
+    // Strategic, if a card targets a zone(s) in this card's lane, except this card's zone,
+    // unshroud this card and declare this card's lane -> change one of the targets in this card's declared lane to a different possible target.
+
+    private CardInstance shroudedWindMagician(SideID side, int lane, int file) {
+        final CardInstance magician = newCard(CardDefinition.WindMagician, side, lane, file);
+        magician.setShrouded(true);
+        magician.setFaceUp(false);
+        return magician;
+    }
+
+    private static EffectInstance trigger(CardInstance magician) {
+        return magician.getInstancedEffects().stream().filter(e -> e.getTypeInstance() == EffectType.Trigger).findFirst().orElseThrow();
+    }
+
+    /// Has the attacker target the zone, as if by the Target change of its action.
+    private void target(CardInstance attacker, int lane, int file) {
+        attacker.addTarget(TargetInstance.to(attacker, engine.state.field.getZoneAt(lane, file), action(attacker).getInstanceCost().stream()
+            .filter(c -> c.getTypeInstance().getSimultType() == SimultType.Target).findFirst().orElseThrow()));
+    }
+
+    private boolean isTargeting(CardInstance attacker, int lane, int file) {
+        return attacker.getTarget().stream().anyMatch(t -> t.isTarget(engine.state.field.getZoneAt(lane, file)));
+    }
+
+    /// Whether the trigger can be used in the strategic window.
+    private boolean canTrigger(CardInstance magician) {
+        engine.state.subTimingPoint = SubTimingPoint.S0;
+        engine.state.isBetweenEffects = true;
+        return engine.getAvailableEffects(List.of()).contains(trigger(magician));
+    }
+
+    private void useTrigger(CardInstance magician) {
+        engine.resolveEffect(new Chooseable.GameChoice(trigger(magician), EventInfo.none()));
+    }
+
+    private List<EventInfo.ChangeTarget> changedTargets() {
+        return room.getLog().getLog().stream().flatMap(List::stream)
+            .flatMap(e -> e.info().allAs(EventInfo.ChangeTarget.class).stream()).toList();
+    }
+
+    /// The first event by that type of change, or -1.
+    private static int indexOf(List<GameEvent> events, EffectChangeType type) {
+        for (int i = 0; i < events.size(); i++) {
+            if (events.get(i).getChange().map(c -> c.getTypeInstance() == type).orElse(false)) return i;
+        }
+        return -1;
+    }
+
+    @Test
+    public void windMagician_triggersForATargetInItsLane() {
+        final CardInstance magician = shroudedWindMagician(SideID.TWO, 3, 5);
+        final CardInstance pike = newCard(CardDefinition.PikeTrooper, SideID.ONE, 3, 3);
+        assertFalse(canTrigger(magician)); // Nothing is targeted
+        target(pike, 3, 4);
+        assertTrue(canTrigger(magician));
+    }
+
+    @Test
+    public void windMagician_doesNotTriggerForAnotherLane() {
+        final CardInstance magician = shroudedWindMagician(SideID.TWO, 3, 5);
+        target(newCard(CardDefinition.PikeTrooper, SideID.ONE, 2, 3), 2, 4);
+        assertFalse(canTrigger(magician));
+    }
+
+    @Test
+    public void windMagician_doesNotTriggerForItsOwnZone() {
+        final CardInstance magician = shroudedWindMagician(SideID.TWO, 3, 5);
+        target(newCard(CardDefinition.PikeTrooper, SideID.ONE, 3, 4), 3, 5);
+        assertFalse(canTrigger(magician));
+    }
+
+    /// The Pike Trooper can only target in front or behind, so the only different target is the other one.
+    @Test
+    public void windMagician_changesToADifferentPossibleTarget() {
+        final CardInstance magician = shroudedWindMagician(SideID.TWO, 3, 5);
+        final CardInstance pike = newCard(CardDefinition.PikeTrooper, SideID.ONE, 3, 3);
+        target(pike, 3, 4);
+        useTrigger(magician);
+
+        assertFalse(magician.isShrouded()); // The cost
+        assertEquals(1, changedTargets().size());
+        assertEquals(1, pike.getTarget().size());
+        assertTrue(isTargeting(pike, 3, 2));
+        assertFalse(isTargeting(pike, 3, 4));
+    }
+
+    /// Only "one of the targets", even if there are more in the lane.
+    @Test
+    public void windMagician_changesOnlyOneTarget() {
+        for (long seed = 1; seed <= 20; seed++) {
+            setup(seed);
+            final CardInstance magician = shroudedWindMagician(SideID.TWO, 3, 5);
+            final CardInstance pike = newCard(CardDefinition.PikeTrooper, SideID.ONE, 3, 3);
+            final CardInstance other = newCard(CardDefinition.PikeTrooper, SideID.TWO, 3, 1);
+            target(pike, 3, 4);
+            target(other, 3, 2);
+            useTrigger(magician);
+            assertEquals(1, changedTargets().size());
+        }
+    }
+
+    /// The attacker targets a zone in lanes 1 and 3, but only the one in lane 3 is in the declared lane.
+    @Test
+    public void windMagician_doesNotChangeTargetsOutsideItsLane() {
+        for (long seed = 1; seed <= 20; seed++) {
+            setup(seed);
+            final CardInstance magician = shroudedWindMagician(SideID.TWO, 3, 2);
+            // Can target files 4 and 5 of lanes 1 and 3, so there's always a different possible target
+            final CardInstance attacker = newCard(CardDefinition.BombardWagon, SideID.ONE, 2, 3);
+            target(attacker, 1, 4);
+            target(attacker, 3, 4);
+            useTrigger(magician);
+            assertTrue(isTargeting(attacker, 1, 4), "Seed " + seed + " changed the target in lane 1");
+            assertFalse(isTargeting(attacker, 3, 4), "Seed " + seed + " didn't change the target in lane 3");
+        }
+    }
+
+    /// Uses a whole attack, which the Wind Magician may respond to between its cost and effect.
+    /// It may also respond after the damage, which is too late to redirect it.
+    @Test
+    public void windMagician_redirectsAnAttack() {
+        boolean redirected = false, notRedirected = false;
+        for (long seed = 1; seed <= 60 && !(redirected && notRedirected); seed++) {
+            setup(seed);
+            final CardInstance magician = shroudedWindMagician(SideID.TWO, 3, 5);
+            final CardInstance pike = newCard(CardDefinition.PikeTrooper, SideID.ONE, 3, 3);
+            final CardInstance front = newCard(CardDefinition.BombardWagon, SideID.TWO, 3, 4);
+            final CardInstance behind = newCard(CardDefinition.BombardWagon, SideID.ONE, 3, 2);
+            use(pike);
+
+            final List<EventInfo.ChangeTarget> changed = changedTargets();
+            assertTrue(changed.size() <= 1, "Seed " + seed + " changed the target " + changed.size() + " times");
+            assertNotEquals(front.getHealthInstance() < 5, behind.getHealthInstance() < 5, "Seed " + seed + " didn't damage exactly 1 card");
+            final CardInstance damaged = front.getHealthInstance() < 5 ? front : behind;
+            assertEquals(changed.isEmpty(), magician.isShrouded());
+
+            final List<GameEvent> events = room.getLog().getLog().stream().flatMap(List::stream).toList();
+            final int change = indexOf(events, EffectChangeType.ChangeToAnotherValidTarget);
+            final int damage = indexOf(events, EffectChangeType.Damage);
+            assertTrue(damage >= 0);
+            if (!changed.isEmpty() && change < damage) {
+                assertTrue(changed.getFirst().after().equals(damaged.getInstancePosition()));
+                assertFalse(changed.getFirst().before().equals(damaged.getInstancePosition()));
+                redirected = true;
+            } else {
+                if (!changed.isEmpty()) assertTrue(changed.getFirst().before().equals(damaged.getInstancePosition()));
+                notRedirected = true;
+            }
+        }
+        assertTrue(redirected);
+        assertTrue(notRedirected);
+    }
+
+    /// The declared lane is only for that use.
+    @Test
+    public void windMagician_declaresItsLaneOnlyForOneUse() {
+        final CardInstance magician = shroudedWindMagician(SideID.TWO, 3, 5);
+        target(newCard(CardDefinition.PikeTrooper, SideID.ONE, 3, 3), 3, 4);
+        useTrigger(magician);
+        assertTrue(room.getLog().getLog().stream().flatMap(List::stream).anyMatch(e -> e.info().has(EventInfo.DeclaredZones.class)));
+        assertTrue(magician.getDeclaredZones().isEmpty());
     }
 }

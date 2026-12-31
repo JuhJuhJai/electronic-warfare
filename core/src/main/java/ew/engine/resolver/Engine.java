@@ -31,7 +31,6 @@ import ew.server.room.Room;
 import java.lang.module.ResolutionException;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -381,7 +380,20 @@ public class Engine {
         resolveChanges(List.of(effectChange), state.getLivingObjects(), prevLog, ChangeInfo.System(choiceInfo));
     }
 
-    /// Use to call other effects as a change.
+    /// Use to call other effects as a change when you want the player to have a choice for the change.
+    /// @param choiceInfo must have {@code ChangeInfo.getDifferentChoicesForRecursiveChange} for resolveChanges.
+    /// @param fromID should be the ID of the effectChange this recursive change originates from.
+    private void effectRecursiveChange(EffectChangeType type, LivingObject owner, List<GameEvent> prevLog,
+                                       ChangeInfo choiceInfo, List<TargetType> availableTargets, VariableGameNum strength, int fromID, EffectDuration duration) {
+        if (!choiceInfo.has(ChangeInfo.getDifferentChoicesForRecursiveChange.class))
+            throw new IllegalArgumentException("Must call player choice effectRecursiveChange with getDifferentChoicesForRecursiveChange in info.");
+        resolveChanges(
+            List.of(new EffectChangeInstance(EffectChange.effectRecursive(type, availableTargets, strength, duration),
+                owner, fromID, state.nextEffectID, null)),
+            state.getCards(), prevLog, choiceInfo);
+    }
+
+    /// Use to call other effects as a change with the given info.
     /// @param owner the living object which owns the change
     /// @apiNote This should be placed after the change that adds to the previous log, so that, for example, {@code resoration} doesn't look
     /// like removing infection, then restoring, in the log. It must read top down {@code (Effect -> also happens)}.
@@ -389,18 +401,17 @@ public class Engine {
     private void effectRecursiveChange(EffectChangeType type, LivingObject owner, List<GameEvent> prevLog,
                                        ChangeInfo choiceInfo, VariableGameNum strength, int fromID, EffectDuration duration) {
         resolveChanges(
-            List.of(new EffectChangeInstance(EffectChange.system(type, strength, duration),
+            List.of(new EffectChangeInstance(EffectChange.effectRecursive(type, List.of(), strength, duration),
                 owner, fromID, state.nextEffectID, null)),
             state.getCards(), prevLog, choiceInfo);
     }
 
-    /// Use to call other effects as a change.
+    /// Use to call other effects as a change with the given info.
     /// @param owner the living object which owns the change
     /// @apiNote This should be placed after the change that adds to the previous log, so that, for example, {@code resoration} doesn't look
     /// like removing infection, then restoring, in the log. It must read top down {@code (Effect -> also happens)}.
     private void effectRecursiveChange(EffectChangeType type, LivingObject owner, List<GameEvent> prevLog, ChangeInfo choiceInfo) {
-        resolveChanges(List.of(new EffectChangeInstance(EffectChange.system(type), owner, 0, state.nextEffectID, null)),
-                state.getCards(), prevLog, choiceInfo);
+        effectRecursiveChange(type, owner, prevLog, choiceInfo, VariableGameNum.ONE(), 0, EffectDuration.INSTANT());
     }
 
     /**
@@ -765,12 +776,15 @@ public class Engine {
             // Every choice and legality check in the group is made before any of them resolve,
             // so none of them see the results of the others.
             final List<ResolvingChange> toResolve = new ArrayList<>();
+            // In simult order
             for (ImmutableEffectChangeObject effectChange : sorted.subList(groupStart, groupEnd)) {
                 final List<ContinuousInstance> activeContinuous = getActiveOptionalContinuous(effectChange, getActiveContinuous(List.of(eventList)), eventList);
-                // Generate choices in simult order
+                // Generate choices
                 List<Chooseable.GameChoiceChange> changes;
-                // If it's a system change
-                if (effectChange.getUser() == null) {
+                // If it's a system change or already has info set (setInfo may be set null or None if it doesn't have info)
+                if (effectChange.getUser() == null || (setInfo != null && !setInfo.has(ChangeInfo.None.class)
+                    // Or info can be set, but they do want the player to get their choices
+                    && !setInfo.has(ChangeInfo.getDifferentChoicesForRecursiveChange.class))) {
                     // Set the choice
                     changes = List.of(new Chooseable.GameChoiceChange(effectChange, setInfo));
                 } else { // Otherwise get the choice
@@ -787,10 +801,17 @@ public class Engine {
                         notResolved.add(effectChange);
                         continue;
                     }
-                    changes = getPlayerChangeChoice(toController(effectChange.getUser().getUser()), options);
-                    // Set info if the info isn't null or none
-                    if (setInfo != null && !setInfo.has(ChangeInfo.None.class))
-                        changes = changes.stream().map(g -> new Chooseable.GameChoiceChange(g.change(), setInfo)).toList();
+
+                    // Get the change to info, if any
+                    Function<Chooseable.GameChoiceChange, ChangeInfo> toInfo = Optional.ofNullable(setInfo)
+                        .map(i -> i.as(ChangeInfo.getDifferentChoicesForRecursiveChange.class)
+                            .map(ChangeInfo.getDifferentChoicesForRecursiveChange::toInfo).orElse(Chooseable.GameChoiceChange::info))
+                        .orElse(Chooseable.GameChoiceChange::info);
+
+                    // Get choices
+                    changes = getPlayerChangeChoice(toController(effectChange.getUser().getUser()), options).stream()
+                        // Change them to the correct info
+                        .map(g -> new Chooseable.GameChoiceChange(g.change(), toInfo.apply(g))).toList();
                 }
                 for (Chooseable.GameChoiceChange change : changes) {
                     // It's the match making the change, or a LivingObject making a legal change.
@@ -1018,8 +1039,9 @@ public class Engine {
                 case DeclareDirection -> {
                     changeTargets.forEach(c -> c.getDeclaredDirections().addAll(info.allAs(Direction.class)));
                 }
-                case DeclareLane, DeclareFile -> {
-                    changeTargets.forEach(c -> c.getDeclaredZones().addAll(info.allAs(ZoneInstance.class)));
+                case DeclareLane, DeclareThisLane, DeclareFile, DeclareThisFile -> {
+                    changeTargets.stream().filter(c -> !(c instanceof ZoneInstance)) // The declared zones are in the info too
+                        .forEach(c -> c.getDeclaredZones().addAll(info.allAs(ZoneInstance.class)));
                 }
                 case DeclareName -> {
                     changeTargets.forEach(c -> c.getDeclaredNames().addAll(info.allAs(String.class)));
@@ -1862,26 +1884,9 @@ public class Engine {
             createDuration(effectChange, info, change.change().getUser());
         }
         // --- Living Object Effects ---
-        else if (changeTargets.isEmpty()) throw new IllegalArgumentException("EffectChangeType (" + currentType + ") does not match any filter in resolveSingleChange.");
+        else if (changeTargets.isEmpty()) throw new IllegalArgumentException("Change does not match any filter in resolveSingleChange (" + change + ")");
         else for (LivingObject target : changeTargets) {
             switch (currentType) {
-                // The negation itself is its duration, created below for each target.
-                // Unless a continuous replaces negating this target with something else, which then happens instead.
-                case Negate, NegateAll -> {
-                    if (replaceNegation(effectChange, target, simultaneous, eventList, activeContinuous)) continue;
-                    // If not replaced
-                    target.setNegated(true);
-                    eventList.add(GameEvent.of(state, effectChange,
-                        EventInfo.negate(target).addRandom(info),
-                        target.getCommanderOneVis(), target.getCommanderTwoVis()));
-                }
-
-                case pass -> {
-                    eventList.add(GameEvent.of(state,
-                        effectChange, EventInfo.pass(),
-                        user.getCommanderOneVis(), user.getCommanderTwoVis()));
-                }
-
                 case EffectChangeType t when t.getSimultType() == SimultType.Target -> {
                     boolean targetUnshroud = false;
 
@@ -1996,6 +2001,7 @@ public class Engine {
                             eventList.add(GameEvent.of(state, effectChange,
                                 EventInfo.setHealth(toPlace, toPlace.getHealthInstance(), 1),
                                 toPlace.getCommanderOneVis(), toPlace.getCommanderTwoVis()));
+                            // There is no "Set Health" change
                             toPlace.setHealthInstance(1);
                         }
                     }
@@ -2393,6 +2399,23 @@ public class Engine {
                 // This resolves once when the continuous becomes active by a Living Object.
                 // Remaining resolutions for the instanced state of the targets it affects are done in the continuous portion above.
                 // Having them here is only for the purpose of including the first log change for the continuous applying.
+                case pass -> {
+                    ensureMatches(CommanderInstance.class, target)
+                        .ifPresent(c -> c.setPassed(true));
+                    eventList.add(GameEvent.of(state,
+                        effectChange, EventInfo.pass(),
+                        user.getCommanderOneVis(), user.getCommanderTwoVis()));
+                }
+
+                case Negate, NegateAll -> {
+                    if (replaceNegation(effectChange, target, simultaneous, eventList, activeContinuous)) continue;
+                    // If not replaced
+                    target.setNegated(true);
+                    eventList.add(GameEvent.of(state, effectChange,
+                        EventInfo.negate(target).addRandom(info),
+                        target.getCommanderOneVis(), target.getCommanderTwoVis()));
+                }
+
                 case Displace, DisplaceMaterial -> {
                     ensureMatches(CardInstance.class, target).ifPresent(
                         c -> {
@@ -2479,11 +2502,17 @@ public class Engine {
                         )
                     );
                 }
-                case DeclareLane, DeclareFile -> {
-                    List<ZoneInstance> zones = info.allAs(ZoneInstance.class);
-                    target.getDeclaredZones().addAll(zones);
+                case DeclareLane, DeclareThisLane, DeclareFile, DeclareThisFile -> {
+                    // The getInfoForTargets which makes the choice resolution for declarations uses OnTarget for the things that are declaring.
+                    ChangeInfo.OnTarget toDeclare = info.as(ChangeInfo.OnTarget.class).orElseThrow();
+                    // The loop is over every living object and the zones to declare are also living objects.
+                    if (!toDeclare.target().targets().contains(target)) continue;
+
+                    List<ZoneInstance> declaredZones = toDeclare.payload().allAs(ZoneInstance.class);
+                    target.getDeclaredZones().addAll(declaredZones);
+
                     eventList.add(GameEvent.of(state, effectChange, EventInfo.onTarget(target,
-                                EventInfo.declaredZones(zones)),
+                                EventInfo.declaredZones(declaredZones)),
                             target.getCommanderOneVis(), target.getCommanderTwoVis()
                         )
                     );
@@ -4711,9 +4740,10 @@ public class Engine {
 
             // --- Effects which are done on a number of available targets, as determined by strength ---
             // Multiple things in one choice, but not on the same target.
-            // Strength determines how long the single added list is - information for these choices is an empty list.
+            // Information for these choices is an empty list - there is no strength per target.
             case Reveal, ShuffleCard, SendToDiscard, SendToDestroyed, Destroy, SendToDecisiveDeck,
-                 AddToHand, AddToHandWith1Rage, Discard, aftermathDiscard, Displace, Shroud, Unshroud, Search, PutOnTopOfDeck -> {
+                 AddToHand, AddToHandWith1Rage, Discard, aftermathDiscard, Displace, Search, PutOnTopOfDeck,
+                 Shroud, Unshroud -> {
                 choiceList.addAll(getChoicePerTarget(change, strength, availableTargets, true, ChangeInfo::Target));
             }
 
@@ -5027,29 +5057,37 @@ public class Engine {
 
             // --- Other ---
             case ChangeToAnotherValidTarget -> {
-                choiceList.add(new ArrayList<>());
-                AtomicInteger numberOfDifferentTargets = new AtomicInteger();
-                // For every target
-                availableTargets.forEach(targeting -> {
-                    // For every target of the target
-                    targeting.getTarget().forEach(t -> {
-                        numberOfDifferentTargets.getAndIncrement();
-                        // For every possible target
-                        getAllPossibleTargets(List.of(t.getFrom()), toTest, activeContinuous, lastSimultaneous).stream()
-                            // That isn't already the target of that target
-                            .filter(l -> !t.isTarget(l))
-                            .forEach(l -> {
-                                choiceList.getFirst().add(
-                                    new Chooseable.GameChoiceChange(change, ChangeInfo.EqualsNum(t.hashCode(), // The same target cannot be changed twice.
-                                        ChangeInfo.OnTarget(t.getFrom().getUser(),
-                                            ChangeInfo.ChangeTarget(t, TargetInstance.to(targeting, l, t.getFrom()))))));
-                            });
-                        });
-                    });
-                // Duplicate based on strength (cannot duplicate more than the number of different targets)
-                for (int i = 0; i < strength && i < numberOfDifferentTargets.get(); i++) {
-                    choiceList.add(choiceList.getFirst());
+                // "One of the targets in ..." only means the ones that made it available, not everything else it targets.
+                final List<TargetType> targetedTypes = change.getTargetInstance().stream()
+                    .map(TargetType::getDetail)
+                    .filter(TargetDetail.IsTargeting.class::isInstance)
+                    .map(d -> ((TargetDetail.IsTargeting) d).target())
+                    .toList();
+                final List<LivingObject> changeable = targetedTypes.isEmpty() ? toTest
+                    : getLivingChoicesOf(targetedTypes, change, activeContinuous, lastSimultaneous);
+
+                final List<Chooseable.GameChoiceChange> options = new ArrayList<>();
+                int numberOfDifferentTargets = 0;
+                // For every target of every available target
+                for (LivingObject targeting : availableTargets) {
+                    for (TargetInstance t : targeting.getTarget()) {
+                        if (t.getFrom() == null || changeable.stream().noneMatch(t::isTarget)) continue;
+                        // For every possible target that isn't already that target
+                        final List<LivingObject> different = getAllPossibleTargets(List.of(t.getFrom()), toTest, activeContinuous, lastSimultaneous)
+                            .stream().filter(l -> !t.isTarget(l)).toList();
+                        if (different.isEmpty()) continue;
+                        numberOfDifferentTargets++;
+                        for (LivingObject l : different) {
+                            options.add(new Chooseable.GameChoiceChange(change,
+                                ChangeInfo.EqualsNum(t.hashCode(), // The same target cannot be changed twice.
+                                ChangeInfo.OnTarget(targeting,
+                                    ChangeInfo.ChangeTarget(t, TargetInstance.to(targeting, l, t.getFrom()))))));
+                        }
+                    }
                 }
+                // One choice for each strength (cannot be more than the number of different targets)
+                for (int i = 0; i < Math.min(strength, numberOfDifferentTargets); i++) choiceList.add(options);
+                if (choiceList.isEmpty()) choiceList.add(List.of()); // Nothing to change, so it can't resolve
             }
 
             default -> throw new IllegalArgumentException("Choice resolution for " + currentType + " doesn't exist. " +
@@ -5789,6 +5827,41 @@ public class Engine {
         return getAllPossibleTargets(targetChanges, wantedTargets, activeContinuous, lastSimultaneous);
     }
 
+    /// @return Everything that matches the given target types, rather than the ones of {@code usingEffect}.
+    private List<LivingObject> getLivingChoicesOf(List<TargetType> targetTypes, ImmutableEffectStipulationObject usingEffect,
+                                                  List<ContinuousInstance> activeContinuous, List<List<GameEvent>> lastSimultaneous) {
+        return findChoicesFromList(LivingObject.class, state.getLivingObjects(), targetTypes, usingEffect.getUser(), usingEffect.getUser(),
+            usingEffect, activeContinuous, lastSimultaneous, false);
+    }
+
+    /// @return Every zone {@code user} could have declared once {@code usingEffect} resolves, by the changes before it in its Effect.
+    /// If there are none, then what the user has already declared. Like {@link #getPossiblePreviousTargets}, but for declared zones.
+    private Collection<ZoneInstance> getPossibleDeclaredZones(LivingObject user, ImmutableEffectStipulationObject usingEffect) {
+        final EffectInstance effect = usingEffect.getEffectFrom();
+        final EffectChangeInstance changeFrom = usingEffect.getEffectChangeFrom();
+        if (effect == null || changeFrom == null) return user.getDeclaredZones();
+        final List<EffectChangeType> declares = Stream.of(effect.getInstanceCost(), effect.getInstanceEffectChanges())
+            .flatMap(List::stream)
+            .takeWhile(c -> c.getEffectID() != changeFrom.getEffectID())
+            .map(EffectChangeInstance::getTypeInstance)
+            .filter(t -> switch (t) {
+                case DeclareLane, DeclareThisLane, DeclareFile, DeclareThisFile -> true;
+                default -> false;
+            }).toList();
+        if (declares.isEmpty()) return user.getDeclaredZones();
+
+        final Set<ZoneInstance> zones = new HashSet<>();
+        for (EffectChangeType declare : declares) {
+            final Position position = user.getInstancePosition();
+            switch (declare) {
+                case DeclareThisLane -> { if (!position.isOffField()) zones.addAll(state.field.getLane(position.getLane())); }
+                case DeclareThisFile -> { if (!position.isOffField()) zones.addAll(state.field.getFile(position.getFile())); }
+                default -> zones.addAll(state.getZones()); // Any lane or file could be declared
+            }
+        }
+        return zones;
+    }
+
     private List<LivingObject> getAllPossibleTargets(List<? extends ImmutableEffectChangeObject> targetChanges, List<LivingObject> wantedTargets,
                                                      List<ContinuousInstance> activeContinuous, List<List<GameEvent>> lastSimultaneous) {
         // Targets on the field are by position, and everything else is the specific thing (see TargetInstance)
@@ -6183,7 +6256,11 @@ public class Engine {
                     zone -> findChoicesFromList(CardInstance.class, state.field.adjacent(zone.getInstancePosition()).stream()
                         .map(ZoneInstance::getCards).flatMap(List::stream).toList(), List.of(TargetType.ShroudedCards),
                         user, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous, checkingForEffectLegality).size() >= 2);
-                case DeclaredZones -> keepOnZones(availableChoices, zone -> user.getDeclaredZones().contains(zone));
+                case DeclaredZones -> {
+                    final Collection<ZoneInstance> declared = checkingForEffectLegality && usingEffect != null && user.equals(usingEffect.getUser())
+                        ? getPossibleDeclaredZones(user, usingEffect) : user.getDeclaredZones();
+                    keepOnZones(availableChoices, declared::contains);
+                }
 
                 // --- Card targets. Only cards get here, by their class. ---
                 case Cards -> { } // Only its class
@@ -7116,7 +7193,7 @@ public class Engine {
                 target,
                 durationInfo.as(ChangeInfo.DeclaredDirection.class).orElseThrow()
                 );
-            case DeclareLane, DeclareFile -> ChangeInfo.ContinuousInfo(
+            case DeclareLane, DeclareThisLane, DeclareFile, DeclareThisFile -> ChangeInfo.ContinuousInfo(
                 target,
                 durationInfo.as(ChangeInfo.DeclaredZones.class).orElseThrow()
             );

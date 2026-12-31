@@ -766,7 +766,7 @@ public enum CardDefinition {
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.Unshroud, TargetType.Self, 1),
-                            EffectChange.of(EffectChangeType.DeclareThisLane, TargetType.Self, 1)
+                            EffectChange.duration(EffectChangeType.DeclareThisLane, TargetType.Self, 1, EffectDuration.END_RESOLUTION())
                         )),
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.ChangeToAnotherValidTarget, TargetType.TargetingThisDeclaredZones, 1)

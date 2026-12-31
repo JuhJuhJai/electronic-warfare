@@ -13,6 +13,7 @@ import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardAttribute;
 import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
+import ew.server.controller.Chooseable;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.RecordComponent;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** Class used to denote every bit of information needed to resolve effects. */
@@ -140,6 +142,13 @@ public sealed interface ChangeInfo {
     record None() implements ChangeInfo { }
     static None None() {
         return new None(); }
+
+    /// Use for recursive changes that do want choice resolution for the change.
+    record getDifferentChoicesForRecursiveChange(Function<Chooseable.GameChoiceChange, ChangeInfo> toInfo) implements ChangeInfo { }
+    static getDifferentChoicesForRecursiveChange getDifferentChoicesForRecursiveChange(Function<Chooseable.GameChoiceChange, ChangeInfo> toInfo) {
+        return new getDifferentChoicesForRecursiveChange(toInfo); }
+    static getDifferentChoicesForRecursiveChange getDifferentChoicesForRecursiveChange() {
+        return new getDifferentChoicesForRecursiveChange(Chooseable.GameChoiceChange::info); }
 
     record Random() implements ChangeInfo { }
     static Random Random() {

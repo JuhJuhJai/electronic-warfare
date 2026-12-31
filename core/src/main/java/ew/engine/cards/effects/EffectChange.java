@@ -1,5 +1,6 @@
 package ew.engine.cards.effects;
 
+import ew.engine.board.effectInstance.ConditionInstance;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
@@ -79,36 +80,45 @@ public class EffectChange implements hasOriginal, isOriginal {
     }
 
     /// For system changes. Doesn't increment CardDefinition.getNextID().
-    private EffectChange(EffectChangeType type, EffectDuration duration, VariableGameNum strength) {
+    private EffectChange(EffectChangeType type, List<TargetType> targetTypes, EffectDuration duration, VariableGameNum strength) {
+        List<TargetType> targets = new ArrayList<>(targetTypes);
         this.originalID = 0;
-        this.changeCondition = List.of();
+        List<Condition> conditions = List.of();
+        try {
+            conditions = getChangeCondition(type, targets, strength);
+        } catch (IllegalArgumentException ignored) { }
+        this.changeCondition = conditions;
         this.type = type;
-        this.targetTypes = List.of(TargetType.Gamestate);
+        this.targetTypes = targets;
         this.strength = strength;
         this.duration = duration;
     }
 
+    public static EffectChange effectRecursive(EffectChangeType type, List<TargetType> targets, VariableGameNum strength, EffectDuration duration) {
+        return new EffectChange(type, targets, duration, strength);
+    }
+
     public static EffectChange system(EffectChangeType type, VariableGameNum strength, EffectDuration duration) {
-        return new EffectChange(type, duration, strength);
+        return new EffectChange(type, List.of(TargetType.Gamestate), duration, strength);
     }
 
     public static EffectChange system(EffectChangeType type, int strength, EffectDuration duration) {
-        return new EffectChange(type, duration, VariableGameNum.Num(strength));
+        return system(type, VariableGameNum.Num(strength), duration);
     }
 
     /// Sets duration to instant
     public static EffectChange system(EffectChangeType type, int strength) {
-        return new EffectChange(type, EffectDuration.INSTANT(), VariableGameNum.Num(strength));
+        return system(type, VariableGameNum.Num(strength), EffectDuration.INSTANT());
     }
 
     /// Sets strength to one
     public static EffectChange system(EffectChangeType type, EffectDuration duration) {
-        return new EffectChange(type, duration, VariableGameNum.ONE());
+        return system(type, VariableGameNum.ONE(), duration);
     }
 
     /// Sets duration to instant and strength to one
     public static EffectChange system(EffectChangeType type) {
-        return new EffectChange(type, EffectDuration.INSTANT(), VariableGameNum.ONE());
+        return system(type, VariableGameNum.ONE(), EffectDuration.INSTANT());
     }
 
     /// @param options the number of options they can choose
@@ -399,9 +409,17 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
 
             case DeclareNum, DeclareName, DeclareAttribute, DeclareOwnPile, DeclareDirection,
-                 DeclareLane, DeclareThisLane, DeclareFile, DeclareThisFile -> {
+                 DeclareLane, DeclareFile -> {
                 targets.add(TargetType.canDeclare);
                 return List.of(
+                    Condition.Exists(targets)
+                );
+            }
+
+            case DeclareThisLane, DeclareThisFile -> {
+                targets.add(TargetType.canDeclare);
+                return List.of(
+                    Condition.inPosition(TargetType.FieldZones),
                     Condition.Exists(targets)
                 );
             }
