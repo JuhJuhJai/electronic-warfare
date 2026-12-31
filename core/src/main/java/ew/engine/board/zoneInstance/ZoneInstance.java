@@ -79,7 +79,7 @@ public final class ZoneInstance implements LivingObject {
     public String toString() {
         StringBuilder builder = new StringBuilder(type.toString()).append(" at ").append(position);
         if (!cards.isEmpty()) {
-            builder.append(" with ").append(cards);
+            builder.append(" with ").append(cards.stream().map(CardInstance::toStringNoPosition).toList());
         }
         return builder.toString();
     }

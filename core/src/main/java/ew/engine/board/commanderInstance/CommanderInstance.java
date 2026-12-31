@@ -20,7 +20,6 @@ import ew.playerData.Commander;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -98,16 +97,16 @@ public final class CommanderInstance implements LivingObject {
             this.instancedEffects.add(new EffectInstance(effect, this, 0, nextEffectIDs));
 
         hand          = new Pile(PileType.Hand, sideID, new ArrayList<>(10));
-        drawPile      = new Pile(PileType.Deck, sideID, new ArrayList<>(60));
+        drawPile      = new Pile(PileType.DrawPile, sideID, new ArrayList<>(60));
         destroyedPile = new Pile(PileType.DestroyedPile, sideID, new ArrayList<>());
         discardPile   = new Pile(PileType.DiscardPile, sideID, new ArrayList<>());
         displacedPile = new Pile(PileType.DisplacedPile, sideID, new ArrayList<>());
-        decisivePile  = new Pile(PileType.DecisiveDeck, sideID, new ArrayList<>(2)); // (0-2 decisive cards)
+        decisivePile  = new Pile(PileType.DecisivePile, sideID, new ArrayList<>(2)); // (0-2 decisive cards)
     }
 
     @Override
     public String toString() {
-        return "Commander " + sideID + " (" + name + ")";
+        return "Commander " + sideID + " (" + name + ") " + health + " / " + healthMaxInstance;
     }
     public boolean equals(Object o) {
         if (!(o instanceof CommanderInstance other)) return false;

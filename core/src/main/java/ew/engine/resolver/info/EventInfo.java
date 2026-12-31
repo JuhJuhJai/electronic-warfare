@@ -125,13 +125,12 @@ public sealed interface EventInfo {
     static ContinuousActive continuousActive(EventInfo continuous) {
         return new ContinuousActive(continuous); }
 
-    record shuffleDeck(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo { }
-    static shuffleDeck shuffleDeck(CommanderInstance target, List<CardInstance> newPositions) {
-        return new shuffleDeck(target, new ArrayList<>(newPositions)); }
-
-    record shuffleHand(CommanderInstance target, List<CardInstance> newPositions) implements EventInfo { }
-    static shuffleHand shuffleHand(CommanderInstance target, List<CardInstance> newPositions) {
-        return new shuffleHand(target, newPositions); }
+    record ShufflePile(Pile pile, List<CardInstance> newPositions) implements EventInfo { }
+    static ShufflePile shufflePile(Pile pile, List<CardInstance> newPositions) {
+        return new ShufflePile(pile, new ArrayList<>(newPositions)); }
+    /// Must shuffle before calling this EventInfo.
+    static ShufflePile shufflePile(Pile pile) {
+        return new ShufflePile(pile, new ArrayList<>(pile.contents)); }
 
     record RetryForSetup() implements EventInfo { }
     static RetryForSetup retryForSetup() {

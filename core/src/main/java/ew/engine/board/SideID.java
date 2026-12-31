@@ -14,4 +14,12 @@ public enum SideID {
             case NEUTRAL, OMNI -> this;
         };
     }
+
+    public int toID() {
+        return switch(this) {
+            case ONE -> 1;
+            case TWO -> 2;
+            case NEUTRAL, OMNI -> 0;
+        };
+    }
 }

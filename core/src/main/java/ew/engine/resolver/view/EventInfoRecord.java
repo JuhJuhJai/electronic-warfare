@@ -2,6 +2,7 @@ package ew.engine.resolver.view;
 
 import ew.engine.board.LivingObject;
 import ew.engine.board.SideID;
+import ew.engine.board.commanderInstance.PileType;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.Direction;
 import ew.engine.board.state.MainTimingPoint;
@@ -25,10 +26,8 @@ public sealed interface EventInfoRecord {
 
             // --- Used by the state to signify it's by game rules ---
             case EventInfo.ContinuousActive a -> new continuousActive(of(a.continuous()));
-            case EventInfo.shuffleDeck a ->
-                new shuffleDeck(a.target().getInstanceID(), a.newPositions().stream().map(LivingObject::getInstanceID).toList());
-            case EventInfo.shuffleHand a ->
-                new shuffleHand(a.target().getInstanceID(), a.newPositions().stream().map(LivingObject::getInstanceID).toList());
+            case EventInfo.ShufflePile a -> new shufflePile(a.pile().type, a.pile().owner.toID(),
+                a.newPositions().stream().map(LivingObject::getInstanceID).toList());
             case EventInfo.RetryForSetup a -> new retryForSetup();
             case EventInfo.collectionGain a -> new collectionGain(a.oldBase(), a.newBase(),
                 a.removedByFirstTurn(), a.gaining().getInstanceID());
@@ -133,8 +132,7 @@ public sealed interface EventInfoRecord {
 
     // --- Used by the state to signify it's by game rules ---
     record continuousActive(EventInfoRecord continuous) implements EventInfoRecord { }
-    record shuffleDeck(int target, List<Integer> newPositions) implements EventInfoRecord { }
-    record shuffleHand(int target, List<Integer> newPositions) implements EventInfoRecord { }
+    record shufflePile(PileType pile, int commander, List<Integer> newPositions) implements EventInfoRecord { }
     record retryForSetup() implements EventInfoRecord { }
     record collectionGain(int oldBase, int newBase, int removedByFirstTurn, int target) implements EventInfoRecord { }
     record opportunitySet(SideID newOpportunityHolder) implements EventInfoRecord { }
@@ -170,8 +168,6 @@ public sealed interface EventInfoRecord {
     record CounterRemoved(CounterType type, int originalNumOfCounter, int newNumOfCounter, boolean loss) implements EventInfoRecord { }
     record MaterialGain(int originalMaterial, int materialGain, int newMaterial) implements EventInfoRecord { }
     record MaterialPay(int originalMaterial, int materialOriginallyPaid, int materialActuallyPaid, int remainingMaterial) implements EventInfoRecord { }
-    record Drawn(int drawnFor, int cardDrawn, boolean removedFromGame) implements EventInfoRecord { }
-    record Draws(List<Drawn> drawn) implements EventInfoRecord { }
     record Damage(int startingDamage, int damage, int newHealth, int damageReduced) implements EventInfoRecord { }
     record Destroy(int destroyed, int healthRemaining) implements EventInfoRecord { }
     record Restoration(int startingRestoration, int restoration, int newHealth, int infectionReduction) implements EventInfoRecord { }

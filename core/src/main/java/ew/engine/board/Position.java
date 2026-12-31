@@ -30,7 +30,7 @@ public class Position {
     /// <p>Creates a referential position from {@code from} to {@code this}. <p>{@code this} must be on the field.
     public ReferentialPosition toReference(LivingObject from) { return ReferentialPosition.of(from, this); }
 
-    public String toString() { return "Location: " + location + ", " + fieldState + " (" + lane + ", " + file + ")"; }
+    public String toString() { return location + ", " + fieldState + " (" + lane + ", " + file + ")"; }
 
     public int hashCode() {
         return Objects.hash(location, lane, file);

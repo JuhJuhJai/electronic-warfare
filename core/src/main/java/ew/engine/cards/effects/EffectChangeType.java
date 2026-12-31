@@ -3,6 +3,8 @@ package ew.engine.cards.effects;
 
 import ew.engine.board.effectInstance.*;
 import ew.engine.board.state.Phase;
+import ew.engine.resolver.VariableGameNum;
+import ew.engine.resolver.info.ChangeInfo;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -70,7 +72,7 @@ public enum EffectChangeType {
     // --- 8 Draw / return to hand ---
     /// Should target the commander who is drawing
     Draw(8), DrawFromOpponentsDeck(8), // Every valid commander target draws strength
-    AddToHand(8), AddToHandWith1Rage(8),
+    AddToHand(8),
     ReturnMaterialToHand(8),
 
     // --- 9 Place ---
@@ -266,6 +268,11 @@ public enum EffectChangeType {
     NegateAll(41),
     /// Choose a specific change to negate
     NegateOneEffect(41),
+
+    // --- Effects that do things after ---
+    // (Must be declared after other changes)
+    AddToHandWith1Rage(8, ToDoAfter(EffectChangeType.AddRageCounters,
+        target -> ChangeInfo.OnTarget(target, ChangeInfo.Strength(1)))),
 
     // --- Continuous effects ---
     // Simult num represents which Type the continuous affects:

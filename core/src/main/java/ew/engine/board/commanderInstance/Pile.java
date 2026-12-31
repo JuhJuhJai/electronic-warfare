@@ -16,6 +16,14 @@ public class Pile {
     public List<CardInstance> contents;
     public final Position position;
 
+    public String toString() {
+        StringBuilder builder = new StringBuilder(type.toString());
+        if (!contents.isEmpty()) {
+            builder.append(" with ").append(contents.stream().map(CardInstance::toStringNoPosition).toList());
+        }
+        return builder.toString();
+    }
+
     /** Owner should not be SideID.Neutral. */
     public Pile(PileType type, SideID owner, List<CardInstance> contents) {
         this.type = type;
@@ -48,8 +56,8 @@ public class Pile {
     private BoardLocation getBoardLocation() {
         if (owner == SideID.ONE)
             return switch (type) {
-                case Deck -> BoardLocation.DECK_ONE;
-                case DecisiveDeck -> BoardLocation.DECISIVE_PILE_ONE;
+                case DrawPile -> BoardLocation.DECK_ONE;
+                case DecisivePile -> BoardLocation.DECISIVE_PILE_ONE;
                 case Hand -> BoardLocation.HAND_ONE;
                 case DestroyedPile -> BoardLocation.DESTROYED_PILE_ONE;
                 case DiscardPile -> BoardLocation.DISCARD_PILE_ONE;
@@ -57,8 +65,8 @@ public class Pile {
             };
         else if (owner == SideID.TWO)
             return switch (type) {
-                case Deck -> BoardLocation.DECK_TWO;
-                case DecisiveDeck -> BoardLocation.DECISIVE_PILE_TWO;
+                case DrawPile -> BoardLocation.DECK_TWO;
+                case DecisivePile -> BoardLocation.DECISIVE_PILE_TWO;
                 case Hand -> BoardLocation.HAND_TWO;
                 case DestroyedPile -> BoardLocation.DESTROYED_PILE_TWO;
                 case DiscardPile -> BoardLocation.DISCARD_PILE_TWO;

@@ -1,8 +1,8 @@
 package ew.engine.board.commanderInstance;
 
 public enum PileType {
-    Deck,
-    DecisiveDeck,
+    DrawPile,
+    DecisivePile,
     Hand,
     DestroyedPile,
     DiscardPile,

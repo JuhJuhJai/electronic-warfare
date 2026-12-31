@@ -1,18 +1,15 @@
 package ew.engine.cards.effects;
 
-import ew.engine.board.commanderInstance.CommanderInstance;
-import ew.engine.board.commanderInstance.Pile;
+import ew.engine.board.LivingObject;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.EffectObject;
 import ew.engine.board.effectInstance.ImmutableEffectObject;
 import ew.engine.board.state.Phase;
-import ew.engine.cards.CardAttribute;
 import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 
 import java.lang.reflect.RecordComponent;
 import java.util.List;
-import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -183,4 +180,8 @@ public sealed interface ChangeDetail {
     record AffectsEffect(Predicate<ImmutableEffectObject> whenAffecting) implements ChangeDetail { }
     static <T extends EffectObject> AffectsEffect AffectsEffect(Class<T> check, Predicate<T> whenAffecting) {
         return new AffectsEffect(e -> check.isInstance(e) && whenAffecting.test(check.cast(e))); }
+
+    record ToDoAfter(EffectChangeType type, Function<LivingObject, ChangeInfo> infoFunction) implements ChangeDetail { }
+    static ToDoAfter ToDoAfter(EffectChangeType type, Function<LivingObject, ChangeInfo> infoFunction) {
+        return new ToDoAfter(type, infoFunction); }
 }

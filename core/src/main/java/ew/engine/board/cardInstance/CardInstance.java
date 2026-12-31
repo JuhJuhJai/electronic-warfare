@@ -136,7 +136,8 @@ public final class CardInstance implements LivingObject {
     public int hashCode() {
         return Objects.hash(cardInstanceId);
     }
-    public String toString() { return nameInstance + " cardID " + cardInstanceId + " at " + position; }
+    public String toString() { return nameInstance + " (" + user + ", " + cardInstanceId + ") " + healthInstance + " / " + healthMaxInstance + " at " + position; }
+    public String toStringNoPosition() { return nameInstance + " (" + cardInstanceId + ")"; }
 
     public CardModifier getModifier() { return modifier; }
     public CardInstance getThisCardsRider() { return thisCardsRider; }

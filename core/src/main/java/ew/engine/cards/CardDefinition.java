@@ -1230,7 +1230,7 @@ public enum CardDefinition {
         }
     }
 
-    /// Used by the constructors to make an originalID for every change.
+    /// Used by the constructors to make an originalID for every EffectObject.
     private static final class EffectIDs {
         static final AtomicInteger next = new AtomicInteger(1);
     }

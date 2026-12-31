@@ -455,15 +455,21 @@ public class Engine {
         }
     }
 
-    /** Abbreviation for resolveEffects which only needs one effect. */
+    /// Abbreviation for resolveEffects which only needs one effect.
     void resolveEffect(Chooseable.GameChoice effect) {
         resolveEffects(Collections.singletonList(effect), true);
+    }
+
+    /// Abbreviation for resolveEffects which allows setting wantedTargets and doesn't allow strategic windows. Primarily used to resolve a PlaceCost.
+    void resolveEffectBetween(Chooseable.GameChoice effect, List<LivingObject> wantedTargets) {
+        // A place cost just resolves. There are no strategic windows.
+        resolveEffects(Collections.singletonList(effect), wantedTargets, true, null, false);
     }
 
     /// Abbreviation for resolveEffects to be used for normal effect resolution.
     /// @param first {@code false} When this resolution has occurred in between another Effect resolution.
     private void resolveEffects(List<Chooseable.GameChoice> allSimultaneousEffects, boolean first) {
-        resolveEffects(allSimultaneousEffects, first, null, true);
+        resolveEffects(allSimultaneousEffects, state.getLivingObjects(), first, null, true);
     }
 
     /**
@@ -475,8 +481,8 @@ public class Engine {
      *                           only performs the EffectPortion of the given Effects. When {@code null}, performs both portions.
      * @param doStrategicWindows When {@code true}, performs the strategic windows in between effect change.
      */
-    private void resolveEffects(List<Chooseable.GameChoice> allSimultaneousEffects, boolean first,
-                                Boolean resolvePortionOnly, boolean doStrategicWindows) {
+    private void resolveEffects(List<Chooseable.GameChoice> allSimultaneousEffects, List<LivingObject> wantedTargets,
+                                boolean first, Boolean resolvePortionOnly, boolean doStrategicWindows) {
         class Bool { // Class so that furtherResolutionAllowed is mutable within GameEffect
             public boolean bool;
             public Bool(boolean bool) {
@@ -517,7 +523,6 @@ public class Engine {
                         }
                     }
                 }
-                List<LivingObject> allTargetsAvailable = state.getLivingObjects();
                 // If there are effects, resolve them
                 if (!effectsToResolve.isEmpty()) {
                     // Events to add to log
@@ -525,7 +530,7 @@ public class Engine {
                     // Resolve
                     for (ImmutableEffectChangeObject notResolved :
                         // Also returns effects that didn't resolve
-                        resolveChanges(effectsToResolve, allTargetsAvailable, changeEffectList, null)) {
+                        resolveChanges(effectsToResolve, wantedTargets, changeEffectList, null)) {
                         // If in cost
                         if (i == 0) {
                             // Find the one that didn't resolve
@@ -894,7 +899,8 @@ public class Engine {
         final List<LivingObject> changeTargets = info.allAs(LivingObject.class);
         final LivingObject user = effectChange.getUser();
         // Check to call the EffectChangeType the direct replacement's reference, which does the whole change.
-        //noinspection DeconstructionCanBeUsed
+        // This doesn't compile with the suggestions from the things inspected for.
+        //noinspection DeconstructionCanBeUsed,PatternVariableHidesField
         if (currentType.getDetail() instanceof ChangeDetail.Random random) {
             resolveSingleChange(change, random.fromRandom(), simultaneous, eventList, activeContinuous);
             return;
@@ -1036,7 +1042,7 @@ public class Engine {
                         .sorted((a, b) -> b.deckPosition - a.deckPosition)
                             .forEach(l -> commander.getDeck().changePilePosition(l.card, l.deckPosition));
 
-                    eventList.add(GameEvent.of(state, effectChange, EventInfo.shuffleDeck(commander, commander.getDeck().contents),
+                    eventList.add(GameEvent.of(state, effectChange, EventInfo.shufflePile(commander.getDeck()),
                         commander.getCommanderOneVis(), commander.getCommanderTwoVis())
                     );
                 }
@@ -1046,7 +1052,7 @@ public class Engine {
             case shuffleHand -> {
                 for (CommanderInstance commander : change.info().allAs(CommanderInstance.class)) {
                     commander.getHand().shuffle(random.nextLong());
-                    eventList.add(GameEvent.of(state, effectChange, EventInfo.shuffleHand(commander, commander.getHand().contents),
+                    eventList.add(GameEvent.of(state, effectChange, EventInfo.shufflePile(commander.getHand()),
                         commander.getCommanderOneVis(), commander.getCommanderTwoVis())
                     );
                 }
@@ -1890,34 +1896,36 @@ public class Engine {
                     // Since the loop is over every LivingObject, and the UsedCards are also LivingObject,
                     // only perform the placement if toPlace is the target.
                     if (!toPlace.equals(target)) continue;
-                    final ZoneInstance zonePlacedOn = p.zonePlacedOn();
+
+                    final Position placedOn = p.zonePlacedOn().getInstancePosition();
                     // Checked before anything is used or paid, so a placement that fails costs nothing.
-                    if (isMoveTakenBySimultaneous(eventList, effectChange, toPlace, zonePlacedOn.getInstancePosition())) continue;
+                    if (isMoveTakenBySimultaneous(eventList, effectChange, toPlace, placedOn)) continue;
+
                     // Get what the target does to used cards
                     final List<EffectChangeInstance> usedChanges = getAllUsedChanges(toPlace, activeContinuous);
-                    List<? extends LivingObject> allUsedCards = p.usedCards();
                     // For all used cards
-                    for (LivingObject l : allUsedCards) {
+                    for (LivingObject l : p.usedCards()) {
                         // Do the change
                         for (EffectChangeInstance usedChange : usedChanges) {
                             resolveChanges(List.of(usedChange), // Making it a list so it resolves in the written order.
                                 List.of(l), eventList, ChangeInfo.None());
                         }
                     }
-                    // Resolve the place cost of the card being placed, unless it has no cost. This includes any material cost to be paid.
+
+                    // Then Resolve the place cost of the card being placed, unless it has no cost. This includes any material cost to be paid.
+                    List<LivingObject> possibleCostTargets = state.getLivingObjects(l -> !l.equals(toPlace));
                     if (!(currentType.getDetail() instanceof ChangeDetail.PlaceNoCost))
                         // The material was chosen with the placement, so its discount is paid too.
                         withPlaceDiscount(toPlace,
                             m -> m - (p.baseMaterial() - p.actualMaterial()),
                             () -> {
-                                resolveEffect(getGameChoice(toPlace.getInstancedPlaceCost(), activeContinuous, List.of(eventList)));
+                                resolveEffectBetween(getGameChoice(toPlace.getInstancedPlaceCost(), activeContinuous, List.of(eventList)), possibleCostTargets);
                                 return null;
                             }
                         );
 
                     // Actually move the card onto the field
-                    effectAbbreviationMove(eventList, effectChange, toPlace, zonePlacedOn.getInstancePosition(),
-                        zonePlacedOn.getInstancePosition(), activeContinuous, false);
+                    effectAbbreviationMove(eventList, effectChange, toPlace, placedOn, placedOn, activeContinuous, false);
 
                     // If placing shrouded
                     if (p.shrouded()) {
@@ -1930,9 +1938,9 @@ public class Engine {
                         effectChange,
                         EventInfo.placement(
                             toPlace,
-                            zonePlacedOn,
+                            p.zonePlacedOn(),
                             p.shrouded(),
-                            allUsedCards
+                            p.usedCards()
                         ).addRandom(info),
                         target.getCommanderOneVis(),
                         target.getCommanderTwoVis()
@@ -1943,15 +1951,15 @@ public class Engine {
                         case PlaceAsToken -> {
                             effectRecursiveChange(
                                 EffectChangeType.ChangeToToken, user, eventList,
-                                ChangeInfo.Target(target), VariableGameNum.ONE(), effectChange.getEffectID(),
+                                ChangeInfo.Target(toPlace), VariableGameNum.ONE(), effectChange.getEffectID(),
                                 EffectDuration.UNTIL_TARGET_LEAVES_FIELD()
                             );
                         }
                         case PlaceWith1Health -> {
                             eventList.add(GameEvent.of(state, effectChange,
-                                EventInfo.setHealth(target, target.getHealthInstance(), 1),
-                                target.getCommanderOneVis(), target.getCommanderTwoVis()));
-                            target.setHealthInstance(1);
+                                EventInfo.setHealth(toPlace, toPlace.getHealthInstance(), 1),
+                                toPlace.getCommanderOneVis(), toPlace.getCommanderTwoVis()));
+                            toPlace.setHealthInstance(1);
                         }
                     }
                 }
@@ -2194,23 +2202,12 @@ public class Engine {
                     else throw new ResolutionException("Draw change (" + effectChange + ") whose user isn't ONE or TWO.");
                 }
 
-                case AddToHand, ReturnMaterialToHand -> {
+                case AddToHand, ReturnMaterialToHand, AddToHandWith1Rage -> {
                     ensureMatches(CardInstance.class, target).ifPresent(
                         c -> {
                             Position newPosition = state.getCommander(c.getOwnerInstance()).getHand().position;
                             effectAbbreviationMove(eventList, effectChange,
                                 c, newPosition, newPosition, activeContinuous);
-                        }
-                    );
-                }
-
-                case AddToHandWith1Rage -> {
-                    ensureMatches(CardInstance.class, target).ifPresent(
-                        c -> {
-                            Position newPosition = state.getCommander(c.getOwnerInstance()).getHand().position;
-                            if (effectAbbreviationMove(eventList, effectChange,
-                                c, newPosition, newPosition, activeContinuous))
-                                effectRecursiveChange(EffectChangeType.AddRageCounters, user, eventList, ChangeInfo.OnTarget(target, ChangeInfo.Strength(1)));
                         }
                     );
                 }
@@ -2491,6 +2488,8 @@ public class Engine {
                 default -> throw new IllegalArgumentException("LivingObject EffectChangeType (" + currentType + ") is not implemented.");
             }
             // Occurs for each target.
+            currentType.getDetail().as(ChangeDetail.ToDoAfter.class)
+                .ifPresent(a -> effectRecursiveChange(a.type(), user, eventList, a.infoFunction().apply(target)));
             createDuration(effectChange, info, target);
         }
     }
