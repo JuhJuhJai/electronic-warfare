@@ -71,10 +71,10 @@ public class VariableGameNum {
         return new VariableGameNum(newBaseStrength, copyNum.type, copyNum.modifier, copyNum.min, copyNum.max);
     }
 
-    /** Returns the copyNum's min if it has one, ONE otherwise. */
+    /** Returns the copyNum's min if it has one, or the copyNum itself otherwise, since a set number is always its own minimum. */
     public static VariableGameNum MinCopy(VariableGameNum copyNum) {
         if (copyNum.min != null) return copyNum.min;
-        return ONE();
+        return copyNum;
     }
 
     /** Returns the lowest value that this can be based on its definition. */

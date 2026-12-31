@@ -129,10 +129,10 @@ public final class GameState {
      * Removes a card from its old position,
      * adds the card to the given position,
      * and updates the card's position. (There isn't ever a case the position wouldn't be updated).
-     * Throws an IllegalStateException if the card wasn't removed from its original position.
      * @param undisplacementPosition At the end of each change, a card's position
      *                               is changed to it's undisplacement position. If you want to stay in
      *                               the moved position, then this should be the same as {@code newPosition}.
+     * @throws IllegalStateException if the card wasn't removed from its original position
      */
     public void moveCard(CardInstance card, Position newPosition, Position undisplacementPosition) throws IllegalStateException {
         if (card.getInstancePosition().getBoardLocation() == BoardLocation.FIELD) {
@@ -143,18 +143,33 @@ public final class GameState {
             }
             else {
                 field.removeCard(card.getInstanceID());
-                getCommander(card.getUser()).moveCard(card, newPosition, undisplacementPosition);
+                getPileCommander(card, newPosition.getBoardLocation()).moveCard(card, newPosition, undisplacementPosition);
             }
         }
         else {
             if (newPosition.getBoardLocation() == BoardLocation.FIELD) {
-                getCommander(card.getUser()).removeCard(card, card.getInstancePosition().getBoardLocation());
+                getPileCommander(card, card.getInstancePosition().getBoardLocation()).removeCard(card, card.getInstancePosition().getBoardLocation());
                 field.moveCard(card, newPosition, undisplacementPosition);
             }
-            else if (!getCommander(card.getUser()).moveCard(card, newPosition, undisplacementPosition)) {
-                throw new IllegalStateException("Card " + card + " not removed from original pile / hand position.");
+            else {
+                final CommanderInstance from = getPileCommander(card, card.getInstancePosition().getBoardLocation());
+                final CommanderInstance to = getPileCommander(card, newPosition.getBoardLocation());
+                if (from != to) { // Like drawing from an opponent's deck
+                    from.removeCard(card, card.getInstancePosition().getBoardLocation());
+                    card.setPosition(Position.NOWHERE()); // Already removed, so the other commander just adds it
+                }
+                if (!to.moveCard(card, newPosition, undisplacementPosition)) {
+                    throw new IllegalStateException("Card " + card + " not removed from original pile / hand position.");
+                }
             }
         }
+    }
+
+    /** @return the commander with the pile at the location, which isn't always the card's user. The card's user if it's not a pile. */
+    private CommanderInstance getPileCommander(CardInstance card, BoardLocation location) {
+        if (location.isOne()) return playerOne;
+        if (location.isTwo()) return playerTwo;
+        return getCommander(card.getUser());
     }
 
     /** Removes the given card from the game. It just removes the card. */
@@ -163,7 +178,7 @@ public final class GameState {
             field.removeCard(card.getInstanceID());
         }
         else {
-            getCommander(card.getUser()).removeCard(card, card.getInstancePosition().getBoardLocation());
+            getPileCommander(card, card.getInstancePosition().getBoardLocation()).removeCard(card, card.getInstancePosition().getBoardLocation());
         }
     }
     public List<CardInstance> getCards() {

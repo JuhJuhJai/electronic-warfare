@@ -76,7 +76,11 @@ public enum AffectingType {
     LivingObject(ew.engine.board.LivingObject.class, () -> Arrays.asList(
         Negate, NegateAll, DoubleDamageOf, ChangeToAnotherValidTarget, ThisGainsActionOf,
         DeclareAttribute, DeclareBothPiles, DeclareDirection, DeclareLane, DeclareName, DeclareNum,
-        DeclareOpponentsPile, DeclareOwnPile, DeclareBothPiles
+        DeclareOpponentsPile, DeclareOwnPile, DeclareBothPiles,
+        // The choice is remembered until the end of the resolution, for the changes that depend on it.
+        ChooseFrom2, ChooseFrom3, ChooseFrom4, ChooseFrom5, ChooseFrom6,
+        RandomlyChoose2, RandomlyChoose3, RandomlyChoose4, RandomlyChoose5, RandomlyChoose6,
+        OpponentChoosesFrom2, OpponentChoosesFrom3, OpponentChoosesFrom4, OpponentChoosesFrom5, OpponentChoosesFrom6
     )),
     EffectObject(ew.engine.board.effectInstance.EffectObject.class, () -> Arrays.asList(
         EditOpenMindTokenToBeForAnyToken

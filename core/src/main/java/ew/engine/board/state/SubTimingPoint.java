@@ -2,10 +2,11 @@ package ew.engine.board.state;
 
 /// Timing points that are based on change resolution
 public enum SubTimingPoint {
-    NONE(""),
+    NONE(" "),
     U0("Unshroud Window"),
     S0("Strategic Window"),
-    E0("End of Last Resolution");
+    L0("End of Last Resolution"),
+    E0("End of Turn");
 
     final String name;
     public String toString() { return name; }

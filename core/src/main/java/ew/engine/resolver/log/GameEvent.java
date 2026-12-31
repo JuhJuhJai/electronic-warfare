@@ -94,6 +94,7 @@ public class GameEvent {
     (e.g. knows opponent drew a card, doesn't know what the card is. Opponent would know what the card is.) */
     /** Returns the formatter information from this change to a player that has the minimal information from the change. May be empty. */
     public String toHiddenString() {
-        return "Hidden change from " + eventInfo.as(LivingObject.class).orElseThrow();
+        // Some events, like a change failing, don't have an object.
+        return eventInfo.as(LivingObject.class).map(o -> "Hidden change from " + o).orElse("Hidden change");
     }
 }

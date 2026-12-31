@@ -8,6 +8,7 @@ import ew.engine.board.cardInstance.CardRideState;
 
 import java.util.List;
 import java.util.Random;
+import java.util.random.RandomGenerator;
 
 public class Pile {
     public final PileType type;
@@ -24,7 +25,7 @@ public class Pile {
     }
     /** Shuffles using the Fisher-Yates algorithm. */
     public void shuffle(long shuffleRandomness) {
-        Random random = new Random(shuffleRandomness);
+        RandomGenerator random = new Random(shuffleRandomness);
         for (int i = contents.size() - 1; i > 0; i--) {
             int j = random.nextInt(i); // random index from 0 to i
             CardInstance temp = contents.get(i);

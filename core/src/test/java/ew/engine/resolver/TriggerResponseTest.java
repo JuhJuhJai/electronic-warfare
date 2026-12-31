@@ -73,7 +73,7 @@ public class TriggerResponseTest {
     }
 
     private void endOfLastResolution() {
-        happens(GameEvent.system(engine.state, null, EventInfo.newSubTiming(SubTimingPoint.E0)));
+        happens(GameEvent.system(engine.state, null, EventInfo.newSubTiming(SubTimingPoint.L0)));
     }
 
     private void productionCardDestroyed() {

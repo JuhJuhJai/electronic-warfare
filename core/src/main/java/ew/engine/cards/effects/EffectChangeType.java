@@ -228,7 +228,6 @@ public enum EffectChangeType {
     GainImmobile(28, EffectReference(x -> Effect.IMMOBILE())),
     ThisGainsActionOf(28), // of your choice if multiple
     ThisGainsRandomActionOf(28, Random(ThisGainsActionOf)),
-
     // --- 29 Unreveal ---
     Unreveal(29),
     // --- 30 Shroud ---
@@ -238,12 +237,13 @@ public enum EffectChangeType {
     AddDrawPhase(31, AddPhase(Phase.DRAW)), AddBuildPhase(31, AddPhase(Phase.BUILD)),
     AddCombatPhase(31, AddPhase(Phase.COMBAT)), AddAftermathPhase(31, AddPhase(Phase.AFTERMATH)),
     // --- 32 Skip Phase ---
-    SkipDrawPhase(32, AddPhase(Phase.DRAW)), SkipBuildPhase(32, AddPhase(Phase.BUILD)),
-    SkipCombatPhase(32, AddPhase(Phase.COMBAT)), SkipAftermathPhase(32, AddPhase(Phase.AFTERMATH)), SkipCurrentPhase(32),
+    SkipDrawPhase(32, SkipPhase(Phase.DRAW)), SkipBuildPhase(32, SkipPhase(Phase.BUILD)),
+    SkipCombatPhase(32, SkipPhase(Phase.COMBAT)), SkipAftermathPhase(32, SkipPhase(Phase.AFTERMATH)),
+    SkipCurrentPhase(32),
     // --- 33 Remove Phase ---
-    RemoveDrawPhase(33, AddPhase(Phase.DRAW)), RemoveBuildPhase(33, AddPhase(Phase.BUILD)),
-    RemoveCombatPhase(33, AddPhase(Phase.COMBAT)), RemoveAftermathPhase(33, AddPhase(Phase.AFTERMATH)), RemoveCurrentPhase(33),
-
+    RemoveDrawPhase(33, RemovePhase(Phase.DRAW)), RemoveBuildPhase(33, RemovePhase(Phase.BUILD)),
+    RemoveCombatPhase(33, RemovePhase(Phase.COMBAT)), RemoveAftermathPhase(33, RemovePhase(Phase.AFTERMATH)),
+    RemoveCurrentPhase(33),
     // --- 34 Put ---
     PutOnTopOfDeck(34), PutOnBottomOfDeck(34),
     // --- 35 Change Owner ---
@@ -384,6 +384,8 @@ public enum EffectChangeType {
     startAftermathPhase(0), checkForWin(0),
     commanderAftermathMovement(0),
     endAftermathPhase(0),
+
+    endOfTurn(0),
 
     // --- System Resolution Changes ---
     shuffleDeck(0), shuffleHand(0),

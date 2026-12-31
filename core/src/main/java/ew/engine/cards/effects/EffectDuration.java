@@ -45,13 +45,17 @@ public class EffectDuration implements hasOriginal, isOriginal {
     }
 
     public static EffectDuration INSTANT() {
-        // Always ticks, tick condition is always true. Also, at zero strength, duration ends anyways.
-        return conditional(List.of(), Condition.MET(), 0);
+        // Always ticks since the tick condition is always true. Also, at zero strength, duration ends anyways.
+        return of(Condition.MET(), 0);
     }
 
     public static EffectDuration FOREVER() {
-        // Never ticks, tick condition is always false
+        // Never ticks, since the tick condition is always false
         return of(Condition.NOT_MET(), 1);
+    }
+
+    public static EffectDuration END_OF_TURN() {
+        return of(Condition.of(ConditionType.EndOfTurn, TargetType.Gamestate, 1), 1);
     }
 
     public static EffectDuration END_RESOLUTION() {
@@ -67,7 +71,11 @@ public class EffectDuration implements hasOriginal, isOriginal {
     }
 
     public static EffectDuration UNTIL_TARGET_LEAVES_FIELD() {
-        return of(Condition.of(ConditionType.MaxThings, TargetType.ThisDurationTarget, 0), 1);
+        return conditional(
+            // The target must be on the field
+            Condition.Exists(TargetType.ThisDurationTarget, TargetType.FieldZones),
+            // Never ticks (tick num is 1 since it ends at 0 anyways)
+            Condition.NOT_MET(), 1);
     }
 
     /// A duration ticks when it's ticksOn conditions are true based on the LastSimultaneous.

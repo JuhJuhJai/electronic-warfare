@@ -19,7 +19,7 @@ public enum CardAttribute {
     Ether,
     Ritual;
 
-    public static Set<CardAttribute> getCopyable() { return Arrays.stream(values()).filter(CardAttribute::isCopyable).collect(Collectors.toSet());}
+    public static Set<CardAttribute> getCopyable() { return Arrays.stream(values()).filter(CardAttribute::isCopyable).collect(Collectors.toCollection(java.util.LinkedHashSet::new));}
     public boolean isCopyable() { return this.ordinal() > 0; }
     public int toDeclared() { return this.ordinal(); }
     public static CardAttribute fromDeclared(int from) { return values()[from]; }

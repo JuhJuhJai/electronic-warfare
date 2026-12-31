@@ -723,7 +723,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 targets.addAll(List.of(TargetType.CardsOnTheField, TargetType.isDamageable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinHealth, targets, strengthCheck)
+                    Condition.of(ConditionType.MinHealth, targets, 1) // Damage may be more than the target's health
                 );
             }
 

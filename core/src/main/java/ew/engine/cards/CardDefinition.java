@@ -1100,7 +1100,7 @@ public enum CardDefinition {
                 isDecisive = false;
                 type = CardType.ATTACK;
                 attribute = CardAttribute.Human;
-                health = 2;
+                health = 10;
 
                 placeCost = Effect.BASIC_MATERIAL(CardType.ATTACK, 1);
 
@@ -1246,11 +1246,11 @@ public enum CardDefinition {
     }
 
     public static Set<CardDefinition> getPlayableCards() {
-        return Arrays.stream(values()).filter(c -> c.isStorable).collect(Collectors.toSet());
+        return Arrays.stream(values()).filter(c -> c.isStorable).collect(Collectors.toCollection(LinkedHashSet::new)); // In order, so seeds are repeatable
     }
 
     public static Set<CardDefinition> getPlayableCardsAndTokens() {
-        return Arrays.stream(values()).filter(c -> c.isStorable || c.isToken).collect(Collectors.toSet());
+        return Arrays.stream(values()).filter(c -> c.isStorable || c.isToken).collect(Collectors.toCollection(LinkedHashSet::new)); // In order, so seeds are repeatable
     }
 
     public static CardDefinition fromStored(CardStored stored) {

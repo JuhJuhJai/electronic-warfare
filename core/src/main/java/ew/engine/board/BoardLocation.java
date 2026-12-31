@@ -6,7 +6,8 @@ public enum BoardLocation {
 
     FIELD(true),
 
-    COMMANDER_ONE(true), // used for direct targets on commander one
+    /// used for direct targets on commander one
+    COMMANDER_ONE(true),
     DECK_ONE(false),
     HAND_ONE(false),
     DECISIVE_PILE_ONE(false),
@@ -14,7 +15,8 @@ public enum BoardLocation {
     DISCARD_PILE_ONE(true),
     DISPLACED_PILE_ONE(true),
 
-    COMMANDER_TWO(true), // used for direct targets on commander two
+    /// used for direct targets on commander two
+    COMMANDER_TWO(true),
     DECK_TWO(false),
     HAND_TWO(false),
     DECISIVE_PILE_TWO(false),
@@ -24,6 +26,8 @@ public enum BoardLocation {
 
     REMOVED_FROM_GAME(true);
 
+    /// Things in a public board location are set to be face up while in the location,
+    /// unless otherwise set by something else.
     private final boolean isPublic;
 
     BoardLocation(boolean isPublic) { this.isPublic = isPublic; }

@@ -86,9 +86,9 @@ public class RandomMatchTest {
     }
 
     @Test
-    /// Should have the same result as {@link RandomMatchTest#randomMatches_finish()} for the given seed.
+    /// Has the same result as {@link RandomMatchTest#randomMatches_finish()} for the given seed.
     public void specificMatch_finish() {
-        final int seed = 3;
+        final int seed = 4;
         final RandomRoom room = new RandomRoom(seed);
         try {
             System.out.print(" " + seed);
@@ -96,7 +96,7 @@ public class RandomMatchTest {
             assertFalse(room.isGameGoing());
         } catch (RuntimeException e) {
             throw new AssertionError("Match with seed " + seed + " threw on turn " + room.engine.state.turn
-                + " " + room.engine.state.mainTimingPoint + " " + room.engine.state.subTimingPoint + "(" + e + ")\n");
+                + " " + room.engine.state.mainTimingPoint + " " + room.engine.state.subTimingPoint + "(" + e + ")\n", e);
         }
     }
 }

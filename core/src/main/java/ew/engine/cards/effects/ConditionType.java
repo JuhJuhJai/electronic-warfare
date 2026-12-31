@@ -53,6 +53,8 @@ public enum ConditionType {
 
     /// Where things such as Excavation and Targeting are reset.
     EndOfResolution,
+    /// Only duration should end here. No trigger chain occurs at this point.
+    EndOfTurn,
 
     // Below are conditions which are used by cards that must be placed by an change
     // Checks for a combination of material available that equals the strength.

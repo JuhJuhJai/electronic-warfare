@@ -234,6 +234,8 @@ public sealed interface EventInfo {
     record OnTarget(LivingObject target, EventInfo payload) implements EventInfo { }
     static OnTarget onTarget(LivingObject target, EventInfo effect) {
         return new OnTarget(target, effect); }
+    /// Returns this as an {@code OnTarget} with the target.
+    default EventInfo addTarget(LivingObject target) { return onTarget(target, this); }
 
     record Target(List<LivingObject> targets) implements EventInfo {
         public Target(LivingObject target) { this(List.of(target)); }}
@@ -386,6 +388,7 @@ public sealed interface EventInfo {
         return new EffectInfo(costTarget, effectTarget, other); }
 
     /// @param random being {@code true} means that the effect was chosen randomly.
+    /// @apiNote Since effects can make random things not random, the effect change type cannot be fully relied on.
     record IsRandom(boolean random) implements EventInfo { }
     static IsRandom isRandom(boolean random) {
         return new IsRandom(random); }
