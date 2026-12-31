@@ -20,23 +20,20 @@ public class ReferentialPosition extends Position {
 
     private ReferentialPosition(LivingObject from, Position to) {
         super(to.getRideState(), to.getBoardLocation());
-        switch (to.getBoardLocation()) {
-            case FIELD, COMMANDER_ONE, COMMANDER_TWO -> { }
-            default -> throw new IllegalArgumentException("Position of To for ReferentialPosition not on the field.");
-        }
+        if (!to.getBoardLocation().isFieldOrCommander())
+            throw new IllegalArgumentException("Position of To for ReferentialPosition not on the field.");
         this.reference = from;
         this.originalSide = from.getUser();
         this.toRideState = to.getRideState();
-        this.forwards = to.getLane() - from.getInstancePosition().getLane();
-        this.right = to.getFile() - from.getInstancePosition().getFile();
+        this.forwards = to.getFile() - from.getInstancePosition().getFile();
+        this.right = to.getLane() - from.getInstancePosition().getLane();
     }
 
     public Position getReferencePosition() {
         if (reference.getInstancePosition().isOffField()) return Position.NOWHERE();
-        int tryLane = reference.getInstancePosition().getLane() + right;
-        // Want to reverse only file if the perspective changes.
-        int tryFile = reference.getInstancePosition().getFile() + forwards;
-        if (reference.getUser() != originalSide) tryFile *= -1;
+        final int perspective = reference.getUser() == originalSide ? 1 : -1;
+        final int tryLane = reference.getInstancePosition().getLane() + right * perspective;
+        final int tryFile = reference.getInstancePosition().getFile() + forwards * perspective;
         return Position.resolveFieldPosition(tryLane, tryFile, toRideState);
     }
 

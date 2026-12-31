@@ -42,6 +42,10 @@ public sealed interface TargetDetail {
     static TargetHas TargetHas(TargetType... mustHave) {
         return new TargetHas(1, mustHave); }
 
+    record IsTargeting(TargetType target) implements TargetDetail { }
+    static IsTargeting IsTargeting(TargetType target) {
+        return new IsTargeting(target); }
+
     record With(CounterType counter) implements TargetDetail { }
     static With With(CounterType counter) {
         return new With(counter); }

@@ -4,23 +4,26 @@ import ew.engine.board.BoardLocation;
 import ew.engine.board.LivingObject;
 import ew.engine.board.Position;
 import ew.engine.board.ReferentialPosition;
+import ew.engine.cards.effects.EffectChangeType;
+import ew.server.controller.Controller;
+
+import java.util.List;
 
 /** Class used to store a card's Target for later use. */
 public final class TargetInstance {
     Position target;
+    final ImmutableEffectChangeObject from;
     int knownTargetID;
 
     public Position getTarget() { return target; }
     public int getKnownTargetID() { return knownTargetID; }
+    public ImmutableEffectChangeObject getFrom() { return from; }
 
     public void setTarget(Position newTarget) { this.target = newTarget; }
     public void setKnownTargetID(int newID) { this.knownTargetID = newID; }
 
     public boolean isTarget(LivingObject check) {
-        if (switch (check.getInstancePosition().getBoardLocation()) {
-            case FIELD, COMMANDER_ONE, COMMANDER_TWO -> true;
-            default -> false;
-        }) return isOnFieldTarget(check);
+        if (check.getInstancePosition().getBoardLocation().isFieldOrCommander()) return isOnFieldTarget(check);
         else return isOffFieldTarget(check);
     }
 
@@ -34,30 +37,36 @@ public final class TargetInstance {
         return target.equals(check.getInstancePosition());
     }
 
-    public static TargetInstance to(LivingObject from, LivingObject target) {
-        if (switch (target.getInstancePosition().getBoardLocation()) {
-            case FIELD, COMMANDER_ONE, COMMANDER_TWO -> true;
-            default -> false;
-        }) {
-            // If the targeting card is on the field
-            if (from.getInstancePosition().getBoardLocation().isField()) return onField(target.getInstancePosition().toReference(from));
+    public static TargetInstance to(LivingObject from, LivingObject target, ImmutableEffectChangeObject change) {
+        if (target.getInstancePosition().getBoardLocation().isFieldOrCommander()) {
+            // If the targeting card is on the field, make a reference
+            if (from.getInstancePosition().getBoardLocation().isField())
+                return onField(change, target.getInstancePosition().toReference(from));
             // If the targeting card is off the field, just use the target's positon
-            else return onField(target.getInstancePosition());
+            else return onField(change, target.getInstancePosition());
         }
-        else return offField(target.getInstancePosition(), target.getInstanceID());
+        else return offField(change, target.getInstancePosition(), target.getInstanceID());
     }
 
-    private static TargetInstance onField(Position target) {
-        return new TargetInstance(target, 0);
+    private static TargetInstance onField(ImmutableEffectChangeObject change, Position target) {
+        return new TargetInstance(target, 0, change);
     }
 
-    private static TargetInstance offField(Position target, int knownTargetID) {
+    private static TargetInstance offField(ImmutableEffectChangeObject change, Position target, int knownTargetID) {
         if (target.getBoardLocation() == BoardLocation.FIELD) throw new IllegalArgumentException("Position of offField target on field.");
-        return new TargetInstance(target, knownTargetID);
+        return new TargetInstance(target, knownTargetID, change);
     }
 
-    private TargetInstance(Position target, int knownTargetID) {
+    private TargetInstance(Position target, int knownTargetID, ImmutableEffectChangeObject change) {
         this.target = target;
         this.knownTargetID = knownTargetID;
+        this.from = change;
+    }
+
+    /// A TargetInstance's HashCode must be based on the identity of the target for
+    /// choice resolution in Engine's setChoices {@code ChangeToAnotherValidTarget} resolution.
+    @Override
+    public int hashCode() {
+        return super.hashCode();
     }
 }

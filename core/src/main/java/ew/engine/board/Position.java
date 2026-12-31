@@ -191,6 +191,9 @@ public class Position {
             location = BoardLocation.FIELD;
             fieldState = cardRideState;
         }
+        // The same position as the commander itself, so something that targets it targets the commander (CR17.3.3).
+        if (location == BoardLocation.COMMANDER_ONE) return COMMANDER_ONE();
+        if (location == BoardLocation.COMMANDER_TWO) return COMMANDER_TWO();
         return new Position(lane, file, fieldState, location);
     }
 }

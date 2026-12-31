@@ -255,6 +255,10 @@ public sealed interface ChangeInfo {
     static OnTarget OnTargets(List<? extends LivingObject> targets, ChangeInfo payload) {
         return new OnTarget(new Target(targets), payload); }
 
+    record ChangeTarget(TargetInstance toChange, ew.engine.board.Position newTarget, int newID) implements ChangeInfo { }
+    static ChangeTarget ChangeTarget(TargetInstance toChange, TargetInstance reference) {
+        return new ChangeTarget(toChange, reference.getTarget(), reference.getKnownTargetID()); }
+
     /// @param payload Any other info the continuous may use than their change targets.
     record ContinuousInfo(Optional<LivingObject> target, ChangeInfo payload) implements ChangeInfo { }
     static ContinuousInfo ContinuousInfo(LivingObject target, ChangeInfo additional) {

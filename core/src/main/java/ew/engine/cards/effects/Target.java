@@ -60,7 +60,8 @@ public final class Target {
         if (targetType.getSimultType() != SimultType.Target)
             throw new IllegalArgumentException("Invalid targetType for target constructor (" + targetType + ")");
 
-        return EffectChange.conditional(targetCondition, targetType, stipulations, numOfTargets, EffectDuration.END_RESOLUTION());
+        // Has no duration, since the user keeps its targets until its next Effect or the end of the trigger chain (see Engine.resolveEffects).
+        return EffectChange.conditional(targetCondition, targetType, stipulations, numOfTargets, EffectDuration.INSTANT());
     }
 
     public static EffectChange conditional(EffectChangeType targetType, Condition targetCondition, List<TargetType> stipulations, VariableGameNum numOfTargets) {

@@ -1,10 +1,12 @@
 package ew.engine.resolver.view;
 
 import ew.engine.board.LivingObject;
+import ew.engine.board.Position;
 import ew.engine.board.SideID;
 import ew.engine.board.commanderInstance.PileType;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.Direction;
+import ew.engine.board.effectInstance.TargetInstance;
 import ew.engine.board.state.MainTimingPoint;
 import ew.engine.board.state.SubTimingPoint;
 import ew.engine.cards.CardAttribute;
@@ -90,6 +92,8 @@ public sealed interface EventInfoRecord {
             case EventInfo.HalveHealth a ->
                 new HalveHealth(a.target().getInstanceID(), a.originalHealth(), a.newHealth(), a.roundedUp());
             case EventInfo.SetHealth a -> new SetHealth(a.target().getInstanceID(), a.originalHealth(), a.setHealth());
+            case EventInfo.ChangeTarget a -> new ChangeTarget(a.target().getInstanceID(), new View.TargetView(a.changed()),
+                new View.PositionView(a.before()), new View.PositionView(a.after()), a.IDBefore(), a.IDAfter());
             case EventInfo.Negate a -> new Negate(a.target().getInstanceID());
             case EventInfo.Ride a -> new Ride(a.rider().getInstanceID(), a.rode().getInstanceID(), a.successful());
 
@@ -182,6 +186,7 @@ public sealed interface EventInfoRecord {
     record FailedMove(int moved, View.PositionView attempted) implements EventInfoRecord { }
     record HalveHealth(int target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfoRecord { }
     record SetHealth(int target, int originalHealth, int setHealth) implements EventInfoRecord { }
+    record ChangeTarget(int target, View.TargetView changed, View.PositionView before, View.PositionView after, int IDBefore, int IDAfter) implements EventInfoRecord { }
     record Negate(int target) implements EventInfoRecord { }
     record Ride(int rider, int rode, boolean successful) implements EventInfoRecord { }
 

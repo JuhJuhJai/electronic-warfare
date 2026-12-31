@@ -56,6 +56,8 @@ public enum BoardLocation {
         return this == COMMANDER_ONE || this == COMMANDER_TWO;
     }
 
+    public boolean isFieldOrCommander() { return isField() || isCommander(); }
+
     public boolean isHand() {
         return this == HAND_ONE || this == HAND_TWO;
     }

@@ -321,6 +321,11 @@ public sealed interface EventInfo {
     static SetHealth setHealth(LivingObject target, int originalHealth, int newHealth) {
         return new SetHealth(target, originalHealth, newHealth); }
 
+    record ChangeTarget(LivingObject target, TargetInstance changed, Position before, Position after, int IDBefore, int IDAfter) implements EventInfo { }
+    static ChangeTarget changeTarget(LivingObject target, TargetInstance changed, Position before, Position after, int IDBefore, int IDAfter) {
+        return new ChangeTarget(target, changed, before, after, IDBefore, IDAfter); }
+
+
     record Negate(LivingObject target) implements EventInfo { }
     static Negate negate(LivingObject target) {
         return new Negate(target); }

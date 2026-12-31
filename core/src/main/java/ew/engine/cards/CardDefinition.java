@@ -757,19 +757,19 @@ public enum CardDefinition {
                 effects = List.of(
                     Effect.UNSHROUD("Move this card left or right 1 zone.",
                         EffectChange.of(EffectChangeType.MoveLeftOrRight, TargetType.Self, 1)),
-                    Effect.STRATEGIC_TRIGGER("Strategic, if a card targets a zone(s) in this card's lane, except this card's zone, declare this card's lane and " +
-                        "unshroud this card → change one of the targets in the declared lane to a different zone that would've been a possible target.",
+                    Effect.STRATEGIC_TRIGGER("Strategic, if a card targets a zone(s) in this card's lane, except this card’s zone, " +
+                        "unshroud this card and declare this card's lane → change one of the targets in this card’s declared lane to a different possible target.",
                         true,
                         new ArrayList<Condition>(List.of(
                             Condition.inPosition(TargetType.CardsOnTheField),
-                            Condition.Exists(TargetType.ZonesOnly, TargetType.ZonesInThisLane, TargetType.Targeted, TargetType.ExceptThisZone)
+                            Condition.Exists(TargetType.ZonesOnly, TargetType.ZonesInThisLane, TargetType.ExceptThisZone, TargetType.Targeted)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.DeclareLane, TargetType.Self, VariableGameNum.Variable(VariableNumType.ThisCardsLanePos)),
-                            EffectChange.of(EffectChangeType.Unshroud, TargetType.Self, 1)
+                            EffectChange.of(EffectChangeType.Unshroud, TargetType.Self, 1),
+                            EffectChange.of(EffectChangeType.DeclareThisLane, TargetType.Self, 1)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.ChangeToAnotherValidTarget, TargetType.TargetingZonesInDeclaredLane, 1)
+                            EffectChange.of(EffectChangeType.ChangeToAnotherValidTarget, TargetType.TargetingThisDeclaredZones, 1)
                         ))
                     ),
                     Effect.ACTION("""

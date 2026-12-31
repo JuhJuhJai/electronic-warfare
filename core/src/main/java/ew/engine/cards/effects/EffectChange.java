@@ -398,14 +398,16 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case DeclareNum, DeclareName, DeclareAttribute, DeclareOwnPile, DeclareDirection, DeclareLane -> {
+            case DeclareNum, DeclareName, DeclareAttribute, DeclareOwnPile, DeclareDirection,
+                 DeclareLane, DeclareThisLane, DeclareFile, DeclareThisFile -> {
                 targets.add(TargetType.canDeclare);
                 return List.of(
                     Condition.Exists(targets)
                 );
             }
 
-            case ChooseFrom2, ChooseFrom3, ChooseFrom4, ChooseFrom5, ChooseFrom6 -> {
+            case ChooseFrom2, ChooseFrom3, ChooseFrom4, ChooseFrom5, ChooseFrom6,
+                 RandomlyChoose2, RandomlyChoose3, RandomlyChoose4, RandomlyChoose5, RandomlyChoose6 -> {
                 targets.add(TargetType.canChoose);
                 return List.of(
                     Condition.Exists(targets)
@@ -717,7 +719,7 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
 
             case Restore, RestoreAll -> {
-                targets.addAll(List.of(TargetType.CardsOnTheField, TargetType.isRestorable));
+                targets.add(TargetType.isRestorable); // Only commanders and cards on the field
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
                     Condition.Exists(targets)
@@ -725,7 +727,7 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
 
             case Damage, DamageAll -> {
-                targets.addAll(List.of(TargetType.CardsOnTheField, TargetType.isDamageable));
+                targets.add(TargetType.isDamageable); // Only commanders and cards on the field
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
                     Condition.of(ConditionType.MinHealth, targets, 1) // Damage may be more than the target's health

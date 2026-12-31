@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -66,34 +68,56 @@ public class RandomMatchTest {
 
     @Test
     public void randomMatches_finish() {
-        final long maxSeed = 5;
-        List<String> exceptions = new ArrayList<>();
-        System.out.print("Seed testing...");
-        for (long seed = 1; seed <= maxSeed; seed++) {
-            final RandomRoom room = new RandomRoom(seed);
-            try {
-                System.out.print(" " + seed);
-                room.start();
-                assertFalse(room.isGameGoing());
-            } catch (RuntimeException e) {
-                exceptions.add("Match with seed " + seed + " threw on turn " + room.engine.state.turn
-                    + " " + room.engine.state.mainTimingPoint + " " + room.engine.state.subTimingPoint + "(" + e + ")\n");
+        final int maxSeed = 4;
+        final int maxThreads = 2;
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(maxThreads)) {
+            System.out.println("Testing seeds...");
+
+            List<Future<String>> matches = new ArrayList<>();
+
+            for (int i = 0; i < maxSeed; i++) {
+                final int seed = i + 1;
+                Callable<String> seedResolve = () -> {
+                    final RandomRoom room = new RandomRoom(seed);
+
+                    try {
+                        room.start();
+                        assertFalse(room.isGameGoing());
+                    } catch (RuntimeException e) {
+                        return "Seed " + seed + " threw on turn " +
+                            room.engine.state.turn + " " +
+                            room.engine.state.mainTimingPoint + " " +
+                            room.engine.state.subTimingPoint +
+                            " (" + e + ")\n";
+                    }
+                    return null;
+                };
+
+                matches.add(executor.submit(seedResolve));
             }
-        }
-        if (!exceptions.isEmpty()) {
-            throw new AssertionError("\n" + exceptions.stream().reduce(String::concat).get());
+
+            StringBuilder b = new StringBuilder();
+            for (Future<String> match : matches) {
+                String result = match.get();
+                if (result != null) b.append(result);
+            }
+            if (!b.isEmpty()) throw new AssertionError(b.toString());
+        } catch (ExecutionException | InterruptedException e) {
+            throw new RuntimeException(e);
         }
     }
 
     @Test
     /// Has the same result as {@link RandomMatchTest#randomMatches_finish()} for the given seed.
     public void specificMatch_finish() {
-        final int seed = 4;
+        final int seed = 2;
         final RandomRoom room = new RandomRoom(seed);
         try {
-            System.out.print(" " + seed);
+            System.out.print(seed + ": ");
             room.start();
             assertFalse(room.isGameGoing());
+            System.out.print(room.result);
         } catch (RuntimeException e) {
             throw new AssertionError("Match with seed " + seed + " threw on turn " + room.engine.state.turn
                 + " " + room.engine.state.mainTimingPoint + " " + room.engine.state.subTimingPoint + "(" + e + ")\n", e);

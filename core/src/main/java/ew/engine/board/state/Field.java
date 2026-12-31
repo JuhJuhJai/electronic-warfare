@@ -19,14 +19,17 @@ import java.util.concurrent.atomic.AtomicInteger;
  * The 5x5 field of zones, stored in fixed absolute coordinates. Perspective
  * (forward/back/left/right, "your side") is computed per commander rather than baked in.
  */
-public final class Field {
-
+public class Field {
+    private final int maxLane = 5;
+    private final int maxFile = 5;
     // 1-indexed for readability; row/col 0 are unused. Indexed [lane][file].
-    private final ZoneInstance[][] zoneInstances = new ZoneInstance[6][6];
+    private final ZoneInstance[][] zoneInstances = new ZoneInstance[maxFile + 1][maxLane + 1];
 
+    public int getMaxLane() { return maxLane; }
+    public int getMaxFile() { return maxFile; }
     public Field(AtomicInteger nextLivingIDs) {
-        for (int lane = 1; lane <= 5; lane++) {
-            for (int file = 1; file <= 5; file++) {
+        for (int lane = 1; lane <= maxLane; lane++) {
+            for (int file = 1; file <= maxFile; file++) {
                 zoneInstances[lane][file] = new ZoneInstance(
                         Position.field(lane, file, CardRideState.NORMAL),
                         typeFor(lane, file),

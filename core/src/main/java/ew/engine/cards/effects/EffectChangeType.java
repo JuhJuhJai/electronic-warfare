@@ -44,7 +44,8 @@ public enum EffectChangeType {
 
     // --- 3 Declare/Choose ---
     DeclareNum(3),
-    DeclareLane(3),
+    /// Declaring a lane declares each zone in that lane
+    DeclareLane(3), DeclareThisLane(3), DeclareFile(3), DeclareThisFile(3),
     DeclareName(3), DeclareNonUniqueName(3),
     DeclareAttribute(3),
     DeclareDirection(3),

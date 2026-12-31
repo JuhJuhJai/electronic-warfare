@@ -2,6 +2,7 @@ package ew.engine.cards.effects;
 
 import ew.engine.board.LivingObject;
 import ew.engine.cards.CardAttribute;
+import ew.engine.resolver.info.ChangeInfo;
 
 import static ew.engine.board.effectInstance.CounterType.*;
 import static ew.engine.cards.effects.TargetClass.*;
@@ -27,28 +28,10 @@ public enum TargetType {
 
     // Doesn't target anything.
     None,
+    All,
 
     /// For continuous. Gets the card from the effect that chose the "Added By" for an EffectChangeInstance.
     ReplacementUser,
-
-    // A Target that mentions Target is used when a TargetField or TargetOffField is explicitly stated before
-    Target,
-    // For a card that makes multiple targets, first target only refers to the first. {@code Target} refers to every target made.
-    FirstTarget, SecondTarget,
-    ExceptUsersTargets(Reverse(Target)),
-    /// Refers to everything that is currently targeting something
-    Targeting,
-    TargetingThis,
-    /// True for cards that are currently targeting something and who are able to choose a different target
-    HasOtherAvailableTargets,
-    /// True for cards that have any target in this card's declared lane(s).
-    TargetingZonesInDeclaredLane,
-
-    // Declared types also are used when a Declaration is made beforehand.
-    DeclaredName,
-    DeclaredAttribute,
-    DeclaredPile,
-    InDeclaredDirectionFromSelf, // Doesn't keep targets which are in the same lane/file
 
     WithMoreHealthThanOriginal,
     WithMoreEffectsThanOriginal,
@@ -278,7 +261,6 @@ public enum TargetType {
     CardsThisCardCanRide(Card),
 
     CardsThatCanRideAnAdjacentCard(Card, TargetHas(CardsAdjacentToThisCard, CardsThisCardCanRide)),
-    CardsThisTargetCanRide(Card, FromTarget(Target, CardsThisCardCanRide)),
     CardsThatCanRideThisCard(Card, TargetHas(OriginalSelf, CardsThisCardCanRide)),
 
     // Counter checks
@@ -340,12 +322,6 @@ public enum TargetType {
     /// For cards that are used by an change that places cards.
     /// Cards that can be used are stored in the target of the card that places cards.
     CurrentlyUsable,
-    /// For cards that do something to a previous target, refers to a non-implicit target
-    LastSuccessfulTarget, // E.g. place a card, and if you do, this card rides that placed card
-    /// Checks for which change in the continuous duration this originates from, then finds it's target(s).
-    ThisDurationTarget,
-    /// Refers to everything that is being targeted by another thing
-    Targeted(FromTarget(Cards, Target)),
 
     // PlacementCostCanBeMet excludes the card that would be placed from using itself.
     PlacementCostCanBeMetByUsersFieldCards(Card), PlacementCostCanBeMetByUsersFieldCardsOrNormally(Card, OrNormal()),
@@ -359,6 +335,39 @@ public enum TargetType {
     PlacementCostCanBeMetByAnyFieldCards(Card),
     PlacementCostCanBeMetByOpponentsFieldCards(Card),
     PlacementCostCanBeMetByUsersZones(Card),
+
+    // Declared types are used when a Declaration is made beforehand. Refers to the declared of the user only.
+    DeclaredName,
+    DeclaredAttribute,
+    DeclaredPile,
+    /// Includes the cards on the declared zone
+    DeclaredZones,
+    CardsOnDeclaredZones(DeclaredZones, Cards),
+    OnlyDeclaredZones(DeclaredZones, ZonesOnly),
+    InDeclaredDirectionFromSelf, // Doesn't keep targets which are in the same lane/file
+
+    // A Target that mentions Target is used when a TargetField or TargetOffField is explicitly stated before
+    Target,
+    // For a card that makes multiple targets, first target only refers to the first. {@code Target} refers to every target made.
+    FirstTarget, SecondTarget,
+    ExceptUsersTargets(Reverse(Target)),
+    CardsExceptUsersTargets(Card, Reverse(Target)),
+    /// True for cards that are currently targeting something and who are able to choose a different target
+    HasOtherAvailableTargets,
+    Targeting(IsTargeting(All)),
+    TargetingThis(IsTargeting(Self)),
+    TargetingThisDeclaredZones(IsTargeting(DeclaredZones)),
+    TargetingThisLane(IsTargeting(ZonesInThisLane)),
+    TargetingThisFile(IsTargeting(ZonesInThisFile)),
+
+    /// For cards that do something to a previous target, refers to a non-implicit target
+    LastSuccessfulTarget, // E.g. place a card, and if you do, this card rides that placed card
+    /// Checks for which change in the continuous duration this originates from, then finds it's target(s).
+    ThisDurationTarget,
+    /// Refers to everything that is being targeted by another thing
+    Targeted(FromTarget(Cards, Target)),
+
+    CardsThisTargetCanRide(Card, FromTarget(Target, CardsThisCardCanRide)),
 
     // Continuous checks, all automatically placed on changes.
     // These all have individual functions that take active continuous in Engine.

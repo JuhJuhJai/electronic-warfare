@@ -117,6 +117,27 @@ public class RideTest {
         assertEquals(CardRideState.NORMAL, raptor.getInstancePosition().getRideState());
     }
 
+    /// The rider stays on the zone when the card it rides is destroyed.
+    @Test
+    public void rider_dismountsADestroyedCard() {
+        one.setMaterial(3);
+        final CardInstance rider = newCard(CardDefinition.PikeTrooper, zone(3, 2));
+        final CardInstance raptor = newCard(CardDefinition.Raptor, zone(4, 2));
+        resolve(rider, EffectChangeType.RideAdjacent, TargetType.CardsYouControl);
+        assertSame(rider, raptor.getThisCardsRider());
+
+        engine.resolveEffect(new Chooseable.GameChoice(new EffectInstance(
+            Effect.FIELD_ACTIVATABLE("Test", new ArrayList<>(), new ArrayList<>(),
+                new ArrayList<>(List.of(EffectChange.of(EffectChangeType.Destroy, TargetType.Self, 1)))),
+            raptor, 0, engine.state.nextEffectID), EventInfo.none()));
+
+        assertTrue(raptor.isDestroyed());
+        assertNull(raptor.getThisCardsRider());
+        assertFalse(rider.isDestroyed());
+        assertTrue(rider.getInstancePosition().equalsWithoutRideState(zone(4, 2)));
+        assertEquals(CardRideState.NORMAL, rider.getInstancePosition().getRideState());
+    }
+
     /// Conscript must be placed 1 zone in front of a human card its commander controls.
     @Test
     public void conscript_isPlacedInFrontOfAHuman() {

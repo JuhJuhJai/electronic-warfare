@@ -70,10 +70,14 @@ public class VariableGameNum {
         return new VariableGameNum(newBaseStrength, copyNum.type, copyNum.modifier, copyNum.min, copyNum.max);
     }
 
-    /** Returns the copyNum's min if it has one, or the copyNum itself otherwise, since a set number is always its own minimum. */
+    /** Returns the copyNum's min if it's chosen when it resolves (like X), since anything from the min could be chosen.
+     * Otherwise returns the copyNum itself, since a set or calculated number already has a value. */
     public static VariableGameNum MinCopy(VariableGameNum copyNum) {
-        if (copyNum.min != null) return copyNum.min;
-        return copyNum;
+        return switch (copyNum.type) {
+            case RandomNum, ChosenNum, SetAndReturnX, SetAndReturnEvenX, SetAndReturnOddX, SetAndReturnQ ->
+                copyNum.min != null ? copyNum.min : copyNum;
+            default -> copyNum;
+        };
     }
 
     /** Returns the lowest value that this can be based on its definition. */
