@@ -154,11 +154,22 @@ public sealed interface ChangeInfo {
     static Random Random() {
         return new Random(); }
 
-    /// Changes the way Chooseable.GameChoiceChange checks for equality by allowing change with the same EqualsNum to also be legal,
+    record Secret() implements ChangeInfo { }
+    static Secret Secret() {
+        return new Secret(); }
+
+    /// Changes the way {@link Chooseable.GameChoiceChange} checks for equality by allowing change with the same EqualsNum to also be legal,
     /// which would make them the "Same Change" and thus unable to be selected together.
     record EqualsNum(int num, ChangeInfo info) implements ChangeInfo { }
     static EqualsNum EqualsNum(int num, ChangeInfo info) {
         return new EqualsNum(num, info); }
+
+    /// Changes the way {@link Chooseable.GameChoiceChange} checks for equality by setting this equal to any change for which
+    /// {@code cannotBeSelectedWith} is true. This prevents the choice from being selected with the ChangeInfo this is true for.
+    /// @param cannotBeSelectedWith Should probably also be true for self. However, it doesn't have to be.
+    record EqualsExclusion(Predicate<ChangeInfo> cannotBeSelectedWith, ChangeInfo info) implements ChangeInfo { }
+    static EqualsExclusion EqualsExclusion(Predicate<ChangeInfo> cannotBeSelectedWith, ChangeInfo info) {
+        return new EqualsExclusion(cannotBeSelectedWith, info); }
 
     record EndLastResolution(ChangeInfo additionalInfo) implements ChangeInfo { }
     static EndLastResolution EndLastResolution(ChangeInfo additionalInfo) {

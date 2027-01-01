@@ -153,7 +153,7 @@ public class TriggerResponseTest {
     public void phaseTiming_oncePerTriggerChain() {
         final EffectInstance trigger = triggerOnField(CardDefinition.SolarCollector);
         assertFalse(isUsable(trigger));
-        engine.state.mainTimingPoint = MainTimingPoint.B2;
+        engine.state.mainTimingPoint = MainTimingPoint.B3;
         assertTrue(isUsable(trigger));
         use(trigger);
         assertFalse(isUsable(trigger));
@@ -202,7 +202,7 @@ public class TriggerResponseTest {
             c.setUser(c.getOriginalOwner());
             c.setController(SideID.NEUTRAL);
         });
-        engine.state.mainTimingPoint = MainTimingPoint.B2;
+        engine.state.mainTimingPoint = MainTimingPoint.B3;
         engine.resolveTriggerChains();
         assertEquals(List.of(SideID.ONE, SideID.TWO, SideID.ONE, SideID.TWO), triggersUsed());
     }

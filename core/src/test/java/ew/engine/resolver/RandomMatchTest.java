@@ -121,7 +121,7 @@ public class RandomMatchTest {
     @Test
     /// Has the same result as {@link RandomMatchTest#randomMatches_finish()} for the given seed.
     public void specificMatch_finish() {
-        final int seed = 3;
+        final int seed = 9;
         final RandomRoom room = new RandomRoom(seed, true);
         try {
             System.out.print(seed + ": ");

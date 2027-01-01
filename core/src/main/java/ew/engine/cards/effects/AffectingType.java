@@ -79,7 +79,7 @@ public enum AffectingType {
         DeclareOpponentsPile, DeclareOwnPile, DeclareBothPiles,
         // The choice is remembered until the end of the resolution, for the changes that depend on it.
         ChooseFrom2, ChooseFrom3, ChooseFrom4, ChooseFrom5, ChooseFrom6,
-        RandomlyChoose2, RandomlyChoose3, RandomlyChoose4, RandomlyChoose5, RandomlyChoose6,
+        RandomlyChooseFrom2, RandomlyChooseFrom3, RandomlyChooseFrom4, RandomlyChooseFrom5, RandomlyChooseFrom6,
         OpponentChoosesFrom2, OpponentChoosesFrom3, OpponentChoosesFrom4, OpponentChoosesFrom5, OpponentChoosesFrom6
     )),
     EffectObject(ew.engine.board.effectInstance.EffectObject.class, () -> Arrays.asList(

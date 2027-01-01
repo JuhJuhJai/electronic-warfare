@@ -25,6 +25,8 @@ public class Position {
     public int getFile() { return file; }
     public BoardLocation getBoardLocation() { return location; }
     public CardRideState getRideState() { return fieldState; }
+    public boolean isOnField() { return Arrays.stream(Direction.values())
+        .noneMatch(s -> s.illegalCase.test(this.lane, this.file)); }
     public boolean isOffField() { return Arrays.stream(Direction.values())
         .anyMatch(s -> s.illegalCase.test(this.lane, this.file)); }
     /// <p>Creates a referential position from {@code from} to {@code this}. <p>{@code this} must be on the field.

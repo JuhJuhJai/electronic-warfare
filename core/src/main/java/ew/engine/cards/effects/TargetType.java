@@ -2,7 +2,6 @@ package ew.engine.cards.effects;
 
 import ew.engine.board.LivingObject;
 import ew.engine.cards.CardAttribute;
-import ew.engine.resolver.info.ChangeInfo;
 
 import static ew.engine.board.effectInstance.CounterType.*;
 import static ew.engine.cards.effects.TargetClass.*;
@@ -26,9 +25,8 @@ public enum TargetType {
     Zone2b3l, Zone2b2l, Zone2b1l, Zone2b, Zone2b1r, Zone2b2r, Zone2b3r,
     Zone3b3l, Zone3b2l, Zone3b1l, Zone3b, Zone3b1r, Zone3b2r, Zone3b3r,
 
-    // Doesn't target anything.
     None,
-    All,
+    All(Living),
 
     /// For continuous. Gets the card from the effect that chose the "Added By" for an EffectChangeInstance.
     ReplacementUser,
@@ -98,6 +96,9 @@ public enum TargetType {
     YourFarProduction(Zone, OnlyProductionZonesOnYourSide, FarProductionZones),
     YourCloseProduction(Zone, OnlyProductionZonesOnYourSide, CloseProductionZones),
     TheOpenField(Zone, OpenFieldZones),
+
+    /// Any zone type from production cards, and only attack zones for production cards. True for cards on the zone type as well.
+    ThisCouldMoveOnto,
 
     /// Refers to everything on this card's zone, including this card's zone
     ThisZone, ExceptThisZone(Zone, Reverse(ThisZone)),
@@ -375,14 +376,17 @@ public enum TargetType {
     // They may also require a state of the object (isUnshroudable only allows shrouded object)
     isTargetable,
     isPlaceable(Card),
-    isDamageable,
+    isDamageable, // Also commander
     isRestorable,
     /// Cards without an unshroud effect are shroudable.
     isShroudable(Card),
     isUnshroudable(Card),
     isRevealable(Card),
     isUnrevealable(Card),
+    /// True for cards on the field that are swappable and whose zones can be swapped from.
     isSwappable(Card),
+    /// True for zones that can be warped to and for cards that are warpable.
+    isWarpable,
     isMoveable(Card), // doesn't have immobile
     isDestroyable(Card),
     isDiscardable(Card),

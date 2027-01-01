@@ -88,11 +88,14 @@ public sealed interface Chooseable {
      * @param change the actual change this represents
      * @param info communicates the differences between each available GameChoiceChange to choose from. */
     record GameChoiceChange(ImmutableEffectChangeObject change, ChangeInfo info) implements Chooseable {
-        /// Returns a new GameChoiceChange with System added to its info.
-        public GameChoiceChange toSystem() { return new GameChoiceChange(change, ChangeInfo.System(info)); }
-
         public boolean equals(Object other) {
             if (!(other instanceof GameChoiceChange(ImmutableEffectChangeObject effect1, ChangeInfo i))) return false;
+            if (info.has(ChangeInfo.EqualsExclusion.class)) {
+                if (info.as(ChangeInfo.EqualsExclusion.class).orElseThrow().cannotBeSelectedWith()
+                    .test(((GameChoiceChange) other).info)) {
+                    return true;
+                }
+            }
             if (info.has(ChangeInfo.EqualsNum.class) && i.has(ChangeInfo.EqualsNum.class)) {
                 return info.as(ChangeInfo.EqualsNum.class).orElseThrow().num()
                     == i.as(ChangeInfo.EqualsNum.class).orElseThrow().num();

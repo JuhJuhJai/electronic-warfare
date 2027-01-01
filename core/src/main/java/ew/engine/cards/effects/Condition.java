@@ -55,7 +55,7 @@ public class Condition implements hasOriginal, isOriginal {
     /// <p> {@code ConditionType.minThings}
     /// <p> ({@code TargetType.self}, {@code usableState})
     /// <p> {@code 1}
-    public static Condition inPosition(TargetType usableState) {
+    public static Condition inPosition(TargetType... usableState) {
         return inPosition(List.of(usableState));
     }
 

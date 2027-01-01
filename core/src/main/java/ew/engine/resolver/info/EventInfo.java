@@ -294,6 +294,14 @@ public sealed interface EventInfo {
     static Damage damage(int startingDamage, int damage, int newHealth, int fortificationReduction) {
         return new Damage(startingDamage, damage, newHealth, fortificationReduction); }
 
+    record HalveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfo { }
+    static HalveHealth halveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) {
+        return new HalveHealth(target, originalHealth, newHealth, roundedUp); }
+
+    record SetHealth(LivingObject target, int originalHealth, int setHealth) implements EventInfo { }
+    static SetHealth setHealth(LivingObject target, int originalHealth, int newHealth) {
+        return new SetHealth(target, originalHealth, newHealth); }
+
     record Destroy(LivingObject destroyed, int healthRemaining) implements EventInfo { }
     static Destroy destroy(LivingObject destroyed, int remainingHealth) {
         return new Destroy(destroyed, remainingHealth); }
@@ -339,18 +347,25 @@ public sealed interface EventInfo {
     static FailedMove failedMove(CardInstance moved, Position attempted) {
         return new FailedMove(moved, attempted); }
 
-    record HalveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfo { }
-    static HalveHealth halveHealth(LivingObject target, int originalHealth, int newHealth, boolean roundedUp) {
-        return new HalveHealth(target, originalHealth, newHealth, roundedUp); }
+    record Swap(CardInstance oneMoved, CardInstance oneRider, CardInstance twoMoved, CardInstance twoRider, Position oneMovedTo, Position twoMovedTo) implements EventInfo { }
+    static Swap swap(CardInstance oneMoved, CardInstance oneRider, CardInstance twoMoved, CardInstance twoRider, Position oneMovedTo, Position twoMovedTo) {
+        return new Swap(oneMoved, oneRider, twoMoved, twoRider, oneMovedTo, twoMovedTo); }
 
-    record SetHealth(LivingObject target, int originalHealth, int setHealth) implements EventInfo { }
-    static SetHealth setHealth(LivingObject target, int originalHealth, int newHealth) {
-        return new SetHealth(target, originalHealth, newHealth); }
+    record FailedSwap(CardInstance oneNotMoved, CardInstance twoNotMoved) implements EventInfo { }
+    static FailedSwap FailedSwap(CardInstance oneNotMoved, CardInstance twoNotMoved) {
+        return new FailedSwap(oneNotMoved, twoNotMoved); }
+
+    record Warp(CardInstance warped, CardInstance warpedRider, Position from, Position to) implements EventInfo { }
+    static Warp warp(CardInstance warped, CardInstance warpedRider, Position from, Position to) {
+        return new Warp(warped, warpedRider, from, to); }
+
+    record FailedWarp(CardInstance notWarped, Position notWarpedTo) implements EventInfo { }
+    static FailedWarp FailedWarp(CardInstance notWarped, Position notWarpedTo) {
+        return new FailedWarp(notWarped, notWarpedTo); }
 
     record ChangeTarget(LivingObject target, TargetInstance changed, Position before, Position after, int IDBefore, int IDAfter) implements EventInfo { }
     static ChangeTarget changeTarget(LivingObject target, TargetInstance changed, Position before, Position after, int IDBefore, int IDAfter) {
         return new ChangeTarget(target, changed, before, after, IDBefore, IDAfter); }
-
 
     record Negate(LivingObject target) implements EventInfo { }
     static Negate negate(LivingObject target) {
@@ -416,6 +431,11 @@ public sealed interface EventInfo {
     record EffectInfo(List<LivingObject> costTarget, List<LivingObject> effectTarget, EventInfo other) implements EventInfo { }
     static EffectInfo effectInfo(List<LivingObject> costTarget, List<LivingObject> effectTarget, EventInfo other) {
         return new EffectInfo(costTarget, effectTarget, other); }
+
+    record IsSecret(boolean secret) implements EventInfo { }
+    static IsSecret isSecret(boolean secret) {
+        return new IsSecret(secret); }
+    default EventInfo addSecret(ChangeInfo possiblySecret) { return andInfo(isSecret(possiblySecret.has(ChangeInfo.Secret.class)), this); }
 
     /// @param random being {@code true} means that the effect was chosen randomly.
     /// @apiNote Since effects can make random things not random, the effect change type cannot be fully relied on.

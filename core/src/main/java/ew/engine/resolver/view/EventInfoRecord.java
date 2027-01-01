@@ -1,13 +1,10 @@
 package ew.engine.resolver.view;
 
 import ew.engine.board.LivingObject;
-import ew.engine.board.Position;
 import ew.engine.board.SideID;
-import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.commanderInstance.PileType;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.Direction;
-import ew.engine.board.effectInstance.TargetInstance;
 import ew.engine.board.state.MainTimingPoint;
 import ew.engine.board.state.SubTimingPoint;
 import ew.engine.cards.CardAttribute;
@@ -20,18 +17,18 @@ public sealed interface EventInfoRecord {
         return switch (toView) {
             // --- Terminal Values Info ---
             case EventInfo.MaxResolutionReached a -> new MaxResolutionReached(a.resolutionNum());
-            case EventInfo.StartOfResolution a -> new StartOfResolution();
+            case EventInfo.StartOfResolution ignored -> new StartOfResolution();
             case EventInfo.Surrendered a -> new Surrendered(a.surrendered().getInstanceID());
-            case EventInfo.FailedUse a -> new FailedUse();
-            case EventInfo.NotUsed a -> new NotUsed();
-            case EventInfo.Pass a -> new Pass();
-            case EventInfo.OptionalDeclined a -> new OptionalDeclined();
+            case EventInfo.FailedUse ignored -> new FailedUse();
+            case EventInfo.NotUsed ignored -> new NotUsed();
+            case EventInfo.Pass ignored -> new Pass();
+            case EventInfo.OptionalDeclined ignored -> new OptionalDeclined();
 
             // --- Used by the state to signify it's by game rules ---
             case EventInfo.ContinuousActive a -> new continuousActive(of(a.continuous()));
             case EventInfo.ShufflePile a -> new shufflePile(a.pile().type, a.pile().owner.toID(),
                 a.newPositions().stream().map(LivingObject::getInstanceID).toList());
-            case EventInfo.RetryForSetup a -> new retryForSetup();
+            case EventInfo.RetryForSetup ignored -> new retryForSetup();
             case EventInfo.collectionGain a -> new collectionGain(a.oldBase(), a.newBase(), a.bonusCollection(),
                 a.removedByFirstTurn(), a.gaining().getInstanceID(), a.fromMinimum());
             case EventInfo.setOpportunity a -> new opportunitySet(a.newHolder().getSide());
@@ -46,7 +43,7 @@ public sealed interface EventInfoRecord {
             case EventInfo.dismount a -> new dismount(a.target().getInstanceID());
             case EventInfo.rideDestruction a -> new rideDestruction(a.target().getInstanceID());
 
-            case EventInfo.ClearJustHappened a -> new ClearJustHappened();
+            case EventInfo.ClearJustHappened ignored -> new ClearJustHappened();
             case EventInfo.SwapFirstOpportunity a ->
                 new SwapFirstOpportunity(a.originalHolder().getSide(), a.newHolder().getSide());
             case EventInfo.SwapOpportunity a ->
@@ -58,7 +55,7 @@ public sealed interface EventInfoRecord {
             case EventInfo.SetSelectedLane a -> new SetSelectedLane(a.lane());
 
             // --- Event Info ---
-            case EventInfo.None a -> new None();
+            case EventInfo.None ignored -> new None();
             case EventInfo.AndInfo a ->
                 new AndInfo(a.additional().stream().map(EventInfoRecord::of).toList(), of(a.payload()));
             case EventInfo.Strength a -> new Strength(a.strength());
@@ -74,6 +71,9 @@ public sealed interface EventInfoRecord {
                 new MaterialPay(a.originalMaterial(), a.materialOriginallyPaid(), a.materialActuallyPaid(), a.remainingMaterial());
             case EventInfo.Damage a ->
                 new Damage(a.startingDamage(), a.damage(), a.newHealth(), a.damageReduced());
+            case EventInfo.HalveHealth a ->
+                new HalveHealth(a.target().getInstanceID(), a.originalHealth(), a.newHealth(), a.roundedUp());
+            case EventInfo.SetHealth a -> new SetHealth(a.target().getInstanceID(), a.originalHealth(), a.setHealth());
             case EventInfo.Destroy a -> new Destroy(a.destroyed().getInstanceID(), a.healthRemaining());
             case EventInfo.Restoration a ->
                 new Restoration(a.startingRestoration(), a.restoration(), a.newHealth(), a.infectionReduction());
@@ -90,9 +90,13 @@ public sealed interface EventInfoRecord {
                 new MoveCard(a.moved().getInstanceID(), new View.PositionView(a.oldPosition()),
                     new View.PositionView(a.newPosition()), new View.PositionView(a.undisplacementPosition()), a.newPriority());
             case EventInfo.FailedMove a -> new FailedMove(a.moved().getInstanceID(), new View.PositionView(a.attempted()));
-            case EventInfo.HalveHealth a ->
-                new HalveHealth(a.target().getInstanceID(), a.originalHealth(), a.newHealth(), a.roundedUp());
-            case EventInfo.SetHealth a -> new SetHealth(a.target().getInstanceID(), a.originalHealth(), a.setHealth());
+            case EventInfo.Swap a -> new Swap(a.oneMoved().getInstanceID(), a.oneRider() == null ? 0 : a.oneRider().getInstanceID(),
+                a.twoMoved().getInstanceID(), a.twoRider() == null ? 0 : a.twoRider().getInstanceID(),
+                new View.PositionView(a.oneMovedTo()), new View.PositionView(a.twoMovedTo()));
+            case EventInfo.FailedSwap a -> new FailedSwap(a.oneNotMoved().getInstanceID(), a.twoNotMoved().getInstanceID());
+            case EventInfo.Warp a -> new Warp(a.warped().getInstanceID(), a.warpedRider() == null ? 0 : a.warpedRider().getInstanceID(),
+                new View.PositionView(a.from()), new View.PositionView(a.to()));
+            case EventInfo.FailedWarp a -> new FailedWarp(a.notWarped().getInstanceID(), new View.PositionView(a.notWarpedTo()));
             case EventInfo.ChangeTarget a -> new ChangeTarget(a.target().getInstanceID(), new View.TargetView(a.changed()),
                 new View.PositionView(a.before()), new View.PositionView(a.after()), a.IDBefore(), a.IDAfter());
             case EventInfo.Negate a -> new Negate(a.target().getInstanceID());
@@ -120,6 +124,7 @@ public sealed interface EventInfoRecord {
             case EventInfo.EffectInfo a ->
                 new EffectInfo(a.costTarget().stream().map(LivingObject::getInstanceID).toList(),
                     a.effectTarget().stream().map(LivingObject::getInstanceID).toList(), of(a.other()));
+            case EventInfo.IsSecret a -> new IsSecret(a.secret());
             case EventInfo.IsRandom a -> new IsRandom(a.random());
             case EventInfo.Identifier a -> new Identifier(a.good());
             case EventInfo.Unaffected a -> new Unaffected(a.unaffected());
@@ -174,6 +179,8 @@ public sealed interface EventInfoRecord {
     record MaterialGain(int originalMaterial, int materialGain, int newMaterial) implements EventInfoRecord { }
     record MaterialPay(int originalMaterial, int materialOriginallyPaid, int materialActuallyPaid, int remainingMaterial) implements EventInfoRecord { }
     record Damage(int startingDamage, int damage, int newHealth, int damageReduced) implements EventInfoRecord { }
+    record HalveHealth(int target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfoRecord { }
+    record SetHealth(int target, int originalHealth, int setHealth) implements EventInfoRecord { }
     record Destroy(int destroyed, int healthRemaining) implements EventInfoRecord { }
     record Restoration(int startingRestoration, int restoration, int newHealth, int infectionReduction) implements EventInfoRecord { }
     record Placement(int cardPlaced, int zonePlacedOn, boolean shrouded, List<Integer> usedThings) implements EventInfoRecord { }
@@ -185,8 +192,10 @@ public sealed interface EventInfoRecord {
     record NewSubTiming(SubTimingPoint timing) implements EventInfoRecord { }
     record MoveCard(int moved, View.PositionView oldPosition, View.PositionView newPosition, View.PositionView undisplacementPosition, int newPriority) implements EventInfoRecord { }
     record FailedMove(int moved, View.PositionView attempted) implements EventInfoRecord { }
-    record HalveHealth(int target, int originalHealth, int newHealth, boolean roundedUp) implements EventInfoRecord { }
-    record SetHealth(int target, int originalHealth, int setHealth) implements EventInfoRecord { }
+    record Swap(int oneMoved, int oneRider, int twoMoved, int twoRider, View.PositionView oneMovedTo, View.PositionView twoMovedTo) implements EventInfoRecord { }
+    record FailedSwap(int oneNotMoved, int twoNotMoved) implements EventInfoRecord { }
+    record Warp(int warped, int warpedRider, View.PositionView from, View.PositionView to) implements EventInfoRecord { }
+    record FailedWarp(int notWarped, View.PositionView notWarpedTo) implements EventInfoRecord { }
     record ChangeTarget(int target, View.TargetView changed, View.PositionView before, View.PositionView after, int IDBefore, int IDAfter) implements EventInfoRecord { }
     record Negate(int target) implements EventInfoRecord { }
     record Ride(int rider, int rode, boolean successful) implements EventInfoRecord { }
@@ -211,6 +220,8 @@ public sealed interface EventInfoRecord {
     /// Used for GameChoice selection to give the player what the cost target and effect target are,
     /// as well as additional information of the EffectInstance.
     record EffectInfo(List<Integer> costTarget, List<Integer> effectTarget, EventInfoRecord other) implements EventInfoRecord { }
+    /// @param random being {@code true} means that the effect was secret.
+    record IsSecret(boolean random) implements EventInfoRecord { }
     /// @param random being {@code true} means that the effect was chosen randomly.
     record IsRandom(boolean random) implements EventInfoRecord { }
     /// @param good being {@code true} causes the effect to display as green to the user, while {@code false} causes it to display as red.

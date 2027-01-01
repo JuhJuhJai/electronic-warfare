@@ -3,7 +3,6 @@ package ew.engine.cards.effects;
 
 import ew.engine.board.effectInstance.*;
 import ew.engine.board.state.Phase;
-import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.info.ChangeInfo;
 
 import java.util.Arrays;
@@ -54,9 +53,9 @@ public enum EffectChangeType {
     ChooseFrom2(3, Choice(2)),
     ChooseFrom3(3, Choice(3)), ChooseFrom4(3, Choice(4)),
     ChooseFrom5(3, Choice(5)), ChooseFrom6(3, Choice(6)),
-    RandomlyChoose2(3, Random(ChooseFrom2)),
-    RandomlyChoose3(3, Random(ChooseFrom3)), RandomlyChoose4(3, Random(ChooseFrom4)),
-    RandomlyChoose5(3, Random(ChooseFrom5)), RandomlyChoose6(3, Random(ChooseFrom6)),
+    RandomlyChooseFrom2(3, Random(ChooseFrom2)),
+    RandomlyChooseFrom3(3, Random(ChooseFrom3)), RandomlyChooseFrom4(3, Random(ChooseFrom4)),
+    RandomlyChooseFrom5(3, Random(ChooseFrom5)), RandomlyChooseFrom6(3, Random(ChooseFrom6)),
     OpponentChoosesFrom2(3, OpponentControls(ChooseFrom2)),
     OpponentChoosesFrom3(3, OpponentControls(ChooseFrom3)), OpponentChoosesFrom4(3, OpponentControls(ChooseFrom4)),
     OpponentChoosesFrom5(3, OpponentControls(ChooseFrom5)), OpponentChoosesFrom6(3, OpponentControls(ChooseFrom6)),
@@ -143,9 +142,15 @@ public enum EffectChangeType {
     RideAdjacentNoCost(14, RideNoCost(false)),
     RideAdjacentNoCostWithRestrictions(14, RideNoCost(true)),
     // --- 15 Swap ---
-    SwapSelf(15), SecretlySwapSelf(15), Swap2Choices(15), SecretlySwap2Choices(15),
+    SwapSelf(15), SecretlySwapSelf(15, Secret(SwapSelf)),
+    Swap2From(15), SecretlySwap2From(15, Secret(Swap2From)),
+    /// If targeting multiple things, then swaps each target strength number of times.
+    SwapTarget(15), SecretlySwapTarget(15, Secret(SwapTarget)),
     // --- 16 Warp ---
-    Warp(16),
+    /// Target the zones which can be warped to. Strength doesn't matter.
+    WarpSelf(16),
+    /// Target the zones which can be warped to. Strength determines the number of targets that can warp.
+    WarpTarget(16),
     // --- 17 Move ---
     MoveForwards(17), MoveBackwards(17), MoveLeftOrRight(17), MoveLeft(17), MoveRight(17),
     MoveDeclaredDirection(17), MoveForwardsOrBackwards(17), MoveAnyDirection(17),

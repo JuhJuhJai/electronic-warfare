@@ -1,6 +1,5 @@
 package ew.engine.resolver.log;
 
-import ew.engine.board.effectInstance.ImmutableEffectChangeObject;
 import ew.engine.board.SideID;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.resolver.view.View;
@@ -9,7 +8,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 public class Log {
     List<List<GameEvent>> log = new ArrayList<>();
@@ -67,13 +65,11 @@ public class Log {
     /// Returns every event from the most recent phase in {@code this} log.
     public List<List<GameEvent>> currentPhase() {
         int i = log.size() - 1;
-        while (i > 0) {
-            Optional<ImmutableEffectChangeObject> change = log.get(i).getFirst().getChange();
-            i--;
-            if (change.isPresent()
-                && EffectChangeType.isBeginning(change.get().getTypeInstance())
-            ) break;
-        }
+        // Any event of the group may be the beginning, since active continuous are also in it, and can be before it.
+        while (i > 0 && log.get(i).stream().noneMatch(event -> event.getChange()
+            .map(change -> EffectChangeType.isBeginning(change.getTypeInstance())).orElse(false))
+        ) i--;
+        i = Math.max(i, 0); // If the log is empty
         final List<List<GameEvent>> events = new ArrayList<>();
         while (i < log.size()) {
             events.add(log.get(i));

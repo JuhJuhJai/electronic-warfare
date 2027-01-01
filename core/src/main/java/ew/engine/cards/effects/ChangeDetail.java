@@ -132,15 +132,25 @@ public sealed interface ChangeDetail {
         return new PlaceNoCost(); }
 
     /// @param fromChoice The effect change type to change the controller of to opponent.
-    record OpponentControls(EffectChangeType fromChoice) implements ChangeDetail { }
+    record OpponentControls(EffectChangeType fromChoice) implements ChangeDetail, ReplacementChange {
+        public EffectChangeType getReplacing() { return fromChoice(); } }
     static OpponentControls OpponentControls(EffectChangeType fromChoice) {
         return new OpponentControls(fromChoice); }
 
-    /// @param fromRandom The effect change type to make random choices of.
-    /// That effect change type must include a {@link EventInfo#addRandom(ChangeInfo)} in it's EventInfo.
-    record Random(EffectChangeType fromRandom) implements ChangeDetail { }
+    /// @param toRandom The effect change type to make random choices of.
+    /// That effect change type should include a {@link EventInfo#addRandom(ChangeInfo)} in it's EventInfo in {@code resolveSingleChange}.
+    record Random(EffectChangeType toRandom) implements ChangeDetail, ReplacementChange {
+        public EffectChangeType getReplacing() { return toRandom(); } }
     static Random Random(EffectChangeType toRandom) {
         return new Random(toRandom); }
+
+    /// @param toSecret The effect change type to make secret choices from.
+    /// That effect change type should include a check for {@link ChangeInfo#Secret} in its visibility for the opponent
+    /// and include {@link }in {@code resolveSingleChange}.
+    record Secretly(EffectChangeType toSecret) implements ChangeDetail, ReplacementChange {
+        public EffectChangeType getReplacing() { return toSecret(); } }
+    static Secretly Secret(EffectChangeType toSecret) {
+        return new Secretly(toSecret); }
 
     /// @param instead Used in continuous to replace an effect.
     /// <p>Made the first time it's used, since EffectChangeType can't make an EffectChange while it's still being created.

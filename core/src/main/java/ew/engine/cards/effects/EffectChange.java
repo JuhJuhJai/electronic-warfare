@@ -1,6 +1,5 @@
 package ew.engine.cards.effects;
 
-import ew.engine.board.effectInstance.ConditionInstance;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
@@ -121,7 +120,7 @@ public class EffectChange implements hasOriginal, isOriginal {
         return system(type, VariableGameNum.ONE(), EffectDuration.INSTANT());
     }
 
-    /// @param options the number of options they can choose
+    /// @param options the number of options they can choose from
     /// @param numOfSelections the number of selections they can make
     /// @return a Duration of the {@code Choose{options}} and {@code numOfSelections} until the End of Last Resolution.
     /// This may choose multiple of the same choice.
@@ -142,17 +141,17 @@ public class EffectChange implements hasOriginal, isOriginal {
         return Choose(options, VariableGameNum.Num(numOfSelections));
     }
 
-    /// @param options the number of options they can choose
+    /// @param options the number of options they can choose from
     /// @param numOfSelections the number of selections they can make
     /// @return a Duration of the {@code RandomlyChoose{options}} and {@code numOfSelections} until the End of Last Resolution.
     /// This may choose multiple of the same choice.
     public static EffectChange RandomlyChoose(int options, VariableGameNum numOfSelections) {
         return duration(switch (options) {
-            case 2 -> EffectChangeType.RandomlyChoose2;
-            case 3 -> EffectChangeType.RandomlyChoose3;
-            case 4 -> EffectChangeType.RandomlyChoose4;
-            case 5 -> EffectChangeType.RandomlyChoose5;
-            case 6 -> EffectChangeType.RandomlyChoose6;
+            case 2 -> EffectChangeType.RandomlyChooseFrom2;
+            case 3 -> EffectChangeType.RandomlyChooseFrom3;
+            case 4 -> EffectChangeType.RandomlyChooseFrom4;
+            case 5 -> EffectChangeType.RandomlyChooseFrom5;
+            case 6 -> EffectChangeType.RandomlyChooseFrom6;
             default -> throw new IllegalArgumentException("Case " + options + " not covered in Choose.");
         }, TargetType.Self, numOfSelections, EffectDuration.END_RESOLUTION());
     }
@@ -162,11 +161,16 @@ public class EffectChange implements hasOriginal, isOriginal {
         return RandomlyChoose(options, VariableGameNum.Num(numOfSelections));
     }
 
-
     /// Returns a {@code DamageAll} with the {@code TargetType.Target},
-    /// so that if your action has more than 1 target, all of them are damaged.
+    /// since targets can be duplicated and each target would be damaged.
     public static EffectChange DamageTarget(int damage) {
         return of(EffectChangeType.DamageAll, TargetType.Target, damage);
+    }
+
+    /// Returns a {@code RestoreAll} with the {@code TargetType.Target},
+    /// since targets can be duplicated and each target would be restored.
+    public static EffectChange RestoreTarget(int restore) {
+        return of(EffectChangeType.RestoreAll, TargetType.Target, restore);
     }
     /// Using commander pats
     public static EffectChange PayMaterial(int pay) {
@@ -425,7 +429,8 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
 
             case ChooseFrom2, ChooseFrom3, ChooseFrom4, ChooseFrom5, ChooseFrom6,
-                 RandomlyChoose2, RandomlyChoose3, RandomlyChoose4, RandomlyChoose5, RandomlyChoose6 -> {
+                 RandomlyChooseFrom2, RandomlyChooseFrom3, RandomlyChooseFrom4, RandomlyChooseFrom5,
+                 RandomlyChooseFrom6 -> {
                 targets.add(TargetType.canChoose);
                 return List.of(
                     Condition.Exists(targets)
@@ -626,18 +631,46 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
 
             case SwapSelf, SecretlySwapSelf -> {
-                targets.addAll(List.of(TargetType.NotSelf, TargetType.isSwappable));
+                targets.addAll(List.of(TargetType.isSwappable, TargetType.CardsExceptUsersTargets, TargetType.NotSelf, TargetType.CardsOnTheField, TargetType.ThisCouldMoveOnto));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.inPosition(TargetType.CardsOnTheField),
                     Condition.Exists(targets)
                 );
             }
 
-            case Swap2Choices, SecretlySwap2Choices -> {
-                targets.add(TargetType.isSwappable);
+            case Swap2From, SecretlySwap2From -> {
+                targets.addAll(List.of(TargetType.isSwappable, TargetType.CardsOnTheField));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, 2)
+                    Condition.Exists(2, targets)
+                );
+            }
+
+            case SwapTarget, SecretlySwapTarget -> {
+                targets.addAll(List.of(TargetType.isSwappable, TargetType.CardsExceptUsersTargets, TargetType.CardsOnTheField));
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.Exists(TargetType.Target, TargetType.CardsOnTheField, TargetType.isSwappable),
+                    Condition.Exists(targets)
+                );
+            }
+
+            case WarpSelf -> {
+                targets.addAll(List.of(TargetType.UnoccupiedZones, TargetType.isWarpable, TargetType.ThisCouldMoveOnto));
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.inPosition(TargetType.CardsOnTheField, TargetType.isWarpable),
+                    Condition.Exists(targets)
+                );
+            }
+
+            case WarpTarget -> {
+                targets.addAll(List.of(TargetType.UnoccupiedZones, TargetType.isWarpable));
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.Exists(TargetType.Target, TargetType.CardsOnTheField, TargetType.isWarpable),
+                    Condition.Exists(targets)
                 );
             }
 

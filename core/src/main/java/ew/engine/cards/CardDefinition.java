@@ -384,7 +384,7 @@ public enum CardDefinition {
                         new ArrayList<EffectChange>(List.of(
                             EffectChange.of(EffectChangeType.PlaceConspiracyToken, List.of(TargetType.ZonesOnly, TargetType.AttackZones), 1),
                             EffectChange.conditional(Condition.OPTIONAL(),
-                                EffectChangeType.SecretlySwap2Choices, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
+                                EffectChangeType.SecretlySwap2From, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
                         ))
                     )
                 );
@@ -574,7 +574,7 @@ public enum CardDefinition {
                             Target.of(TargetType.ZonesInThisLane, TargetType.Cards)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.Restore, TargetType.Target, 2)
+                            EffectChange.RestoreTarget(2)
                         ))
                     ),
                     Effect.FIELD_TRIGGER(
@@ -588,7 +588,7 @@ public enum CardDefinition {
                             Target.of(TargetType.CardsYouControl)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.Restore, TargetType.Target, 1)
+                            EffectChange.RestoreTarget(1)
                         ))
                     ),
                     Effect.ACTIVATABLE(
