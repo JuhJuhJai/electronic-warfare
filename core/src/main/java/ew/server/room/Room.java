@@ -20,6 +20,11 @@ public interface Room {
     FullGameStateView getSpectatorView();
     void updateSpectatorView(FullGameStateView newView);
     Engine getEngine();
+
+    /// @return whether anything can look at the views of this room's match. If not, they aren't made, which is a large part of
+    /// the time it takes to resolve a match. {@code false} should only be for matches that nobody is playing or watching.
+    default boolean usesViews() { return true; }
+
     /// Returns whether GameResult is set.
     boolean isGameGoing();
 

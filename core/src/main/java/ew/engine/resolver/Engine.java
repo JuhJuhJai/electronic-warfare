@@ -949,6 +949,7 @@ public class Engine {
         final ChangeInfo info = change.info();
         final List<LivingObject> changeTargets = info.allAs(LivingObject.class);
         final LivingObject user = effectChange.getUser();
+        if (!isOnlySubTiming(currentType)) changedSinceContinuous = true;
         // Check to call the EffectChangeType the direct replacement's reference, which does the whole change.
         // This doesn't compile with the suggestions from the things inspected for.
         //noinspection DeconstructionCanBeUsed,PatternVariableHidesField
@@ -3008,6 +3009,7 @@ public class Engine {
         if (eventList.isEmpty()) return;
         room.getLog().addEvent(eventList);
         state.justHappened.add(eventList);
+        if (!room.usesViews()) return;
         room.getController1().updateView(new FullGameStateView(state, SideID.ONE, activeContinuous, this));
         room.getController2().updateView(new FullGameStateView(state, SideID.TWO, activeContinuous, this));
         room.updateSpectatorView(new FullGameStateView(state, SideID.NEUTRAL, activeContinuous, this));
@@ -3053,6 +3055,17 @@ public class Engine {
     /// True while continuous are resolving, so the system changes they make don't resolve continuous again.
     private boolean resolvingContinuous = false;
 
+    /// Whether any change has resolved since every continuous was last applied. Starts as true, since nothing has its base state yet.
+    private boolean changedSinceContinuous = true;
+
+    /// @return whether the change only sets the timing point between Effects, which no instanced state depends on.
+    private static boolean isOnlySubTiming(EffectChangeType type) {
+        return switch (type) {
+            case setSubTimingStrategic, setSubTimingUnshroud, setSubTimingLastResolution, resetSubTimingPoint -> true;
+            default -> false;
+        };
+    }
+
     /**
      * Resets every object to its base state, then applies every active continuous to it (base state -> continuous).
      * Done after each change, and between each SimultType of a change, since each SimultType resolves simultaneously.
@@ -3062,6 +3075,7 @@ public class Engine {
         resolvingContinuous = true;
         try {
             resolveInstancedAttributes(eventList);
+            changedSinceContinuous = false;
         } finally {
             resolvingContinuous = false;
         }
@@ -3906,6 +3920,9 @@ public class Engine {
      * @param toTest should just be state.getLivingObjects() unless looking at a target from ChangeInfo.
      */
     private boolean isEffectLegal(EffectInstance effect, List<ContinuousInstance> activeContinuous, List<LivingObject> toTest, int usedByEffectID) {
+        // No Effect is currently usable from the deck, which is most of the cards, so nothing else has to be checked for them.
+        if (effect.getUser().getInstancePosition().getBoardLocation().isDeck()) return false;
+
         final int lastResponse = switch (effect.getTypeInstance()) {
             case Trigger, Placed, Unshroud -> getLastResponse(effect);
             default -> -1;
@@ -3959,12 +3976,13 @@ public class Engine {
         LivingObject user = effect.getUser();
         // Preconditions
         if (state.subTimingPoint == SubTimingPoint.S0 && !effect.isUsableBetweenEffectsInstance()) return false; // If in strategic timing and the change cannot be used between effects
-        if (state.subTimingPoint == SubTimingPoint.U0 && type != EffectType.Unshroud) return false; // If in the unshroud timing and change isn't Unshroud
+        // If in the unshroud timing and change isn't Unshroud. Continuous aren't used at a timing point, so they stay active.
+        if (state.subTimingPoint == SubTimingPoint.U0 && type != EffectType.Unshroud && type != EffectType.Continuous) return false;
 
         // Conditions to *use* effects, which don't apply to the changes of each change after its use.
         // Since the condition to be in the selected
         if (type == EffectType.Action && // If action
-            (user.getInstancePosition().getLane() != (state.selectedLane == null ? -1 : state.selectedLane) // And not in selected lane
+            (state.selectedLane == null || user.getInstancePosition().getLane() != state.selectedLane // And not in selected lane
             || justHappenedThisPhase(e -> e.getChange() // Or already used action this phase
                 .map(o -> o.getEffectID() == effect.getEffectID()).orElse(false)))) return false;
 
@@ -4015,6 +4033,8 @@ public class Engine {
                                   List<LivingObject> toTest,
                                   int usedByEffectID) {
         if (!state.gameGoing) return false;
+        if (state.subTimingPoint != SubTimingPoint.NONE
+            && !effect.isUsableBetweenEffectsInstance()) return false;
 
         // In the interest of time, since no card currently has an effect which is usable from the deck,
         if (user.getInstancePosition().getBoardLocation().isDeck()) return false;
@@ -4060,8 +4080,6 @@ public class Engine {
             && type != EffectType.Continuous) return false;
 
         // --- Conditions based on it's actual written conditions ---
-        final List<LivingObject> objects = state.getLivingObjects();
-
         // If every condition on a condition is true, then the condition itself is true, without checking it.
         if (effect instanceof ConditionInstance condition) {
             boolean ConditionOnConditionTrue =
@@ -5970,21 +5988,23 @@ public class Engine {
                                                                  boolean checkingForEffectLegality) {
         if (targetTypes == null || targetTypes.contains(TargetType.Gamestate)) return List.of();
         if (targetTypes.isEmpty()) return list;
-        List<LivingObject> toTest = state.getLivingObjects();
+        // Only made if a target type uses it, since this is called for almost every condition of every Effect.
+        final Supplier<List<LivingObject>> toTest = lazily(state::getLivingObjects);
 
         // A FromTarget's user isn't the one using the effect, so what it already targets is always used.
         final Supplier<List<LivingObject>> targets = () -> checkingForEffectLegality && usingEffect != null && user.equals(usingEffect.getUser())
-            ? getPossiblePreviousTargets(user, usingEffect, toTest, activeConstantContinuous, lastSimultaneous)
+            ? getPossiblePreviousTargets(user, usingEffect, toTest.get(), activeConstantContinuous, lastSimultaneous)
             : getWhatThisTargets(user);
 
         int i = 0;
         final List<T> availableChoices = switch(targetTypes.getFirst()) {
             // These are checked first and/or used by themselves, which lets the list be set to it.
-            case Self, OriginalSelf, OwningCommander, UsingCommander, OpponentCommander, Target, ReplacementUser -> {
+            case Self, OriginalSelf, All, OwningCommander, UsingCommander, OpponentCommander, Target, ReplacementUser -> {
                 i++;
                 yield ensureMatches(type, switch (targetTypes.getFirst()) {
                     case Self -> List.of(user);
                     case OriginalSelf -> List.of(originalUser);
+                    case All -> list;
                     case OwningCommander -> List.of(state.getCommander(user.getOwnerInstance()));
                     case UsingCommander -> List.of(state.getCommander(user.getUser()));
                     case OpponentCommander -> List.of(state.getCommander(user.getUser().opponentOf()));
@@ -6029,7 +6049,7 @@ public class Engine {
             availableChoices.removeIf(candidate -> !currentType.getLivingType().isInstance(candidate));
             switch(currentType) {
                 case None -> availableChoices.clear();
-                case All -> { continue; }
+                case All -> { }
 
                 case TargetType t when t.getDetail() instanceof TargetDetail.Abbreviation(TargetType[] from) -> {
                     // Each target type's matches are found once, not once per candidate.
@@ -6201,7 +6221,7 @@ public class Engine {
                             // For every possible target of the candidate
                             || getAllPossibleTargets(
                                 candidate.getTarget().stream().map(TargetInstance::getFrom).toList(),
-                            toTest, activeConstantContinuous, lastSimultaneous)
+                            toTest.get(), activeConstantContinuous, lastSimultaneous)
                             // That isn't already a target of the candidate
                             .stream().filter(l -> candidate.getTarget().stream().noneMatch(t -> t.isTarget(l)))
                             // If none exist, remove it
@@ -6413,7 +6433,7 @@ public class Engine {
                         availableChoices.removeIf(candidate -> ensureMatches(CardInstance.class, candidate)
                             // Remove if there are no rideable continuous which can be paid by the rider
                             .map(c -> getRideableContinuous(c, activeConstantContinuous).stream()
-                                .noneMatch(rideable -> isAbleToPayRideableCost(cardUser, rideable, activeConstantContinuous, lastSimultaneous, toTest)))
+                                .noneMatch(rideable -> isAbleToPayRideableCost(cardUser, rideable, activeConstantContinuous, lastSimultaneous, toTest.get())))
                             .orElse(true));
                     } else availableChoices.clear();
                 }
@@ -6429,7 +6449,7 @@ public class Engine {
 
                 // --- Placement Checks ---
                 case PlacementCostIsMet ->
-                    availableChoices.removeIf(candidate -> !isEffectLegal(candidate.getInstancedPlaceCost(), activeConstantContinuous, toTest));
+                    availableChoices.removeIf(candidate -> !isEffectLegal(candidate.getInstancedPlaceCost(), activeConstantContinuous, toTest.get()));
 
                 case CurrentlyUsable ->
                     availableChoices.removeIf(candidate -> candidate.getUsedByEffectID().stream().noneMatch(id -> id == usingEffect.getEffectID()));
@@ -6515,7 +6535,7 @@ public class Engine {
                 }
 
                 // --- Legality checks added based on EffectChangeType ---
-                case isPlaceable -> availableChoices.removeIf(a -> !isPlaceCostLegal(a, getPlaceDiscount(usingEffect), activeConstantContinuous, toTest, 0)
+                case isPlaceable -> availableChoices.removeIf(a -> !isPlaceCostLegal(a, getPlaceDiscount(usingEffect), activeConstantContinuous, toTest.get(), 0)
                 || isContinuousOn(a, EffectChangeType.NotPlaceable, activeConstantContinuous));
                 case isTargetable -> availableChoices.removeIf(a -> !isTargetable(a, activeConstantContinuous));
                 case isDamageable -> availableChoices.removeIf(a -> !isDamageable(a, activeConstantContinuous));
@@ -7049,9 +7069,9 @@ public class Engine {
             }
         }
 
-        // Since resolving effects changes the state, it changes instanced attributes.
-        // They need to be updated.
-        resolveContinuous(eventList);
+        // Since resolving effects changes the state, it changes instanced attributes, so they need to be updated.
+        // This is called for every change, so skip it if nothing has changed since they were last updated.
+        if (changedSinceContinuous) resolveContinuous(eventList);
 
         return allContinuous;
     }
@@ -7060,7 +7080,7 @@ public class Engine {
      * of the state's continuous with duration, except Optional Continuous.
      * @param justHappened Required for target resolution. May also be lastSimultaneous.
      */
-    private List<ContinuousInstance> getActiveContinuous(List<List<GameEvent>> justHappened) {
+    List<ContinuousInstance> getActiveContinuous(List<List<GameEvent>> justHappened) {
         final List<ContinuousInstance> allContinuous = new ArrayList<>();
         final List<LivingObject> toTest = state.getLivingObjects();
         state.getLivingObjects() // Returns LivingObjects in decreasing priority
@@ -7263,7 +7283,7 @@ public class Engine {
 
     /** @return whether the predicate is met for any GameEvent in the current phase. */
     private boolean justHappenedThisPhase(Predicate<? super GameEvent> condition) {
-        return occursInList(room.getLog().currentPhase().stream().flatMap(List::stream).toList(), condition);
+        return justOccursInGameEvents(condition, room.getLog().currentPhase());
     }
 
     /** @return whether the predicate is met for any GameEvent in the current turn. */
@@ -7288,7 +7308,11 @@ public class Engine {
 
     /** @return whether the predicate is met for any GameEvent in the given {@code List<List<GameEvent>>}. */
     public static boolean justOccursInGameEvents(Predicate<? super GameEvent> condition, List<List<GameEvent>> check) {
-        return occursInList(check.stream().flatMap(List::stream).toList(), condition);
+        // Plain loops, since this is called for almost every Effect and the log is long.
+        for (List<GameEvent> simultaneous : check) {
+            for (GameEvent event : simultaneous) if (condition.test(event)) return true;
+        }
+        return false;
     }
 
     /** @return whether the number of times the predicate is met for any GameEvent in the given {@code List<List<GameEvent>>}. */
@@ -7389,6 +7413,17 @@ public class Engine {
             backtrack(result, current, start + 1, original, n, filter);
             Collections.swap(current, start, i);
         }
+    }
+
+    /** @return a Supplier that only calls {@code supplier} the first time it's needed, then returns the same object. */
+    private static <T> Supplier<T> lazily(Supplier<T> supplier) {
+        return new Supplier<>() {
+            private T made;
+            public T get() {
+                if (made == null) made = supplier.get();
+                return made;
+            }
+        };
     }
 
     /** @return true the given predicate of T is met by any T in the given list. */

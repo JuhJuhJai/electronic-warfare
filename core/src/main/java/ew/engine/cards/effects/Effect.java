@@ -186,7 +186,7 @@ public class Effect implements hasOriginal, isOriginal {
 
     // Unshroud's other condition to only be used when the card is unshrouded isn't controlled by the card, it always happens when the card unshrouds. Handled by the resolver.
     public static Effect UNSHROUD(String effectText, boolean optional, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, optional, false, false, EffectType.Unshroud, conditions, cost, effect);
+        return new Effect(effectText, optional, false, true, EffectType.Unshroud, conditions, cost, effect);
     }
 
     public static Effect UNSHROUD(String effectText, boolean optional, List<EffectChange> cost, List<EffectChange> effect) {

@@ -117,13 +117,16 @@ public enum CardDefinition {
                             List.of(TargetType.CardsYouControl, TargetType.ShroudedCards, TargetType.CardsNotShroudedThisTurn),
                             1)
                     ),
+                    /*
+                    A random bot is equally likely to place a card as it is to destroy its own production card.
+                    So, this is commented out for now.
                     Effect.OPPORTUNITY(
                         "Destroy a production card you control on a production zone.",
                         EffectChange.of(
                             EffectChangeType.Destroy,
                             List.of(TargetType.CardsYouControl, TargetType.ProductionZones, TargetType.ProductionCards),
                             1)
-                    ),
+                    ), */
                     Effect.OPPORTUNITY(
                         "Make a card you control ride a rideable card adjacent to it, paying its rideable cost.",
                         EffectChange.of(
@@ -482,7 +485,7 @@ public enum CardDefinition {
                 placeCost = Effect.PLACE_COST(CardType.ATTACK,
                     "6 Material and discard 2 cards.",
                     new ArrayList<EffectChange>(List.of(
-                        EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Num(1)),
+                        EffectChange.PayMaterial(6),
                         EffectChange.of(EffectChangeType.Discard, List.of(TargetType.CardsInHand, TargetType.CardsYouUse), 2)
                     ))
                 );

@@ -29,8 +29,14 @@ public class RandomMatchTest {
         final Log log = new Log();
         List<GameResult> result;
 
-        public RandomRoom(long seed) {
+        /// Whether to make the views, which takes longer. Nothing looks at them, but making them could still throw.
+        final boolean usesViews;
+
+        public RandomRoom(long seed) { this(seed, false); }
+
+        public RandomRoom(long seed, boolean usesViews) {
             this.seed = seed;
+            this.usesViews = usesViews;
             final Random random = new Random(seed);
             one = Commander.random("One", random);
             two = Commander.random("Two", random);
@@ -48,6 +54,7 @@ public class RandomMatchTest {
         public FullGameStateView getSpectatorView() { return null; }
         public void updateSpectatorView(FullGameStateView newView) { }
         public Engine getEngine() { return engine; }
+        public boolean usesViews() { return usesViews; }
         public boolean isGameGoing() { return result == null; }
         public void setControllerMaxEffectTime(int seconds) { }
         public void setControllerMaxPhaseTime(int seconds) { }
@@ -114,8 +121,8 @@ public class RandomMatchTest {
     @Test
     /// Has the same result as {@link RandomMatchTest#randomMatches_finish()} for the given seed.
     public void specificMatch_finish() {
-        final int seed = 9;
-        final RandomRoom room = new RandomRoom(seed);
+        final int seed = 3;
+        final RandomRoom room = new RandomRoom(seed, true);
         try {
             System.out.print(seed + ": ");
             room.start();

@@ -182,10 +182,10 @@ public final class GameState {
         }
     }
     public List<CardInstance> getCards() {
-        return Stream.of(field.getCards(), playerOne.getCards(), playerTwo.getCards())
-            .flatMap(List::stream)
-            .sorted(Comparator.comparingInt(LivingObject::getPriority).reversed()) // goes through decreasing priority
-            .toList();
+        final List<CardInstance> cards = new ArrayList<>(192);
+        addCards(cards);
+        cards.sort(DECREASING_PRIORITY); // goes through decreasing priority
+        return Collections.unmodifiableList(cards);
     }
     public List<CommanderInstance> getCommanders() {
         return new ArrayList<>(List.of(playerTwo, playerOne)); // priority backwards
@@ -201,14 +201,26 @@ public final class GameState {
         return getLivingObjects(l -> true);
     }
 
+    private static final Comparator<LivingObject> DECREASING_PRIORITY = (a, b) -> Integer.compare(b.getPriority(), a.getPriority());
+
+    /// Adds every card, in no particular order. So that lists with more than cards only have to be sorted once.
+    private void addCards(List<? super CardInstance> addTo) {
+        for (ZoneInstance zone : field.getZones()) addTo.addAll(zone.getCards());
+        for (CommanderInstance commander : List.of(playerOne, playerTwo)) {
+            for (Pile pile : commander.getPiles()) addTo.addAll(pile.contents);
+        }
+    }
+
     /** Returns LivingObjects in decreasing Priority */
     public List<LivingObject> getLivingObjects(Predicate<LivingObject> filter) {
-        return Stream.of(getCards(), getCommanders(), getZones())
-            .flatMap(List::stream)
-            .map(LivingObject::getSelf)
-            .filter(filter)
-            .sorted(Comparator.comparingInt(LivingObject::getPriority).reversed())
-            .toList();
+        final List<LivingObject> living = new ArrayList<>(256);
+        addCards(living);
+        living.add(playerTwo);
+        living.add(playerOne);
+        living.addAll(field.getZones());
+        living.removeIf(l -> !filter.test(l));
+        living.sort(DECREASING_PRIORITY);
+        return Collections.unmodifiableList(living);
     }
 
     public EffectChangeInstance getEffectChange(int id) { return getEffectChanges(e -> e.getEffectID() == id).getFirst(); }

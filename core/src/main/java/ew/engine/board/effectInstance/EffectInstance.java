@@ -50,14 +50,16 @@ public class EffectInstance implements EffectObject {
         // Append change text (This doesn't allow for effects to have instanced text resolution and is a placeholder until then.)
         builder.append(original().getEffectText());
 
-        // Append conditions (there must be conditions)
+        // Append conditions (If any)
         List<String> conditions = instanceConditions.stream().map(Object::toString).toList();
-        builder.append(" (Conditions: ");
-        for (int i = 0; i < conditions.size(); i++) {
-            builder.append(conditions.get(i));
-            if (i < conditions.size() - 1) builder.append(", ");
+        if (!conditions.isEmpty()) {
+            builder.append(" (Conditions: ");
+            for (int i = 0; i < conditions.size(); i++) {
+                builder.append(conditions.get(i));
+                if (i < conditions.size() - 1) builder.append(", ");
+            }
+            builder.append(") ");
         }
-        builder.append(") ");
 
         return builder.toString();
     }

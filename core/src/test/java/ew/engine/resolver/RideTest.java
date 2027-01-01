@@ -7,6 +7,7 @@ import ew.engine.board.cardInstance.CardRideState;
 import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.effectInstance.EffectInstance;
+import ew.engine.board.state.SubTimingPoint;
 import ew.engine.cards.CardDefinition;
 import ew.engine.cards.effects.Effect;
 import ew.engine.cards.effects.EffectChange;
@@ -136,6 +137,17 @@ public class RideTest {
         assertFalse(rider.isDestroyed());
         assertTrue(rider.getInstancePosition().equalsWithoutRideState(zone(4, 2)));
         assertEquals(CardRideState.NORMAL, rider.getInstancePosition().getRideState());
+    }
+
+    /// Continuous Effects aren't used at a timing point, so they're active in every one, including the Unshroud Window.
+    @Test
+    public void rideable_isActiveAtEveryTimingPoint() {
+        one.setMaterial(3);
+        newCard(CardDefinition.Raptor, zone(4, 2));
+        for (SubTimingPoint timing : SubTimingPoint.values()) {
+            engine.state.subTimingPoint = timing;
+            assertEquals(1, engine.getActiveContinuous(List.of()).size());
+        }
     }
 
     /// Conscript must be placed 1 zone in front of a human card its commander controls.
