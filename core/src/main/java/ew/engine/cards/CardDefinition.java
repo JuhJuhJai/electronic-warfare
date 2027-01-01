@@ -382,7 +382,7 @@ public enum CardDefinition {
                             EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, 3)
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            EffectChange.of(EffectChangeType.PlaceConspiracyToken, List.of(TargetType.ZonesOnly, TargetType.AttackZones), 1),
+                            EffectChange.of(EffectChangeType.PlaceConspiracyTokenShrouded, List.of(TargetType.ZonesOnly, TargetType.AttackZones), 1),
                             EffectChange.conditional(Condition.OPTIONAL(),
                                 EffectChangeType.SecretlySwap2From, List.of(TargetType.CardsYouControl, TargetType.ShroudedCards), 1)
                         ))
@@ -1275,7 +1275,8 @@ public enum CardDefinition {
     public static CardDefinition getTokenID(EffectChangeType tokenPlacement) {
         if (tokenPlacement.getDetail() instanceof ChangeDetail.PlaceToken(String cardName)) {
             for (CardDefinition def : values()) if (def.name().equals(cardName)) return def;
-        }
+        } if (tokenPlacement.getDetail() instanceof ReplacementChange a) {
+            return getTokenID(a.getReplacing()); }
         throw new IllegalArgumentException("Token type (" + tokenPlacement + ") not yet implemented.");
     }
 

@@ -184,10 +184,6 @@ public sealed interface ChangeInfo {
     static KeepPlacing KeepPlacing() {
         return new KeepPlacing(); }
 
-    record PlaceShrouded(CardInstance toPlace) implements ChangeInfo { }
-    static PlaceShrouded PlaceShrouded(CardInstance toPlace) {
-        return new PlaceShrouded(toPlace); }
-
     record Side(SideID side) implements ChangeInfo { }
     static Side Side(SideID side) {
         return new Side(side); }

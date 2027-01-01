@@ -6,6 +6,7 @@ import ew.engine.cards.effects.Effect;
 import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -22,6 +23,7 @@ public sealed interface Chooseable {
      * <p>GameChoice: its effect's ID, so an action and its empty action count as the same choice.
      * <p>GameChoiceChange: the option itself (equals is by identity). So two choices only exclude each other's options
      * when they're given the same option objects, which is how a selection asks for unique choices.
+     * Options can also exclude others with EqualsNum and EqualsExclusion. (See {@link #isSame})
      */
     default Object uniquenessKey() {
         return switch (this) {
@@ -34,12 +36,22 @@ public sealed interface Chooseable {
     /// @return true if nothing in {@code chosen} was chosen more than once. (See {@link #uniquenessKey()})
     static boolean isUnique(List<? extends Chooseable> chosen) {
         final Set<Object> seen = new HashSet<>();
+        final List<GameChoiceChange> changes = new ArrayList<>();
         for (Chooseable choice : chosen) {
+            if (choice instanceof GameChoiceChange change) {
+                // Compared to each, since a HashSet only finds equal options that also have the same hash.
+                for (GameChoiceChange other : changes) if (isSame(change, other)) return false;
+                changes.add(change);
+                continue;
+            }
             final Object key = choice.uniquenessKey();
             if (key != null && !seen.add(key)) return false;
         }
         return true;
     }
+
+    /// @return true if the two can't be selected together. Either one may exclude the other.
+    static boolean isSame(GameChoiceChange one, GameChoiceChange two) { return one.equals(two) || two.equals(one); }
 
     /**
      * Class used to communicate available numbers to the player.

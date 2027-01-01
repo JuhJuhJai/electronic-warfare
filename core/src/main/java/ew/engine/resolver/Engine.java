@@ -487,13 +487,14 @@ public class Engine {
     /// Abbreviation for resolveEffects to be used for normal effect resolution.
     /// @param first {@code false} When this resolution has occurred in between another Effect resolution.
     private void resolveEffects(List<Chooseable.GameChoice> allSimultaneousEffects, boolean first) {
-        resolveEffects(allSimultaneousEffects, state.getLivingObjects(), first, null, true);
+        resolveEffects(allSimultaneousEffects, null, first, null, true);
     }
 
     /**
      * Given a List EffectInstance, attempts to resolve every EffectChange for the cost and change of that effectInstance,
      * as well as the resulting EffectInstance that may be made legal as a result of the effectChange resolution.
      * Does not check initially given effects for legality.
+     * @param wantedTargets What the changes can target. {@code null} for everything.
      * @param first When {@code true}, performs the End Of Last Resolution window at the end of the function.
      * @param resolvePortionOnly When {@code false}, only performs the Cost Portion of the given Effects. When {@code true},
      *                           only performs the EffectPortion of the given Effects. When {@code null}, performs both portions.
@@ -561,7 +562,8 @@ public class Engine {
                     // Resolve
                     for (ImmutableEffectChangeObject notResolved :
                         // Also returns effects that didn't resolve
-                        resolveChanges(effectsToResolve, wantedTargets, changeEffectList, null)) {
+                        // Found again for each change, since an earlier change may have added something (e.g. placed a token).
+                        resolveChanges(effectsToResolve, wantedTargets == null ? state.getLivingObjects() : wantedTargets, changeEffectList, null)) {
                         // If in cost
                         if (i == 0) {
                             // Find the one that didn't resolve
@@ -886,6 +888,7 @@ public class Engine {
                 if (outer == null) moves.resolving = resolving.change().change();
                 resolveSingleChange(resolving.change(), resolving.change().change().getTypeInstance(), simultaneous,
                     eventList, resolving.activeContinuous());
+                moves.resolved.add(resolving.change());
             }
         } finally {
             simultaneousMovement.remove(simultaneous);
@@ -906,6 +909,8 @@ public class Engine {
         final List<Map.Entry<Position, ImmutableEffectChangeObject>> zonesMovedOnto = new ArrayList<>();
         /// The changes with a move that failed because another change got there first.
         final Set<ImmutableEffectChangeObject> blocked = Collections.newSetFromMap(new IdentityHashMap<>());
+        /// Every choice that has already resolved, whether it failed or not.
+        final Set<Chooseable.GameChoiceChange> resolved = Collections.newSetFromMap(new IdentityHashMap<>());
         /// The change of the outermost group resolving. Every move done while it resolves is its move.
         ImmutableEffectChangeObject resolving;
 
@@ -2388,50 +2393,44 @@ public class Engine {
                     // Since this should only be performed once
                     if (target != toSwap.getFirst()) continue;
 
-                    final CardInstance[] one = new CardInstance[2];
-                    one[0] = toSwap.getFirst();
-                    final CardInstance ridingOne = toSwap.getFirst().getThisCardsRider();
-                    // Null if nothing is riding one
-                    one[1] = ridingOne == null
-                        // Or some simultaneous swap that isn't this has one's rider as a target
-                        || simultaneous.stream().anyMatch(s -> !(s.equals(change))
-                        && s.info().hasTarget(CardInstance.class, ridingOne))
-                        ? null : ridingOne;
+                    final CardInstance one = toSwap.getFirst();
+                    final CardInstance two = toSwap.get(1);
+                    // Null if nothing is riding them, or something else moves their rider.
+                    final CardInstance oneRider = getRiderMovedWith(one, change, simultaneous);
+                    final CardInstance twoRider = getRiderMovedWith(two, change, simultaneous);
 
-                    final CardInstance[] two = new CardInstance[2];
-                    two[0] = toSwap.get(1);
-                    final CardInstance ridingTwo = toSwap.getFirst().getThisCardsRider();
-                    two[1] = ridingTwo == null
-                        || simultaneous.stream().anyMatch(s -> !(s.equals(change))
-                        && s.info().hasTarget(CardInstance.class, ridingTwo))
-                        ? null : ridingTwo;
+                    final boolean isSecret = info.has(ChangeInfo.Secret.class);
+                    final List<CardInstance> swapped = Stream.of(one, oneRider, two, twoRider).filter(Objects::nonNull).toList();
+                    final boolean isVisibleToOne = (!isSecret || user.getUser() == SideID.ONE)
+                        && swapped.stream().anyMatch(LivingObject::getCommanderOneVis);
+                    final boolean isVisibleToTwo = (!isSecret || user.getUser() == SideID.TWO)
+                        && swapped.stream().anyMatch(LivingObject::getCommanderTwoVis);
 
-                    BiConsumer<Position, CardInstance> toSwapPosition = (p, c) -> {
-                        if (c != null) {
-                            final Position swapKeepingRide = Position.field(p.getLane(), p.getFile(),
-                                c.getInstancePosition().getRideState());
-                            effectAbbreviationMove(eventList, effectChange, c, swapKeepingRide, swapKeepingRide, activeContinuous, false);
-                        }
-                    };
-
-                    final Position positionToTwo = two[0].getInstancePosition();
-                    for (CardInstance cardInstance : one) {
-                        toSwapPosition.accept(positionToTwo, cardInstance);
+                    // If one card can't move, then neither does.
+                    if (isSelectedAgain(change)
+                        || isMovedBySimultaneous(effectChange, one) || isMovedBySimultaneous(effectChange, two)
+                        || !canSwap(one, oneRider, two, twoRider, activeContinuous)) {
+                        addNotResolved(effectChange);
+                        eventList.add(GameEvent.of(state, effectChange,
+                            EventInfo.FailedSwap(one, two).addSecret(info), isVisibleToOne, isVisibleToTwo));
+                        rejoinMount(eventList, effectChange, one, activeContinuous);
+                        rejoinMount(eventList, effectChange, two, activeContinuous);
+                        continue;
                     }
 
-                    final Position positionToOne = one[0].getInstancePosition();
-                    for (CardInstance cardInstance : two) {
-                        toSwapPosition.accept(positionToOne, cardInstance);
-                    }
-
-                    boolean isSecret = info.has(ChangeInfo.Secret.class);
-                    boolean isVisibleToOne = (!isSecret || user.getUser() == SideID.ONE)
-                        && Stream.of(one[0], one[1], two[0], two[1]).filter(Objects::nonNull).anyMatch(LivingObject::getCommanderOneVis);
-                    boolean isVisibleToTwo = (!isSecret || user.getUser() == SideID.TWO)
-                        && Stream.of(one[0], one[1], two[0], two[1]).filter(Objects::nonNull).anyMatch(LivingObject::getCommanderTwoVis);
+                    // Everything is found before either moves, since moving one changes what's true for the other.
+                    final CardInstance oneMount = getMount(one);
+                    final CardInstance twoMount = getMount(two);
+                    final Position oneMovesTo = getSwapPosition(one, two);
+                    final Position twoMovesTo = getSwapPosition(two, one);
+                    moveTogether(eventList, effectChange, one, oneRider, oneMovesTo, activeContinuous);
+                    moveTogether(eventList, effectChange, two, twoRider, twoMovesTo, activeContinuous);
+                    // What swapped with a rider takes its place.
+                    if (oneMount != null) oneMount.setThisCardsRider(two);
+                    if (twoMount != null) twoMount.setThisCardsRider(one);
 
                     eventList.add(GameEvent.of(state, effectChange,
-                        EventInfo.swap(one[0], one[1], two[0], two[1], positionToTwo, positionToOne)
+                        EventInfo.swap(one, oneRider, two, twoRider, oneMovesTo, twoMovesTo)
                             .addSecret(info), isVisibleToOne, isVisibleToTwo));
                 }
 
@@ -2440,28 +2439,31 @@ public class Engine {
                     // Since the zone to warp to is also a living object
                     if (target != toWarp) continue;
 
-                    // To include the warping card's rider
-                    final CardInstance[] allWarping = new CardInstance[2];
-                    allWarping[0] = toWarp;
-                    // If toWarp has no rider
-                    allWarping[1] = toWarp.getThisCardsRider() == null
-                        // or it's rider is also being warped simultaneously
-                        || simultaneous.stream().anyMatch(s -> !(s.equals(change))
-                        && s.info().hasTarget(CardInstance.class, toWarp.getThisCardsRider()))
-                        // set to null
-                        ? null : toWarp.getThisCardsRider();
-
+                    final ZoneInstance zone = info.as(ZoneInstance.class).orElseThrow();
+                    // Null if nothing is riding it, or something else moves its rider.
+                    final CardInstance rider = getRiderMovedWith(toWarp, change, simultaneous);
                     final Position from = toWarp.getInstancePosition();
-                    final Position toWarpTo = info.as(ZoneInstance.class).orElseThrow().getInstancePosition();
-                    for (CardInstance cardInstance : allWarping) {
-                        if (cardInstance != null) {
-                            final Position warpKeepingRide = Position.field(toWarpTo.getLane(), toWarpTo.getFile(),
-                                cardInstance.getInstancePosition().getRideState());
-                            effectAbbreviationMove(eventList, effectChange, cardInstance, warpKeepingRide, warpKeepingRide, activeContinuous, false);
-                        }
+                    // Keeps its ride state. If it's a rider, then it dismounts after the change.
+                    final Position warpTo = Position.field(zone.getInstancePosition().getLane(), zone.getInstancePosition().getFile(),
+                        from.getRideState());
+
+                    if (isSelectedAgain(change)
+                        || isMovedBySimultaneous(effectChange, toWarp)
+                        || !from.getBoardLocation().isField()
+                        || zone.isOccupied()
+                        || !canMoveOnto(toWarp, zone, activeContinuous)
+                        || (rider != null && !canMoveOnto(rider, zone, activeContinuous))) {
+                        addNotResolved(effectChange);
+                        eventList.add(GameEvent.of(state, effectChange,
+                            EventInfo.FailedWarp(toWarp, zone.getInstancePosition()),
+                            toWarp.getCommanderOneVis(), toWarp.getCommanderTwoVis()));
+                        rejoinMount(eventList, effectChange, toWarp, activeContinuous);
+                        continue;
                     }
+
+                    moveTogether(eventList, effectChange, toWarp, rider, warpTo, activeContinuous);
                     eventList.add(GameEvent.of(state, effectChange,
-                        EventInfo.warp(allWarping[0], allWarping[1], from, toWarpTo),
+                        EventInfo.warp(toWarp, rider, from, warpTo),
                         toWarp.getCommanderOneVis(), toWarp.getCommanderTwoVis()));
                 }
 
@@ -3076,6 +3078,108 @@ public class Engine {
         final Position position = card.getInstancePosition();
         if (!position.getBoardLocation().isField()) return;
         card.setPosition(Position.field(position.getLane(), position.getFile(), rideState));
+    }
+
+    /* Swap and Warp */
+    /// @return the card that {@code rider} rides, even if it has already moved to another zone. {@code null} if it isn't riding.
+    private CardInstance getMount(CardInstance rider) {
+        if (rider.getInstancePosition().getRideState() != CardRideState.RIDER) return null;
+        return state.field.getCards().stream().filter(c -> c.getThisCardsRider() == rider).findFirst().orElse(null);
+    }
+
+    /// @return the rider that moves with {@code mount}. {@code null} if it has none, or if another change
+    /// that hasn't resolved yet moves the rider itself.
+    private CardInstance getRiderMovedWith(CardInstance mount, Chooseable.GameChoiceChange change, List<Chooseable.GameChoiceChange> simultaneous) {
+        final CardInstance rider = mount.getThisCardsRider();
+        if (rider == null || simultaneous.stream().anyMatch(s -> s != change
+            && !simultaneousMoves.resolved.contains(s) && s.info().hasTarget(CardInstance.class, rider))) return null;
+        return rider;
+    }
+
+    /// @return where {@code card} moves to when it swaps with {@code with}. It keeps its own rider, and if {@code with} is a rider,
+    /// then it takes its place, which is wherever the mount is now.
+    private Position getSwapPosition(CardInstance card, CardInstance with) {
+        final CardInstance mount = getMount(with);
+        final Position to = (mount == null ? with : mount).getInstancePosition();
+        final CardRideState rideState = card.getInstancePosition().getRideState() == CardRideState.RODE ? CardRideState.RODE
+            : mount != null ? CardRideState.RIDER
+            : CardRideState.NORMAL;
+        return Position.field(to.getLane(), to.getFile(), rideState);
+    }
+
+    /// Abbreviation that checks both cards with their riders.
+    private boolean canSwap(LivingObject one, LivingObject two, List<ContinuousInstance> activeContinuous) {
+        return one instanceof CardInstance a && two instanceof CardInstance b
+            && canSwap(a, a.getThisCardsRider(), b, b.getThisCardsRider(), activeContinuous);
+    }
+
+    /// @return true if both cards, and the riders that move with them, can move to each other's position.
+    /// Immobile cards can still swap. A rideable card can't swap with a rider, and only a rideable card can swap with one that has a rider.
+    private boolean canSwap(CardInstance one, CardInstance oneRider, CardInstance two, CardInstance twoRider, List<ContinuousInstance> activeContinuous) {
+        if (!one.getInstancePosition().getBoardLocation().isField() || !two.getInstancePosition().getBoardLocation().isField()) return false;
+        return !getSwapPosition(one, two).equalsWithoutRideState(getSwapPosition(two, one)) // On the same zone
+            && canTakePlaceOf(one, oneRider, two, activeContinuous)
+            && canTakePlaceOf(two, twoRider, one, activeContinuous);
+    }
+
+    private boolean canTakePlaceOf(CardInstance card, CardInstance rider, CardInstance with, List<ContinuousInstance> activeContinuous) {
+        final ZoneInstance zone = state.field.getZoneAt(getSwapPosition(card, with));
+        if (!canMoveOnto(card, zone, activeContinuous) || (rider != null && !canMoveOnto(rider, zone, activeContinuous))) return false;
+        final boolean isRideable = !getRideableChanges(card).isEmpty();
+        if (with.getThisCardsRider() != null && !isRideable) return false;
+        final CardInstance mount = getMount(with);
+        // Must be a card that the mount can have as a rider. It doesn't pay the cost, since it isn't riding by the rideable effect.
+        return mount == null || (!isRideable && getRideableChanges(mount).stream()
+            .anyMatch(r -> isTargetedBy(card, r, activeContinuous, state.justHappened)));
+    }
+
+    /// @return the rideable changes a card has, even if nothing can pay for them right now.
+    /// Unlike {@link #getRideableContinuous}, which only has what can be paid for.
+    private static List<EffectChangeInstance> getRideableChanges(CardInstance card) {
+        if (card.isNegated()) return List.of();
+        return card.getInstancedEffects().stream().filter(e -> !e.isNegated())
+            .flatMap(e -> e.getInstanceEffectChanges().stream())
+            .filter(c -> c.getTypeInstance() == EffectChangeType.Rideable).toList();
+    }
+
+    /// @return true if a simultaneous change from another effect already moved {@code card}.
+    private boolean isMovedBySimultaneous(ImmutableEffectChangeObject effectChange, CardInstance card) {
+        final ImmutableEffectChangeObject movedBy = simultaneousMoves.movedBy.get(card.getInstanceID());
+        return movedBy != null && movedBy != simultaneousMoves.owner(effectChange);
+    }
+
+    /// @return true if the same change already resolved with a choice that can't be selected with this one.
+    /// It's only possible when there weren't enough different choices left.
+    private boolean isSelectedAgain(Chooseable.GameChoiceChange change) {
+        return simultaneousMoves.resolved.stream().anyMatch(r -> r.change() == change.change() && Chooseable.isSame(r, change));
+    }
+
+    /// The change is then sent back to resolveChanges as not resolved.
+    private void addNotResolved(ImmutableEffectChangeObject effectChange) {
+        simultaneousMoves.blocked.add(effectChange);
+        simultaneousMoves.blocked.add(simultaneousMoves.owner(effectChange));
+    }
+
+    /// Moves a card and the rider that goes with it (if not null), without adding an event.
+    private void moveTogether(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange, CardInstance toMove, CardInstance rider,
+                              Position position, List<ContinuousInstance> activeContinuous) {
+        final ImmutableEffectChangeObject owner = simultaneousMoves.owner(effectChange);
+        simultaneousMoves.zonesMovedOnto.add(Map.entry(position, owner));
+        for (CardInstance card : rider == null ? List.of(toMove) : List.of(toMove, rider)) {
+            simultaneousMoves.movedBy.put(card.getInstanceID(), owner);
+            final Position newPosition = card == toMove ? position : Position.field(position.getLane(), position.getFile(), CardRideState.RIDER);
+            // A displaced card's undisplacement position stays where it is.
+            final Position undisplacementPosition = card.getUndisplacementPosition().getBoardLocation().isField()
+                ? newPosition : card.getUndisplacementPosition();
+            effectAbbreviationMove(eventList, effectChange, card, newPosition, undisplacementPosition, activeContinuous, false, false);
+        }
+    }
+
+    /// If {@code rider} was left behind by its mount for a change that then failed, it goes with its mount after all.
+    private void rejoinMount(List<GameEvent> eventList, ImmutableEffectChangeObject effectChange, CardInstance rider, List<ContinuousInstance> activeContinuous) {
+        final CardInstance mount = getMount(rider);
+        if (mount != null && !mount.getInstancePosition().equalsWithoutRideState(rider.getInstancePosition()))
+            moveOnField(eventList, effectChange, rider, mount.getInstancePosition(), activeContinuous);
     }
 
     /// @return true if {@code toMove} may move onto {@code zone}, not counting the cards on it (CR16.1.2).
@@ -3959,7 +4063,8 @@ public class Engine {
 
     /** @return true if the given GameChoiceChange resolved, that is, it's conditions were met when it resolved. */
     private boolean isGameChangeResolved(GameEvent check) {
-        return !check.info().has(EventInfo.FailedUse.class) && !check.info().has(EventInfo.FailedMove.class);
+        return !check.info().has(EventInfo.FailedUse.class) && !check.info().has(EventInfo.FailedMove.class)
+            && !check.info().has(EventInfo.FailedSwap.class) && !check.info().has(EventInfo.FailedWarp.class);
     }
 
     /** @return whether the change {@code effectsBack} before the one with the given condition did something the last time it happened. */
@@ -4197,6 +4302,8 @@ public class Engine {
         return true;
     }
 
+
+
     /** @return whether {@code effect} is a duration, or a condition for how long a duration lasts. */
     private static boolean isOfDuration(ImmutableEffectStipulationObject effect) {
         if (effect instanceof EffectDurationInstance) return true;
@@ -4220,12 +4327,13 @@ public class Engine {
         final LivingObject user = change.getUser();
         final Controller controller = toController(user.getUser());
         final List<LivingObject> objects = state.getLivingObjects();
-        // Conditions that are stated in the change itself are checked for here. Doesn't use the
+        // Conditions that are stated in the change itself are checked for here.
         for (ConditionInstance condition : change.getInstanceConditions()) {
             if (changeTargets != null) {
                 for (LivingObject target : changeTargets) {
                     int checkVal = condition.getStrengthInstance().getValue(this, controller, condition, target, activeContinuous);
                     if (!checkCondition(condition, checkVal, objects, activeContinuous, usedByEffectID, false)) return false;
+                    if (condition.getTypeInstance() == ConditionType.Optional) break; // Only asked once, not once per target.
                 }
             }
             else {
@@ -4645,8 +4753,9 @@ public class Engine {
     }
 
     /// Helper function for getChoices. Adds {@code List<GameChoiceChange} to choiceList based on instance type of the given change.
-    /// @param choiceList Choices are added to this given {@code list}
-    /// @apiNote A {@code List<GameChoiceChange>} is one change. These can be sequential placements, counter removals, etc., which are resolved sequentially.
+    /// @param choiceList Possible are added to this given {@code list}
+    /// @apiNote Using {@link Engine#getPlayerChangeChoice(Controller, List)} on choiceList after this returns a {@code List<GameChoiceChange>}
+    /// which is one change. This list only contains non-matching GameChoiceChange, which is detemined by identity or by an Equals ChangeInfo in the change.
     private void setChoices(List<List<Chooseable.GameChoiceChange>> choiceList,
                             ImmutableEffectChangeObject change,
                             EffectChangeType currentType,
@@ -4656,8 +4765,6 @@ public class Engine {
                             int strength,
                             List<ContinuousInstance> activeContinuous,
                             List<List<GameEvent>> lastSimultaneous) {
-        List<LivingObject> toTest = state.getLivingObjects();
-
         switch (currentType) {
             case EffectChangeType t when t.getDetail() instanceof ChangeDetail.Random(EffectChangeType toRandom) -> {
                 List<List<Chooseable.GameChoiceChange>> random = new ArrayList<>();
@@ -4684,6 +4791,20 @@ public class Engine {
                     choiceList.add(choice.stream().map(g ->
                         new Chooseable.GameChoiceChange(g.change(), ChangeInfo.AndInfo(ChangeInfo.Secret(), g.info()))).toList());
                 }
+            }
+
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceShrouded(EffectChangeType fromPlacement) -> {
+                if (fromPlacement.getSimultType() != SimultType.Place)
+                    throw new IllegalArgumentException("Placement replacement " + t + " with nonPlacement effect " + fromPlacement);
+                // The filtering is done by setSinglePlacementChoice.
+                setChoices(choiceList, change, fromPlacement, controller, user, availableTargets, strength, activeContinuous, lastSimultaneous);
+            }
+
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceFaceUp(EffectChangeType fromPlacement) -> {
+                if (fromPlacement.getSimultType() != SimultType.Place)
+                    throw new IllegalArgumentException("Placement replacement " + t + " with nonPlacement effect " + fromPlacement);
+                // The filtering is done by setSinglePlacementChoice.
+                setChoices(choiceList, change, fromPlacement, controller, user, availableTargets, strength, activeContinuous, lastSimultaneous);
             }
 
             // --- Effects which can only be done on one of the available targets ---
@@ -4987,23 +5108,7 @@ public class Engine {
             // --- Placement ---
             case Place -> {
                 choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    true, null, activeContinuous,
-                    z -> true,
-                    c -> true)
-                );
-            }
-
-            case PlaceFaceUp -> {
-                choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    true, true, activeContinuous,
-                    z -> true,
-                    c -> true)
-                );
-            }
-
-            case PlaceShrouded -> {
-                choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    true, false, activeContinuous,
+                    true, activeContinuous,
                     z -> true,
                     c -> true)
                 );
@@ -5011,7 +5116,7 @@ public class Engine {
 
             case PlaceAdjacentToThisCard -> {
                 choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    true, null, activeContinuous,
+                    true, activeContinuous,
                     z -> z.getInstancePosition().isAdjacent(user.getInstancePosition()), // Filters for adjacent zones
                     c -> true)
                 );
@@ -5019,7 +5124,7 @@ public class Engine {
 
             case PlaceOnTarget -> {
                 choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    true, null, activeContinuous,
+                    true, activeContinuous,
                     z -> user.getTarget().stream().anyMatch(t -> t.isTarget(z)), // Filters for targeted zones
                     c -> true)
                 );
@@ -5027,7 +5132,7 @@ public class Engine {
 
             case PlaceWithNoCost, PlaceWithNoCostShrouded -> {
                 choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    false, null, activeContinuous,
+                    false, activeContinuous,
                     z -> true,
                     c -> true)
                 );
@@ -5035,7 +5140,7 @@ public class Engine {
 
             case PlaceWithNoCostOnTarget -> {
                 choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    false, null, activeContinuous,
+                    false, activeContinuous,
                     z -> user.getTarget().stream().anyMatch(t -> t.isTarget(z)),  // Filters for targeted zones
                     c -> true)
                 );
@@ -5058,7 +5163,7 @@ public class Engine {
             }
 
             case PlaceMinusStrengthMaterialMin0 -> {
-                choiceList.add(getPlacementChoice(controller, availableTargets, change, 1, true, null, activeContinuous,
+                choiceList.add(getPlacementChoice(controller, availableTargets, change, 1, true, activeContinuous,
                     z -> true,
                     c -> true,
                     m -> -strength,
@@ -5066,7 +5171,7 @@ public class Engine {
             }
 
             case PlaceMinusStrengthMaterialNoMin -> {
-                choiceList.add(getPlacementChoice(controller, availableTargets, change, 1, true, null, activeContinuous,
+                choiceList.add(getPlacementChoice(controller, availableTargets, change, 1, true, activeContinuous,
                     z -> true,
                     c -> true,
                     m -> -strength,
@@ -5082,6 +5187,7 @@ public class Engine {
             }
 
             case PlaceAnyAmount -> {
+                List<LivingObject> toTest = state.getLivingObjects();
                 final List<ZoneInstance> zonesToPlace = getPlacementZones(change, activeContinuous);
                 final CommanderInstance placingCommander = state.getCommander(change.getUser().getUser());
                 List<Chooseable.GameChoiceChange> placements = new ArrayList<>();
@@ -5102,12 +5208,21 @@ public class Engine {
                 ) { // Option targets previous cards placed
                     final List<Chooseable.GameChoiceChange> options =
                         addSinglePlacement(placements, controller, remainingCardsToPlace,
-                            List.of(), change, true, false, null,
+                            List.of(), change, true, false,
                             totalMaterialPaid, activeContinuous, zonesToPlace, placingCommander,
                             c -> true,
                             u -> true,
                             m -> -1 * strength, // Subtracts strength from material cost of each card
-                            l -> l < 0 ? 0 : l); // Always min 0
+                            l -> l < 0 ? 0 : l) // Always min 0
+                            // Filter if must place shrouded or face up.
+                            .stream().filter(g -> switch (g.change().getTypeInstance()) {
+                                // Filter based on the type of the
+                                case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceShrouded ->
+                                    g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
+                                case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceFaceUp ->
+                                    !g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
+                                default -> true;
+                            }).toList();
                     if (options.isEmpty()) break; // Nothing else can be paid for with what's left
                     // Make a choice for where the player wants to place
                     Chooseable.GameChoiceChange choice = getPlayerChangeChoice(controller, List.of(options)).getFirst();
@@ -5153,9 +5268,11 @@ public class Engine {
 
             // --- Swap ---
             case SwapSelf -> {
-                // For every target, make the choice
-                choiceList.addAll(getChoicePerTarget(change, strength, availableTargets, true,
-                    l -> ChangeInfo.DualTarget(user, l)));
+                // For every target that can also move here, make the choice
+                choiceList.addAll(getChoicePerTarget(change, strength,
+                    availableTargets.stream().filter(l -> canSwap(user, l, activeContinuous)).toList(), true,
+                    l -> ChangeInfo.EqualsNum(l.getInstanceID(), ChangeInfo.DualTarget(user, l))));
+                if (choiceList.isEmpty()) choiceList.add(List.of()); // Nothing can be swapped with, so it can't resolve.
             }
 
             case SwapTarget -> {
@@ -5164,12 +5281,8 @@ public class Engine {
                 // For every target
                 List<Chooseable.GameChoiceChange> choices = ensureMatches(CardInstance.class, availableTargets)
                     .stream().map(l ->
-                        // For everything this targets
-                        thisTargets.stream().filter(t ->
-                                // That this can move onto
-                                isTargetedBy(t, TargetType.ThisCouldMoveOnto, l, change, activeContinuous, lastSimultaneous)
-                                    // And that can move onto this
-                                    && isTargetedBy(l, TargetType.ThisCouldMoveOnto, t, change, activeContinuous, lastSimultaneous))
+                        // For everything this targets that can swap with it
+                        thisTargets.stream().filter(t -> canSwap(t, l, activeContinuous))
                             .map(t ->
                                 // Make a choice to swap this card's target(s) with the card. Cannot swap the same target twice.
                                 new Chooseable.GameChoiceChange(change,
@@ -5179,19 +5292,12 @@ public class Engine {
                                                 || a.getInstancePosition().equalsWithoutRideState(l.getInstancePosition())),
                                         ChangeInfo.DualTarget(t, l))))
                             .toList()).flatMap(List::stream).toList();
-                // Get the number of distinct swap choices
-                final int distinctChoices = Stream.of(thisTargets, availableTargets).flatMap(List::stream).map(LivingObject::getInstancePosition)
-                    // By grouping each into ints lane and file
-                    .collect(Collectors.groupingBy(
-                    p -> Arrays.asList(p.getLane(), p.getFile()),
-                    Collectors.collectingAndThen(
-                        Collectors.toList(),
-                        // Getting the first choice
-                        list -> list.stream().findFirst().orElse(null))
-                // Which is the number of different positions for each target
-                )).size()
-                    // Then divide by 2 for each swap.
-                    / 2;
+                // Each swap needs its own target and 2 different positions.
+                final int distinctPositions = (int) Stream.of(thisTargets, availableTargets).flatMap(List::stream)
+                    .map(LivingObject::getInstancePosition)
+                    .map(p -> List.of(p.getLane(), p.getFile()))
+                    .distinct().count();
+                final int distinctChoices = Math.min(thisTargets.size(), distinctPositions / 2);
 
                 for (int i = 0; i < Math.min(strength, distinctChoices); i++) {
                     choiceList.add(choices);
@@ -5200,15 +5306,15 @@ public class Engine {
 
             case Swap2From -> {
                 List<List<Chooseable.GameChoiceChange>> choices = getUniqueSelectionChoiceOfChoices(change, 2, availableTargets,
-                    c -> // Cannot select any future change whose info contains cards on positions of the swap.
-                        ChangeInfo.EqualsExclusion(info -> info.allAs(LivingObject.class).stream()
-                                .anyMatch(a -> c.stream().anyMatch(t ->
-                                    t.getInstancePosition().equalsWithoutRideState(a.getInstancePosition()))),
-                        ChangeInfo.Targets(c)),
-                    l ->
-                        // Both targets must be able to move onto each other.
-                        isTargetedBy(l.getFirst(), TargetType.ThisCouldMoveOnto, l.get(1), change, activeContinuous, lastSimultaneous)
-                        && isTargetedBy(l.get(1), TargetType.ThisCouldMoveOnto, l.getFirst(), change, activeContinuous, lastSimultaneous));
+                    c -> { // Cannot select any future change whose info contains cards on positions of the swap.
+                        final List<Position> positions = c.stream().map(LivingObject::getInstancePosition).toList();
+                        return ChangeInfo.EqualsExclusion(info -> info.allAs(LivingObject.class).stream()
+                                .anyMatch(a -> positions.stream().anyMatch(p -> p.equalsWithoutRideState(a.getInstancePosition()))),
+                            ChangeInfo.Targets(c));
+                    },
+                    // Both targets must be able to move onto each other.
+                    l -> canSwap(l.getFirst(), l.get(1), activeContinuous));
+                if (choices.isEmpty()) choiceList.add(List.of()); // No two can swap, so it can't resolve.
                 final int distinctChoices = availableTargets.size() / 2;
                 for (int i = 0; i < Math.min(strength, distinctChoices); i++) {
                     choiceList.addAll(choices);
@@ -5227,12 +5333,13 @@ public class Engine {
                 // For every target
                 List<Chooseable.GameChoiceChange> choices = thisTargets.stream().map(t -> availableZones
                     // For every zone that the target can move onto
-                    .stream().filter(z -> isTargetedBy(z, TargetType.ThisCouldMoveOnto, t, change, activeContinuous, lastSimultaneous))
+                    .stream().filter(z -> canMoveOnto(t, z, activeContinuous)
+                        && (t.getThisCardsRider() == null || canMoveOnto(t.getThisCardsRider(), z, activeContinuous)))
                     .map(z ->
                         // Make a choice to warp onto
                         new Chooseable.GameChoiceChange(change,
-                            // Cannot select future choices which warp onto the same zone.
-                            ChangeInfo.EqualsNum(z.getInstanceID(),
+                            // Cannot select future choices which warp the same card, or warp onto the same zone.
+                            ChangeInfo.EqualsExclusion(info -> info.hasTarget(CardInstance.class, t) || info.hasTarget(ZoneInstance.class, z),
                                 ChangeInfo.DualTarget(t, z))
                         )).toList()).flatMap(List::stream).toList();
 
@@ -5283,6 +5390,7 @@ public class Engine {
 
             // --- Other ---
             case ChangeToAnotherValidTarget -> {
+                List<LivingObject> toTest = state.getLivingObjects();
                 // "One of the targets in ..." only means the ones that made it available, not everything else it targets.
                 final List<TargetType> targetedTypes = change.getTargetInstance().stream()
                     .map(TargetType::getDetail)
@@ -5496,7 +5604,7 @@ public class Engine {
 
         final List<Chooseable.GameChoiceChange> choices = new ArrayList<>();
         setSinglePlacementChoice(choices, controller, tokens, usedThings, change, strength, true, null,
-            null, activeContinuous, zoneFilter, cardFilter, usedFilter, m -> 0, l -> l);
+            activeContinuous, zoneFilter, cardFilter, usedFilter, m -> 0, l -> l);
         return choices;
     }
 
@@ -5536,7 +5644,7 @@ public class Engine {
 
         final List<Chooseable.GameChoiceChange> choices = new ArrayList<>();
         setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets), usedThings, change, strength,
-            true, null, null, activeContinuous, zoneFilter, cardFilter, usedFilter, materialReduction, materialLimit);
+            true, null, activeContinuous, zoneFilter, cardFilter, usedFilter, materialReduction, materialLimit);
         return choices;
     }
 
@@ -5576,7 +5684,7 @@ public class Engine {
 
         final List<Chooseable.GameChoiceChange> choices = new ArrayList<>();
         setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets), usedThings, change, strength,
-            true, true, null, activeContinuous, zoneFilter, cardFilter, usedFilter, materialReduction, materialLimit);
+            true, true, activeContinuous, zoneFilter, cardFilter, usedFilter, materialReduction, materialLimit);
         return choices;
     }
 
@@ -5586,11 +5694,10 @@ public class Engine {
                                                                  ImmutableEffectChangeObject change,
                                                                  int strength,
                                                                  boolean payingCost,
-                                                                 Boolean placementMustBeFaceUp,
                                                                  List<ContinuousInstance> activeContinuous,
                                                                  Predicate<ZoneInstance> zoneFilter,
                                                                  Predicate<CardInstance> cardFilter) {
-        return getPlacementChoice(controller, availableTargets, change, strength, payingCost, placementMustBeFaceUp, activeContinuous,
+        return getPlacementChoice(controller, availableTargets, change, strength, payingCost, activeContinuous,
             zoneFilter, cardFilter, m -> 0, l -> l);
     }
 
@@ -5600,7 +5707,6 @@ public class Engine {
                                                                  ImmutableEffectChangeObject change,
                                                                  int strength,
                                                                  boolean payingCost,
-                                                                 Boolean placementMustBeFaceUp,
                                                                  List<ContinuousInstance> activeContinuous,
                                                                  Predicate<ZoneInstance> zoneFilter,
                                                                  Predicate<CardInstance> cardFilter,
@@ -5608,7 +5714,7 @@ public class Engine {
                                                                  Function<Integer, Integer> materialLimit) {
         List<Chooseable.GameChoiceChange> choices = new ArrayList<>();
         setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets),
-            List.of(), change, strength, payingCost, false, placementMustBeFaceUp, activeContinuous,
+            List.of(), change, strength, payingCost, false, activeContinuous,
             zoneFilter,
             cardFilter,
             u -> true,
@@ -5624,7 +5730,6 @@ public class Engine {
      * @param strength the number of cards to be placed
      * @param payingCost whether the card must use its material cost
      * @param usingPlacement whether the placement is allowed to use cards, null if it could or could not use cards
-     * @param placementMustBeFaceUp whether the placement must be face up, false if it must be face down. Null if it can be either.
      * @param zoneFilter which zones the placement change could place the card
      * @param cardFilter which cards could be placed by the change
      * @param usedFilter which cards can be used by the change (usually in a specific pile)
@@ -5639,7 +5744,6 @@ public class Engine {
                                           int strength,
                                           boolean payingCost,
                                           Boolean usingPlacement,
-                                          Boolean placementMustBeFaceUp,
                                           List<ContinuousInstance> activeContinuous,
                                           Predicate<ZoneInstance> zoneFilter,
                                           Predicate<CardInstance> cardFilter,
@@ -5650,12 +5754,36 @@ public class Engine {
             .stream().filter(zoneFilter).toList();
         final CommanderInstance placingCommander = state.getCommander(change.getUser().getUser());
         int totalMaterialPaid = 0;
-        // For the number of things to be placed
-        for (int i = 0; i < strength; i++) {
-            final List<Chooseable.GameChoiceChange> options = addSinglePlacement(placements, controller,
-                availableTargets, usedThings, change, payingCost, usingPlacement, placementMustBeFaceUp,
+        // If there's only 1 thing to place, then add every option to the list so the player can go back on their choice.
+        if (strength == 1) {
+            placements.addAll(addSinglePlacement(placements, controller,
+                availableTargets, usedThings, change, payingCost, usingPlacement,
                 totalMaterialPaid, activeContinuous, zonesToPlace, placingCommander, cardFilter, usedFilter,
-                materialReduction, materialLimit);
+                materialReduction, materialLimit)
+                .stream().filter(g -> switch (g.change().getTypeInstance()) {
+                    // Filter shroud/faceup based on the type of the detail
+                    case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceShrouded ->
+                        g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
+                    case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceFaceUp ->
+                        !g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
+                    default -> true;
+                }).toList());
+        }
+        // Otherwise, must get each player choice sequentially, since they can't pay more material than they have.
+        // For the number of things to be placed
+        else for (int i = 0; i < strength; i++) {
+            final List<Chooseable.GameChoiceChange> options = addSinglePlacement(placements, controller,
+                availableTargets, usedThings, change, payingCost, usingPlacement,
+                totalMaterialPaid, activeContinuous, zonesToPlace, placingCommander, cardFilter, usedFilter,
+                materialReduction, materialLimit)
+                .stream().filter(g -> switch (g.change().getTypeInstance()) {
+                    // Filter shroud/faceup based on the type of the detail
+                    case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceShrouded ->
+                        g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
+                    case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceFaceUp ->
+                        !g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
+                    default -> true;
+                }).toList();
             // If it can't place as many cards as it must, then none are placed (CR12.4.5).
             if (options.isEmpty()) {
                 placements.clear();
@@ -5672,14 +5800,13 @@ public class Engine {
      * @apiNote Do not use directly (use {@link Engine#setSinglePlacementChoice}) unless you need control over strength.
      * @return Every choice for one placement.
      */
-    private List<Chooseable.GameChoiceChange> addSinglePlacement(List<Chooseable.GameChoiceChange> placements,
+    private List<Chooseable.GameChoiceChange> addSinglePlacement(List<Chooseable.GameChoiceChange> previousPlacements,
                                                                  Controller controller,
                                                                  List<CardInstance> availableTargets,
                                                                  List<? extends LivingObject> usedThings,
                                                                  ImmutableEffectChangeObject change,
                                                                  boolean payingCost,
                                                                  Boolean usingPlacement,
-                                                                 Boolean placementMustBeFaceUp,
                                                                  int previousMaterialPaid,
                                                                  List<ContinuousInstance> activeContinuous,
                                                                  List<ZoneInstance> zonesToPlace,
@@ -5692,19 +5819,50 @@ public class Engine {
         final List<Chooseable.GameChoiceChange> onePlacement = new ArrayList<>();
         // For every card that can be placed
         for (CardInstance card : availableTargets.stream() // Matches cardFilter, cannot have been selected for placement before, and placement conditions met
-            .filter(c -> cardFilter.test(c) && placements.stream()
+            .filter(c -> cardFilter.test(c) && previousPlacements.stream()
                 .noneMatch(g -> g.info().as(LivingObject.class)
                     .map(LivingObject::getInstanceID).orElse(0) == c.getInstanceID())
                 && (!payingCost || isPlaceCostLegal(c, m -> materialLimit.apply(m + materialFunction.apply(c)),
                     activeContinuous, testing, change.getEffectID()))).toList()) {
 
             final VariableGameNum baseMaterial = getMaterialPaymentNum(card, activeContinuous);
-            // For every zonePlacedOn it can be placed
+            // For every zone it can be placed
             for (ZoneInstance zone : getPlaceableZones(card, zonesToPlace, activeContinuous)) {
                 final int baseMaterialNum = payingCost ? baseMaterial == null ? 0 : baseMaterial // 0 if not paying cost or baseMaterial = null
-                    .getValue(this, controller, change, zone, activeContinuous) // GetValue targets the zonePlacedOn the card will be placed on.
+                    .getValue(this, controller, change, zone, activeContinuous) // GetValue targets the zone the card will be placed on.
                     : 0;
                 final int actualMaterialNum = materialLimit.apply(baseMaterialNum + materialFunction.apply(card));
+
+                // Adds possible face up and shrouded choices.
+                BiConsumer<Integer, List<? extends LivingObject>> setChoices = (materialIncrease, used) -> {
+                    Function<Boolean, Chooseable.GameChoiceChange> placement =
+                        shrouded -> new Chooseable.GameChoiceChange(
+                            change,
+                            ChangeInfo.Placement(
+                                card, // card to be placed
+                                zone, // Zone to place on
+                                baseMaterialNum, // Base material cost of the card, 0 if the card doesn't have a base material cost
+                                actualMaterialNum, // Actual material cost paid
+                                materialIncrease, // Total material cost increase based on cards used
+                                shrouded, // Whether the card is shrouded
+                                used // All used things
+                            )
+                        );
+
+                    // If the placement can be face up
+                    if (isMatchingTargetType(card, TargetType.CanBePlacedFaceUp,
+                        change.getUser(), change, activeContinuous, state.justHappened)) {
+                        // Add the placement for face up
+                        onePlacement.add(placement.apply(false));
+                    }
+                    // If the card has a legal unshroud and is shroudable
+                    if (isMatchingTargetType(card, TargetType.ShroudableCardsWithPossibleLegalUnshroud,
+                        change.getUser(), change, activeContinuous, state.justHappened)) {
+                        // Add the placement for shroud
+                        onePlacement.add(placement.apply(true));
+                    }
+                };
+
                 // If cards are used to place the card
                 if (payingCost && (usingPlacement == null ? isPlacedUsingCards(card) : usingPlacement)) {
                     // For every combination of used cards that match the filter and match the card's material cost
@@ -5713,40 +5871,12 @@ public class Engine {
 
                         final VariableGameNum materialPerUsed = getMaterialPaymentNum(card, activeContinuous);
                         final int materialMulti = materialPerUsed == null ?
-                            0
-                            : materialPerUsed.getValue(this, toController(card.getUser()), change, activeContinuous);
+                            0 : materialPerUsed.getValue(this, toController(card.getUser()), change, activeContinuous);
                         final int materialIncrease = usableThings.size() * materialMulti;
                         // If the number of used cards doesn't cost too much material to let the card be placed
                         if (isMaterialPayable(previousMaterialPaid + actualMaterialNum + materialIncrease, payingCommander, change, activeContinuous)) {
-                            // Create a choice for the card to be placed.
-                            Function<Boolean, Chooseable.GameChoiceChange> placement =
-                                shrouded -> new Chooseable.GameChoiceChange(
-                                    change,
-                                    ChangeInfo.Placement(
-                                        card, // card to be placed
-                                        zone, // Zone to place on
-                                        baseMaterialNum, // Base material cost of the card, 0 if the card doesn't have a base material cost
-                                        actualMaterialNum, // Actual material cost paid
-                                        materialIncrease, // Total material cost increase based on cards used
-                                        shrouded,
-                                        usableThings
-                                    )
-                                );
-                            // If the placement can be face up
-                            if (placementMustBeFaceUp == null || placementMustBeFaceUp) {
-                                // The the placement for face up
-                                onePlacement.add(placement.apply(false));
-                            }
-                            // If the placement can be shrouded
-                            if ((placementMustBeFaceUp == null || !placementMustBeFaceUp)
-                                // If the card has an unshroud
-                                && hasUnshroud(card, activeContinuous)
-                                // And is shroudable
-                                && isMatchingTargetType(card, TargetType.ShroudableCards, change.getUser(),
-                                change, activeContinuous, state.justHappened)) {
-                                // Add the placement for shroud
-                                onePlacement.add(placement.apply(true));
-                            }
+                            // Add placement with the used
+                            setChoices.accept(materialIncrease, usableThings);
                         }
                     }
                 }
@@ -5754,35 +5884,8 @@ public class Engine {
                 else {
                     // If the card being placed wouldn't exceed the placement material doesn't cost too much material to let the card be placed
                     if (isMaterialPayable(previousMaterialPaid + actualMaterialNum, payingCommander, change, activeContinuous)) {
-                        // Create a choice for the card to be placed. (Same format as above)
-                        Function<Boolean, Chooseable.GameChoiceChange> placement =
-                            shrouded -> new Chooseable.GameChoiceChange(
-                                change,
-                                ChangeInfo.Placement(
-                                    card, // Card to be placed
-                                    zone, // Zone to place on
-                                    baseMaterialNum, // Base material cost of the card, 0 if not paying cost
-                                    actualMaterialNum, // Actual material cost paid
-                                    0, // No material increase from cards used
-                                    shrouded,
-                                    List.of() // No cards used
-                                )
-                            );
-                        // If the placement can be face up
-                        if (placementMustBeFaceUp == null || placementMustBeFaceUp) {
-                            // The the placement for face up
-                            onePlacement.add(placement.apply(false));
-                        }
-                        // If the placement can be shrouded
-                        if ((placementMustBeFaceUp == null || !placementMustBeFaceUp)
-                            // If the card has an unshroud
-                            && hasUnshroud(card, activeContinuous)
-                            // And is shroudable
-                            && isMatchingTargetType(card, TargetType.ShroudableCards, change.getUser(),
-                            change, activeContinuous, state.justHappened)) {
-                            // Add the placement for shroud
-                            onePlacement.add(placement.apply(true));
-                        }
+                        // Add placement with nothing used
+                        setChoices.accept(0, List.of());
                     }
                 }
             }
@@ -6130,7 +6233,7 @@ public class Engine {
     }
 
     /** @return whether {@code check} is targeted by the given type. */
-    private boolean isTargetedBy(LivingObject check,
+    public boolean isTargetedBy(LivingObject check,
                                  List<TargetType> targetTypes,
                                  LivingObject user,
                                  ImmutableEffectStipulationObject usingEffect,
@@ -6142,7 +6245,7 @@ public class Engine {
     }
 
     /** @return whether {@code check} is targeted by the given type. */
-    private boolean isTargetedBy(LivingObject check,
+    public boolean isTargetedBy(LivingObject check,
                                  TargetType targetType,
                                  LivingObject user,
                                  ImmutableEffectStipulationObject usingEffect,
@@ -6152,7 +6255,7 @@ public class Engine {
     }
 
     /** @return whether {@code check} is targeted by the given effectStipulation. */
-    private boolean isTargetedBy(LivingObject check,
+    public boolean isTargetedBy(LivingObject check,
                                  TargetType targetType,
                                  ImmutableEffectStipulationObject usingEffect,
                                  List<ContinuousInstance> activeContinuous,
@@ -6161,7 +6264,7 @@ public class Engine {
     }
 
     /** @return whether {@code check} is targeted by the given effectStipulation. */
-    private boolean isTargetedBy(LivingObject check,
+    public boolean isTargetedBy(LivingObject check,
                                  ImmutableEffectStipulationObject usingEffect,
                                  List<ContinuousInstance> activeContinuous,
                                  List<List<GameEvent>> lastSimultaneous) {
@@ -6545,6 +6648,9 @@ public class Engine {
                 case FaceUpCards -> availableChoices.removeIf(candidate -> !state.getCard(candidate.getInstanceID()).isFaceUp());
                 case ShroudableCards -> availableChoices.removeIf(candidate -> candidate.isDestroyed()
                 || isContinuousOn(candidate, EffectChangeType.NotShroudable, activeConstantContinuous));
+                case CardsWithPossibleLegalUnshroud -> availableChoices.removeIf(candidate -> candidate.getInstancedEffects().stream()
+                    .anyMatch(check -> check.getTypeInstance() == EffectType.Unshroud
+                        && !(check.isNegated() || check.getUser().isNegated())));
                 case ShroudedCards -> availableChoices.removeIf(candidate -> !candidate.isShrouded());
                 case CardsShroudedThisTurn -> availableChoices.removeIf(candidate -> !justHappenedThisTurn(e -> e.info().hasTarget(candidate)
                     && e.getChange().isPresent() && e.getChange().get().getTypeInstance().getSimultType() == SimultType.Shroud));
@@ -6692,6 +6798,9 @@ public class Engine {
 
                 case TargetType t when t.getDetail() instanceof TargetDetail.Name(String check) ->
                     availableChoices.removeIf(candidate -> !candidate.getNameInstance().contains(check));
+
+                case CanBePlacedFaceUp ->
+                    availableChoices.removeIf(candidate -> isContinuousOn(candidate, EffectChangeType.NotShroudable, activeConstantContinuous));
 
                 case PlacementCostCanBeMetByUsersFieldCards, PlacementCostCanBeMetByUsersCardsInHand,
                      PlacementCostCanBeMetByUsersDestroyedCards, PlacementCostCanBeMetByUsersDiscardedCards,
@@ -6979,15 +7088,6 @@ public class Engine {
         return isAnyContinuousOnObjectWith(check, activeContinuous, c -> c.effect().getTypeInstance() == prevents);
     }
 
-    /** @return whether a check is a card with an "Unshroud" change that isn't negated, and can be done with activeContinuous.
-     * Does not check whether the card is shrouded.
-     */
-    public boolean hasUnshroud(LivingObject check, List<ContinuousInstance> activeContinuous) {
-        return (check instanceof CardInstance) && check.getInstancedEffects().stream()
-            .anyMatch(candidate -> candidate.getTypeInstance() == EffectType.Unshroud
-                && !(candidate.isNegated() || candidate.getUser().isNegated()));
-    }
-
     /** @return whether a card's placement condition includes MaterialAvailable, CountersAvailable, or HealthAvailable. Does not check activeContinuous. */
     private static boolean isPlacedUsingCards(LivingObject check) {
         return check.getInstancedPlaceCost().getInstanceConditions().stream()
@@ -7034,6 +7134,7 @@ public class Engine {
                 .filter(c -> c.getUser() == user.getUser().opponentOf()).toList();
             // Tokens which aren't placed using cards
             case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceToken -> List.of();
+            case EffectChangeType t when t.getDetail() instanceof ReplacementChange a -> getUsableList(a.getReplacing(), user, activeContinuous);
             default -> throw new IllegalArgumentException("Unimplemented \"Uses Cards\" EffectChangeType for getUsableList (" + used + ")");
         };
     }
@@ -7401,7 +7502,7 @@ public class Engine {
             // --- Don't need more info than target ---
             case Negate, HalveDamageOn, DoubleDamageOf,
                  Displace, DisplaceMaterial,
-                 NotShroudable, pass ->
+                 NotShroudable, MustShroudWhenPlaced, pass ->
                 ChangeInfo.ContinuousInfo(
                     target,
                     ChangeInfo.None()

@@ -48,6 +48,7 @@ public enum AffectingType {
     Card(CardInstance.class, () -> Arrays.asList(
         NotPlaceable,
         NotShroudable,
+        MustShroudWhenPlaced,
         Rideable,
         ChangeToToken,
         ChangeAttributeToEther, ChangeAttributeToTarget,

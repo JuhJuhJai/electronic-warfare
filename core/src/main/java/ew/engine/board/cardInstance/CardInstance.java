@@ -99,7 +99,7 @@ public final class CardInstance implements LivingObject {
         return token;
     }
 
-    /// Returns a card instance only designed to be used in tests.
+    /// Returns a card instance only to be used in tests.
     public static CardInstance test(CardDefinition reference, SideID side, AtomicInteger nextCardID, AtomicInteger nextEffectID) {
         CardInstance test = new CardInstance(null, side, reference, CardModifier.NORMAL, nextCardID, nextEffectID);
         test.setPosition(Position.NOWHERE());

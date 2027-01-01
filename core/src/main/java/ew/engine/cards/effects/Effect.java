@@ -67,7 +67,7 @@ public class Effect implements hasOriginal, isOriginal {
     }
 
     public static Effect OPPORTUNITY(String effectText, boolean optional, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
-        return new Effect(effectText, optional, false, true, EffectType.Opportunity, conditions, cost, effect);
+        return new Effect(effectText, optional, false, false, EffectType.Opportunity, conditions, cost, effect);
     }
 
     public static Effect OPPORTUNITY(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {

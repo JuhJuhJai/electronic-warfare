@@ -4,6 +4,9 @@ import ew.engine.board.effectInstance.CounterType;
 import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
+import ew.engine.resolver.info.ChangeInfo;
+import ew.server.controller.Chooseable;
+import ew.server.controller.Controller;
 
 import java.util.*;
 import java.util.stream.Stream;
@@ -376,6 +379,24 @@ public class EffectChange implements hasOriginal, isOriginal {
                 return getChangeCondition(toRandom, targets, strength);
             }
 
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.OpponentControls(EffectChangeType toOpponent) -> {
+                return getChangeCondition(toOpponent, targets, strength);
+            }
+
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.Secretly(EffectChangeType toSecret) -> {
+                return getChangeCondition(toSecret, targets, strength);
+            }
+
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceShrouded(EffectChangeType fromPlacement) -> {
+                targets.add(TargetType.ShroudableOrZone);
+                return getChangeCondition(fromPlacement, targets, strength);
+            }
+
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceFaceUp(EffectChangeType fromPlacement) -> {
+                targets.add(TargetType.CanBePlacedFaceUpOrZone);
+                return getChangeCondition(fromPlacement, targets, strength);
+            }
+
             case PayMaterial -> {
                 if (strength.getType() == VariableNumType.PerCardThisCardUses)
                     return List.of(
@@ -511,22 +532,6 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case PlaceShrouded -> {
-                targets.addAll(List.of(TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlaced, TargetType.ShroudableCards));
-                return List.of(
-                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, strengthCheck)
-                );
-            }
-
-            case PlaceWithNoCostShrouded -> {
-                targets.addAll(List.of(TargetType.CardsWithSpaceToBePlaced, TargetType.ShroudableCards));
-                return List.of(
-                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, strengthCheck)
-                );
-            }
-
             case PlaceWithNoCost, PlaceWithNoCostOnTarget -> {
                 targets.add(TargetType.CardsWithSpaceToBePlaced);
                 return List.of(
@@ -550,12 +555,19 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case PlaceConspiracyToken, PlaceTreeToken, PlaceAirToken, PlaceScrapToken, PlaceSporeToken, PlaceShrubToken, PlaceSpiritToken,
-                 PlacePilotFishToken, PlaceHillToken, PlaceEchoToken, PlaceRatToken, PlaceDemonToken, PlaceImitationToken,
-                 PlaceLabSubject00Token, PlaceSoulToken, PlaceOpenMindToken, PlacePureEnergyToken, PlaceTravestyToken,
-                 PlaceTargetNameToken -> { // The target is the zones it can be placed
+
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceToken(String token) -> {
+                targets.add(TargetType.UnoccupiedZones); // The target defines the zones it can be placed
+                return List.of(
+                    Condition.Exists(targets)
+                );
+            }
+
+            case PlaceTargetNameToken -> {
                 targets.add(TargetType.UnoccupiedZones);
                 return List.of(
+                    // All LivingObject can be the target.
+                    Condition.Exists(TargetType.Target),
                     Condition.Exists(targets)
                 );
             }

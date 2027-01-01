@@ -164,7 +164,10 @@ public enum TargetType {
 
     FaceUpCards(Card),
     FaceDownCards(Card, Reverse(FaceUpCards)),
-    ShroudableCards(Card),
+    ShroudableCards(Card), ShroudableOrZone(Compound(ShroudableCards, ZonesOnly)),
+    /// Refers to the Unshroud effect, minus whether the card was just unshrouded.
+    CardsWithPossibleLegalUnshroud(Card),
+    ShroudableCardsWithPossibleLegalUnshroud(Card, ShroudableCards, CardsWithPossibleLegalUnshroud),
     ShroudedCards(Card),
     CardsShroudedThisTurn(Card),
     CardsNotShroudedThisTurn(Card, Reverse(CardsShroudedThisTurn)),
@@ -308,7 +311,7 @@ public enum TargetType {
 
     AffectedByFlameCounters(AffectedBy(Flame)), AffectedByFrozenCounters(AffectedBy(Frozen)), AffectedByInfectionCounters(AffectedBy(Infection)),
 
-    // Checks for HAVING the type of effect - not whether it's legal.
+    // Checks for HAVING the type of effect, not whether it's legal.
     HasMaterialCost(Card),
     HasUnshroud(HasEffect(EffectType.Unshroud)),
     HasPlaced(HasEffect(EffectType.Placed)),
@@ -319,6 +322,8 @@ public enum TargetType {
 
     // Placement cost checks
     PlacementCostIsMet(Card), // by the user of the checked card
+    CanBePlacedFaceUp(Card),
+    CanBePlacedFaceUpOrZone(Compound(CanBePlacedFaceUp, ZonesOnly)),
 
     /// For cards that are used by an change that places cards.
     /// Cards that can be used are stored in the target of the card that places cards.
@@ -346,11 +351,12 @@ public enum TargetType {
     DeclaredZones,
     CardsOnDeclaredZones(DeclaredZones, Cards),
     OnlyDeclaredZones(DeclaredZones, ZonesOnly),
-    InDeclaredDirectionFromSelf, // Doesn't keep targets which are in the same lane/file
+    /// Doesn't keep targets which are in the same lane/file
+    InDeclaredDirectionFromSelf,
 
     // A Target that mentions Target is used when a TargetField or TargetOffField is explicitly stated before
     Target,
-    // For a card that makes multiple targets, first target only refers to the first. {@code Target} refers to every target made.
+    /// Refers to the first target in the list of something's targets.
     FirstTarget, SecondTarget,
     ExceptUsersTargets(Reverse(Target)),
     CardsExceptUsersTargets(Card, Reverse(Target)),

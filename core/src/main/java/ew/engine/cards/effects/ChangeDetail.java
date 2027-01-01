@@ -131,6 +131,16 @@ public sealed interface ChangeDetail {
     static PlaceNoCost PlaceNoCost() {
         return new PlaceNoCost(); }
 
+    record PlaceShrouded(EffectChangeType fromPlacement) implements ChangeDetail, ReplacementChange {
+        public EffectChangeType getReplacing() { return fromPlacement(); } }
+    static PlaceShrouded PlaceShrouded(EffectChangeType fromPlacement) {
+        return new PlaceShrouded(fromPlacement); }
+
+    record PlaceFaceUp(EffectChangeType fromPlacement) implements ChangeDetail, ReplacementChange {
+        public EffectChangeType getReplacing() { return fromPlacement(); } }
+    static PlaceFaceUp PlaceFaceUp(EffectChangeType fromPlacement) {
+        return new PlaceFaceUp(fromPlacement); }
+
     /// @param fromChoice The effect change type to change the controller of to opponent.
     record OpponentControls(EffectChangeType fromChoice) implements ChangeDetail, ReplacementChange {
         public EffectChangeType getReplacing() { return fromChoice(); } }

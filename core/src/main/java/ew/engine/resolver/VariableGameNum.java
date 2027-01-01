@@ -8,6 +8,7 @@ import ew.engine.board.effectInstance.EffectChangeInstance;
 import ew.engine.board.effectInstance.ImmutableEffectStipulationObject;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.effects.EffectChangeType;
+import ew.engine.cards.effects.TargetType;
 import ew.engine.resolver.info.EventInfo;
 import ew.server.controller.Chooseable;
 import ew.server.controller.Controller;
@@ -351,7 +352,7 @@ public class VariableGameNum {
                 v = user.getDeclaredNums().get(1);
             }
 
-            // Specific case
+            // Specific cases
             case BonusForThisOnOpponentsSide -> {
                 for (ZoneInstance zoneInstance : e.state.field.getSide(user.getController().opponentOf())) {
                     for (CardInstance card : zoneInstance.getCards()) {
@@ -429,7 +430,8 @@ public class VariableGameNum {
             case FaceUpShroudableCardsControlled -> {
                 v = baseValue + Math.toIntExact(e.state.getCards().stream()
                     .filter(c -> c.getController().equals(user.getUser()) && c.isFaceUp()
-                        && e.hasUnshroud(c, activeContinuous)).count()
+                        && e.isTargetedBy(c, TargetType.ShroudableCards, effectUsing, activeContinuous, e.state.justHappened))
+                    .count()
                     * modifier.getValue(e, chooser, effectUsing, target, activeContinuous, false));
             }
 

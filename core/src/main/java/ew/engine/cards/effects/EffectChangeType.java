@@ -82,10 +82,13 @@ public enum EffectChangeType {
     /// The target determines what types of zones the card can be placed on. Only targets zones.
     selfPlacementEffect(9),
 
-    Place(9), PlaceFaceUp(9), PlaceShrouded(9), PlaceAsToken(9), PlaceWith1Health(9),
+    Place(9),
+    PlaceFaceUp(9, PlaceFaceUp(Place)),
+    PlaceShrouded(9, PlaceShrouded(Place)),
+    PlaceAsToken(9), PlaceWith1Health(9),
     PlaceWithOnlyMaterialCost(9), PlaceAdjacentToThisCard(9), PlaceOnTarget(9),
     PlaceWithNoCost(9, PlaceNoCost()),
-    PlaceWithNoCostShrouded(9, PlaceNoCost()),
+    PlaceWithNoCostShrouded(9, PlaceShrouded(PlaceWithNoCost)),
     PlaceWithNoCostOnTarget(9, PlaceNoCost()),
     /// Places 1 card, subtracting strength material from its placement cost, min 0.
     PlaceMinusStrengthMaterialMin0(9),
@@ -104,6 +107,8 @@ public enum EffectChangeType {
     PlaceSoulToken(9, PlaceToken("SoulToken")), PlaceOpenMindToken(9, PlaceToken("OpenMindToken")),
     PlacePureEnergyToken(9, PlaceToken("PureEnergyToken")), PlaceTravestyToken(9, PlaceToken("TravestyToken")),
     PlaceTargetNameToken(9), // Doesn't reference as the token is based off of the target.
+
+    PlaceConspiracyTokenShrouded(9, PlaceShrouded(PlaceConspiracyToken)),
 
     PlaceUsingHand(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersCardsInHand)),
     PlaceUsingYourCardsOnField(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersFieldCards)),
@@ -283,7 +288,6 @@ public enum EffectChangeType {
         target -> ChangeInfo.OnTarget(target, ChangeInfo.Strength(1)))),
 
     // --- Continuous effects ---
-    // Simult num represents which Type the continuous affects:
 
     // -(State)-
     // (Phase change effects in simult list above)
@@ -301,6 +305,7 @@ public enum EffectChangeType {
     /// Cannot be selected for aftermath phase movement or move by an effect
     Immobile(0),
     NotShroudable(0),
+    MustShroudWhenPlaced(0),
 
     // -(Zone)-
     CannotMoveOntoZone(0),
