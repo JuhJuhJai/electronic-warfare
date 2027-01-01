@@ -1,5 +1,6 @@
 package ew.engine.resolver;
 
+import ew.engine.board.BoardLocation;
 import ew.engine.board.Position;
 import ew.engine.board.SideID;
 import ew.engine.board.cardInstance.CardInstance;
@@ -9,9 +10,13 @@ import ew.engine.board.effectInstance.EffectInstance;
 import ew.engine.board.effectInstance.TargetInstance;
 import ew.engine.board.state.SubTimingPoint;
 import ew.engine.cards.CardDefinition;
+import ew.engine.cards.effects.Effect;
+import ew.engine.cards.effects.EffectChange;
 import ew.engine.cards.effects.EffectChangeType;
 import ew.engine.cards.effects.EffectType;
 import ew.engine.cards.effects.SimultType;
+import ew.engine.cards.effects.Target;
+import ew.engine.cards.effects.TargetType;
 import ew.engine.resolver.info.EventInfo;
 import ew.engine.resolver.log.GameEvent;
 import ew.playerData.CardModifier;
@@ -325,5 +330,124 @@ public class TargetTest {
         useTrigger(magician);
         assertTrue(room.getLog().getLog().stream().flatMap(List::stream).anyMatch(e -> e.info().has(EventInfo.DeclaredZones.class)));
         assertTrue(magician.getDeclaredZones().isEmpty());
+    }
+
+    /* --- Target Unshroud (CR15.3) --- */
+
+    private CardInstance shrouded(CardDefinition definition, SideID side, int lane, int file) {
+        final CardInstance card = newCard(definition, side, lane, file);
+        card.setShrouded(true);
+        card.setFaceUp(false);
+        return card;
+    }
+
+    private List<GameEvent> events() { return room.getLog().getLog().stream().flatMap(List::stream).toList(); }
+
+    /// Whether the Pike Trooper's first attack was on the zone in front of it.
+    private boolean attackedFront(CardInstance pike) {
+        return isTargeting(pike, pike.getInstancePosition().getLane(), pike.getInstancePosition().getFile() + 1);
+    }
+
+    /// Whether the zone or the card on it was chosen doesn't matter, since they're the same target (CR17.3.2).
+    @Test
+    public void targetUnshroud_beforeTheDamage() {
+        int attacked = 0;
+        for (long seed = 1; seed <= 40; seed++) {
+            setup(seed);
+            final CardInstance pike = newCard(CardDefinition.PikeTrooper, SideID.ONE, 3, 3);
+            final CardInstance wagon = shrouded(CardDefinition.BombardWagon, SideID.TWO, 3, 4);
+            use(pike);
+
+            if (!attackedFront(pike)) {
+                assertTrue(wagon.isShrouded(), "Seed " + seed + " unshrouded a card that wasn't targeted");
+                continue;
+            }
+            attacked++;
+            assertFalse(wagon.isShrouded(), "Seed " + seed + " didn't unshroud the target");
+            assertTrue(wagon.isFaceUp());
+            assertEquals(2, wagon.getHealthInstance());
+            final int unshroud = indexOf(events(), EffectChangeType.targetUnshroud);
+            assertTrue(unshroud >= 0);
+            assertTrue(unshroud < indexOf(events(), EffectChangeType.Damage));
+        }
+        assertTrue(attacked > 0);
+    }
+
+    /// Wind Magician's Unshroud moves it left or right, which is before the damage, so it isn't hit.
+    @Test
+    public void targetUnshroud_resolvesItsUnshroudFirst() {
+        int attacked = 0;
+        for (long seed = 1; seed <= 40; seed++) {
+            setup(seed);
+            final CardInstance pike = newCard(CardDefinition.PikeTrooper, SideID.ONE, 3, 3);
+            final CardInstance magician = shrouded(CardDefinition.WindMagician, SideID.TWO, 3, 4);
+            use(pike);
+            if (!attackedFront(pike)) continue;
+
+            attacked++;
+            assertFalse(magician.isShrouded(), "Seed " + seed + " didn't unshroud the target");
+            assertNotEquals(3, magician.getInstancePosition().getLane(), "Seed " + seed + " didn't move the Wind Magician");
+            assertEquals(4, magician.getInstancePosition().getFile());
+            assertFalse(magician.isDestroyed());
+            assertEquals(1, magician.getHealthInstance());
+        }
+        assertTrue(attacked > 0);
+    }
+
+    /// Wind Magician unshrouds itself for its trigger, so it also moves, but after the lane is declared.
+    @Test
+    public void windMagician_resolvesItsUnshroudBetweenCostAndEffect() {
+        final CardInstance magician = shroudedWindMagician(SideID.TWO, 3, 5);
+        final CardInstance pike = newCard(CardDefinition.PikeTrooper, SideID.ONE, 3, 3);
+        target(pike, 3, 4);
+        useTrigger(magician);
+        assertNotEquals(3, magician.getInstancePosition().getLane());
+        assertTrue(isTargeting(pike, 3, 2));
+    }
+
+    /// A card is destroyed by more damage than it has health, rather than displaced as if it had Ethereal Counters.
+    @Test
+    public void action_destroysWithMoreDamageThanHealth() {
+        final CardInstance pike = newCard(CardDefinition.PikeTrooper, SideID.ONE, 3, 3);
+        final CardInstance magician = newCard(CardDefinition.WindMagician, SideID.TWO, 3, 4);
+        for (int i = 0; i < 50 && !magician.isDestroyed(); i++) use(pike);
+        assertTrue(magician.isDestroyed());
+        assertEquals(-1, indexOf(events(), EffectChangeType.systemDisplace));
+        assertNotEquals(BoardLocation.DISPLACED_PILE_TWO, magician.getInstancePosition().getBoardLocation());
+    }
+
+    /// Bombard Wagon targets 3 times, but can only unshroud the same card once.
+    @Test
+    public void targetUnshroud_onlyOncePerCard() {
+        for (long seed = 1; seed <= 40; seed++) {
+            setup(seed);
+            final CardInstance attacker = newCard(CardDefinition.BombardWagon, SideID.ONE, 2, 3);
+            final CardInstance wagon = shrouded(CardDefinition.BombardWagon, SideID.TWO, 3, 4);
+            use(attacker);
+            final long unshrouds = events().stream().filter(e -> e.info().has(EventInfo.Unshroud.class)).count();
+            assertEquals(isTargeting(attacker, 3, 4) ? 1L : 0L, unshrouds, "Seed " + seed);
+            assertEquals(unshrouds == 0, wagon.isShrouded());
+        }
+    }
+
+    /// Only Effects that deal damage unshroud what they target (CR15.3.1), and only by targeting (CR15.3.2).
+    @Test
+    public void targetUnshroud_needsATargetAndDamage() {
+        final CardInstance wagon = shrouded(CardDefinition.BombardWagon, SideID.TWO, 3, 4);
+        final CardInstance user = newCard(CardDefinition.PikeTrooper, SideID.ONE, 3, 3);
+        // Targets without damage
+        resolveEffect(user, List.of(Target.of(TargetType.ShroudedCards)), List.of());
+        assertEquals(1, user.getTarget().size());
+        assertTrue(wagon.isShrouded());
+        // Damage without a target
+        resolveEffect(user, List.of(), List.of(EffectChange.of(EffectChangeType.DamageAll, TargetType.ShroudedCards, 1)));
+        assertEquals(4, wagon.getHealthInstance());
+        assertTrue(wagon.isShrouded());
+    }
+
+    private void resolveEffect(CardInstance user, List<EffectChange> cost, List<EffectChange> effect) {
+        engine.resolveEffect(new Chooseable.GameChoice(new EffectInstance(
+            Effect.FIELD_ACTIVATABLE("Test", new ArrayList<>(), new ArrayList<>(cost), new ArrayList<>(effect)),
+            user, 0, engine.state.nextEffectID), EventInfo.none()));
     }
 }

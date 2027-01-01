@@ -3,6 +3,7 @@ package ew.engine.resolver.view;
 import ew.engine.board.LivingObject;
 import ew.engine.board.Position;
 import ew.engine.board.SideID;
+import ew.engine.board.commanderInstance.CommanderInstance;
 import ew.engine.board.commanderInstance.PileType;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.Direction;
@@ -31,8 +32,8 @@ public sealed interface EventInfoRecord {
             case EventInfo.ShufflePile a -> new shufflePile(a.pile().type, a.pile().owner.toID(),
                 a.newPositions().stream().map(LivingObject::getInstanceID).toList());
             case EventInfo.RetryForSetup a -> new retryForSetup();
-            case EventInfo.collectionGain a -> new collectionGain(a.oldBase(), a.newBase(),
-                a.removedByFirstTurn(), a.gaining().getInstanceID());
+            case EventInfo.collectionGain a -> new collectionGain(a.oldBase(), a.newBase(), a.bonusCollection(),
+                a.removedByFirstTurn(), a.gaining().getInstanceID(), a.fromMinimum());
             case EventInfo.setOpportunity a -> new opportunitySet(a.newHolder().getSide());
             case EventInfo.flameHalved a -> new flameHalved(a.target().getInstanceID());
             case EventInfo.etherealDouble a -> new etherealDouble(a.target().getInstanceID());
@@ -138,7 +139,7 @@ public sealed interface EventInfoRecord {
     record continuousActive(EventInfoRecord continuous) implements EventInfoRecord { }
     record shufflePile(PileType pile, int commander, List<Integer> newPositions) implements EventInfoRecord { }
     record retryForSetup() implements EventInfoRecord { }
-    record collectionGain(int oldBase, int newBase, int removedByFirstTurn, int target) implements EventInfoRecord { }
+    record collectionGain(int oldBase, int newBase, int bonusCollection, int removedByFirstTurn, int gainingCommander, boolean fromMinimum) implements EventInfoRecord { }
     record opportunitySet(SideID newOpportunityHolder) implements EventInfoRecord { }
     record flameHalved(int target) implements EventInfoRecord { }
     record etherealDouble(int target) implements EventInfoRecord { }

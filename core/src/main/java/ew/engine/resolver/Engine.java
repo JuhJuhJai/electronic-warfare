@@ -60,6 +60,8 @@ public class Engine {
     private final static boolean Draw2PerTurn = false;
     /// CR10.1.1 test rule (All remaining lanes are selected by the commander who didn't select the first one)
     private final static boolean UsingAlternateLaneSelection = false;
+    /// The minimum collection gained per turn
+    private final static int MINIMUM_COLLECTION = 2;
 
     /**
      * Runs all resolution for a match with the given params.
@@ -1525,17 +1527,19 @@ public class Engine {
             case gainCollectionMaterial -> {
                 for (CommanderInstance commander : state.getCommanders()) {
                     int removedByFirstTurn = state.turn == 1 ? commander.getStartingMaterialPayment() : 0;
-                    final int gained = Math.max(0, commander.getCollectionBase() + commander.getBonusCollection()) - removedByFirstTurn;
+                    final int gained = commander.getCollectionBase() + commander.getBonusCollection();
+                    final int actuallyGained = Math.max(MINIMUM_COLLECTION, gained);
                     final int oldBase = commander.getCollectionBase();
                     final int newBase = commander.getCollectionBase() - 1;
                     commander.setCollectionBase(newBase);
 
-                    eventList.add(GameEvent.of(state, effectChange, EventInfo.collectionGain(oldBase, newBase, removedByFirstTurn, commander),
+                    eventList.add(GameEvent.of(state, effectChange,
+                        EventInfo.collectionGain(oldBase, newBase, commander.getBonusCollection(), removedByFirstTurn, commander, gained != actuallyGained),
                         commander.getCommanderOneVis(), commander.getCommanderTwoVis())
                     );
 
                     effectRecursiveChange(EffectChangeType.GainMaterial, null, eventList,
-                        ChangeInfo.NoLegalityCheck(ChangeInfo.OnTarget(commander, ChangeInfo.Strength(gained))));
+                        ChangeInfo.NoLegalityCheck(ChangeInfo.OnTarget(commander, ChangeInfo.Strength(actuallyGained - removedByFirstTurn))));
                 }
             }
 
@@ -1888,10 +1892,12 @@ public class Engine {
         else for (LivingObject target : changeTargets) {
             switch (currentType) {
                 case EffectChangeType t when t.getSimultType() == SimultType.Target -> {
-                    boolean targetUnshroud = false;
-
-                    user.addTarget(TargetInstance.to(user, target, effectChange));
-                    if (target.isShrouded() && isDamagingToTarget(effectChange.getEffectFrom())) { targetUnshroud = true; }
+                    final TargetInstance targeting = TargetInstance.to(user, target, effectChange);
+                    user.addTarget(targeting);
+                    // Targeting a zone targets every card on it (CR17.3.1), so this can't only check the target itself.
+                    final List<CardInstance> toUnshroud = isDamagingToTarget(effectChange.getEffectFrom())
+                        ? state.getCards().stream().filter(c -> c.isShrouded() && targeting.isTarget(c)).toList()
+                        : List.of();
 
                     // Add target event
                     eventList.add(GameEvent.of(state,
@@ -1902,7 +1908,7 @@ public class Engine {
                     ));
 
                     // Add unshroud event
-                    if (targetUnshroud) effectRecursiveChange(EffectChangeType.targetUnshroud, user, eventList, ChangeInfo.Target(target));
+                    toUnshroud.forEach(c -> effectRecursiveChange(EffectChangeType.targetUnshroud, user, eventList, ChangeInfo.Target(c)));
                 }
 
                 case Shroud -> {
@@ -3519,6 +3525,7 @@ public class Engine {
                 }
                 // Ethereal rule, if on field with more ethereal than health
                 if (l.getInstancePosition().getBoardLocation() == BoardLocation.FIELD
+                && l.getHealthInstance() > 0 // Otherwise it's destroyed instead, and 0 counters would be more than negative health
                 && l.getCounterNum(CounterType.Ethereal) > l.getHealthInstance()) {
                     // Displace until end of aftermath
                     systemRecursiveChange(EffectChangeType.systemDisplace, ChangeInfo.Target(card), EffectDuration.END_AFTERMATH(), eventList);
@@ -3553,7 +3560,8 @@ public class Engine {
                 commander.setDrawDamageInstance(CommanderInstance.STARTING_DRAW_DAMAGE);
 
                 // Ethereal rule, if more counters than health
-                if (l.getCounterNum(CounterType.Ethereal) > l.getHealthInstance()) {
+                if (l.getHealthInstance() > 0
+                    && l.getCounterNum(CounterType.Ethereal) > l.getHealthInstance()) {
                     // Halve health and remove counters
                     systemRecursiveChange(EffectChangeType.etherealHalve, ChangeInfo.Target(commander), eventList);
                 }
@@ -3951,7 +3959,7 @@ public class Engine {
         LivingObject user = effect.getUser();
         // Preconditions
         if (state.subTimingPoint == SubTimingPoint.S0 && !effect.isUsableBetweenEffectsInstance()) return false; // If in strategic timing and the change cannot be used between effects
-        if (state.subTimingPoint == SubTimingPoint.U0 && (!effect.isUsableBetweenEffectsInstance() || type != EffectType.Unshroud)) return false; // If in the unshroud timing and change isn't Unshroud
+        if (state.subTimingPoint == SubTimingPoint.U0 && type != EffectType.Unshroud) return false; // If in the unshroud timing and change isn't Unshroud
 
         // Conditions to *use* effects, which don't apply to the changes of each change after its use.
         // Since the condition to be in the selected

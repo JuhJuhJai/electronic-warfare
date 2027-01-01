@@ -136,9 +136,10 @@ public sealed interface EventInfo {
     static RetryForSetup retryForSetup() {
         return new RetryForSetup(); }
 
-    record collectionGain(int oldBase, int newBase, int removedByFirstTurn, CommanderInstance gaining) implements EventInfo { }
-    static collectionGain collectionGain(int oldBase, int newBase, int removedByFirstTurn, CommanderInstance gaining) {
-        return new collectionGain(oldBase, newBase, removedByFirstTurn, gaining); }
+    /// @param fromMinimum {@code true} if the minimum collection amount is used rather than actual collection.
+    record collectionGain(int oldBase, int newBase, int bonusCollection, int removedByFirstTurn, CommanderInstance gaining, boolean fromMinimum) implements EventInfo { }
+    static collectionGain collectionGain(int oldBase, int newBase, int bonusCollection, int removedByFirstTurn, CommanderInstance gaining, boolean fromMinimum) {
+        return new collectionGain(oldBase, newBase, bonusCollection, removedByFirstTurn, gaining, fromMinimum); }
 
     record setOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) implements EventInfo { }
     static setOpportunity setOpportunity(CommanderInstance originalHolder, CommanderInstance newHolder) {

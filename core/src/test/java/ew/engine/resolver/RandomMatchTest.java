@@ -68,16 +68,17 @@ public class RandomMatchTest {
 
     @Test
     public void randomMatches_finish() {
-        final int maxSeed = 5;
+        final int minSeed = 1;
+        final int maxSeed = 6;
         final int maxThreads = 4;
 
         try (ExecutorService executor = Executors.newFixedThreadPool(maxThreads)) {
-            System.out.print("Testing seeds...");
+            System.out.print("Testing seeds...\n");
 
             List<Future<String>> matches = new ArrayList<>(maxSeed);
 
-            for (int i = 0; i < maxSeed; i++) {
-                final int seed = i + 1;
+            for (int i = minSeed; i <= maxSeed; i++) {
+                final int seed = i;
                 Callable<String> seedResolve = () -> {
                     final RandomRoom room = new RandomRoom(seed);
 
@@ -101,7 +102,7 @@ public class RandomMatchTest {
             List<Integer> fails = new ArrayList<Integer>();
             for (int i = 0; i < matches.size(); i++) {
                 String result = matches.get(i).get();
-                if (result.matches("\\bF")) fails.add(i);
+                if (result.startsWith("Fail")) fails.add(i + minSeed);
                 System.out.print(" " + result);
             }
             if (!fails.isEmpty()) throw new AssertionError("Seeds failed: " + fails);
@@ -113,16 +114,20 @@ public class RandomMatchTest {
     @Test
     /// Has the same result as {@link RandomMatchTest#randomMatches_finish()} for the given seed.
     public void specificMatch_finish() {
-        final int seed = 15;
+        final int seed = 9;
         final RandomRoom room = new RandomRoom(seed);
         try {
             System.out.print(seed + ": ");
             room.start();
             assertFalse(room.isGameGoing());
-            System.out.print(room.result);
+            System.out.print("Pass: Seed " + seed + " finished on " + room.engine.state.turn + " " +
+                room.engine.state.mainTimingPoint + " with " + room.result + "\n");
         } catch (RuntimeException e) {
-            throw new AssertionError("Match with seed " + seed + " threw on turn " + room.engine.state.turn
-                + " " + room.engine.state.mainTimingPoint + " " + room.engine.state.subTimingPoint + "(" + e + ")\n", e);
+            throw new AssertionError("Fail: Seed " + seed + " threw on turn " +
+                room.engine.state.turn + " " +
+                room.engine.state.mainTimingPoint + " " +
+                room.engine.state.subTimingPoint +
+                " (" + e + ")\n", e);
         }
     }
 }

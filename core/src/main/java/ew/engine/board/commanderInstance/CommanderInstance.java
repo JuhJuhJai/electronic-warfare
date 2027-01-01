@@ -106,7 +106,7 @@ public final class CommanderInstance implements LivingObject {
 
     @Override
     public String toString() {
-        return "Commander " + sideID + " (" + name + ") " + health + " / " + healthMaxInstance;
+        return "Commander " + sideID + " (" + name + ") (" + health + " / " + healthMaxInstance + ") (Material: " + material + " +" + (collectionBase + bonusCollection) + ")";
     }
     public boolean equals(Object o) {
         if (!(o instanceof CommanderInstance other)) return false;

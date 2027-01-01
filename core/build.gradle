@@ -13,7 +13,8 @@ dependencies {
   api "com.sudoplay.joise:joise:$joiseVersion"
   api "de.tomgrill.gdxdialogs:gdx-dialogs-core:$dialogsVersion"
   api "space.earlygrey:shapedrawer:$shapeDrawerVersion"
-  implementation "tools.jackson.core:jackson-databind:3.2.4" // I don't ever receive input from the client that is parsed using this
+  // I don't ever receive input from the client that is parsed using this (only the trusted server sends), so the vulnerability is fine
+  implementation 'tools.jackson.core:jackson-databind:3.3.1'
 
   testImplementation 'org.junit.jupiter:junit-jupiter-api:5.9.3'
   testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.9.3'
@@ -26,4 +27,7 @@ dependencies {
 
 test {
   useJUnitPlatform()
+  jvmArgs '-XX:+EnableDynamicAgentLoading',
+    '--add-opens=java.base/java.lang=ALL-UNNAMED'
+  maxHeapSize = '2g'
 }
