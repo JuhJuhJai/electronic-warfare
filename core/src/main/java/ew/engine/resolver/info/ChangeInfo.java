@@ -15,10 +15,7 @@ import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
 import ew.server.controller.Chooseable;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -46,88 +43,21 @@ public sealed interface ChangeInfo {
     default <T> List<T> allAs(Class<T> type) {
         classCheck(type);
         List<T> found = new ArrayList<>();
-        search(this, type, found);
+        Accessors.search(this, type, found);
         return found;
-    }
-
-    /// @param value the object being checked
-    /// @param type the class to find
-    /// @param found the list to add to when object matches with type
-    private static <T> void search(Object value, Class<T> type, List<T> found) {
-        if (type.isInstance(value)) {
-            found.add(type.cast(value));
-        }
-        if (value instanceof ChangeInfo i) {
-            for (Object component : Accessors.valuesOf(i)) {
-                search(component, type, found);
-            }
-        } else if (value instanceof List<?> list) {
-            for (Object o : list) search(o, type, found);
-        } else if (value instanceof Optional<?> opt) {
-            opt.ifPresent(o -> search(o, type, found));
-        }
     }
 
     /// @return The first class of type which is present in {@code this}, or is {@code this}.
     /// If nothing is found, returns {@code Optional.empty()}.
     default <T> Optional<T> as(Class<T> type) {
         classCheck(type);
-        return searchFirst(this, type);
+        return Accessors.searchFirst(this, type);
     }
 
     /// @return true if {@code this} has, or is, type.
     default <T> boolean has(Class<T> type) {
         classCheck(type);
-        return searchFirst(this, type).isPresent();
-    }
-
-    /// @param value the object being checked
-    /// @param type the class to find
-    private static <T> Optional<T> searchFirst(Object value, Class<T> type) {
-        if (type.isInstance(value)) {
-            return Optional.of(type.cast(value));
-        } else if (value instanceof ChangeInfo i) {
-            for (Object component : Accessors.valuesOf(i)) {
-                Optional<T> found = searchFirst(component, type);
-                if (found.isPresent()) return found;
-            }
-        } else if (value instanceof List<?> list) {
-            for (Object o : list) {
-                Optional<T> found = searchFirst(o, type);
-                if (found.isPresent()) return found;
-            }
-        } else if (value instanceof Optional<?> opt) {
-            if (opt.isPresent()) {
-                return searchFirst(opt.get(), type);
-            }
-        }
-        return Optional.empty();
-    }
-
-    /// Per-class cache of record accessor methods
-    final class Accessors {
-        private Accessors() { }
-        private static final ClassValue<Method[]> CACHE = new ClassValue<>() {
-            @Override protected Method[] computeValue(Class<?> type) {
-                return Arrays.stream(type.getRecordComponents())
-                    .map(RecordComponent::getAccessor)
-                    .toArray(Method[]::new);
-            }
-        };
-
-        /// Reads every component value of the given record, in declaration order.
-        static Object[] valuesOf(ChangeInfo info) {
-            Method[] accessors = CACHE.get(info.getClass());
-            Object[] values = new Object[accessors.length];
-            try {
-                for (int i = 0; i < accessors.length; i++) {
-                    values[i] = accessors[i].invoke(info);
-                }
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalArgumentException("Could not read: " + info.getClass().getSimpleName(), e);
-            }
-            return values;
-        }
+        return Accessors.searchFirst(this, type).isPresent();
     }
 
     // --- Unspecified ---

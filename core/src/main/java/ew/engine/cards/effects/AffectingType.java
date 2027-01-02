@@ -8,7 +8,9 @@ import ew.engine.board.zoneInstance.ZoneInstance;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import static ew.engine.cards.effects.EffectChangeType.*;
@@ -42,7 +44,6 @@ public enum AffectingType {
         GainOverclocked,
         OwnerBecomesThisCardsUser,
         HalveDamageOn,
-
         ExcavateAddSiGNLtoExcavatedCardBeforeShuffle
     )),
     Card(CardInstance.class, () -> Arrays.asList(
@@ -81,13 +82,15 @@ public enum AffectingType {
         // The choice is remembered until the end of the resolution, for the changes that depend on it.
         ChooseFrom2, ChooseFrom3, ChooseFrom4, ChooseFrom5, ChooseFrom6,
         RandomlyChooseFrom2, RandomlyChooseFrom3, RandomlyChooseFrom4, RandomlyChooseFrom5, RandomlyChooseFrom6,
-        OpponentChoosesFrom2, OpponentChoosesFrom3, OpponentChoosesFrom4, OpponentChoosesFrom5, OpponentChoosesFrom6
+        OpponentChoosesFrom2, OpponentChoosesFrom3, OpponentChoosesFrom4, OpponentChoosesFrom5, OpponentChoosesFrom6,
+        NotNegateable
     )),
     EffectObject(ew.engine.board.effectInstance.EffectObject.class, () -> Arrays.asList(
-        EditOpenMindTokenToBeForAnyToken
+        EditOpenMindTokenToBeForAnyToken,
+        EffectNotNegateable
     )),
     EffectInstance(ew.engine.board.effectInstance.EffectInstance.class, () -> Arrays.asList(
-        NegateOneEffect,
+        NegateAnyEffect,
         TriggerCanBeUsedInHand,
         ActivatableCanBeUsedInHand,
         WhileDestroyedActivatableAlsoUsableWhileDiscarded,
@@ -109,19 +112,6 @@ public enum AffectingType {
         HalveDamageOn
     ));
 
-    /// Throws if there's some EffectChangeType that's not included in any AffectingType. Use when
-    public static void checkEffectChanges() throws IllegalStateException {
-        for (EffectChangeType t : EffectChangeType.values()) {
-            boolean found = false;
-            for (AffectingType a : values()) {
-                if (a.contains(t)) {
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) throw new IllegalStateException("No affectingType for " + t + " exists.");
-        }
-    }
     /// Returns the AffectingTypes the given check is included in.
     public static List<AffectingType> getAffectingTypes(EffectChangeType check) {
         List<AffectingType> found = new ArrayList<>();
@@ -132,14 +122,14 @@ public enum AffectingType {
     }
     /// Made the first time it's used.
     private final Supplier<List<EffectChangeType>> makeChanges;
-    private List<EffectChangeType> changes;
+    private Set<EffectChangeType> changes; // An EnumSet, so contains is instant
     public final Class<?> affects;
     AffectingType(Class<?> affects, Supplier<List<EffectChangeType>> changes) {
         this.affects = affects;
         this.makeChanges = changes;
     }
     public boolean contains(EffectChangeType check) {
-        if (changes == null) changes = makeChanges.get();
+        if (changes == null) changes = EnumSet.copyOf(makeChanges.get());
         return changes.contains(check);
     }
 }

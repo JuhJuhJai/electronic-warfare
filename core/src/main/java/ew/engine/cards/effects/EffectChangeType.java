@@ -280,10 +280,9 @@ public enum EffectChangeType {
     // --- 41 Negate ---
     /// Negates every change of the livingObject
     Negate(41), RandomlyNegate(41, Random(Negate)),
-    /// Negate all targets
     NegateAll(41),
     /// Choose a specific change to negate
-    NegateOneEffect(41),
+    NegateAnyEffect(41), RandomlyNegateAnyEffect(41, Random(NegateAnyEffect)),
 
     // --- Effects that do things after ---
     // (Must be declared after other changes)
@@ -344,8 +343,11 @@ public enum EffectChangeType {
                     && condition.getTargetInstance().contains(TargetType.CardsInHand)))),
     RemovePlaceCost(0, AffectsEffect(EffectInstance.class,
         check -> check.getTypeInstance() == EffectType.PlaceCost)),
+    /// Can be put on anything but the state.
+    NotNegateable(0),
 
     // -(EffectInstance)-
+    EffectNotNegateable(0),
     WhileDestroyedActivatableAlsoUsableWhileDiscarded(0, AffectsEffect(EffectInstance.class,
         check -> check.getInstanceConditions().stream() // Effect has condition
             .anyMatch(condition ->

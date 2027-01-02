@@ -5,11 +5,13 @@ import ew.engine.board.effectInstance.CounterType;
 import ew.engine.board.effectInstance.EffectObject;
 import ew.engine.board.effectInstance.ImmutableEffectObject;
 import ew.engine.board.state.Phase;
+import ew.engine.resolver.info.Accessors;
 import ew.engine.resolver.info.ChangeInfo;
 import ew.engine.resolver.info.EventInfo;
 
-import java.lang.reflect.RecordComponent;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -23,38 +25,23 @@ import java.util.function.Supplier;
  * Since cases are checked from top to bottom, a special case for one member must be written above its family.
  */
 public sealed interface ChangeDetail {
+    /// @return All given which are of type present in {@code this}, including {@code this}. May be empty.
+    default <T> List<T> allAs(Class<T> type) {
+        List<T> found = new ArrayList<>();
+        Accessors.search(this, type, found);
+        return found;
+    }
+
     /// @return The first class which is present in {@code this}, or is {@code this}.
     /// If nothing is found, returns {@code Optional.empty()}.
-    default <T> java.util.Optional<T> as(Class<T> type) {
-        return searchFirst(this, type);
+    /// @apiNote This doesn't include the details of an EffectChangeType in {@code this}. For those, see {@link ReplacementChange}.
+    default <T> Optional<T> as(Class<T> type) {
+        return Accessors.searchFirst(this, type);
     }
 
     /// @return true if {@code this} has, or is, type.
     default <T> boolean has(Class<T> type) {
-        return searchFirst(this, type).isPresent();
-    }
-
-    /// @param value the object being checked
-    /// @param type the class to find
-    private static <T> java.util.Optional<T> searchFirst(Object value, Class<T> type) {
-        if (type.isInstance(value)) {
-            return java.util.Optional.of(type.cast(value));
-        } else if (value instanceof EventInfo i) {
-            try {
-                for (RecordComponent rc : i.getClass().getRecordComponents()) {
-                    java.util.Optional<T> found = searchFirst(rc.getAccessor().invoke(i), type);
-                    if (found.isPresent()) return found;
-                }
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalArgumentException("Could not read: " + i.getClass().getSimpleName(), e);
-            }
-        } else if (value instanceof List<?> i) {
-            for (Object o : i) {
-                java.util.Optional<T> found = searchFirst(o, type);
-                if (found.isPresent()) return found;
-            }
-        }
-        return java.util.Optional.empty();
+        return Accessors.searchFirst(this, type).isPresent();
     }
 
     /// For every change whose name already says everything.

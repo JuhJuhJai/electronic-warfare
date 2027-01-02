@@ -4,9 +4,6 @@ import ew.engine.board.effectInstance.CounterType;
 import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
 import ew.engine.resolver.VariableNumType;
-import ew.engine.resolver.info.ChangeInfo;
-import ew.server.controller.Chooseable;
-import ew.server.controller.Controller;
 
 import java.util.*;
 import java.util.stream.Stream;
@@ -856,6 +853,30 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
 
             // Continuous
+            case Negate -> {
+                targets.addAll(List.of(TargetType.isNegatable, TargetType.HasEffect));
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.Exists(targets)
+                );
+            }
+
+            case NegateAll -> {
+                targets.add(TargetType.isNegatable);
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.Exists(targets)
+                );
+            }
+
+            case NegateAnyEffect -> {
+                targets.add(TargetType.hasNegatableEffect);
+                return List.of(
+                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
+                    Condition.Exists(targets)
+                );
+            }
+
             case ExcavateAddSiGNLtoExcavatedCardBeforeShuffle -> {
                 targets.add(TargetType.CommandersWithExcavatedCardsThatCanGainSiGNLCounters);
                 return List.of(

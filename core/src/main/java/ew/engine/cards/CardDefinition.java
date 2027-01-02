@@ -25,6 +25,7 @@ public enum CardDefinition {
 
     BombardWagon(6),
     Gadget(10),
+    CircuitBreaker(24),
 
     IronSmelter(7),
 
@@ -47,7 +48,7 @@ public enum CardDefinition {
     SliceSnatcher(18),
     PacketSniffer(19),
     ;
-    // next id: 24
+    // next id: 25
 
     public final int cardID;
     boolean isStorable = true;
@@ -1056,7 +1057,7 @@ public enum CardDefinition {
                         EffectChange.of(EffectChangeType.WouldBeNegatedExceptByContinuousDestroyThisCard, TargetType.CardsYouControl)),
                     Effect.CONSTANT_CONTINUOUS("While this card is destroyed, if you would negate a card you don't own, " +
                             "add this card to your hand instead.",
-                        Condition.inPosition(TargetType.DestroyedCardsOnField),
+                        Condition.inPosition(TargetType.Destroyed),
                         EffectChange.of(EffectChangeType.YouWouldNegateTargetAddThisCardToHand, TargetType.CardsYouDontOwn))
                 );
             }

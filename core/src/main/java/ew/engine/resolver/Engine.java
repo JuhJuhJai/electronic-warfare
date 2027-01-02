@@ -1096,7 +1096,7 @@ public class Engine {
                     changeTargets.forEach(c -> c.setNegated(true));
                 }
 
-                case NegateOneEffect -> {
+                case NegateAnyEffect -> {
                     getMutableEffect(info.as(ChangeInfo.EffectReference.class).orElseThrow().reference()).setNegation(true);
                 }
 
@@ -2543,6 +2543,14 @@ public class Engine {
                         target.getCommanderOneVis(), target.getCommanderTwoVis()));
                 }
 
+                case NegateAnyEffect -> {
+                    EffectObject negating = getMutableEffect(info.as(ChangeInfo.EffectReference.class).orElseThrow().reference());
+                    negating.setNegation(true);
+                    eventList.add(GameEvent.of(state, effectChange,
+                        EventInfo.negateEffect(negating).addRandom(info),
+                        target.getCommanderOneVis(), target.getCommanderTwoVis()));
+                }
+
                 case Displace, DisplaceMaterial -> {
                     ensureMatches(CardInstance.class, target).ifPresent(
                         c -> {
@@ -3515,9 +3523,12 @@ public class Engine {
         }
 
         // Continuous that have change affecting type.
+        // They must target the owner, which is the same for everything in its effects, so that's only checked once.
+        final List<ContinuousInstance> targetingThis = getContinuousThatTargetObject(check, activeContinuous);
         for (EffectInstance e : check.getInstancedEffects()) {
             for (EffectObject object : e.getEveryEffectInThis()) { // Includes itself.
-                if (resolveEffectContinuous(object, eventList, getContinuousThatApplyOnEffect(object, activeContinuous))) changed = true;
+                if (resolveEffectContinuous(object, eventList, getContinuousThatApplyOnEffect(object,
+                    object.getOwner().equals(check) ? targetingThis : activeContinuous))) changed = true;
             }
         }
         return changed;
@@ -3603,7 +3614,7 @@ public class Engine {
                 // The thing's targeting it.
             && e.info().as(ChangeInfo.EffectReference.class).stream().anyMatch(r -> r.reference().getEffectID() == set.getEffectID()));
         if (negation != set.isNegated()) {
-            systemRecursiveChange(EffectChangeType.NegateOneEffect, ChangeInfo.EffectReference(set), eventList);
+            systemRecursiveChange(EffectChangeType.NegateAnyEffect, ChangeInfo.EffectReference(set), eventList);
             return true;
         }
         return false;
@@ -3938,8 +3949,10 @@ public class Engine {
             T original = originals.get(oi);
 
             // If present already, continue
-            boolean present = instance.stream()
-                .anyMatch(e -> e.getAddedBy() == 0 && e.getOriginalID() == original.getOriginalID());
+            boolean present = false;
+            for (A e : instance) {
+                if (e.getAddedBy() == 0 && e.getOriginalID() == original.getOriginalID()) { present = true; break; }
+            }
             if (present) continue;
 
             // If removed by a continuous, continue
@@ -3951,12 +3964,12 @@ public class Engine {
 
             // Re-add at the position that keeps originals in printed order.
             int insertAt = insertionIndexForOriginal(instance, oi, originals);
-            if (instanceType.isInstance(EffectInstance.class)) {
+            if (instanceType == EffectInstance.class) {
                 instance.add(insertAt, (A) new EffectInstance((Effect) original, owner, 0, state.nextEffectID));
-            } else if (instanceType.isInstance(EffectChangeInstance.class)) {
+            } else if (instanceType == EffectChangeInstance.class) {
                 instance.add(insertAt,
                     (A) new EffectChangeInstance((EffectChange) original, owner, 0, state.nextEffectID, (EffectInstance) changeFrom));
-            } else if (instanceType.isInstance(ConditionInstance.class)) {
+            } else if (instanceType == ConditionInstance.class) {
                 instance.add(insertAt,
                     (A) new ConditionInstance((Condition) original, owner, 0, state.nextEffectID, changeFrom));
             } else throw new IllegalArgumentException("Class " + instanceType + " not allowed for list removal and addition.");
@@ -4731,17 +4744,22 @@ public class Engine {
             if (affecting.effect().getTypeInstance() == EffectChangeType.ResetTimesUsed) return 0;
             else totalRemoved += affecting.info().strengthOr0();
         }
-        return Math.toIntExact(room.getLog().getLog(state.turn).stream()
-                // Once per simultaneous
-            .filter(l -> l.stream()
-                .anyMatch(e ->
-                    // The change referenced by the effect choice equals check
-                    (e.getChange().isPresent() && (e.getChange().get().equals(check)))
+        int used = 0;
+        for (List<GameEvent> simultaneous : room.getLog().getLog()) {
+            if (simultaneous.getFirst().getTurn() != state.turn) continue;
+            // Once per simultaneous
+            for (GameEvent e : simultaneous) {
+                // The change referenced by the effect choice equals check
+                if ((e.getChange().isPresent() && isGameChangeResolved(e) && e.getChange().get().equals(check))
                     // The EffectInstance referenced by the effect choice equals check.
                     // An Effect that was declined is also referenced, but wasn't used.
-                || (e.info().as(EffectInstance.class).map(ei -> ei.equals(check)).orElse(false)
-                    && !e.info().has(EventInfo.NotUsed.class))))
-            .count() - totalRemoved);
+                    || (check instanceof EffectInstance && e.info().as(EffectInstance.class).map(ei -> ei.equals(check)).orElse(false))) {
+                    used++;
+                    break;
+                }
+            }
+        }
+        return used - totalRemoved;
     }
 
     /* Player Input Functions */
@@ -5023,23 +5041,12 @@ public class Engine {
 
             // --- Effects which are done on every available target ---
             case DamageAll, RestoreAll, TargetAll, DisplaceAll, MoveAllForwards, MoveAllDeclaredDirection, ShroudAll,
-                 UnshroudAll -> {
+                 UnshroudAll, NegateAll -> {
                 choiceList.add(List.of(
                     new Chooseable.GameChoiceChange(
                         change,
                         ChangeInfo.OnTargets(
-                            availableTargets.stream().filter(l -> switch(currentType) {
-                                case DamageAll -> isMatchingTargetType(l, TargetType.isDamageable, user, change, activeContinuous, lastSimultaneous);
-                                case RestoreAll -> isMatchingTargetType(l, TargetType.isRestorable, user, change, activeContinuous, lastSimultaneous);
-                                case TargetAll -> isMatchingTargetType(l, TargetType.isTargetable, user, change, activeContinuous, lastSimultaneous);
-                                case ShroudAll -> isMatchingTargetType(l, TargetType.isShroudable, user, change, activeContinuous, lastSimultaneous);
-                                case UnshroudAll -> isMatchingTargetType(l, TargetType.isUnshroudable, user, change, activeContinuous, lastSimultaneous);
-                                case DisplaceAll -> isMatchingTargetType(l, TargetType.isDisplaceable, user, change, activeContinuous, lastSimultaneous);
-                                case MoveAllForwards -> isAbleToMoveAnyDirection(l, Direction.FORWARD, activeContinuous);
-                                case MoveAllDeclaredDirection -> user.getDeclaredDirections().stream().anyMatch(d -> isAbleToMoveAnyDirection(l, d, activeContinuous));
-                                default -> throw new IllegalArgumentException("How did we get here?");
-                            }).toList(),
-
+                            availableTargets,
                             ChangeInfo.Strength(strength)
                         )
                     )
@@ -5097,7 +5104,6 @@ public class Engine {
                     i -> ChangeInfo.DeclaredZones(state.field.getFile(user.getInstancePosition().getFile()))));
             }
 
-
             case EffectChangeType t when t.getDetail() instanceof ChangeDetail.Choice(int selectionOptions) -> {
                 // The user is the target, since it's what has the declared choices. A change without a target can't resolve.
                 // If there are more choices to make than options
@@ -5131,7 +5137,7 @@ public class Engine {
             // --- Effects which are done on a number of available targets, as determined by strength ---
             case Reveal, ShuffleCard, SendToDiscard, SendToDestroyed, Destroy, SendToDecisiveDeck,
                  AddToHand, AddToHandWith1Rage, Discard, aftermathDiscard, Displace, Search, PutOnTopOfDeck,
-                 Shroud, Unshroud -> {
+                 Shroud, Unshroud, Negate -> {
                 // Multiple unique targets
                 // Information for these choices is an empty list - there is no strength per target.
                 choiceList.addAll(getChoicePerTarget(change, strength, availableTargets, true, ChangeInfo::Target));
@@ -5440,6 +5446,21 @@ public class Engine {
                         return ChangeInfo.FailedUse();
                     }
                 }));
+            }
+
+            case NegateAnyEffect -> {
+                choiceList.addAll(getChoicePerTarget(change, strength, availableTargets, true,
+                    target -> {
+                        List<ChangeInfo.EffectReference> effects = target.getInstancedEffects().stream()
+                            .map(ChangeInfo.EffectReference::new).toList();
+                        if (!effects.isEmpty()) {
+                            // Return
+                            return ChangeInfo.EffectReferences(effects);
+                        } else {
+                            // No effects, somehow, so failed use
+                            return ChangeInfo.FailedUse();
+                        }
+                    }));
             }
 
             // --- Other ---
@@ -6104,14 +6125,14 @@ public class Engine {
     /** Finds every LivingObject that matches the target. */
     private List<LivingObject> getLivingChoices(ImmutableEffectStipulationObject usingEffect, List<? extends LivingObject> targets,
                                                 List<ContinuousInstance> activeConstantContinuous, List<List<GameEvent>> lastSimultaneous) {
-        return findChoicesFromList(LivingObject.class, ensureMatches(LivingObject.class, targets), usingEffect, activeConstantContinuous, lastSimultaneous);
+        return findChoicesFromList(LivingObject.class, Collections.unmodifiableList(targets), usingEffect, activeConstantContinuous, lastSimultaneous);
     }
 
     /** Finds every LivingObject that matches the target. {@code checkingForEffectLegality} is explained in {@link #findChoicesFromList}. */
     private List<LivingObject> getLivingChoices(ImmutableEffectStipulationObject usingEffect, List<? extends LivingObject> targets,
                                                 List<ContinuousInstance> activeConstantContinuous, List<List<GameEvent>> lastSimultaneous,
                                                 boolean checkingForEffectLegality) {
-        return findChoicesFromList(LivingObject.class, ensureMatches(LivingObject.class, targets), usingEffect.getTargetInstance(),
+        return findChoicesFromList(LivingObject.class, Collections.unmodifiableList(targets), usingEffect.getTargetInstance(),
             usingEffect.getUser(), usingEffect.getUser(), usingEffect, activeConstantContinuous, lastSimultaneous, checkingForEffectLegality);
     }
 
@@ -6290,7 +6311,7 @@ public class Engine {
      * @param checkingForEffectLegality When true, {@code Target} is everything the usingEffect's user could target with the Target changes
      *                                  before it (see {@link #getPossiblePreviousTargets}), since they haven't been targeted yet.
      */
-    private <T extends LivingObject> List<T> findChoicesFromList(Class<T> type,
+    <T extends LivingObject> List<T> findChoicesFromList(Class<T> type,
                                                                  List<T> list,
                                                                  List<TargetType> targetTypes,
                                                                  LivingObject user,
@@ -6677,26 +6698,35 @@ public class Engine {
                      CardsJustDestroyedExceptByAttack, CardsJustDestroyedExceptByAttackOrDiscarded,
                      CardsJustRestored, CardsJustDamaged, CardsJustPlaced, CardsJustUnshrouded,
                      JustUsed -> {
-                    availableChoices.removeIf(candidate -> !justOccursInGameEvents(e -> e.getChange().isPresent() && e.info().hasTarget(candidate)
-                        && switch(currentType) {
-                        case CardsJustDestroyed -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Destroy;
-                        case CardsJustDiscarded -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Discard;
-                        case CardsJustDisplaced -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Displace;
-                        case CardsJustDestroyedOrDiscarded -> (e.getChange().get().getTypeInstance().getSimultType() == SimultType.Destroy
-                            || e.getChange().get().getTypeInstance().getSimultType() == SimultType.Discard);
-                        case CardsJustDestroyedExceptByAttack -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Destroy
-                            && !isAttack(e.getChange().get().getEffectFrom());
-                        case CardsJustDestroyedByOpponent -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Destroy
-                            && e.getChange().get().getUser().getUser() == user.getUser().opponentOf();
-                        case CardsJustRestored -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Restore;
-                        case CardsJustDamaged -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Damage;
-                        case CardsJustDrawn -> e.getChange().get().getTypeInstance().toString().contains("Draw"); // Since draw includes add to hand
-                        case CardsJustPlaced -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Place;
-                        case CardsJustUnshrouded -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Unshroud;
-                        case JustUsed -> e.info().as(EventInfo.SuccessfulPlacement.class)
-                            .map(p -> p.usedThings().contains(candidate)).orElse(false);
-                        default -> throw new IllegalArgumentException("How did we get here?");
-                    }, lastSimultaneous));
+                    if (availableChoices.isEmpty()) break;
+                    // The events are only gone through once, rather than once per candidate. What an event was is checked before searching its info.
+                    final Set<LivingObject> justHappenedTo = new HashSet<>();
+                    for (List<GameEvent> simultaneous : lastSimultaneous) for (GameEvent e : simultaneous) {
+                        if (e.getChange().isEmpty()) continue;
+                        final boolean matches = switch(currentType) {
+                    case CardsJustDestroyed -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Destroy;
+                    case CardsJustDiscarded -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Discard;
+                    case CardsJustDisplaced -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Displace;
+                    case CardsJustDestroyedOrDiscarded -> (e.getChange().get().getTypeInstance().getSimultType() == SimultType.Destroy
+                        || e.getChange().get().getTypeInstance().getSimultType() == SimultType.Discard);
+                    case CardsJustDestroyedExceptByAttack -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Destroy
+                        && !isAttack(e.getChange().get().getEffectFrom());
+                    case CardsJustDestroyedByOpponent -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Destroy
+                        && e.getChange().get().getUser().getUser() == user.getUser().opponentOf();
+                    case CardsJustRestored -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Restore;
+                    case CardsJustDamaged -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Damage;
+                    case CardsJustDrawn -> e.getChange().get().getTypeInstance().toString().contains("Draw"); // Since draw includes add to hand
+                    case CardsJustPlaced -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Place;
+                    case CardsJustUnshrouded -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Unshroud;
+                    case JustUsed -> e.info().has(EventInfo.SuccessfulPlacement.class);
+                    default -> throw new IllegalArgumentException("How did we get here?");
+                        };
+                        if (!matches) continue;
+                        if (currentType == TargetType.JustUsed)
+                            e.info().as(EventInfo.SuccessfulPlacement.class).ifPresent(p -> justHappenedTo.addAll(p.usedThings()));
+                        else justHappenedTo.addAll(e.info().allAs(LivingObject.class));
+                    }
+                    availableChoices.removeIf(candidate -> !justHappenedTo.contains(candidate));
                 }
 
                 case JustActivated, JustTriggered, JustActed, JustUsedEffect -> {
@@ -7283,20 +7313,27 @@ public class Engine {
      * Applies AffectingType restrictions. Does not check for whether the continuous was already used on the object.
      */
     public List<ContinuousInstance> getContinuousThatApplyOnEffect(ImmutableEffectObject check, List<ContinuousInstance> activeContinuous, Predicate<ContinuousInstance> filter) {
-        return activeContinuous.stream().filter(o -> filter.test(o) && isContinuousApplicableOnEffect(check, o))
-            .toList();
+        // A loop rather than a stream, since this is called for every condition and change of every effect.
+        List<ContinuousInstance> applicable = List.of();
+        for (ContinuousInstance o : activeContinuous) {
+            if (!filter.test(o) || !isContinuousApplicableOnEffect(check, o)) continue;
+            if (applicable.isEmpty()) applicable = new ArrayList<>();
+            applicable.add(o);
+        }
+        return applicable;
     }
 
     public boolean isContinuousApplicableOnEffect(ImmutableEffectObject check, ContinuousInstance continuous) {
-        // Must be able to affect the object
-        return check.affectsThis().stream().anyMatch(e -> e.contains(continuous.effect().getTypeInstance()))
-            // And must be targeting the owner of the change, if it has a target
-            && continuous.info().target().map(LivingObject::getInstanceID).orElse(0) == check.getOwner().getInstanceID()
-            // And must be have an EffectReference for the given change
-            && continuous.info().as(ChangeInfo.EffectReference.class).map(c -> c.reference().getEffectID())
-                .orElse(isChangeTypeAffectingEffect(continuous.effect().getTypeInstance(), check) ? // Or the type would affect the affect, if it doesn't have one.
-                    check.getEffectID() : 0)
-                    == check.getEffectID();
+        // Must be targeting the owner of the change, if it has a target. Checked first, since it's the cheapest and is almost always false.
+        if (continuous.info().target().map(LivingObject::getInstanceID).orElse(0) != check.getOwner().getInstanceID()) return false;
+        // And must be able to affect the object
+        final EffectChangeType type = continuous.effect().getTypeInstance();
+        if (!isTypeAffecting(type, check.affectsThis())) return false;
+        // And must have an EffectReference for the given change
+        return continuous.info().as(ChangeInfo.EffectReference.class)
+            .map(c -> c.reference().getEffectID() == check.getEffectID())
+            // Or the type would affect the effect, if it doesn't have one.
+            .orElseGet(() -> isChangeTypeAffectingEffect(type, check) || check.getEffectID() == 0);
     }
 
     /** @return whether the given predicate matches with any in the given {@code List<ContinuousInstance>} affecting the object. */
@@ -7325,11 +7362,17 @@ public class Engine {
             .toList();
     }
 
+    /// @return whether the type is in any of the given AffectingTypes.
+    private static boolean isTypeAffecting(EffectChangeType type, List<AffectingType> affects) {
+        for (AffectingType a : affects) if (a.contains(type)) return true;
+        return false;
+    }
+
     public boolean isContinuousApplicableOnObject(LivingObject check, ContinuousInstance continuous) {
-        // o's type can affect l
-        return check.affectsThis().stream().anyMatch(e -> e.contains(continuous.effect().getTypeInstance()))
-            // o's target is on l
-            && isContinuousTargetingObject(check, continuous);
+        // o's target is on l
+        return isContinuousTargetingObject(check, continuous)
+            // o's type can affect l
+            && isTypeAffecting(continuous.effect().getTypeInstance(), check.affectsThis());
     }
 
     /// @return Every continuous that targets the object, not checking affectingType.
@@ -7510,7 +7553,7 @@ public class Engine {
                     ChangeInfo.EffectReference(effectInResponse)
                 );
             }
-            case RemoveEffect, NegateOneEffect, ResetTimesUsed  -> {
+            case RemoveEffect, NegateAnyEffect, ResetTimesUsed  -> {
                 if (effectInResponse == null)
                     throw new IllegalArgumentException("Continuous " + change.getTypeInstance() + " cannot be made without an effectReference.");
                 yield ChangeInfo.ContinuousInfo(
@@ -7774,9 +7817,7 @@ public class Engine {
     /** @return every object in the list whose class matches with the given class. */
     public static <T extends LivingObject> List<T> ensureMatches(Class<T> type, List<? extends LivingObject> check) {
         List<T> matchingObjects = new ArrayList<>();
-        for (LivingObject l : check) {
-            ensureMatches(type, l).ifPresent(matchingObjects::add);
-        }
+        for (LivingObject l : check) if (type.isInstance(l)) matchingObjects.add(type.cast(l));
         return matchingObjects;
     }
 }

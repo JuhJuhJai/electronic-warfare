@@ -100,6 +100,7 @@ public sealed interface EventInfoRecord {
             case EventInfo.ChangeTarget a -> new ChangeTarget(a.target().getInstanceID(), new View.TargetView(a.changed()),
                 new View.PositionView(a.before()), new View.PositionView(a.after()), a.IDBefore(), a.IDAfter());
             case EventInfo.Negate a -> new Negate(a.target().getInstanceID());
+            case EventInfo.NegateEffect a -> new NegateEffect(a.target().getEffectID());
             case EventInfo.Ride a -> new Ride(a.rider().getInstanceID(), a.rode().getInstanceID(), a.successful());
 
             // --- Declarations ---
@@ -198,6 +199,7 @@ public sealed interface EventInfoRecord {
     record FailedWarp(int notWarped, View.PositionView notWarpedTo) implements EventInfoRecord { }
     record ChangeTarget(int target, View.TargetView changed, View.PositionView before, View.PositionView after, int IDBefore, int IDAfter) implements EventInfoRecord { }
     record Negate(int target) implements EventInfoRecord { }
+    record NegateEffect(int effectID) implements EventInfoRecord { }
     record Ride(int rider, int rode, boolean successful) implements EventInfoRecord { }
 
     // --- Declarations ---

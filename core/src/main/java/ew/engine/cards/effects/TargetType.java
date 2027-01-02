@@ -162,26 +162,6 @@ public enum TargetType {
     CardsWithTheSameAttributeAsTarget(Card),
     CardsAdjacentToThisCard(Card, ZonesAdjacentToThis),
 
-    FaceUpCards(Card),
-    FaceDownCards(Card, Reverse(FaceUpCards)),
-    ShroudableCards(Card), ShroudableOrZone(Compound(ShroudableCards, ZonesOnly)),
-    /// Refers to the Unshroud effect, minus whether the card was just unshrouded.
-    CardsWithPossibleLegalUnshroud(Card),
-    ShroudableCardsWithPossibleLegalUnshroud(Card, ShroudableCards, CardsWithPossibleLegalUnshroud),
-    ShroudedCards(Card),
-    CardsShroudedThisTurn(Card),
-    CardsNotShroudedThisTurn(Card, Reverse(CardsShroudedThisTurn)),
-    RevealedCards(Card, Cards, Revealed),
-    NotRevealedCard(Card, Reverse(RevealedCards)),
-    /// Refers to isDestroyed state, which is only true for destroyed cards on the field.
-    DestroyedCardsOnField(Card),
-    NotDestroyedCardsOnField(Card),
-    RidingCards(Card), NotRidingCards(Card, Reverse(RidingCards)),
-    /// Refers to cards whose position has RideState RODE
-    RodeCards(Card), NotRodeCards(Card, Reverse(RodeCards)),
-    /// Refers to cards whose ThisCardsRider isn't null.
-    CardsWithARider(Card), CardsWithoutARider(Card, Reverse(CardsWithARider)),
-
     CardsOnTheField(Card, FieldZones),
     CardsInHand(Card),
     CardsInDeck(Card),
@@ -204,6 +184,27 @@ public enum TargetType {
     CardsInYourDestroyedPile(Card, CardsInDestroyedPile, CardsYouUse),
     CardsInYourDiscardPile(Card, CardsInDiscardPile, CardsYouUse),
     CardsInYourDisplacedPile(Card, CardsInDisplacedPile, CardsYouUse),
+
+    FaceUpCards(Card),
+    FaceDownCards(Card, Reverse(FaceUpCards)),
+    ShroudableCards(Card), ShroudableOrZone(Compound(ShroudableCards, ZonesOnly)),
+    /// Refers to the Unshroud effect, minus whether the card was just unshrouded.
+    CardsWithPossibleLegalUnshroud(Card),
+    ShroudableCardsWithPossibleLegalUnshroud(Card, ShroudableCards, CardsWithPossibleLegalUnshroud),
+    ShroudedCards(Card),
+    CardsShroudedThisTurn(Card),
+    CardsNotShroudedThisTurn(Card, Reverse(CardsShroudedThisTurn)),
+    RevealedCards(Card, Cards, Revealed),
+    NotRevealedCard(Card, Reverse(RevealedCards)),
+    /// Refers to isDestroyed state, which is only true for destroyed cards on the field.
+    DestroyedCardsOnField(Card),
+    NotDestroyedCardsOnField(Card, Reverse(DestroyedCardsOnField)),
+    Destroyed(Card, Compound(DestroyedCardsOnField, CardsInDestroyedPile)),
+    RidingCards(Card), NotRidingCards(Card, Reverse(RidingCards)),
+    /// Refers to cards whose position has RideState RODE
+    RodeCards(Card), NotRodeCards(Card, Reverse(RodeCards)),
+    /// Refers to cards whose ThisCardsRider isn't null.
+    CardsWithARider(Card), CardsWithoutARider(Card, Reverse(CardsWithARider)),
 
     CardsThatCanMoveForwards(Card),
     CardsThatCanMoveBackwards(Card),
@@ -316,6 +317,8 @@ public enum TargetType {
 
     // Checks for HAVING the type of effect, not whether it's legal.
     HasMaterialCost(Card),
+    /// Doesn't count material cost
+    HasEffect,
     HasUnshroud(HasEffect(EffectType.Unshroud)),
     HasPlaced(HasEffect(EffectType.Placed)),
     HasContinuous(HasEffect(EffectType.Continuous)),
@@ -401,6 +404,7 @@ public enum TargetType {
     isDiscardable(Card),
     isDisplaceable(Card),
     isSearchable(Card),
+    isNegatable, hasNegatableEffect,
     canDeclare,
     canChoose,
     canAddToHand(Card),

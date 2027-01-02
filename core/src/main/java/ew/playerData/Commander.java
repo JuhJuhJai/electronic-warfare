@@ -22,7 +22,7 @@ public class Commander {
 
     /** Returns a commander which has the starter collection and starter decks. */
     public static Commander starter(String name) {
-        throw new IllegalArgumentException("Not implemented.");
+        throw new IllegalArgumentException("Starter Commander not implemented.");
     }
 
     /** Returns a commander which has a random collection and random deck from that collection. */

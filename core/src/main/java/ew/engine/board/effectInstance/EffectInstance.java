@@ -102,14 +102,16 @@ public class EffectInstance implements EffectObject {
         for (ConditionInstance c : getInstanceConditions()) {
             getAllCondition(r, c);
         }
-        for (EffectChangeInstance e : Stream.of(getInstanceCost(), getInstanceEffectChanges()).flatMap(List::stream).toList()) {
-            for (ConditionInstance c : e.getInstanceConditions()) {
-                getAllCondition(r, c);
-            }
-            r.add(e);
-            r.add(e.durationInstance);
-        }
+        for (EffectChangeInstance e : getInstanceCost()) addEveryEffectInChange(r, e);
+        for (EffectChangeInstance e : getInstanceEffectChanges()) addEveryEffectInChange(r, e);
         return r;
+    }
+    private void addEveryEffectInChange(List<EffectObject> toAddTo, EffectChangeInstance change) {
+        for (ConditionInstance c : change.getInstanceConditions()) {
+            getAllCondition(toAddTo, c);
+        }
+        toAddTo.add(change);
+        toAddTo.add(change.durationInstance);
     }
     /// Since condition can have condition, this is recursive.
     private void getAllCondition(List<EffectObject> toAddTo, ConditionInstance begin) {

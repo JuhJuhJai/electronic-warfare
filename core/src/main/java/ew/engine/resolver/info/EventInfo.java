@@ -11,10 +11,7 @@ import ew.engine.board.state.SubTimingPoint;
 import ew.engine.board.zoneInstance.ZoneInstance;
 import ew.engine.cards.CardAttribute;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,88 +28,21 @@ public sealed interface EventInfo {
     default <T> List<T> allAs(Class<T> type) {
         classCheck(type);
         List<T> found = new ArrayList<>();
-        search(this, type, found);
+        Accessors.search(this, type, found);
         return found;
-    }
-
-    /// @param value the object being checked
-    /// @param type the class to find
-    /// @param found the list to add to when object matches with type
-    private static <T> void search(Object value, Class<T> type, List<T> found) {
-        if (type.isInstance(value)) {
-            found.add(type.cast(value));
-        }
-        if (value instanceof EventInfo i) {
-            for (Object component : EventInfo.Accessors.valuesOf(i)) {
-                search(component, type, found);
-            }
-        } else if (value instanceof List<?> list) {
-            for (Object o : list) search(o, type, found);
-        } else if (value instanceof Optional<?> opt) {
-            opt.ifPresent(o -> search(o, type, found));
-        }
     }
 
     /// @return The first class which is present in {@code this}, or is {@code this}.
     /// If nothing is found, returns {@code Optional.empty()}.
     default <T> java.util.Optional<T> as(Class<T> type) {
         classCheck(type);
-        return searchFirst(this, type);
+        return Accessors.searchFirst(this, type);
     }
 
     /// @return true if {@code this} has, or is, type.
     default <T> boolean has(Class<T> type) {
         classCheck(type);
-        return searchFirst(this, type).isPresent();
-    }
-
-    /// @param value the object being checked
-    /// @param type the class to find
-    private static <T> Optional<T> searchFirst(Object value, Class<T> type) {
-        if (type.isInstance(value)) {
-            return Optional.of(type.cast(value));
-        } else if (value instanceof EventInfo i) {
-            for (Object component : EventInfo.Accessors.valuesOf(i)) {
-                Optional<T> found = searchFirst(component, type);
-                if (found.isPresent()) return found;
-            }
-        } else if (value instanceof List<?> list) {
-            for (Object o : list) {
-                Optional<T> found = searchFirst(o, type);
-                if (found.isPresent()) return found;
-            }
-        } else if (value instanceof Optional<?> opt) {
-            if (opt.isPresent()) {
-                return searchFirst(opt.get(), type);
-            }
-        }
-        return Optional.empty();
-    }
-
-    /// Per-class cache of record accessor methods
-    final class Accessors {
-        private Accessors() { }
-        private static final ClassValue<Method[]> CACHE = new ClassValue<>() {
-            @Override protected Method[] computeValue(Class<?> type) {
-                return Arrays.stream(type.getRecordComponents())
-                    .map(RecordComponent::getAccessor)
-                    .toArray(Method[]::new);
-            }
-        };
-
-        /// Reads every component value of the given record, in declaration order.
-        static Object[] valuesOf(EventInfo info) {
-            Method[] accessors = CACHE.get(info.getClass());
-            Object[] values = new Object[accessors.length];
-            try {
-                for (int i = 0; i < accessors.length; i++) {
-                    values[i] = accessors[i].invoke(info);
-                }
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalArgumentException("Could not read: " + info.getClass().getSimpleName(), e);
-            }
-            return values;
-        }
+        return Accessors.searchFirst(this, type).isPresent();
     }
 
     // --- Terminal Values Info ---
@@ -366,6 +296,10 @@ public sealed interface EventInfo {
     record ChangeTarget(LivingObject target, TargetInstance changed, Position before, Position after, int IDBefore, int IDAfter) implements EventInfo { }
     static ChangeTarget changeTarget(LivingObject target, TargetInstance changed, Position before, Position after, int IDBefore, int IDAfter) {
         return new ChangeTarget(target, changed, before, after, IDBefore, IDAfter); }
+
+    record NegateEffect(ImmutableEffectObject target) implements EventInfo { }
+    static NegateEffect negateEffect(ImmutableEffectObject target) {
+        return new NegateEffect(target); }
 
     record Negate(LivingObject target) implements EventInfo { }
     static Negate negate(LivingObject target) {

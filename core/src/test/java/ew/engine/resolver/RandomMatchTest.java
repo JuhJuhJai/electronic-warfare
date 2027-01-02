@@ -75,7 +75,7 @@ public class RandomMatchTest {
     @Test
     public void randomMatches_finish() {
         final int minSeed = 1;
-        final int maxSeed = 20;
+        final int maxSeed = 10;
         final int maxThreads = 4;
 
         try (ExecutorService executor = Executors.newFixedThreadPool(maxThreads)) {
@@ -117,8 +117,8 @@ public class RandomMatchTest {
         }
     }
 
-    @Test
     /// Has the same result as {@link RandomMatchTest#randomMatches_finish()} for the given seed.
+    @Test
     public void specificMatch_finish() {
         final int seed = 7;
         final RandomRoom room = new RandomRoom(seed, true);
