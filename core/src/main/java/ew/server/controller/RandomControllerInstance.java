@@ -33,18 +33,33 @@ public class RandomControllerInstance implements Controller {
     public void abandonChoice() { }
 
     public <T extends Chooseable> List<T> setChoice(Class<T> type, List<List<T>> availableChoices) {
-        List<T> choices = new ArrayList<>();
-        for (List<T> available : availableChoices) {
-            // Only options that keep the choices unique, unless there are none.
-            final List<T> allowed = available.stream().filter(option -> {
-                final List<T> test = new ArrayList<>(choices);
-                test.add(option);
-                return Chooseable.isUnique(test);
-            }).toList();
-            final List<T> from = allowed.isEmpty() ? available : allowed;
-            choices.add(from.get(random.nextInt(0, from.size())));
-        }
+        final List<T> choices = new ArrayList<>();
+        if (choose(availableChoices, choices, new int[] { MAX_ATTEMPTS })) return choices;
+        // There's no way to keep the choices unique, so they aren't.
+        choices.clear();
+        for (List<T> available : availableChoices) choices.add(available.get(random.nextInt(0, available.size())));
         return choices;
+    }
+
+    /// How many options are tried before giving up on keeping the choices unique.
+    private static final int MAX_ATTEMPTS = 10_000;
+
+    /// Chooses every choice after those in {@code choices}, only from options that keep them unique.
+    /// If that leaves nothing for a later choice, then it goes back and chooses something else.
+    /// @return whether every choice was chosen
+    private <T extends Chooseable> boolean choose(List<List<T>> availableChoices, List<T> choices, int[] attempts) {
+        if (choices.size() == availableChoices.size()) return true;
+        final List<T> allowed = new ArrayList<>(availableChoices.get(choices.size()).stream().filter(option -> {
+            final List<T> test = new ArrayList<>(choices);
+            test.add(option);
+            return Chooseable.isUnique(test);
+        }).toList());
+        while (!allowed.isEmpty() && attempts[0]-- > 0) {
+            choices.add(allowed.remove(random.nextInt(0, allowed.size())));
+            if (choose(availableChoices, choices, attempts)) return true;
+            choices.removeLast();
+        }
+        return false;
     }
 
     public RandomControllerInstance(Room from, Commander commander, RandomGenerator random) {

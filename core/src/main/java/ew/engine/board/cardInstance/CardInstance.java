@@ -61,7 +61,7 @@ public final class CardInstance implements LivingObject {
     boolean revealed = false;
     boolean shrouded = false;
     boolean shroudedThisTurn = false;
-    boolean occupiesZone = false;
+    boolean occupiesZone = true;
     boolean isNegated = false;
     boolean isDestroyed = false; // for when the card is destroyed on the field. False when a card is in the destroyed pile.
     boolean isExcavated = false;

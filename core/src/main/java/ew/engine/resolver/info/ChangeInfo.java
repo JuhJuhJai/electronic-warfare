@@ -171,6 +171,13 @@ public sealed interface ChangeInfo {
     static EqualsExclusion EqualsExclusion(Predicate<ChangeInfo> cannotBeSelectedWith, ChangeInfo info) {
         return new EqualsExclusion(cannotBeSelectedWith, info); }
 
+    /// Limits which choices of the same change can be selected together, by the sum of every {@code amount} (e.g. the material they cost).
+    /// Unlike {@link EqualsExclusion}, this depends on everything that's selected, rather than each pair.
+    /// @param max The most that {@code amount} can total. It's the same for every choice of the change.
+    record TotalAtMost(int amount, int max, ChangeInfo info) implements ChangeInfo { }
+    static TotalAtMost TotalAtMost(int amount, int max, ChangeInfo info) {
+        return new TotalAtMost(amount, max, info); }
+
     record EndLastResolution(ChangeInfo additionalInfo) implements ChangeInfo { }
     static EndLastResolution EndLastResolution(ChangeInfo additionalInfo) {
         return new EndLastResolution(additionalInfo); }

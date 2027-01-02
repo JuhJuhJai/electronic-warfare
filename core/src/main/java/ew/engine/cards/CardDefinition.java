@@ -557,7 +557,6 @@ public enum CardDefinition {
                 attribute = CardAttribute.Ritual;
                 health = 4;
 
-                // Recall that this is the effect text:
                 // By an Effect that uses cards, displace cards until the end of the second Aftermath Phase
                 // after resolution whose material cost totals 6 Material, then pay 2 material for each card used
                 placeCost = Effect.RITUAL_COST(CardType.ATTACK, 6, 2);
@@ -664,7 +663,6 @@ public enum CardDefinition {
                             EffectChange.duration(EffectChangeType.Reveal, TargetType.Self, 1, EffectDuration.END_AFTERMATH())
                         )),
                         new ArrayList<EffectChange>(List.of(
-                            // "Including this card" actually means and this card, no matter where it is.
                             EffectChange.of(EffectChangeType.PlaceUsingHandAndSelfIn, List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.RitualCards), 1)
                         ))
                     )

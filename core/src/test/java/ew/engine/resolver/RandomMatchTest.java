@@ -74,8 +74,8 @@ public class RandomMatchTest {
 
     @Test
     public void randomMatches_finish() {
-        final int minSeed = 7;
-        final int maxSeed = 14;
+        final int minSeed = 1;
+        final int maxSeed = 20;
         final int maxThreads = 4;
 
         try (ExecutorService executor = Executors.newFixedThreadPool(maxThreads)) {
@@ -96,10 +96,10 @@ public class RandomMatchTest {
                             room.engine.state.turn + " " +
                             room.engine.state.mainTimingPoint + " " +
                             room.engine.state.subTimingPoint +
-                            " (" + e + ")\n";
+                            "(" + e + ")\n";
                     }
                     return "Pass: Seed " + seed + " finished on " + room.engine.state.turn + " " +
-                        room.engine.state.mainTimingPoint + " with " + room.result + "\n";
+                        room.engine.state.mainTimingPoint + " " + room.result + "\n";
                 };
 
                 matches.add(executor.submit(seedResolve));
@@ -120,20 +120,20 @@ public class RandomMatchTest {
     @Test
     /// Has the same result as {@link RandomMatchTest#randomMatches_finish()} for the given seed.
     public void specificMatch_finish() {
-        final int seed = 9;
+        final int seed = 7;
         final RandomRoom room = new RandomRoom(seed, true);
         try {
             System.out.print(seed + ": ");
             room.start();
             assertFalse(room.isGameGoing());
             System.out.print("Pass: Seed " + seed + " finished on " + room.engine.state.turn + " " +
-                room.engine.state.mainTimingPoint + " with " + room.result + "\n");
+                room.engine.state.mainTimingPoint + " " + room.result + "\n");
         } catch (RuntimeException e) {
             throw new AssertionError("Fail: Seed " + seed + " threw on turn " +
                 room.engine.state.turn + " " +
                 room.engine.state.mainTimingPoint + " " +
                 room.engine.state.subTimingPoint +
-                " (" + e + ")\n", e);
+                "(" + e + ")\n", e);
         }
     }
 }

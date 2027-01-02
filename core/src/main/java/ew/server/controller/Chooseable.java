@@ -23,7 +23,7 @@ public sealed interface Chooseable {
      * <p>GameChoice: its effect's ID, so an action and its empty action count as the same choice.
      * <p>GameChoiceChange: the option itself (equals is by identity). So two choices only exclude each other's options
      * when they're given the same option objects, which is how a selection asks for unique choices.
-     * Options can also exclude others with EqualsNum and EqualsExclusion. (See {@link #isSame})
+     * Options can also exclude others with EqualsNum and EqualsExclusion (see {@link #isSame}), and be limited together by TotalAtMost.
      */
     default Object uniquenessKey() {
         return switch (this) {
@@ -42,6 +42,10 @@ public sealed interface Chooseable {
                 // Compared to each, since a HashSet only finds equal options that also have the same hash.
                 for (GameChoiceChange other : changes) if (isSame(change, other)) return false;
                 changes.add(change);
+                // Every choice of the change that's selected, including this one, can't total too much.
+                final var limit = change.info().as(ChangeInfo.TotalAtMost.class);
+                if (limit.isPresent() && limit.get().max() < changes.stream().filter(c -> c.change() == change.change())
+                    .flatMap(c -> c.info().as(ChangeInfo.TotalAtMost.class).stream()).mapToInt(ChangeInfo.TotalAtMost::amount).sum()) return false;
                 continue;
             }
             final Object key = choice.uniquenessKey();

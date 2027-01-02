@@ -401,13 +401,17 @@ public class EffectChange implements hasOriginal, isOriginal {
                 return getChangeCondition(fromPlacement, targets, strength);
             }
 
-            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AndUsingSelfIn(EffectChangeType fromUsing) -> {
-                targets.add(TargetType.Self);
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AndUsingSelf(EffectChangeType fromUsing) -> {
                 return getChangeCondition(fromUsing, targets, strength);
             }
 
-            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AndUsingSelf(EffectChangeType fromUsing) -> {
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AndUsingSelfIn(EffectChangeType fromUsing) -> {
                 return getChangeCondition(fromUsing, targets, strength);
+            }
+
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AndUsingTarget(EffectChangeType fromUsing) -> {
+                return Stream.concat(Stream.of(Condition.Exists(TargetType.Target)),
+                    getChangeCondition(fromUsing, targets, strength).stream()).toList();
             }
 
             case PayMaterial -> {
@@ -586,15 +590,9 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
 
             case PlaceUsingHand, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced, PlaceUsingDeck,
-                 PlaceUsingDecisivePile, PlaceUsingZonesYouControl, PlaceUsingHandOrWithEffect -> {
-                targets.addAll(List.of(TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlaced, usingPlacementToTarget(type)));
-                return List.of(
-                    Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
-                    Condition.of(ConditionType.MinThings, targets, strengthCheck)
-                );
-            }
-
-            case PlaceUsingYourCardsOnField, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField, PlaceUsingTarget -> {
+                 PlaceUsingDecisivePile, PlaceUsingZonesYouControl, PlaceUsingHandOrWithEffect,
+                 PlaceUsingYourCardsOnField, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField,
+                 PlaceUsingTarget -> {
                 targets.addAll(List.of(TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlacedAfterUse, usingPlacementToTarget(type)));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
@@ -895,6 +893,7 @@ public class EffectChange implements hasOriginal, isOriginal {
             .orElseThrow(() -> new IllegalArgumentException("No TargetType has the detail " + detail + "."));
     }
 
+    /// @return The TargetType referenced by the given EffectChangeType with PlaceUsing detail.
     private static TargetType usingPlacementToTarget(EffectChangeType usingPlacement) {
         if (usingPlacement.getDetail() instanceof ChangeDetail.PlaceUsing(TargetType costCheck)) return costCheck;
         throw new IllegalArgumentException("Illegal placement type for usingPlacement (" + usingPlacement + ")");

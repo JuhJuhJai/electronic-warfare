@@ -53,7 +53,7 @@ public class Engine {
     /// Used to determine the maximum number of loops continuous go through.
     private final static int MAX_CONTINUOUS_RESOLUTION_DEPTH = 4;
     /// CR7.1 test rule (Draw 2 per turn instead)
-    private final static boolean Draw2PerTurn = false;
+    private final static boolean Draw2PerTurn = true;
     /// CR10.1.1 test rule (All remaining lanes are selected by the commander who didn't select the first one)
     private final static boolean UsingAlternateLaneSelection = false;
     /// The minimum collection gained per turn
@@ -832,7 +832,18 @@ public class Engine {
                     // Get choices
                     changes = getPlayerChangeChoice(toController(effectChange.getUser().getUser()), options).stream()
                         // Change them to the correct info
-                        .map(g -> new Chooseable.GameChoiceChange(g.change(), toInfo.apply(g))).toList();
+                        .map(g -> new Chooseable.GameChoiceChange(g.change(), toInfo.apply(g)))
+                        // When choosing any amount, some are chosen to not be used.
+                        .filter(g -> !g.info().has(ChangeInfo.NotUsed.class)).toList();
+                    if (changes.isEmpty() && !options.isEmpty()) {
+                        eventList.add(GameEvent.of(state,
+                            effectChange,
+                            EventInfo.failedUse(),
+                            effectChange.getUser().getCommanderOneVis(),
+                            effectChange.getUser().getCommanderTwoVis()
+                        ));
+                        notResolved.add(effectChange);
+                    }
                 }
                 for (Chooseable.GameChoiceChange change : changes) {
                     // It's the match making the change, or a LivingObject making a legal change.
@@ -1030,6 +1041,9 @@ public class Engine {
                     changeTargets.forEach(l -> l.setSearched(true));
                 }
 
+                case Reveal -> {
+                    changeTargets.forEach(l -> l.setRevealed(true));
+                }
                 case Excavate -> {
                     changeTargets.forEach(l -> l.setExcavated(true));
                 }
@@ -1981,27 +1995,25 @@ public class Engine {
                     // Checked before anything is used or paid, so a placement that fails costs nothing.
                     if (isMoveTakenBySimultaneous(eventList, effectChange, toPlace, placedOn)) continue;
 
-                    // Get what the target does to used cards
-                    final List<EffectChangeInstance> usedChanges = getAllUsedChanges(toPlace, activeContinuous);
-                    // For all used cards
-                    for (LivingObject l : p.usedCards()) {
-                        // Do the change
-                        for (EffectChangeInstance usedChange : usedChanges) {
-                            resolveChanges(List.of(usedChange), // Making it a list so it resolves in the written order.
-                                List.of(l), eventList, ChangeInfo.None());
-                        }
+                    // So other Effects know what's being used. This is unset by resolveEndOfLastResolution.
+                    for (LivingObject used : p.usedCards()) {
+                        final List<Integer> usedBy = new ArrayList<>(used.getUsedByEffectID());
+                        usedBy.add(effectChange.getEffectID());
+                        used.setUsedByEffectID(usedBy);
                     }
 
-                    // Then Resolve the place cost of the card being placed, unless it has no cost. This includes any material cost to be paid.
+                    // Resolve the place cost of the card being placed, unless it has no cost.
+                    // This includes what happens to the used cards, and any material cost to be paid.
                     List<LivingObject> possibleCostTargets = livingObjects.stream().filter(l -> !l.equals(toPlace)).toList();
                     if (!(currentType.getDetail() instanceof ChangeDetail.PlaceNoCost))
-                        // The material was chosen with the placement, so its discount is paid too.
-                        withPlaceDiscount(toPlace,
-                            m -> m - (p.baseMaterial() - p.actualMaterial()),
-                            () -> {
-                                resolveEffectBetween(getGameChoice(toPlace.getInstancedPlaceCost(), activeContinuous, List.of(eventList)), possibleCostTargets);
-                                return null;
-                            }
+                        withCardUse(toPlace, p.usedCards(), p.usedCards().size(),
+                            // The material was chosen with the placement, so its discount is paid too.
+                            () -> withPlaceDiscount(toPlace, m -> m - (p.baseMaterial() - p.actualMaterial()),
+                                () -> {
+                                    resolveEffectBetween(getGameChoice(toPlace.getInstancedPlaceCost(), activeContinuous, List.of(eventList)), possibleCostTargets);
+                                    return null;
+                                }
+                            )
                         );
 
                     // Actually move the card onto the field
@@ -2540,6 +2552,13 @@ public class Engine {
                                 c, newPosition, undisplacementPosition, activeContinuous);
                         }
                     );
+                }
+
+                case Reveal -> {
+                    target.setRevealed(true);
+                    eventList.add(GameEvent.of(state, effectChange, EventInfo.target(target).addRandom(info),
+                        // Revealed cards are visible to both commanders
+                        true, true));
                 }
 
                 case Search -> {
@@ -4172,8 +4191,8 @@ public class Engine {
      * @param toTest should just be livingObjects unless looking at a target from ChangeInfo.
      */
     private boolean isEffectLegal(EffectInstance effect, List<ContinuousInstance> activeContinuous, List<LivingObject> toTest, int usedByEffectID) {
-        // No Effect is currently usable from the deck, which is most of the cards, so nothing else has to be checked for them.
-        if (effect.getUser().getInstancePosition().getBoardLocation().isDeck()) return false;
+        // Most Effects can't be used from the deck, which is most of the cards, so nothing else has to be checked for them.
+        if (effect.getUser().getInstancePosition().getBoardLocation().isDeck() && !isUsableFromDeck(effect)) return false;
 
         final int lastResponse = switch (effect.getTypeInstance()) {
             case Trigger, Placed, Unshroud -> getLastResponse(effect);
@@ -4195,6 +4214,22 @@ public class Engine {
         } finally {
             state.justHappened = justHappened;
         }
+    }
+
+    /// @return whether {@code effect} doesn't need its card to be somewhere other than the deck. Its conditions still have to be met.
+    /// This is checked for every card in both decks, so it only looks at what the conditions are.
+    private static boolean isUsableFromDeck(EffectInstance effect) {
+        return switch (effect.getTypeInstance()) {
+            case Placed, Unshroud, Action -> false; // Must be on the field
+            default -> effect.getInstanceConditions().stream().noneMatch(c -> {
+                final List<TargetType> targets = c.getTargetInstance();
+                return targets.contains(TargetType.Self) && targets.stream().anyMatch(t -> switch (t) {
+                    case FieldZones, CardsOnTheField, CardsInHand, CardsInYourHand, CardsInDecisiveDeck, CardsInYourDecisiveDeck,
+                         CardsInDestroyedPile, CardsInDiscardPile, CardsInDisplacedPile -> true;
+                    default -> false;
+                });
+            });
+        };
     }
 
     /** @return the index in the state's justHappened where {@code effect} was last used or declined, or -1 if it wasn't. */
@@ -4287,16 +4322,19 @@ public class Engine {
                                   int usedByEffectID) {
         if (!state.gameGoing) return false;
 
-        // In the interest of time, since no card currently has an effect which is usable from the deck,
-        if (user.getInstancePosition().getBoardLocation().isDeck()) return false;
+        // In the interest of time, since most Effects aren't usable from the deck
+        if (user.getInstancePosition().getBoardLocation().isDeck() && !isUsableFromDeck(effect.getEffectFrom())) return false;
 
         final EffectType type = effect.getEffectFrom().getTypeInstance();
 
         // --- Preconditions based on type ---
         if (user.getUser() == SideID.NEUTRAL) return false; // NEUTRAL is only applicable to zones who don't have a user, so those zones cannot use effects.
         if (user.isNegated() || effect.isNegated()) return false; // If negated
-        // If the user isn't faceUp, and it's NOT because its shrouded. However, a place cost is paid from the hand or decisive deck, where cards are face down.
-        if (!user.isFaceUp() && !user.isShrouded() && type != EffectType.PlaceCost) return false;
+        // If the user isn't faceUp, and it's NOT because its shrouded. However, every card in the hand or a deck is face down,
+        // so there, the position in the Effect's own conditions is what decides if it can be used ("While this card is in your hand", or "Always").
+        // A place cost is for a card that isn't on the field, so it doesn't matter.
+        if (!user.isFaceUp() && !user.isShrouded() && type != EffectType.PlaceCost
+            && user.getInstancePosition().getBoardLocation().isPublicLocation()) return false;
         if (user.isShrouded() && !effect.getEffectFrom().isUsableWhileShroudedInstance()) return false; // If shrouded, the effect must be able to be used while shrouded
 
         // Preconditions based on effectType that apply while the change is going on (Must be true for each effectChange of the change during the change)
@@ -4645,16 +4683,16 @@ public class Engine {
             // --- Cards that Use cards conditions ---
             case MaterialAvailable -> {
                 return canMakeExactSum(
-                    getLivingChoices(condition, available, activeContinuous, justHappened, checkingForEffectLegality).stream() // Used object must be used by the checked usedByEffectID AND it cannot be the card that is being placed
-                        .filter(o ->  o.getUsedByEffectID().contains(usedByEffectID) && o.getInstanceID() != condition.getUser().getInstanceID())
-                        .map(c -> getMaterialPlaceCost(c, activeContinuous).getValue(this, toController(condition.getUser().getUser()), condition, condition.getUser(), activeContinuous))
+                    getLivingChoices(condition, available, activeContinuous, justHappened, checkingForEffectLegality).stream()
+                        .filter(o ->  isUsedToPlace(o, condition.getUser()))
+                        .map(c -> getMaterialCost(c, activeContinuous))
                         .toList(),
                     checkVal);
             }
 
             case CountersAvailable -> {
                 return getLivingChoices(condition, available, activeContinuous, justHappened, checkingForEffectLegality).stream()
-                    .filter(o -> o.getUsedByEffectID().contains(usedByEffectID) && o.getInstanceID() != condition.getUser().getInstanceID())
+                    .filter(o -> isUsedToPlace(o, condition.getUser()))
                     .map(LivingObject::getCounters)
                     .flatMap(List::stream)
                     .toList()
@@ -4663,7 +4701,7 @@ public class Engine {
 
             case HealthAvailable -> {
                 return getLivingChoices(condition, available, activeContinuous, justHappened, checkingForEffectLegality).stream()
-                    .filter(o -> o.getUsedByEffectID().contains(usedByEffectID) && o.getInstanceID() != condition.getUser().getInstanceID() && o.getInstancePosition().getBoardLocation() == BoardLocation.FIELD)
+                    .filter(o -> isUsedToPlace(o, condition.getUser()) && o.getInstancePosition().getBoardLocation() == BoardLocation.FIELD)
                     .mapToInt(LivingObject::getHealthMaxInstance)
                     .sum() >= checkVal;
             }
@@ -4880,17 +4918,25 @@ public class Engine {
                 }
             }
 
+            // What must be used is found from the change (see getCardsToUse).
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AndUsingSelf(EffectChangeType fromUsing) ->
+                setChoices(choiceList, change, fromUsing, controller, user, availableTargets, strength, activeContinuous, lastSimultaneous);
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AndUsingSelfIn(EffectChangeType fromUsing) ->
+                setChoices(choiceList, change, fromUsing, controller, user, availableTargets, strength, activeContinuous, lastSimultaneous);
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AndUsingTarget(EffectChangeType fromUsing) ->
+                setChoices(choiceList, change, fromUsing, controller, user, availableTargets, strength, activeContinuous, lastSimultaneous);
+
             case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceShrouded(EffectChangeType fromPlacement) -> {
                 if (fromPlacement.getSimultType() != SimultType.Place)
                     throw new IllegalArgumentException("Placement replacement " + t + " with nonPlacement effect " + fromPlacement);
-                // The filtering is done by setSinglePlacementChoice.
+                // The filtering is done by getPlacementChoices.
                 setChoices(choiceList, change, fromPlacement, controller, user, availableTargets, strength, activeContinuous, lastSimultaneous);
             }
 
             case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceFaceUp(EffectChangeType fromPlacement) -> {
                 if (fromPlacement.getSimultType() != SimultType.Place)
                     throw new IllegalArgumentException("Placement replacement " + t + " with nonPlacement effect " + fromPlacement);
-                // The filtering is done by setSinglePlacementChoice.
+                // The filtering is done by getPlacementChoices.
                 setChoices(choiceList, change, fromPlacement, controller, user, availableTargets, strength, activeContinuous, lastSimultaneous);
             }
 
@@ -5193,132 +5239,52 @@ public class Engine {
             }
 
             // --- Placement ---
-            case Place -> {
-                choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    true, activeContinuous,
-                    z -> true,
-                    c -> true)
-                );
-            }
+            case Place -> choiceList.addAll(getPlacementChoices(controller, availableTargets, change, strength, true, activeContinuous,
+                z -> true));
 
-            case PlaceAdjacentToThisCard -> {
-                choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    true, activeContinuous,
-                    z -> z.getInstancePosition().isAdjacent(user.getInstancePosition()), // Filters for adjacent zones
-                    c -> true)
-                );
-            }
+            case PlaceAdjacentToThisCard -> choiceList.addAll(getPlacementChoices(controller, availableTargets, change, strength, true, activeContinuous,
+                z -> z.getInstancePosition().isAdjacent(user.getInstancePosition()))); // Filters for adjacent zones
 
-            case PlaceOnTarget -> {
-                choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    true, activeContinuous,
-                    z -> user.getTarget().stream().anyMatch(t -> t.isTarget(z)), // Filters for targeted zones
-                    c -> true)
-                );
-            }
+            case PlaceOnTarget -> choiceList.addAll(getPlacementChoices(controller, availableTargets, change, strength, true, activeContinuous,
+                z -> user.getTarget().stream().anyMatch(t -> t.isTarget(z)))); // Filters for targeted zones
 
-            case PlaceWithNoCost, PlaceWithNoCostShrouded -> {
-                choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    false, activeContinuous,
-                    z -> true,
-                    c -> true)
-                );
-            }
+            case PlaceWithNoCost, PlaceWithNoCostShrouded -> choiceList.addAll(getPlacementChoices(controller, availableTargets, change, strength, false, activeContinuous,
+                z -> true));
 
-            case PlaceWithNoCostOnTarget -> {
-                choiceList.add(getPlacementChoice(controller, availableTargets, change, strength,
-                    false, activeContinuous,
-                    z -> user.getTarget().stream().anyMatch(t -> t.isTarget(z)),  // Filters for targeted zones
-                    c -> true)
-                );
-            }
+            case PlaceWithNoCostOnTarget -> choiceList.addAll(getPlacementChoices(controller, availableTargets, change, strength, false, activeContinuous,
+                z -> user.getTarget().stream().anyMatch(t -> t.isTarget(z)))); // Filters for targeted zones
 
             case PlaceUsingYourCardsOnField, PlaceUsingHand, PlaceUsingDestroyed, PlaceUsingDiscard, PlaceUsingDisplaced,
                  PlaceUsingDeck, PlaceUsingDecisivePile, PlaceUsingTarget, PlaceUsingCardsOnField, PlaceUsingOpponentsCardsOnField,
-                 PlaceUsingZonesYouControl -> {
-                choiceList.add(getUsedPlacementChoice(controller, availableTargets, change, strength, activeContinuous,
-                    z -> true,
-                    c -> true,
-                    u -> true));
-            }
+                 PlaceUsingZonesYouControl, PlaceUsingHandOrWithEffect ->
+                // What can be used is found from the change (see getCardsToUse).
+                choiceList.addAll(getPlacementChoices(controller, availableTargets, change, strength, true, activeContinuous,
+                    z -> true));
 
-            case PlaceUsingHandOrWithEffect -> {
-                choiceList.add(getUsedOrWithMaterialPlacementChoice(controller, availableTargets, change, strength, activeContinuous,
-                    z -> true,
-                    c -> true,
-                    u -> true));
-            }
+            case PlaceMinusStrengthMaterialMin0, PlaceMinusStrengthMaterialNoMin ->
+                // The strength is the discount, so only one is placed.
+                choiceList.addAll(getPlacementChoices(controller, availableTargets, change, 1, true, activeContinuous,
+                    z -> true));
 
-            case PlaceMinusStrengthMaterialMin0 -> {
-                choiceList.add(getPlacementChoice(controller, availableTargets, change, 1, true, activeContinuous,
-                    z -> true,
-                    c -> true,
-                    m -> -strength,
-                    l -> l < 0 ? 0 : l)); // Min 0
-            }
-
-            case PlaceMinusStrengthMaterialNoMin -> {
-                choiceList.add(getPlacementChoice(controller, availableTargets, change, 1, true, activeContinuous,
-                    z -> true,
-                    c -> true,
-                    m -> -strength,
-                    l -> l)); // No min
-            }
-
-            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceToken(String token) -> {
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceToken -> {
                 final List<ZoneInstance> zoneTargets = ensureMatches(ZoneInstance.class, availableTargets);
-                choiceList.add(getTokenPlacementChoice(controller, change, strength, activeContinuous,
-                    zoneTargets::contains, // The zones to place on must be in the target of the placement change.
-                    c -> true,
-                    u -> true));
+                choiceList.addAll(getPlacementChoices(controller, makeTokens(change, strength), change, strength, true, activeContinuous,
+                    zoneTargets::contains)); // The zones to place on must be in the target of the placement change.
             }
 
             case PlaceAnyAmount -> {
-                List<LivingObject> toTest = livingObjects;
-                final List<ZoneInstance> zonesToPlace = getPlacementZones(change, activeContinuous);
-                final CommanderInstance placingCommander = state.getCommander(change.getUser().getUser());
-                List<Chooseable.GameChoiceChange> placements = new ArrayList<>();
-                int totalMaterialPaid = 0;
-                List<CardInstance> remainingCardsToPlace;
+                final List<Chooseable.GameChoiceChange> options = getPlacementOptions(controller, ensureMatches(CardInstance.class, availableTargets),
+                    change, true, true, activeContinuous, z -> true);
+                // As many choices as could be placed, and each can be to not place anything.
+                for (int i = 0; i < getMostPlacements(options, state.getCommander(user.getUser())); i++)
+                    choiceList.add(Stream.concat(options.stream(), Stream.of(Chooseable.GameChoiceChange.NOT_USED(change))).toList());
+                if (choiceList.isEmpty()) choiceList.add(List.of());
+            }
 
-                // While things can still be placed
-                while (isPlaceableCardInList((remainingCardsToPlace = availableTargets.stream()
-                        // Cards already placed excluded
-                        .filter(l -> placements.stream().noneMatch(g ->
-                            ensureMatches(CardInstance.class, l).map(v -> g.info().hasTarget(CardInstance.class, v)).orElse(false)))
-                        .map(l -> ensureMatches(CardInstance.class, l).stream().toList())
-                        .flatMap(List::stream).toList())
-                    , getPlaceDiscount(change), activeContinuous, toTest)
-                    // And the player wants to place
-                    && getPlayerOption(toController(change.getUser().getUser()),
-                    new Chooseable.GameChoiceChange(change, ChangeInfo.KeepPlacing()))
-                ) { // Option targets previous cards placed
-                    final List<Chooseable.GameChoiceChange> options =
-                        addSinglePlacement(placements, controller, remainingCardsToPlace,
-                            List.of(), change, true, false,
-                            totalMaterialPaid, activeContinuous, zonesToPlace, placingCommander,
-                            c -> true,
-                            u -> true,
-                            m -> -1 * strength, // Subtracts strength from material cost of each card
-                            l -> l < 0 ? 0 : l) // Always min 0
-                            // Filter if must place shrouded or face up.
-                            .stream().filter(g -> switch (g.change().getTypeInstance()) {
-                                // Filter based on the type of the
-                                case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceShrouded ->
-                                    g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
-                                case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceFaceUp ->
-                                    !g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
-                                default -> true;
-                            }).toList();
-                    if (options.isEmpty()) break; // Nothing else can be paid for with what's left
-                    // Make a choice for where the player wants to place
-                    Chooseable.GameChoiceChange choice = getPlayerChangeChoice(controller, List.of(options)).getFirst();
-                    ChangeInfo.Placement info = choice.info().as(ChangeInfo.Placement.class).orElseThrow();
-                    placements.add(choice);
-                    totalMaterialPaid += info.actualMaterial() + info.materialIncrease();
-                }
-                choiceList.add(placements);
-                // Adding the one placements means there's only one choice for the placement, which is the remaining placements, which is chosen automatically.
+            // What the place cost being paid does to everything it uses, which was already chosen with the placement.
+            case DisplaceMaterial, DiscardMaterial, DestroyMaterial, ReturnMaterialToHand, ShuffleMaterial, SendMaterialToDecisiveDeck -> {
+                if (cardUse == null || cardUse.placing() != user || cardUse.things().isEmpty()) choiceList.add(List.of());
+                else choiceList.add(List.of(new Chooseable.GameChoiceChange(change, ChangeInfo.Targets(cardUse.things()))));
             }
 
             case selfPlacementEffect -> {
@@ -5660,388 +5626,314 @@ public class Engine {
         return choices;
     }
 
-    /** @return the placement choice(s) a commander chooses that places Tokens, following other params. */
-    private List<Chooseable.GameChoiceChange> getTokenPlacementChoice(Controller controller,
-                                                                      ImmutableEffectChangeObject change,
-                                                                      int strength,
-                                                                      List<ContinuousInstance> activeContinuous,
-                                                                      Predicate<ZoneInstance> zoneFilter,
-                                                                      Predicate<CardInstance> cardFilter,
-                                                                      Predicate<LivingObject> usedFilter) {
+    /// The cards being placed have to be made before choosing where they're placed.
+    /// @return {@code amount} new Tokens of the type {@code change} places, which aren't in the game until they're placed.
+    private List<CardInstance> makeTokens(ImmutableEffectChangeObject change, int amount) {
         final List<CardInstance> tokens = new ArrayList<>();
-        for (int i = 0; i < strength; i++) {
-            // Change the modifier to the modifier of the card making the token, if the creator is a card.
-            if (change.getUser() instanceof CardInstance c) {
-                tokens.add(CardInstance.token(state.getCommander(change.getUser().getUser()),
-                    CardDefinition.getTokenID(change.getTypeInstance()), c.getModifier(), state.nextLivingID, state.nextEffectID));
-            }
-            else tokens.add(CardInstance.token(state.getCommander(change.getUser().getUser()),
-                CardDefinition.getTokenID(change.getTypeInstance()), CardModifier.NORMAL, state.nextLivingID, state.nextEffectID));
+        for (int i = 0; i < amount; i++) {
+            tokens.add(CardInstance.token(state.getCommander(change.getUser().getUser()),
+                CardDefinition.getTokenID(change.getTypeInstance()),
+                // Has the modifier of the card making the token, if the creator is a card.
+                change.getUser() instanceof CardInstance c ? c.getModifier() : CardModifier.NORMAL,
+                state.nextLivingID, state.nextEffectID));
         }
-
-        // As I plan to have tokens that are placed using cards...
-        final List<? extends LivingObject> usedThings = getUsableList(change.getTypeInstance(), change.getUser(), activeContinuous);
-
-        // Sets "Being Used By" for each usedCard
-        // This is unset by resolveAfterEffect.
-        for (LivingObject beingUsed : usedThings) {
-            final List<Integer> alreadyBeingUsedBy = new ArrayList<>(beingUsed.getUsedByEffectID()); // List of card's current "Used By"
-            alreadyBeingUsedBy.add(change.getEffectID()); // Adds this change's "Used By"
-            beingUsed.setUsedByEffectID(alreadyBeingUsedBy);
-        }
-
-        final List<Chooseable.GameChoiceChange> choices = new ArrayList<>();
-        setSinglePlacementChoice(choices, controller, tokens, usedThings, change, strength, true, null,
-            activeContinuous, zoneFilter, cardFilter, usedFilter, m -> 0, l -> l);
-        return choices;
-    }
-
-    /** @return the placement choice(s) a commander chooses that can place cards without using OR uses cards from the given availableTargets, following other params. */
-    private List<Chooseable.GameChoiceChange> getUsedOrWithMaterialPlacementChoice(Controller controller,
-                                                                                   List<? extends LivingObject> availableTargets,
-                                                                                   ImmutableEffectChangeObject change,
-                                                                                   int strength,
-                                                                                   List<ContinuousInstance> activeContinuous,
-                                                                                   Predicate<ZoneInstance> zoneFilter,
-                                                                                   Predicate<CardInstance> cardFilter,
-                                                                                   Predicate<LivingObject> usedFilter) {
-        return getUsedOrWithMaterialPlacementChoice(controller, availableTargets, change, strength, activeContinuous,
-            zoneFilter, cardFilter, usedFilter, m -> 0, l -> l);
-    }
-
-    /** @return the placement choice(s) a commander chooses that can place cards without using OR uses cards from the given availableTargets, following other params. */
-    private List<Chooseable.GameChoiceChange> getUsedOrWithMaterialPlacementChoice(Controller controller,
-                                                                                   List<? extends LivingObject> availableTargets,
-                                                                                   ImmutableEffectChangeObject change,
-                                                                                   int strength,
-                                                                                   List<ContinuousInstance> activeContinuous,
-                                                                                   Predicate<ZoneInstance> zoneFilter,
-                                                                                   Predicate<CardInstance> cardFilter,
-                                                                                   Predicate<LivingObject> usedFilter,
-                                                                                   Function<LivingObject, Integer> materialReduction,
-                                                                                   Function<Integer, Integer> materialLimit) {
-        final List<? extends LivingObject> usedThings = getUsableList(change.getTypeInstance(), change.getUser(), activeContinuous);
-
-        // Sets "Being Used By" for each usedCard first
-        // This is unset by resolveAfterEffect.
-        for (LivingObject beingUsed : usedThings) {
-            final List<Integer> alreadyBeingUsedBy = new ArrayList<>(beingUsed.getUsedByEffectID()); // List of card's current "Used By"
-            alreadyBeingUsedBy.add(change.getEffectID()); // Adds this change's "Used By"
-            beingUsed.setUsedByEffectID(alreadyBeingUsedBy);
-        }
-
-        final List<Chooseable.GameChoiceChange> choices = new ArrayList<>();
-        setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets), usedThings, change, strength,
-            true, null, activeContinuous, zoneFilter, cardFilter, usedFilter, materialReduction, materialLimit);
-        return choices;
-    }
-
-    /** @return the placement choice(s) a commander chooses that uses cards from the given availableTargets, without changing the material cost, following other params. */
-    private List<Chooseable.GameChoiceChange> getUsedPlacementChoice(Controller controller,
-                                                                     List<? extends LivingObject> availableTargets,
-                                                                     ImmutableEffectChangeObject change,
-                                                                     int strength,
-                                                                     List<ContinuousInstance> activeContinuous,
-                                                                     Predicate<ZoneInstance> zoneFilter,
-                                                                     Predicate<CardInstance> cardFilter,
-                                                                     Predicate<LivingObject> usedFilter) {
-        return getUsedPlacementChoice(controller, availableTargets, change, strength, activeContinuous,
-            zoneFilter, cardFilter, usedFilter, m -> 0, l -> l);
-    }
-
-    /** @return the placement choice(s) a commander chooses that uses cards from the given availableTargets, following other params. */
-    private List<Chooseable.GameChoiceChange> getUsedPlacementChoice(Controller controller,
-                                                                     List<? extends LivingObject> availableTargets,
-                                                                     ImmutableEffectChangeObject change,
-                                                                     int strength,
-                                                                     List<ContinuousInstance> activeContinuous,
-                                                                     Predicate<ZoneInstance> zoneFilter,
-                                                                     Predicate<CardInstance> cardFilter,
-                                                                     Predicate<LivingObject> usedFilter,
-                                                                     Function<LivingObject, Integer> materialReduction,
-                                                                     Function<Integer, Integer> materialLimit) {
-        final List<? extends LivingObject> usedThings = getUsableList(change.getTypeInstance(), change.getUser(), activeContinuous);
-
-        // Sets "Being Used By" for each usedCard first
-        // This is unset by resolveAfterEffect.
-        for (LivingObject beingUsed : usedThings) {
-            final List<Integer> alreadyBeingUsedBy = new ArrayList<>(beingUsed.getUsedByEffectID()); // List of card's current "Used By"
-            alreadyBeingUsedBy.add(change.getEffectID()); // Adds this change's "Used By"
-            beingUsed.setUsedByEffectID(alreadyBeingUsedBy);
-        }
-
-        final List<Chooseable.GameChoiceChange> choices = new ArrayList<>();
-        setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets), usedThings, change, strength,
-            true, true, activeContinuous, zoneFilter, cardFilter, usedFilter, materialReduction, materialLimit);
-        return choices;
-    }
-
-    /** @return the placement choice(s) a commander chooses from the given availableTargets, without any material change or used cards, following other params. */
-    private List<Chooseable.GameChoiceChange> getPlacementChoice(Controller controller,
-                                                                 List<? extends LivingObject> availableTargets,
-                                                                 ImmutableEffectChangeObject change,
-                                                                 int strength,
-                                                                 boolean payingCost,
-                                                                 List<ContinuousInstance> activeContinuous,
-                                                                 Predicate<ZoneInstance> zoneFilter,
-                                                                 Predicate<CardInstance> cardFilter) {
-        return getPlacementChoice(controller, availableTargets, change, strength, payingCost, activeContinuous,
-            zoneFilter, cardFilter, m -> 0, l -> l);
-    }
-
-    /** @return the placement choice(s) a commander chooses from the given availableTargets, without any using cards, following other params. */
-    private List<Chooseable.GameChoiceChange> getPlacementChoice(Controller controller,
-                                                                 List<? extends LivingObject> availableTargets,
-                                                                 ImmutableEffectChangeObject change,
-                                                                 int strength,
-                                                                 boolean payingCost,
-                                                                 List<ContinuousInstance> activeContinuous,
-                                                                 Predicate<ZoneInstance> zoneFilter,
-                                                                 Predicate<CardInstance> cardFilter,
-                                                                 Function<LivingObject, Integer> materialReduction,
-                                                                 Function<Integer, Integer> materialLimit) {
-        List<Chooseable.GameChoiceChange> choices = new ArrayList<>();
-        setSinglePlacementChoice(choices, controller, ensureMatches(CardInstance.class, availableTargets),
-            List.of(), change, strength, payingCost, false, activeContinuous,
-            zoneFilter,
-            cardFilter,
-            u -> true,
-            materialReduction,
-            materialLimit);
-        return choices;
+        return tokens;
     }
 
     /**
-     * Standardizes placement choices. Adds to the given placements List the placement choices made.
-     * "Used By" must be set before using this function, if placing cards that use cards.
-     * Leaves placements empty if there aren't enough legal placements.
-     * @param strength the number of cards to be placed
+     * @return A choice for each of the {@code amount} cards to place. Each has every valid placement, as the player can change their mind.
+     * Placements that can't be selected together are excluded by their info, rather than by asking for one placement at a time:
+     * <p>- The same card, or on the same zone, or if one uses the other, or both use the same thing (by EqualsExclusion).
+     * <p>- All of them costing more material than the commander has (by TotalAtMost).
+     * <p>Only has an empty choice, so that the change fails, if that many can't be placed (CR12.4.5).
      * @param payingCost whether the card must use its material cost
-     * @param usingPlacement whether the placement is allowed to use cards, null if it could or could not use cards
      * @param zoneFilter which zones the placement change could place the card
-     * @param cardFilter which cards could be placed by the change
-     * @param usedFilter which cards can be used by the change (usually in a specific pile)
-     * @param materialReduction how much the material of a specific placement is changed by (increased or reduced, added to baseMaterial)
-     * @param materialLimit applied after materialReduction, usually to limit the minimum of materialReduction. Can also multiply.
      */
-    private void setSinglePlacementChoice(List<Chooseable.GameChoiceChange> placements,
-                                          Controller controller,
-                                          List<CardInstance> availableTargets,
-                                          List<? extends LivingObject> usedThings,
-                                          ImmutableEffectChangeObject change,
-                                          int strength,
-                                          boolean payingCost,
-                                          Boolean usingPlacement,
-                                          List<ContinuousInstance> activeContinuous,
-                                          Predicate<ZoneInstance> zoneFilter,
-                                          Predicate<CardInstance> cardFilter,
-                                          Predicate<LivingObject> usedFilter,
-                                          Function<LivingObject, Integer> materialReduction,
-                                          Function<Integer, Integer> materialLimit) {
-        final List<ZoneInstance> zonesToPlace = getPlacementZones(change, activeContinuous)
-            .stream().filter(zoneFilter).toList();
-        final CommanderInstance placingCommander = state.getCommander(change.getUser().getUser());
-        int totalMaterialPaid = 0;
-        // If there's only 1 thing to place, then add every option to the list so the player can go back on their choice.
-        if (strength == 1) {
-            placements.addAll(addSinglePlacement(placements, controller,
-                availableTargets, usedThings, change, payingCost, usingPlacement,
-                totalMaterialPaid, activeContinuous, zonesToPlace, placingCommander, cardFilter, usedFilter,
-                materialReduction, materialLimit)
-                .stream().filter(g -> switch (g.change().getTypeInstance()) {
-                    // Filter shroud/faceup based on the type of the detail
-                    case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceShrouded ->
-                        g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
-                    case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceFaceUp ->
-                        !g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
-                    default -> true;
-                }).toList());
-        }
-        // Otherwise, must get each player choice sequentially, since they can't pay more material than they have.
-        // For the number of things to be placed
-        else for (int i = 0; i < strength; i++) {
-            final List<Chooseable.GameChoiceChange> options = addSinglePlacement(placements, controller,
-                availableTargets, usedThings, change, payingCost, usingPlacement,
-                totalMaterialPaid, activeContinuous, zonesToPlace, placingCommander, cardFilter, usedFilter,
-                materialReduction, materialLimit)
-                .stream().filter(g -> switch (g.change().getTypeInstance()) {
-                    // Filter shroud/faceup based on the type of the detail
-                    case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceShrouded ->
-                        g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
-                    case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceFaceUp ->
-                        !g.info().as(ChangeInfo.Placement.class).orElseThrow().shrouded();
-                    default -> true;
-                }).toList();
-            // If it can't place as many cards as it must, then none are placed (CR12.4.5).
-            if (options.isEmpty()) {
-                placements.clear();
-                return;
-            }
-            Chooseable.GameChoiceChange choice = getPlayerChangeChoice(controller, List.of(options)).getFirst();
-            placements.add(choice);
-            ChangeInfo.Placement info = choice.info().as(ChangeInfo.Placement.class).orElseThrow();
-            totalMaterialPaid += info.actualMaterial() + info.materialIncrease();
-        }
+    private List<List<Chooseable.GameChoiceChange>> getPlacementChoices(Controller controller,
+                                                                        List<? extends LivingObject> availableTargets,
+                                                                        ImmutableEffectChangeObject change,
+                                                                        int amount,
+                                                                        boolean payingCost,
+                                                                        List<ContinuousInstance> activeContinuous,
+                                                                        Predicate<ZoneInstance> zoneFilter) {
+        final List<Chooseable.GameChoiceChange> options = getPlacementOptions(controller, ensureMatches(CardInstance.class, availableTargets),
+            change, payingCost, amount > 1, activeContinuous, zoneFilter);
+        if (!canSelectTogether(options, amount, state.getCommander(change.getUser().getUser()))) return List.of(List.of());
+        return Collections.nCopies(amount, options);
     }
 
-    /** Helper function for setSinglePlacementChoice.
-     * @apiNote Do not use directly (use {@link Engine#setSinglePlacementChoice}) unless you need control over strength.
-     * @return Every choice for one placement.
-     */
-    private List<Chooseable.GameChoiceChange> addSinglePlacement(List<Chooseable.GameChoiceChange> previousPlacements,
-                                                                 Controller controller,
-                                                                 List<CardInstance> availableTargets,
-                                                                 List<? extends LivingObject> usedThings,
-                                                                 ImmutableEffectChangeObject change,
-                                                                 boolean payingCost,
-                                                                 Boolean usingPlacement,
-                                                                 int previousMaterialPaid,
-                                                                 List<ContinuousInstance> activeContinuous,
-                                                                 List<ZoneInstance> zonesToPlace,
-                                                                 CommanderInstance payingCommander,
-                                                                 Predicate<CardInstance> cardFilter,
-                                                                 Predicate<LivingObject> usedFilter,
-                                                                 Function<LivingObject, Integer> materialFunction,
-                                                                 Function<Integer, Integer> materialLimit) {
-        List<LivingObject> testing = livingObjects;
-        final List<Chooseable.GameChoiceChange> onePlacement = new ArrayList<>();
-        // For every card that can be placed
-        for (CardInstance card : availableTargets.stream() // Matches cardFilter, cannot have been selected for placement before, and placement conditions met
-            .filter(c -> cardFilter.test(c) && previousPlacements.stream()
-                .noneMatch(g -> g.info().as(LivingObject.class)
-                    .map(LivingObject::getInstanceID).orElse(0) == c.getInstanceID())
-                && (!payingCost || isPlaceCostLegal(c, m -> materialLimit.apply(m + materialFunction.apply(c)),
-                    activeContinuous, testing, change.getEffectID()))).toList()) {
+    /// @param multiple Whether more than one is selected, so each has to have what it can't be selected with.
+    /// @return Every way one of {@code cards} can be placed by {@code change}.
+    private List<Chooseable.GameChoiceChange> getPlacementOptions(Controller controller, List<CardInstance> cards, ImmutableEffectChangeObject change,
+                                                                  boolean payingCost, boolean multiple, List<ContinuousInstance> activeContinuous,
+                                                                  Predicate<ZoneInstance> zoneFilter) {
+        final List<Chooseable.GameChoiceChange> options = new ArrayList<>();
+        final CommanderInstance commander = state.getCommander(change.getUser().getUser());
+        final UnaryOperator<Integer> discount = getPlaceDiscount(change);
+        final CardsToUse toUse = getCardsToUse(change, false, activeContinuous, state.justHappened);
+        final List<ZoneInstance> zonesToPlace = getPlacementZones(change, activeContinuous).stream().filter(zoneFilter).toList();
 
-            final VariableGameNum baseMaterial = getMaterialPaymentNum(card, activeContinuous);
-            // If the placement can be face up
-            final boolean canBeFaceUp = isMatchingTargetType(card, TargetType.CanBePlacedFaceUp,
-                change.getUser(), change, activeContinuous, state.justHappened);
-            // If the card has a legal unshroud and is shroudable
-            final boolean canBeShrouded = isMatchingTargetType(card, TargetType.ShroudableCardsWithPossibleLegalUnshroud,
-                change.getUser(), change, activeContinuous, state.justHappened);
-            // For every zone it can be placed
-            for (ZoneInstance zone : getPlaceableZones(card, zonesToPlace, activeContinuous)) {
-                final int baseMaterialNum = payingCost ? baseMaterial == null ? 0 : baseMaterial // 0 if not paying cost or baseMaterial = null
-                    .getValue(this, controller, change, zone, activeContinuous) // GetValue targets the zone the card will be placed on.
-                    : 0;
-                final int actualMaterialNum = materialLimit.apply(baseMaterialNum + materialFunction.apply(card));
+        for (CardInstance card : cards) {
+            final CardsToUse using = payingCost && toUse != null && isPlacedUsingCards(card) ? toUse : null;
+            if (payingCost && !isPlaceCostLegal(card, discount, using, activeContinuous)) continue;
 
-                // Adds possible face up and shrouded choices.
-                BiConsumer<Integer, List<? extends LivingObject>> setChoices = (materialIncrease, used) -> {
-                    Function<Boolean, Chooseable.GameChoiceChange> placement =
-                        shrouded -> new Chooseable.GameChoiceChange(
-                            change,
-                            ChangeInfo.Placement(
-                                card, // card to be placed
-                                zone, // Zone to place on
-                                baseMaterialNum, // Base material cost of the card, 0 if the card doesn't have a base material cost
-                                actualMaterialNum, // Actual material cost paid
-                                materialIncrease, // Total material cost increase based on cards used
-                                shrouded, // Whether the card is shrouded
-                                used // All used things
-                            )
-                        );
+            final boolean canBeFaceUp = !isPlacementForced(change.getTypeInstance(), ChangeDetail.PlaceShrouded.class)
+                && isMatchingTargetType(card, TargetType.CanBePlacedFaceUp,
+                    change.getUser(), change, activeContinuous, state.justHappened);
+            final boolean canBeShrouded = !isPlacementForced(change.getTypeInstance(), ChangeDetail.PlaceFaceUp.class)
+                && isMatchingTargetType(card, TargetType.ShroudableCardsWithPossibleLegalUnshroud,
+                    change.getUser(), change, activeContinuous, state.justHappened);
 
-                    if (canBeFaceUp) onePlacement.add(placement.apply(false));
-                    if (canBeShrouded) onePlacement.add(placement.apply(true));
-                };
+            // Only the cards on a zone change what can be used to place on it, and most have none.
+            final List<List<LivingObject>> withoutBlocking = using == null ? List.of(List.of())
+                : getUsedCombinations(card, using, List.of(), activeContinuous);
 
-                // If cards are used to place the card
-                if (payingCost && (usingPlacement == null ? isPlacedUsingCards(card) : usingPlacement)) {
-                    // For every combination of used cards that match the filter and match the card's material cost
-                    for (List<? extends LivingObject> usableThings : getUsedMaterialCombinations(change,
-                        usedThings.stream().filter(usedFilter).toList(), zone, card, activeContinuous)) {
+            for (ZoneInstance zone : getPlaceableZones(card, zonesToPlace, using, activeContinuous)) {
+                final List<CardInstance> blocking = zone.getCards().stream().filter(CardInstance::fieldOccupation).toList();
+                for (List<LivingObject> used : blocking.isEmpty() ? withoutBlocking : getUsedCombinations(card, using, blocking, activeContinuous)) {
+                    // GetValue targets the zone the card will be placed on.
+                    final int baseMaterial = payingCost ? getMaterialToPay(controller, card, change, zone, 0, activeContinuous) : 0;
+                    final int materialIncrease = payingCost ? getMaterialToPay(controller, card, change, zone, used.size(), activeContinuous) - baseMaterial : 0;
+                    final int actualMaterial = payingCost ? discount.apply(baseMaterial + materialIncrease) - materialIncrease : 0;
+                    final int total = actualMaterial + materialIncrease;
+                    if (!isMaterialPayable(total, commander, change, activeContinuous)) continue;
 
-                        final VariableGameNum materialPerUsed = getMaterialPaymentNum(card, activeContinuous);
-                        final int materialMulti = materialPerUsed == null ?
-                            0 : materialPerUsed.getValue(this, toController(card.getUser()), change, activeContinuous);
-                        final int materialIncrease = usableThings.size() * materialMulti;
-                        // If the number of used cards doesn't cost too much material to let the card be placed
-                        if (isMaterialPayable(previousMaterialPaid + actualMaterialNum + materialIncrease, payingCommander, change, activeContinuous)) {
-                            // Add placement with the used
-                            setChoices.accept(materialIncrease, usableThings);
-                        }
-                    }
-                }
-                // If no cards are used to place the card
-                else {
-                    // If the card being placed wouldn't exceed the placement material doesn't cost too much material to let the card be placed
-                    if (isMaterialPayable(previousMaterialPaid + actualMaterialNum, payingCommander, change, activeContinuous)) {
-                        // Add placement with nothing used
-                        setChoices.accept(0, List.of());
+                    for (boolean shrouded : new boolean[] { false, true }) {
+                        if (shrouded ? !canBeShrouded : !canBeFaceUp) continue;
+                        final ChangeInfo.Placement placement = ChangeInfo.Placement(card, zone, baseMaterial, actualMaterial, materialIncrease, shrouded, used);
+                        options.add(new Chooseable.GameChoiceChange(change, !multiple ? placement
+                            : ChangeInfo.EqualsExclusion(
+                                other -> other.as(ChangeInfo.Placement.class).map(p -> isPlacementConflicting(placement, p)).orElse(false),
+                                ChangeInfo.TotalAtMost(total, commander.getMaterial(), placement))));
                     }
                 }
             }
         }
-        return onePlacement;
+        return options;
     }
 
-    /// @return Abbreviation for getUsedCombinations that requires the material cost of cards to add up to the given card's material cost.
-    private List<List<? extends LivingObject>> getUsedMaterialCombinations(ImmutableEffectChangeObject change,
-                                                                           List<? extends LivingObject> usedThings,
-                                                                           ZoneInstance toPlaceOn,
-                                                                           CardInstance toPlace,
-                                                                           List<ContinuousInstance> activeContinuous) {
-        return getUsedCombinations(
-            usedThings, toPlaceOn.getInstancePosition(),
-            getMaterialPlaceCost(toPlace, activeContinuous).getValue(this, toController(toPlace.getUser()), change, toPlace, activeContinuous),
-            z -> getMaterialPlaceCost(z, activeContinuous).getValue(this, toController(z.getUser()), change, change.getUser(), activeContinuous)
-        );
+    /// @return whether two placements can't both happen.
+    private static boolean isPlacementConflicting(ChangeInfo.Placement one, ChangeInfo.Placement two) {
+        return one.cardToPlace() == two.cardToPlace()
+            || one.zonePlacedOn() == two.zonePlacedOn()
+            || one.usedCards().contains(two.cardToPlace())
+            || two.usedCards().contains(one.cardToPlace())
+            || one.usedCards().stream().anyMatch(two.usedCards()::contains);
     }
 
-    /**
-     * @return Every unique combination that can be made of the given list of LivingObject whose {@code usedCheck} value adds to the given {@code to}.
-     */
-    private List<List<? extends LivingObject>> getUsedCombinations(List<? extends LivingObject> usable,
-                                                                   Position placementPosition,
-                                                                   int to,
-                                                                   Function<LivingObject, Integer> usedCheck) {
-        List<List<? extends LivingObject>> result = new ArrayList<>();
-        final List<CardInstance> placementBlockingCards = state.field.getZoneAt(placementPosition)
-            .getCards().stream().filter(CardInstance::fieldOccupation).toList();
-        final int n = usable.size();
-        if (n == 0) return result;
-        // Check, first, if everything in usable can just be used.
-        if (placementBlockingCards.isEmpty() || new HashSet<LivingObject>(usable).containsAll(placementBlockingCards)) {
-            int totalValue = 0;
-            for (LivingObject used : usable) {
-                totalValue += usedCheck.apply(used);
-                if (totalValue > to) break;
-            }
-            if (totalValue == to) return List.of(usable);
+    /// @return whether the type is forced by {@code detail}, including when it's inside another detail (e.g. randomly placing shrouded).
+    private static boolean isPlacementForced(EffectChangeType type, Class<? extends ChangeDetail> detail) {
+        for (EffectChangeType t = type; ; ) {
+            if (detail.isInstance(t.getDetail())) return true;
+            if (!(t.getDetail() instanceof ReplacementChange replacement)) return false;
+            t = replacement.getReplacing();
         }
+    }
 
-        int[] c = new int[n];
-        int k = 0;
+    /// @return whether any {@code amount} of the placements can all be selected.
+    private boolean canSelectTogether(List<Chooseable.GameChoiceChange> options, int amount, CommanderInstance commander) {
+        if (amount == 1 || options.isEmpty()) return !options.isEmpty();
+        if (getMostPlacements(options, commander) < amount) return false;
+        // The cheapest first, as they're the most likely to all be payable.
+        final List<Chooseable.GameChoiceChange> cheapest = options.stream().sorted(Comparator.comparingInt(Engine::getTotalMaterial)).toList();
+        return canSelectTogether(cheapest, 0, amount, new ArrayList<>(), commander.getMaterial());
+    }
 
-        while (k < n) {
-            if (c[k] < k) {
-                int swapIndex = k % 2 == 0 ? 0 : c[k];
+    private boolean canSelectTogether(List<Chooseable.GameChoiceChange> cheapest, int start, int amount,
+                                      List<ChangeInfo.Placement> selected, int material) {
+        if (amount == 0) return true;
+        for (int i = start; i <= cheapest.size() - amount; i++) {
+            // Everything after costs at least as much.
+            final int cost = getTotalMaterial(cheapest.get(i));
+            if (cost > 0 && cost * amount > material) return false;
+            final ChangeInfo.Placement placement = cheapest.get(i).info().as(ChangeInfo.Placement.class).orElseThrow();
+            if (selected.stream().anyMatch(s -> isPlacementConflicting(s, placement))) continue;
+            selected.add(placement);
+            if (canSelectTogether(cheapest, i + 1, amount - 1, selected, material - cost)) return true;
+            selected.removeLast();
+        }
+        return false;
+    }
 
-                Collections.swap(usable, swapIndex, k);
+    private static int getTotalMaterial(Chooseable.GameChoiceChange placement) {
+        final ChangeInfo.Placement p = placement.info().as(ChangeInfo.Placement.class).orElseThrow();
+        return p.actualMaterial() + p.materialIncrease();
+    }
 
-                // Combination must contain every card in the position to place
-                if (placementBlockingCards.isEmpty() || new HashSet<LivingObject>(usable).containsAll(placementBlockingCards)) {
-                    // Combination must add exactly to material needed
-                    int totalValue = 0;
-                    for (int i = 0; i < n; i++) {
-                        totalValue += usedCheck.apply(usable.get(i));
-                        if (totalValue > to) break;
-                    }
-                    // Add it if so
-                    if (totalValue == to) result.add(usable);
+    /// @return the most placements that could be selected, only going by each needing its own card and zone, and to be paid for.
+    private static int getMostPlacements(List<Chooseable.GameChoiceChange> options, CommanderInstance commander) {
+        final Map<CardInstance, Integer> cheapest = new HashMap<>();
+        final Set<ZoneInstance> zones = new HashSet<>();
+        for (Chooseable.GameChoiceChange option : options) {
+            final ChangeInfo.Placement p = option.info().as(ChangeInfo.Placement.class).orElseThrow();
+            cheapest.merge(p.cardToPlace(), getTotalMaterial(option), Math::min);
+            zones.add(p.zonePlacedOn());
+        }
+        int material = commander.getMaterial();
+        int most = 0;
+        for (int cost : cheapest.values().stream().sorted().toList()) {
+            if ((material -= cost) < 0) break;
+            most++;
+        }
+        return Math.min(most, zones.size());
+    }
+
+    /// @return the material {@code card} costs to place on {@code zone} using {@code used} things, without any discount.
+    private int getMaterialToPay(Controller controller, CardInstance card, ImmutableEffectChangeObject change, ZoneInstance zone,
+                                 int used, List<ContinuousInstance> activeContinuous) {
+        final VariableGameNum material = getMaterialPaymentNum(card, activeContinuous);
+        if (material == null) return 0;
+        // The cost refers to the card being placed, and not what's placing it.
+        final EffectChangeInstance payment = getMaterialPayment(card, activeContinuous);
+        return withQ(card, used, () -> material.getValue(this, controller, payment, zone, activeContinuous));
+    }
+
+    // --- Using cards to place ---
+    /// What a change which uses cards to place can use.
+    /// @param usable Everything that could be used. What each card can use also depends on its place cost.
+    /// @param required What has to be used by every placement.
+    private record CardsToUse(List<LivingObject> usable, List<LivingObject> required) {}
+
+    /// @param placing The change, or one of its conditions.
+    /// @param checkingForEffectLegality When true, the targets may not be chosen yet, so anything that could be targeted may be used.
+    /// @return {@code null} if the change doesn't use cards.
+    private CardsToUse getCardsToUse(ImmutableEffectStipulationObject placing, boolean checkingForEffectLegality,
+                                     List<ContinuousInstance> activeContinuous, List<List<GameEvent>> lastSimultaneous) {
+        if (!(getChangeOf(placing) instanceof ImmutableEffectChangeObject change)) return null;
+        final LivingObject user = change.getUser();
+        final Supplier<List<LivingObject>> targets = () -> (checkingForEffectLegality
+            ? getPossiblePreviousTargets(user, placing, livingObjects, activeContinuous, lastSimultaneous)
+            : getWhatThisTargets(user)).stream().distinct().toList();
+
+        final Set<LivingObject> usable = new LinkedHashSet<>();
+        final Set<LivingObject> required = new LinkedHashSet<>();
+        EffectChangeType type = change.getTypeInstance();
+        while (type.getDetail() instanceof ReplacementChange replacement) {
+            switch (type.getDetail()) {
+                // Wherever it is
+                case ChangeDetail.AndUsingSelf a -> { usable.add(user); required.add(user); }
+                // If it isn't usable with the rest, then nothing can be placed.
+                case ChangeDetail.AndUsingSelfIn a -> required.add(user);
+                case ChangeDetail.AndUsingTarget a -> {
+                    final List<LivingObject> targeted = targets.get();
+                    usable.addAll(targeted);
+                    // Which of them will be targeted isn't known yet.
+                    if (!checkingForEffectLegality) required.addAll(targeted);
                 }
-                c[k]++;
-                k = 0; // Reset k to generate new permutations
-            } else {
-                // Reset counter and move to next index
-                c[k] = 0;
-                k++;
+                default -> { }
             }
+            type = replacement.getReplacing();
         }
+        if (!(type.getDetail() instanceof ChangeDetail.PlaceUsing)) return null;
+        usable.addAll(type == EffectChangeType.PlaceUsingTarget ? targets.get() : getUsableList(type, user, activeContinuous));
+        return new CardsToUse(List.copyOf(usable), List.copyOf(required));
+    }
 
-        return result;
+    /// @return the change a condition is on, or the given object if it isn't a condition on a change.
+    private static ImmutableEffectStipulationObject getChangeOf(ImmutableEffectStipulationObject check) {
+        if (!(check instanceof ConditionInstance condition) || !(condition.getEffectFrom() instanceof EffectInstance effect)) return check;
+        // Conditions only know the Effect they're from, so find which of its changes has it.
+        return Stream.concat(effect.getInstanceCost().stream(), effect.getInstanceEffectChanges().stream())
+            .filter(c -> c.getInstanceConditions().contains(condition))
+            .findFirst().map(c -> (ImmutableEffectStipulationObject) c).orElse(check);
+    }
+
+    /// The things being used to place a card, while its place cost is being checked or paid.
+    private record CardUse(LivingObject placing, List<? extends LivingObject> things) {}
+
+    /// {@code null} if no card is being placed using anything.
+    private CardUse cardUse = null;
+
+    /// @param amount How many of {@code things} are used, which costs that refer to it are based on.
+    /// @return the result of {@code action}, during which {@code things} are what {@code placing} uses.
+    private <T> T withCardUse(LivingObject placing, List<? extends LivingObject> things, int amount, Supplier<T> action) {
+        final CardUse outer = cardUse; // Another card may be placed while a place cost is being paid
+        cardUse = new CardUse(placing, things);
+        try {
+            return withQ(placing, amount, action);
+        } finally {
+            cardUse = outer;
+        }
+    }
+
+    /// A card's Q is how many cards it uses while its place cost is checked or paid.
+    private static <T> T withQ(LivingObject card, int q, Supplier<T> action) {
+        final int original = card.getQ();
+        card.setQ(q);
+        try {
+            return action.get();
+        } finally {
+            card.setQ(original);
+        }
+    }
+
+    /// @return whether {@code check} is being used by {@code placing}. A card can't use itself, no matter what.
+    private boolean isUsedToPlace(LivingObject check, LivingObject placing) {
+        return cardUse != null && cardUse.placing() == placing && check != placing && cardUse.things().contains(check);
+    }
+
+    /// What a card still has to use, other than what it must.
+    /// @param remaining The material cost that the used {@code optional} have to total.
+    /// @param values The material cost of each {@code optional}.
+    private record UseProblem(List<LivingObject> must, int remaining, List<LivingObject> optional, int[] values) {}
+
+    /// @param blocking Cards on the zone to place on, which must be used so that they aren't there anymore.
+    /// @return {@code null} if {@code card} can't be placed, such as by having to use something that its place cost can't (e.g. displacing a zone).
+    private UseProblem getUseProblem(CardInstance card, CardsToUse using, List<CardInstance> blocking, List<ContinuousInstance> activeContinuous) {
+        // What's done to the used cards, which is what limits what they can be.
+        final EffectChangeInstance usedChange = getAllUsedChanges(card, activeContinuous).stream().findFirst().orElse(null);
+        if (usedChange == null || usedChange.getInstanceConditions().stream().noneMatch(c -> c.getTypeInstance() == ConditionType.MaterialAvailable)) return null;
+        final List<LivingObject> usable = withCardUse(card, using.usable(), 0, () -> using.usable().stream()
+            .filter(l -> l != card && isUsable(l, activeContinuous)
+                && isTargetedBy(l, usedChange, activeContinuous, state.justHappened)).toList());
+
+        final List<LivingObject> must = Stream.concat(using.required().stream(), blocking.stream()).distinct().toList();
+        if (!new HashSet<>(usable).containsAll(must)) return null;
+        final int remaining = usedChange.getStrengthInstance().getValue(this, toController(card.getUser()), usedChange, card, activeContinuous)
+            - must.stream().mapToInt(l -> getMaterialCost(l, activeContinuous)).sum();
+        if (remaining < 0) return null;
+        // The highest cost first, so that combinations that go over are found sooner.
+        final List<LivingObject> optional = usable.stream().filter(l -> !must.contains(l))
+            .sorted(Comparator.comparingInt((LivingObject l) -> getMaterialCost(l, activeContinuous)).reversed()).toList();
+        return new UseProblem(must, remaining, optional, optional.stream().mapToInt(l -> getMaterialCost(l, activeContinuous)).toArray());
+    }
+
+    /// @return Every combination of things {@code card} can use, which total exactly the material cost it needs.
+    private List<List<LivingObject>> getUsedCombinations(CardInstance card, CardsToUse using, List<CardInstance> blocking, List<ContinuousInstance> activeContinuous) {
+        final UseProblem problem = getUseProblem(card, using, blocking, activeContinuous);
+        if (problem == null) return List.of();
+        final List<List<LivingObject>> combinations = new ArrayList<>();
+        // How much everything from each index onwards totals, so it stops as soon as there isn't enough left.
+        final int[] left = new int[problem.values().length + 1];
+        for (int i = left.length - 2; i >= 0; i--) left[i] = left[i + 1] + problem.values()[i];
+        addUsedCombinations(combinations, problem, left, 0, problem.remaining(), new ArrayList<>(problem.must()));
+        return combinations;
+    }
+
+    private static void addUsedCombinations(List<List<LivingObject>> combinations, UseProblem problem, int[] left, int index, int remaining, List<LivingObject> used) {
+        if (remaining < 0 || left[index] < remaining) return;
+        if (index == problem.values().length) {
+            if (!used.isEmpty()) combinations.add(List.copyOf(used));
+            return;
+        }
+        used.add(problem.optional().get(index));
+        addUsedCombinations(combinations, problem, left, index + 1, remaining - problem.values()[index], used);
+        used.removeLast();
+        addUsedCombinations(combinations, problem, left, index + 1, remaining, used);
+    }
+
+    /// @return the fewest things {@code card} can use to be placed, or -1 if it can't be.
+    private int getFewestUsed(CardInstance card, CardsToUse using, List<CardInstance> blocking, List<ContinuousInstance> activeContinuous) {
+        final UseProblem problem = getUseProblem(card, using, blocking, activeContinuous);
+        if (problem == null) return -1;
+        final int[] fewest = new int[problem.remaining() + 1];
+        Arrays.fill(fewest, 1, fewest.length, Integer.MAX_VALUE);
+        for (int value : problem.values()) if (value > 0)
+            for (int sum = fewest.length - 1; sum >= value; sum--)
+                if (fewest[sum - value] != Integer.MAX_VALUE) fewest[sum] = Math.min(fewest[sum], fewest[sum - value] + 1);
+        if (fewest[problem.remaining()] == Integer.MAX_VALUE) return -1;
+        final int total = problem.must().size() + fewest[problem.remaining()];
+        return total == 0 ? -1 : total;
     }
 
     /**
@@ -6749,13 +6641,13 @@ public class Engine {
                 case CardsInDisplacedPile -> availableChoices.removeIf(candidate -> !candidate.location().isDisplacedPile());
                 case CardsWithSpaceToBePlaced -> availableChoices.removeIf(candidate ->
                     getPlaceableZones(candidate, activeConstantContinuous).stream().allMatch(ZoneInstance::isOccupied));
-                case CardsWithSpaceToBePlacedAfterUse -> availableChoices.removeIf(candidate ->
-                    getPlaceableZones(candidate, activeConstantContinuous).stream()
-                        // Every zone to place on
-                        .allMatch(z -> z.getCards().stream()
-                            // Has cards that aren't being used that occupy
-                            .filter(card -> card.getUsedByEffectID().isEmpty())
-                            .allMatch(LivingObject::fieldOccupation)));
+                case CardsWithSpaceToBePlacedAfterUse -> {
+                    final CardsToUse using = getCardsToUse(usingEffect, checkingForEffectLegality, activeConstantContinuous, lastSimultaneous);
+                    // Has a zone whose cards can all be used, if it has any.
+                    availableChoices.removeIf(candidate -> !(candidate instanceof CardInstance card)
+                        || getPlaceableZones(card, state.getZones(), using, activeConstantContinuous).stream().noneMatch(z -> !z.isOccupied()
+                            || getFewestUsed(card, using, z.getCards().stream().filter(CardInstance::fieldOccupation).toList(), activeConstantContinuous) != -1));
+                }
                 case ExcavatedCards -> availableChoices.removeIf(candidate -> !candidate.isExcavated());
                 case SearchedCards -> availableChoices.removeIf(candidate -> !candidate.isSearched());
                 case HasMaterialCost -> availableChoices.removeIf(candidate -> getMaterialPayment(candidate, activeConstantContinuous) == null);
@@ -6801,8 +6693,8 @@ public class Engine {
                         case CardsJustDrawn -> e.getChange().get().getTypeInstance().toString().contains("Draw"); // Since draw includes add to hand
                         case CardsJustPlaced -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Place;
                         case CardsJustUnshrouded -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Unshroud;
-                        case JustUsed -> e.info().as(ChangeInfo.Placement.class)
-                            .map(p -> p.usedCards().contains(candidate)).orElse(false);
+                        case JustUsed -> e.info().as(EventInfo.SuccessfulPlacement.class)
+                            .map(p -> p.usedThings().contains(candidate)).orElse(false);
                         default -> throw new IllegalArgumentException("How did we get here?");
                     }, lastSimultaneous));
                 }
@@ -6876,7 +6768,7 @@ public class Engine {
                     availableChoices.removeIf(candidate -> !isEffectLegal(candidate.getInstancedPlaceCost(), activeConstantContinuous, livingObjects));
 
                 case CurrentlyUsable ->
-                    availableChoices.removeIf(candidate -> candidate.getUsedByEffectID().stream().noneMatch(id -> id == usingEffect.getEffectID()));
+                    availableChoices.removeIf(candidate -> !isUsedToPlace(candidate, user));
 
                 case TargetType t when t.getDetail() instanceof TargetDetail.Name(String check) ->
                     availableChoices.removeIf(candidate -> !candidate.getNameInstance().contains(check));
@@ -6898,30 +6790,19 @@ public class Engine {
                             // If the normal placement cost can be used, then check if it matches PlacementCostIsMet targetType
                             if (!findChoicesFromList(LivingObject.class, ensureMatches(LivingObject.class, List.of(candidate)), List.of(TargetType.PlacementCostIsMet),
                                 user, originalUser, usingEffect, activeConstantContinuous, lastSimultaneous, checkingForEffectLegality).isEmpty()) {
-                                // And return true if so
-                                return true;
+                                // And keep it if so
+                                return false;
                             }
                         }
-                        // Otherwise get the material payment for the card
-                        EffectChangeInstance materialPayment = getAllUsedChanges(candidate, activeConstantContinuous).getFirst();
+                        // Otherwise get what the card does to what it uses
+                        final EffectChangeInstance materialPayment = getAllUsedChanges(candidate, activeConstantContinuous).stream().findFirst().orElse(null);
                         if (materialPayment == null || materialPayment.getInstanceConditions().size() < 2) return true;
                         switch (materialPayment.getInstanceConditions().get(1).getTypeInstance()) { // The type of thing available, based on the EffectChange getChangeCondition order.
                             case MaterialAvailable -> {
-                                // Make a list of usable material
-                                final List<Integer> availableMaterial = new ArrayList<Integer>(toBeUsed.stream()
-                                    .filter(c -> ensureMatches(type, c)
-                                        .filter(t -> c.getInstanceID() != candidate.getInstanceID() // A card can't use itself, no matter what.
-                                            && isUsable(c, activeConstantContinuous) // Must use usable cards
-                                            // A card may only use cards which match with its material available target.
-                                            && isTargetedBy(t, materialPayment, activeConstantContinuous, lastSimultaneous)).isPresent()
-                                    )
-                                    .map(c -> getMaterialPlaceCost(c, activeConstantContinuous).getValue(this, toController(usingEffect.getUser().getUser()), usingEffect, candidate, activeConstantContinuous))
-                                    .toList());
-
-                                final int candidateMaterial = getMaterialPlaceCost(candidate, activeConstantContinuous)
-                                    .getValue(this, toController(usingEffect.getUser().getUser()), usingEffect, candidate, activeConstantContinuous);
-
-                                return !canMakeExactSum(availableMaterial, candidateMaterial);
+                                // The change may also have something that must be used.
+                                final CardsToUse using = Optional.ofNullable(getCardsToUse(usingEffect, checkingForEffectLegality, activeConstantContinuous, lastSimultaneous))
+                                    .orElseGet(() -> new CardsToUse(List.copyOf(toBeUsed), List.of()));
+                                return !(candidate instanceof CardInstance c) || getFewestUsed(c, using, List.of(), activeConstantContinuous) == -1;
                             }
                             case CountersAvailable -> { // Specific counter types to check will be added as different effectChangeType, if needed
                                 final int availableCounters = toBeUsed.stream()
@@ -6962,8 +6843,10 @@ public class Engine {
                 }
 
                 // --- Legality checks added based on EffectChangeType ---
-                case isPlaceable -> availableChoices.removeIf(a -> !isPlaceCostLegal(a, getPlaceDiscount(usingEffect), activeConstantContinuous, livingObjects, 0)
-                || isContinuousOn(a, EffectChangeType.NotPlaceable, activeConstantContinuous));
+                case isPlaceable -> availableChoices.removeIf(a -> isContinuousOn(a, EffectChangeType.NotPlaceable, activeConstantContinuous)
+                    || !isPlaceCostLegal(a, getPlaceDiscount(usingEffect),
+                        !isPlacedUsingCards(a) ? null : getCardsToUse(usingEffect, checkingForEffectLegality, activeConstantContinuous, lastSimultaneous),
+                        activeConstantContinuous));
                 case isTargetable -> availableChoices.removeIf(a -> !isTargetable(a, activeConstantContinuous));
                 case isDamageable -> availableChoices.removeIf(a -> !isDamageable(a, activeConstantContinuous));
                 case isRestorable -> availableChoices.removeIf(a -> !isRestorable(a, activeConstantContinuous));
@@ -7096,21 +6979,19 @@ public class Engine {
 
     /** @return the zones from the given list in which a card can be placed. */
     private List<ZoneInstance> getPlaceableZones(LivingObject card, List<ZoneInstance> zones, List<ContinuousInstance> activeContinuous) {
-        final EffectChangeInstance selfPlacementEffect = getSelfPlacementEffect(card);
-        if (selfPlacementEffect == null) {
-            return zones.stream()
-                .filter(zone -> !zone.isOccupied()) // The check for correct zones (being on your side, etc.) is done by the card.
-                .toList();
-        }
-        else return findChoicesFromList(ZoneInstance.class, zones.stream()
-            .filter(zone -> !zone.isOccupied())
-            .toList(),
-            selfPlacementEffect, activeContinuous, state.justHappened);
+        return getPlaceableZones(card, zones, null, activeContinuous);
     }
 
-    private boolean isPlaceableCardInList(List<CardInstance> cards, UnaryOperator<Integer> discount,
-                                          List<ContinuousInstance> activeContinuous, List<LivingObject> toTest) {
-        return cards.stream().anyMatch(c -> isPlaceCostLegal(c, discount, activeContinuous, toTest, 0));
+    /** @param using what can be used to place the card, which includes the cards occupying a zone. {@code null} if nothing is. */
+    private List<ZoneInstance> getPlaceableZones(LivingObject card, List<ZoneInstance> zones, CardsToUse using, List<ContinuousInstance> activeContinuous) {
+        final List<ZoneInstance> open = zones.stream().filter(zone -> !zone.isOccupied()
+            || (using != null && new HashSet<>(using.usable()).containsAll(zone.getCards().stream().filter(CardInstance::fieldOccupation).toList()))).toList();
+        final EffectChangeInstance selfPlacementEffect = getSelfPlacementEffect(card);
+        // The check for correct zones (being on your side, etc.) is done by the card.
+        if (selfPlacementEffect == null) return open;
+        // Whether they're occupied is already checked, since a zone is only occupied until the card on it is used.
+        return findChoicesFromList(ZoneInstance.class, open, selfPlacementEffect.getTargetInstance().stream().filter(t -> t != TargetType.UnoccupiedZones).toList(),
+            selfPlacementEffect.getUser(), selfPlacementEffect.getUser(), selfPlacementEffect, activeContinuous, state.justHappened, false);
     }
 
     // --- Place cost discounts ---
@@ -7144,18 +7025,23 @@ public class Engine {
             () -> isEffectLegal(card.getInstancedPlaceCost(), activeContinuous, toTest, usedByEffectID));
     }
 
+    /** @param using what can be used to place the card. {@code null} if nothing is, so a card which must use cards can't be placed. */
+    private boolean isPlaceCostLegal(LivingObject card, UnaryOperator<Integer> discount, CardsToUse using, List<ContinuousInstance> activeContinuous) {
+        if (using == null || !(card instanceof CardInstance c) || !isPlacedUsingCards(card))
+            return isPlaceCostLegal(card, discount, activeContinuous, livingObjects, 0);
+        // The least it could cost
+        final int fewest = getFewestUsed(c, using, List.of(), activeContinuous);
+        return fewest != -1 && withCardUse(card, using.usable(), fewest,
+            () -> isPlaceCostLegal(card, discount, activeContinuous, livingObjects, 0));
+    }
+
     /** @return how the given change, or the change the given condition is on, changes the material of the cards it places. */
     private UnaryOperator<Integer> getPlaceDiscount(ImmutableEffectStipulationObject placing) {
-        ImmutableEffectStipulationObject change = placing;
-        if (placing instanceof ConditionInstance condition && condition.getEffectFrom() instanceof EffectInstance effect) {
-            // Conditions only know the Effect they're from, so find which of its changes has it.
-            change = Stream.concat(effect.getInstanceCost().stream(), effect.getInstanceEffectChanges().stream())
-                .filter(c -> c.getInstanceConditions().contains(condition))
-                .findFirst().map(c -> (ImmutableEffectStipulationObject) c).orElse(placing);
-        }
-        if (!(change instanceof ImmutableEffectChangeObject placingChange)) return m -> m;
+        if (!(getChangeOf(placing) instanceof ImmutableEffectChangeObject placingChange)) return m -> m;
         final int minus = placingChange.getStrengthInstance().getMin();
-        return switch (placingChange.getTypeInstance()) {
+        EffectChangeType type = placingChange.getTypeInstance();
+        while (type.getDetail() instanceof ReplacementChange replacement) type = replacement.getReplacing();
+        return switch (type) {
             case PlaceMinusStrengthMaterialMin0, PlaceAnyAmount -> m -> Math.max(0, m - minus);
             case PlaceMinusStrengthMaterialNoMin -> m -> m - minus;
             default -> m -> m;
@@ -7176,7 +7062,10 @@ public class Engine {
 
     /** @return whether a card's placement condition includes MaterialAvailable, CountersAvailable, or HealthAvailable. Does not check activeContinuous. */
     private static boolean isPlacedUsingCards(LivingObject check) {
-        return check.getInstancedPlaceCost().getInstanceConditions().stream()
+        final EffectInstance placeCost = check.getInstancedPlaceCost();
+        // Usually on the change that does something to the used cards.
+        return placeCost != null && Stream.concat(placeCost.getInstanceConditions().stream(),
+            placeCost.getInstanceCost().stream().flatMap(c -> c.getInstanceConditions().stream()))
             .anyMatch(effect -> ConditionType.isConditionForUse(effect.getTypeInstance()));
     }
 
@@ -7284,9 +7173,13 @@ public class Engine {
         return null;
     }
 
-    /** @return the VariableGameNum which denotes a card's written / modified material cost, heeding activeContinuous. */
-    private VariableGameNum getMaterialPlaceCost(LivingObject check, List<ContinuousInstance> activeContinuous) {
-        return getAllMaterialChange(check, activeContinuous).get(1).getStrengthInstance(); // The first number mentioned is the material cost.
+    /// @return a card's written / modified material cost, which is what it counts as when it's used. 0 if it doesn't have one.
+    /// For a card that uses cards, that's the material cost that the cards it uses total, and not what it also pays for each.
+    private int getMaterialCost(LivingObject check, List<ContinuousInstance> activeContinuous) {
+        if (check.getInstancedPlaceCost() == null) return 0;
+        // The first number mentioned is the material cost.
+        return getAllMaterialChange(check, activeContinuous).stream().findFirst()
+            .map(c -> c.getStrengthInstance().getValue(this, toController(check.getUser()), c, check, activeContinuous)).orElse(0);
     }
 
     /** @return a list of every EffectChangeInstance which denotes a card's written / modified material cost,
@@ -7602,6 +7495,7 @@ public class Engine {
                     target,
                     ChangeInfo.Strength(strength)
                 );
+            case Reveal -> ChangeInfo.ContinuousInfo(target, ChangeInfo.None());
             // Replacements of a negation are on the card that would be negated. The negation checks for them as it resolves.
             case YouWouldNegateTargetAddThisCardToHand, WouldBeNegatedExceptByContinuousDestroyThisCard ->
                 ChangeInfo.ContinuousInfo(
