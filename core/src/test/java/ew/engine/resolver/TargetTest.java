@@ -58,6 +58,7 @@ public class TargetTest {
             engine.state.nextLivingID, engine.state.nextEffectID);
         owner.getDeck().contents.add(card);
         engine.state.moveCard(card, position, position);
+        engine.updateLivingObjects();
         card.setZoneOccupation(true);
         card.setFaceUp(true);
         card.setHealthMaxInstance(card.getHealthInstance());
@@ -135,6 +136,7 @@ public class TargetTest {
 
         final Position left = Position.field(2, 3, CardRideState.NORMAL);
         engine.state.moveCard(pike, left, left);
+        engine.updateLivingObjects();
         assertFalse(target.isTarget(front));
         assertTrue(target.isTarget(engine.state.field.getZoneAt(2, 4)));
         // From the other perspective, the front is the other direction.

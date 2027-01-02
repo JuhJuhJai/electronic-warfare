@@ -196,9 +196,15 @@ public final class GameState {
             .sorted(Comparator.comparingInt(LivingObject::getPriority).reversed())
             .toList();
     }
-    /** Returns LivingObjects in decreasing Priority */
+    /** Returns LivingObjects in decreasing Priority. Should only be called by the engine when updating it's state. */
     public List<LivingObject> getLivingObjects() {
-        return getLivingObjects(l -> true);
+        final List<LivingObject> living = new ArrayList<>(256);
+        addCards(living);
+        living.add(playerTwo);
+        living.add(playerOne);
+        living.addAll(field.getZones());
+        living.sort(DECREASING_PRIORITY);
+        return Collections.unmodifiableList(living);
     }
 
     private static final Comparator<LivingObject> DECREASING_PRIORITY = (a, b) -> Integer.compare(b.getPriority(), a.getPriority());
@@ -209,18 +215,6 @@ public final class GameState {
         for (CommanderInstance commander : List.of(playerOne, playerTwo)) {
             for (Pile pile : commander.getPiles()) addTo.addAll(pile.contents);
         }
-    }
-
-    /** Returns LivingObjects in decreasing Priority */
-    public List<LivingObject> getLivingObjects(Predicate<LivingObject> filter) {
-        final List<LivingObject> living = new ArrayList<>(256);
-        addCards(living);
-        living.add(playerTwo);
-        living.add(playerOne);
-        living.addAll(field.getZones());
-        living.removeIf(l -> !filter.test(l));
-        living.sort(DECREASING_PRIORITY);
-        return Collections.unmodifiableList(living);
     }
 
     public EffectChangeInstance getEffectChange(int id) { return getEffectChanges(e -> e.getEffectID() == id).getFirst(); }

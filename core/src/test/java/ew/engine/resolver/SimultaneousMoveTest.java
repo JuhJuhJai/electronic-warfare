@@ -64,6 +64,7 @@ public class SimultaneousMoveTest {
         engine.state.moveCard(card, position, position);
         card.setZoneOccupation(true);
         card.setPriority(priority);
+        engine.updateLivingObjects();
         return card;
     }
 

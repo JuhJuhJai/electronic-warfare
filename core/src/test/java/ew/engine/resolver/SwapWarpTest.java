@@ -67,6 +67,7 @@ public class SwapWarpTest {
             engine.state.nextLivingID, engine.state.nextEffectID);
         owner.getDeck().contents.add(card);
         engine.state.moveCard(card, zone(lane, file), zone(lane, file));
+        engine.updateLivingObjects();
         card.setZoneOccupation(true);
         card.setFaceUp(true);
         card.setCommanderOneVis(true);
@@ -85,6 +86,13 @@ public class SwapWarpTest {
         rider.setPosition(Position.field(lane, file, CardRideState.RIDER));
         mount.setThisCardsRider(rider);
         return mount;
+    }
+
+    private CommanderInstance one() { return engine.state.getCommander(SideID.ONE); }
+
+    /// Uses an Effect with only the change, so that everything after the change also resolves.
+    private void use(CardInstance user, EffectChangeType type, TargetType... targets) {
+        engine.resolveEffect(new Chooseable.GameChoice(change(user, type, 1, targets).getEffectFrom(), EventInfo.none()));
     }
 
     private void target(CardInstance user, CardInstance target) {
@@ -267,35 +275,70 @@ public class SwapWarpTest {
         assertSame(riderTwo, found(EventInfo.Swap.class).getFirst().twoRider());
     }
 
-    /// A card that swaps with a rider takes its place on the mount.
+    /// A card that swaps with a rider pays to ride the mount in its place. It doesn't matter which has the higher priority.
     @Test
-    public void swap_withARiderTakesItsPlace() {
+    public void swap_withARiderPaysToRide() {
+        for (boolean mountLast : new boolean[] { true, false }) for (CardDefinition definition : List.of(CardDefinition.PikeTrooper, CardDefinition.Raptor)) {
+            setup(1);
+            one().setMaterial(5);
+            CardInstance card = mountLast ? newCard(definition, 4, 2) : null;
+            final CardInstance mount = newRoddenCard(2, 2);
+            final CardInstance rider = mount.getThisCardsRider();
+            if (card == null) card = newCard(definition, 4, 2);
+            use(rider, EffectChangeType.SwapSelf, TargetType.Cards);
+            assertAt(rider, 4, 2);
+            assertAt(card, 2, 2, CardRideState.RIDER);
+            assertAt(mount, 2, 2, CardRideState.RODE);
+            assertSame(card, mount.getThisCardsRider());
+            assertEquals(3, one().getMaterial());
+            assertFalse(card.isDestroyed() || mount.isDestroyed() || rider.isDestroyed());
+        }
+    }
+
+    @Test
+    public void failedSwap_cannotPayToRide() {
+        one().setMaterial(1);
         final CardInstance mount = newRoddenCard(2, 2);
         final CardInstance rider = mount.getThisCardsRider();
         final CardInstance pike = newCard(CardDefinition.PikeTrooper, 4, 2);
-        assertTrue(resolve(swapping(rider, pike)).isEmpty());
-        assertAt(rider, 4, 2);
-        assertAt(pike, 2, 2, CardRideState.RIDER);
-        assertAt(mount, 2, 2, CardRideState.RODE);
-        assertSame(pike, mount.getThisCardsRider());
+        assertEquals(1, resolve(swapping(rider, pike)).size());
+        assertEquals(1, found(EventInfo.FailedSwap.class).size());
+        assertAt(rider, 2, 2, CardRideState.RIDER);
+        assertSame(rider, mount.getThisCardsRider());
+        assertAt(pike, 4, 2);
+        assertEquals(1, one().getMaterial());
     }
 
-    /// From the glossary: rideable cards can't swap with riders, and cards that aren't rideable can't swap with a card that has a rider.
+    /// From the glossary: cards that aren't rideable can't swap with a card that has a rider.
     @Test
     public void failedSwap_rideRestrictions() {
-        final CardInstance mount = newRoddenCard(2, 2);
+        one().setMaterial(20);
+        final CardInstance mount = newRoddenCard(2, 2), otherMount = newRoddenCard(4, 2);
         final CardInstance rider = mount.getThisCardsRider();
-        final CardInstance raptor = newCard(CardDefinition.Raptor, 4, 2);
         final CardInstance pike = newCard(CardDefinition.PikeTrooper, 3, 2);
-        assertEquals(1, resolve(swapping(raptor, rider)).size());
         assertEquals(1, resolve(swapping(pike, mount)).size());
         assertEquals(1, resolve(swapping(mount, rider)).size()); // On the same zone
+        assertEquals(1, resolve(swapping(otherMount, rider)).size()); // Would ride while having a rider (CR13.11.8)
         assertEquals(3, found(EventInfo.FailedSwap.class).size());
         assertEquals(0, found(EventInfo.Swap.class).size());
         assertAt(mount, 2, 2, CardRideState.RODE);
         assertAt(rider, 2, 2, CardRideState.RIDER);
-        assertAt(raptor, 4, 2);
+        assertAt(otherMount, 4, 2, CardRideState.RODE);
         assertAt(pike, 3, 2);
+    }
+
+    /// A rideable card can swap with one that has a rider, which keeps it.
+    @Test
+    public void swap_rideableWithARoddenCard() {
+        final CardInstance mount = newRoddenCard(2, 2);
+        final CardInstance rider = mount.getThisCardsRider();
+        final CardInstance raptor = newCard(CardDefinition.Raptor, 4, 2);
+        one().setMaterial(2); // A card is only rideable while its cost can be paid, but this doesn't pay it
+        use(raptor, EffectChangeType.SwapSelf, TargetType.CardsWithARider);
+        assertAt(raptor, 2, 2);
+        assertAt(mount, 4, 2, CardRideState.RODE);
+        assertAt(rider, 4, 2, CardRideState.RIDER);
+        assertEquals(2, one().getMaterial());
     }
 
     /// If one card can't move, then neither does.
@@ -337,13 +380,15 @@ public class SwapWarpTest {
             if (mountFirst) { y = newCard(CardDefinition.PikeTrooper, 3, 2); mount = newRoddenCard(2, 2); raptor = newCard(CardDefinition.Raptor, 4, 2); }
             else { raptor = newCard(CardDefinition.Raptor, 4, 2); mount = newRoddenCard(2, 2); y = newCard(CardDefinition.PikeTrooper, 3, 2); }
             rider = mount.getThisCardsRider();
+            one().setMaterial(2);
             // The one with the higher priority is first
             assertTrue(resolve(swapping(raptor, mount), swapping(y, rider)).isEmpty());
             assertAt(raptor, 2, 2);
             assertAt(rider, 3, 2);
-            assertAt(mount, 4, 2, CardRideState.RODE);
-            assertAt(y, 4, 2, CardRideState.RIDER);
-            assertSame(y, mount.getThisCardsRider());
+            // On the same zone, but it isn't riding until it pays after the change
+            assertAt(mount, 4, 2);
+            assertAt(y, 4, 2);
+            assertNull(mount.getThisCardsRider());
         }
     }
 
@@ -448,5 +493,80 @@ public class SwapWarpTest {
         assertEquals(1, found(EventInfo.FailedWarp.class).size());
         assertAt(b, 3, 3); // Placed last
         assertAt(a, 2, 2);
+    }
+
+    /// Any card that doesn't have a rider can warp onto a card it can ride, paying its cost.
+    @Test
+    public void warp_ontoARideableCard() {
+        for (boolean mountLast : new boolean[] { true, false }) {
+            for (CardDefinition definition : List.of(CardDefinition.PikeTrooper, CardDefinition.Raptor)) {
+                setup(1);
+                one().setMaterial(5);
+                CardInstance card = mountLast ? newCard(definition, 4, 2) : null;
+                final CardInstance mount = newCard(CardDefinition.Raptor, 2, 2);
+                if (card == null) card = newCard(definition, 4, 2);
+                assertTrue(resolve(warping(card, 2, 2)).isEmpty());
+                engine.resolveAfterChange(events);
+                assertAt(card, 2, 2, CardRideState.RIDER);
+                assertAt(mount, 2, 2, CardRideState.RODE);
+                assertSame(card, mount.getThisCardsRider());
+                assertEquals(3, one().getMaterial());
+                assertFalse(card.isDestroyed() || mount.isDestroyed());
+            }
+        }
+    }
+
+    /// A rider leaves its mount to ride another.
+    @Test
+    public void warp_riderOntoAnotherMount() {
+        one().setMaterial(2);
+        final CardInstance from = newRoddenCard(2, 2);
+        final CardInstance rider = from.getThisCardsRider();
+        final CardInstance to = newCard(CardDefinition.Raptor, 4, 2);
+        assertTrue(resolve(warping(rider, 4, 2)).isEmpty());
+        engine.resolveAfterChange(events);
+        assertAt(rider, 4, 2, CardRideState.RIDER);
+        assertAt(to, 4, 2, CardRideState.RODE);
+        assertSame(rider, to.getThisCardsRider());
+        assertAt(from, 2, 2);
+        assertNull(from.getThisCardsRider());
+        assertEquals(0, one().getMaterial());
+    }
+
+    @Test
+    public void failedWarp_ontoARideableCard() {
+        final CardInstance pike = newCard(CardDefinition.PikeTrooper, 3, 2);
+        newCard(CardDefinition.Raptor, 4, 2);
+        final CardInstance mount = newRoddenCard(2, 2);
+        one().setMaterial(1);
+        assertEquals(1, resolve(warping(pike, 4, 2)).size()); // Can't pay
+        one().setMaterial(20);
+        assertEquals(1, resolve(warping(pike, 2, 2)).size()); // Already has a rider
+        assertEquals(1, resolve(warping(mount, 4, 2)).size()); // Has a rider
+        assertEquals(3, found(EventInfo.FailedWarp.class).size());
+        assertEquals(20, one().getMaterial());
+        assertAt(pike, 3, 2);
+        assertAt(mount, 2, 2, CardRideState.RODE);
+        // Both warp onto it, but it can only have one rider
+        final CardInstance other = newCard(CardDefinition.PikeTrooper, 3, 3);
+        assertEquals(1, resolve(warping(pike, 4, 2), warping(other, 4, 2)).size());
+        assertAt(other, 4, 2);
+        assertAt(pike, 3, 2);
+    }
+
+    /// The zone of a rideable card is one of the choices.
+    @Test
+    public void warpSelf_canChooseARideableCard() {
+        int rode = 0;
+        for (long seed = 1; seed <= 60; seed++) {
+            setup(seed);
+            one().setMaterial(2);
+            final CardInstance pike = newCard(CardDefinition.PikeTrooper, 3, 2);
+            final CardInstance raptor = newCard(CardDefinition.Raptor, 2, 2);
+            use(pike, EffectChangeType.WarpSelf, TargetType.FieldZones);
+            assertFalse(pike.isDestroyed() || raptor.isDestroyed());
+            if (raptor.getThisCardsRider() == pike) rode++;
+        }
+        assertTrue(rode > 0 && rode < 60, "Rode " + rode);
     }
 }

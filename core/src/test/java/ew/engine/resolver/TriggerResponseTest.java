@@ -46,6 +46,7 @@ public class TriggerResponseTest {
                 if (card.original() != definition) continue;
                 final Position position = Position.field(5, 1, CardRideState.NORMAL);
                 engine.state.moveCard(card, position, position);
+                engine.updateLivingObjects();
                 card.setZoneOccupation(true);
                 card.setFaceUp(true);
                 card.setCommanderOneVis(true);
@@ -170,6 +171,7 @@ public class TriggerResponseTest {
         owner.getDeck().contents.add(card);
         final Position position = Position.field(lane, side == SideID.ONE ? 1 : 5, CardRideState.NORMAL);
         engine.state.moveCard(card, position, position);
+        engine.updateLivingObjects();
         card.setZoneOccupation(true);
         card.setFaceUp(true);
         card.setCommanderOneVis(true);

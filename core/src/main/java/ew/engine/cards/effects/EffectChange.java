@@ -669,7 +669,7 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
 
             case WarpSelf -> {
-                targets.addAll(List.of(TargetType.UnoccupiedZones, TargetType.isWarpable, TargetType.ThisCouldMoveOnto));
+                targets.addAll(List.of(TargetType.ZonesOnly, TargetType.isWarpable, TargetType.ThisCouldMoveOnto));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
                     Condition.inPosition(TargetType.CardsOnTheField, TargetType.isWarpable),
@@ -678,7 +678,7 @@ public class EffectChange implements hasOriginal, isOriginal {
             }
 
             case WarpTarget -> {
-                targets.addAll(List.of(TargetType.UnoccupiedZones, TargetType.isWarpable));
+                targets.addAll(List.of(TargetType.ZonesOnly, TargetType.isWarpable));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
                     Condition.Exists(TargetType.Target, TargetType.CardsOnTheField, TargetType.isWarpable),

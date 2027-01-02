@@ -51,6 +51,7 @@ public class BuildPhaseTest {
             engine.state.nextLivingID, engine.state.nextEffectID);
         owner.getDeck().contents.add(card);
         engine.state.moveCard(card, position, position);
+        engine.updateLivingObjects();
         card.setZoneOccupation(true);
         card.setFaceUp(true);
         card.setCommanderOneVis(true);

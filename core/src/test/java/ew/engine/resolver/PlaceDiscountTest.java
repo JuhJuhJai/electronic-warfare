@@ -46,6 +46,7 @@ public class PlaceDiscountTest {
             engine.state.nextLivingID, engine.state.nextEffectID);
         one.getDeck().contents.add(card);
         engine.state.moveCard(card, position, position);
+        engine.updateLivingObjects();
         final boolean onField = position.getBoardLocation().isField();
         card.setZoneOccupation(onField);
         card.setFaceUp(onField);
