@@ -76,7 +76,7 @@ public enum AffectingType {
     )),
     /// Just an abbreviation for affecting card, commander, and zone
     LivingObject(ew.engine.board.LivingObject.class, () -> Arrays.asList(
-        Negate, NegateAll, DoubleDamageOf, ChangeToAnotherValidTarget, ThisGainsActionOf,
+        Negate, NegateAll, Reveal, RevealAll, DoubleDamageOf, ChangeToAnotherValidTarget, ThisGainsActionOf,
         DeclareAttribute, DeclareBothPiles, DeclareDirection, DeclareLane, DeclareThisLane, DeclareFile, DeclareThisFile, DeclareName, DeclareNum,
         DeclareOpponentsPile, DeclareOwnPile, DeclareBothPiles,
         // The choice is remembered until the end of the resolution, for the changes that depend on it.

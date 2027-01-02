@@ -61,7 +61,7 @@ public enum EffectChangeType {
     OpponentChoosesFrom5(3, OpponentControls(ChooseFrom5)), OpponentChoosesFrom6(3, OpponentControls(ChooseFrom6)),
 
     // --- 4 Reveal ---
-    Reveal(4),
+    Reveal(4), RevealAll(4),
     // --- 5 Unshroud ---
     Unshroud(5), UnshroudAll(5),
     /// Only for when a damaging target is put on a shrouded card
@@ -468,6 +468,7 @@ public enum EffectChangeType {
 
     /** Returns whether the effectChangeType is a "Beginning" of a phase / the game. */
     public static boolean isBeginning(EffectChangeType typeCheck) {
+        if (typeCheck == null) return false;
         return switch (typeCheck) {
             case startDrawPhase, startBuildPhase, startAftermathPhase, startCombatPhase, matchStart -> true;
             default -> false;

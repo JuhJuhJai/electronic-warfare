@@ -166,6 +166,9 @@ public class ChangeDetailTest {
         negate(trooper, opponent);
         assertFalse(opponent.isNegated());
         assertEquals(one.getHand().position.getBoardLocation(), at(breaker));
+        // It stays there, rather than being sent to the destroyed pile at the end of the trigger chain.
+        engine.resolveTriggerChains();
+        assertEquals(one.getHand().position.getBoardLocation(), at(breaker));
     }
 
     // --- Adding back originals ---

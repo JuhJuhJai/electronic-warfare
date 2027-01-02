@@ -56,19 +56,19 @@ public class Log {
         return log;
     }
 
-    public List<List<GameEvent>> getLog(int turn) {
+    /// Should use {@link Log#getEventsFromTurn} instead if just putting state.getTurn into this.
+    public List<List<GameEvent>> getTurn(int turn) {
         return log.stream()
             .filter(e -> e.getFirst().getTurn() == turn)
             .toList();
     }
 
-    /// Returns every event from the most recent phase in {@code this} log.
-    public List<List<GameEvent>> currentPhase() {
+    /// Returns every event that was on or after {@code turn}
+    public List<List<GameEvent>> getEventsFromTurn(int turn) {
+        if (turn <= 0) return log;
         int i = log.size() - 1;
         // Any event of the group may be the beginning, since active continuous are also in it, and can be before it.
-        while (i > 0 && log.get(i).stream().noneMatch(event -> event.getChange()
-            .map(change -> EffectChangeType.isBeginning(change.getTypeInstance())).orElse(false))
-        ) i--;
+        while (i > 0 && (log.get(i).isEmpty() || log.get(i).getFirst().getTurn() >= turn)) i--;
         i = Math.max(i, 0); // If the log is empty
         final List<List<GameEvent>> events = new ArrayList<>();
         while (i < log.size()) {
@@ -76,5 +76,39 @@ public class Log {
             i++;
         }
         return events;
+    }
+
+    /// Returns every gameEvent from the number of phases back. 0 is all events in the current phase.
+    public List<List<GameEvent>> getEventsFromPhasesBack(int phasesBack) {
+        int i = log.size() - 1;
+        int phasesPassed = 0;
+        // Any event of the group may be the beginning, since active continuous are also in it, and can be before it.
+        while (i > 0) {
+            if (!log.get(i).isEmpty()) {
+                for (GameEvent g : log.get(i)) {
+                    if (g.getChange()
+                        .map(e -> EffectChangeType.isBeginning(e.getTypeInstance()))
+                        .orElse(false)) {
+                        phasesPassed++;
+                        // There is only one beginning per simult.
+                        break;
+                    }
+                }
+                if (phasesPassed > phasesBack) break;
+            }
+            i--;
+        }
+        i = Math.max(i, 0); // If the log is empty
+        final List<List<GameEvent>> events = new ArrayList<>();
+        while (i < log.size()) {
+            events.add(log.get(i));
+            i++;
+        }
+        return events;
+    }
+
+    /// Returns every event from the most recent phase in {@code this} log.
+    public List<List<GameEvent>> getCurrentPhase() {
+        return getEventsFromPhasesBack(0);
     }
 }

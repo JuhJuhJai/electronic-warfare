@@ -1,5 +1,6 @@
 package ew.engine.cards.effects;
 
+import ew.engine.NotImplementedException;
 import ew.engine.board.effectInstance.CounterType;
 import ew.engine.cards.CardDefinition;
 import ew.engine.resolver.VariableGameNum;
@@ -538,7 +539,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 );
             }
 
-            case Place, PlaceAdjacentToThisCard, PlaceOnTarget, PlaceFaceUp, PlaceWith1Health -> {
+            case Place, PlaceWithOnlyMaterialCost, PlaceAdjacentToThisCard, PlaceOnTarget, PlaceFaceUp, PlaceWith1Health -> {
                 targets.addAll(List.of(TargetType.isPlaceable, TargetType.CardsWithSpaceToBePlaced));
                 return List.of(
                     Condition.of(ConditionType.HigherThan0Strength, List.of(), strengthCheck),
@@ -904,7 +905,7 @@ public class EffectChange implements hasOriginal, isOriginal {
                 return List.of();
             }
 
-            default -> throw new IllegalArgumentException("EffectChangeType (" + type + ") conditions not implemented.");
+            default -> throw new NotImplementedException(type, "EffectChangeType (" + type + ") conditions not implemented.");
         }
     }
 

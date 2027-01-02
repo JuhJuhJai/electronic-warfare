@@ -1,5 +1,6 @@
 package ew.engine.resolver;
 
+import ew.engine.NotImplementedException;
 import ew.engine.board.BoardLocation;
 import ew.engine.board.LivingObject;
 import ew.engine.board.Position;
@@ -309,7 +310,7 @@ public class Engine {
     private boolean noConsecutivePasses() {
         boolean lastPassed = false; // Whether the opportunity before the current one was passed
         boolean passed = false; // Whether the current opportunity was passed
-        for (List<GameEvent> simultaneous : room.getLog().currentPhase()) {
+        for (List<GameEvent> simultaneous : room.getLog().getCurrentPhase()) {
             for (GameEvent event : simultaneous) {
                 // Only the pass itself, since it's also logged each time it applies as a continuous.
                 if (event.info() instanceof EventInfo.Pass) passed = true;
@@ -562,7 +563,7 @@ public class Engine {
                 // For every change, get the changes to resolve
                 for (GameEffect effect : effects) {
                     if (effect.furtherResolutionAllowed.bool) { // If the change is allowed to resolve further
-                        List<EffectChangeInstance> portion = i == 0 ? effect.effect.getInstanceCost() : effect.effect.getInstanceEffectChanges();
+                        List<EffectChangeInstance> portion = i == 0 ? getCostToPay(effect.effect) : effect.effect.getInstanceEffectChanges();
                         if (changeIndex < portion.size()) { // If the portion has the index
                             effectsToResolve.add(portion.get(changeIndex)); // Get the change
                         }
@@ -799,7 +800,11 @@ public class Engine {
             final List<ResolvingChange> toResolve = new ArrayList<>();
             // In simult order
             for (ImmutableEffectChangeObject effectChange : sorted.subList(groupStart, groupEnd)) {
-                final List<ContinuousInstance> activeContinuous = getActiveOptionalContinuous(effectChange, getActiveContinuous(List.of(eventList)), eventList);
+                // Applying a continuous doesn't depend on the others. There can be hundreds, so they aren't all found again for each one.
+                final boolean applyingContinuous = resolvingContinuous && setInfo != null
+                    && setInfo.has(ChangeInfo.System.class) && setInfo.has(ChangeInfo.ContinuousInfo.class);
+                final List<ContinuousInstance> activeContinuous = applyingContinuous ? List.of()
+                    : getActiveOptionalContinuous(effectChange, getActiveContinuous(List.of(eventList)), eventList);
                 // Generate choices
                 List<Chooseable.GameChoiceChange> changes;
                 // If it's a system change or already has info set (setInfo may be set null or None if it doesn't have info)
@@ -984,7 +989,7 @@ public class Engine {
      * @param simultaneous Every change with the same SimultType resolving at the same time as {@code change}, including it.
      * @param currentType Should be the type of the change that's being resolved.
      */
-    private void resolveSingleChange(Chooseable.GameChoiceChange change, EffectChangeType currentType,
+    void resolveSingleChange(Chooseable.GameChoiceChange change, EffectChangeType currentType,
                                      List<Chooseable.GameChoiceChange> simultaneous,
                                      List<GameEvent> eventList, List<ContinuousInstance> activeContinuous) {
         final ImmutableEffectChangeObject effectChange = change.change();
@@ -1041,7 +1046,7 @@ public class Engine {
                     changeTargets.forEach(l -> l.setSearched(true));
                 }
 
-                case Reveal -> {
+                case Reveal, RevealAll -> {
                     changeTargets.forEach(l -> l.setRevealed(true));
                 }
                 case Excavate -> {
@@ -1104,7 +1109,7 @@ public class Engine {
                     // Markers on the card they protect. The change they replace checks for them as it resolves (see replaceNegation).
                 }
 
-                default -> throw new IllegalArgumentException("Continuous " + currentType + " is not implemented.");
+                default -> throw new NotImplementedException(currentType, "Continuous " + currentType + " is not implemented.");
             }
             // The event list adding means "this continuous is still active". It's not visible for either commander.
             // The FullGameStateView resolution tells each commander which continuous are happening on what.
@@ -1902,7 +1907,7 @@ public class Engine {
                 eventList.add(GameEvent.system(state, effectChange, EventInfo.newSubTiming(SubTimingPoint.E0)));
             }
 
-            default -> throw new IllegalArgumentException("System EffectChangeType (" + currentType + ") is not implemented.");
+            default -> throw new NotImplementedException(currentType, "System EffectChangeType (" + currentType + ") is not implemented.");
         }}
         // --- State Effects ---
         else if (effectChange.getTypeInstance().getAffectingType().contains(AffectingType.State)) {
@@ -1927,7 +1932,7 @@ public class Engine {
 
                 }
 
-                default -> throw new IllegalArgumentException("State EffectChangeType (" + currentType + ") is not implemented.");
+                default -> throw new NotImplementedException(currentType, "State EffectChangeType (" + currentType + ") is not implemented.");
             }
             // These go up to being continuous when turned into duration. All of these effects, except skip current phase, and remove current phase,
             // or their counterparts for skipping and removing when the phase happens to be that phase, must have a duration to do anything.
@@ -2009,13 +2014,20 @@ public class Engine {
                         withCardUse(toPlace, p.usedCards(), p.usedCards().size(),
                             // The material was chosen with the placement, so its discount is paid too.
                             () -> withPlaceDiscount(toPlace, m -> m - (p.baseMaterial() - p.actualMaterial()),
-                                () -> {
+                                () -> withPlaceCostOf(effectChange, toPlace, () -> {
                                     resolveEffectBetween(getGameChoice(toPlace.getInstancedPlaceCost(), activeContinuous, List.of(eventList)), possibleCostTargets);
                                     return null;
-                                }
+                                })
                             )
                         );
 
+                    // Every card that goes onto the field does so with its original health (CR1.2.6).
+                    // That's already true unless it was placed from the field, such as a destroyed card placing itself.
+                    if (toPlace.getInstancePosition().getBoardLocation().isField()) {
+                        toPlace.setDestroyedState(false);
+                        toPlace.setZoneOccupation(true);
+                        toPlace.setHealthInstance(toPlace.getHealthMaxInstance());
+                    }
                     // Actually move the card onto the field
                     effectAbbreviationMove(eventList, effectChange, toPlace, placedOn, placedOn, activeContinuous, false);
 
@@ -2551,7 +2563,7 @@ public class Engine {
                         target.getCommanderOneVis(), target.getCommanderTwoVis()));
                 }
 
-                case Displace, DisplaceMaterial -> {
+                case Displace, DisplaceAll, DisplaceMaterial -> {
                     ensureMatches(CardInstance.class, target).ifPresent(
                         c -> {
                             Position undisplacementPosition = c.getInstancePosition();
@@ -2562,7 +2574,7 @@ public class Engine {
                     );
                 }
 
-                case Reveal -> {
+                case Reveal, RevealAll -> {
                     target.setRevealed(true);
                     eventList.add(GameEvent.of(state, effectChange, EventInfo.target(target).addRandom(info),
                         // Revealed cards are visible to both commanders
@@ -2714,7 +2726,7 @@ public class Engine {
                     });
                 }
 
-                default -> throw new IllegalArgumentException("LivingObject EffectChangeType (" + currentType + ") is not implemented.");
+                default -> throw new NotImplementedException(currentType, "LivingObject EffectChangeType (" + currentType + ") is not implemented.");
             }
             // Occurs for each target.
             currentType.getDetail().as(ChangeDetail.ToDoAfter.class)
@@ -2905,9 +2917,9 @@ public class Engine {
             toMove.getCounters().clear();
             toMove.setAttributeInstance(toMove.original().attribute);
             toMove.setNameInstance(toMove.original().name);
-            // The destroyed state is only for a card on the field.
-            toMove.setDestroyedState(false);
         }
+        // The destroyed state is only for a card on the field. Otherwise, it'd still be sent to the destroyed pile after (e.g. being added to the hand).
+        if (!newPosition.getBoardLocation().isField()) toMove.setDestroyedState(false);
 
         // Also updates which cards each zone has.
         state.moveCard(toMove, newPosition, undisplacementPosition);
@@ -4299,9 +4311,9 @@ public class Engine {
     }
 
     /// @return whether every condition on the Effect and its cost is met, and every condition on at least one change in its effect portion.
-    private static boolean areConditionsMet(EffectInstance effect, Predicate<ConditionInstance> isMet) {
+    private boolean areConditionsMet(EffectInstance effect, Predicate<ConditionInstance> isMet) {
         return effect.getInstanceConditions().stream().allMatch(isMet)
-            && effect.getInstanceCost().stream().flatMap(c -> c.getInstanceConditions().stream()).allMatch(isMet)
+            && getCostToPay(effect).stream().flatMap(c -> c.getInstanceConditions().stream()).allMatch(isMet)
             && effect.getInstanceEffectChanges().stream().anyMatch(c -> c.getInstanceConditions().stream().allMatch(isMet));
     }
 
@@ -4499,7 +4511,7 @@ public class Engine {
      *                                  (e.g. {@code Optional}, {@code Choose(x)}).
      *                                  {@code Target} is also anything that could be targeted (see {@link #getPossiblePreviousTargets}).
      */
-    private boolean checkCondition(ConditionInstance condition,
+    boolean checkCondition(ConditionInstance condition,
                                    int checkVal,
                                    List<? extends LivingObject> available,
                                    List<List<GameEvent>> justHappened,
@@ -4576,10 +4588,18 @@ public class Engine {
             }
 
             case MaxEffectPerTurn -> {
-                // The log has the change or Effect that was used, never the condition limiting it.
-                final ImmutableEffectObject limited = condition.getEffectChangeFrom() != null
-                    ? condition.getEffectChangeFrom() : condition.getEffectFrom();
-                checkVal -= getTimesUsedThisTurn(limited, activeContinuous);
+                // The log has the change or Effect that the condition is on, not the condition on it.
+                checkVal -= getTimesUsedInEvents(condition.getEffectChangeFrom() != null
+                    ? condition.getEffectChangeFrom() : condition.getEffectFrom(),
+                    room.getLog().getEventsFromTurn(state.turn), activeContinuous);
+                return checkVal > 0;
+            }
+
+            case MaxEffectPerPhase -> {
+                // The log has the change or Effect that the condition is on, not the condition on it.
+                checkVal -= getTimesUsedInEvents(condition.getEffectChangeFrom() != null
+                    ? condition.getEffectChangeFrom() : condition.getEffectFrom(),
+                    room.getLog().getCurrentPhase(), activeContinuous);
                 return checkVal > 0;
             }
 
@@ -4588,7 +4608,7 @@ public class Engine {
                 if (condition.getEffectChangeFrom() != null) {
                     final EffectChangeInstance changeFrom = condition.getEffectChangeFrom();
                     for (EffectChangeInstance change : getInstancedEffects().stream().flatMap(e -> e.getInstanceEffectChanges().stream()).filter(e -> e.equals(changeFrom)).toList()) {
-                        checkVal -= Math.toIntExact(room.getLog().getLog(state.turn).stream()
+                        checkVal -= Math.toIntExact(room.getLog().getEventsFromTurn(state.turn).stream()
                             .filter(g ->
                                 g.stream().anyMatch(e -> e.getChange().isPresent()
                                     && e.getChange().get().getEffectChangeFrom().equals(change)))
@@ -4599,7 +4619,7 @@ public class Engine {
                     final EffectInstance effectFrom = condition.getEffectFrom();
                     // For every effect instance used
                     for (EffectInstance effect : getInstancedEffects().stream().filter(e -> e.equals(effectFrom)).toList()) {
-                        checkVal -= Math.toIntExact(room.getLog().getLog(state.turn).stream()
+                        checkVal -= Math.toIntExact(room.getLog().getEventsFromTurn(state.turn).stream()
                             .filter(g ->
                                 g.stream().anyMatch(e -> e.info().as(EffectInstance.class)
                                     .map(effect::equals).orElse(false)))
@@ -4608,6 +4628,7 @@ public class Engine {
                 } // (A Condition would never have exclusive as it's Condition)
                 return checkVal > 0;
             }
+
 
             case MinCounters -> {
                 for (LivingObject check : getLivingChoices(condition, available, activeContinuous, justHappened, checkingForEffectLegality))
@@ -4719,7 +4740,7 @@ public class Engine {
                     .sum() >= checkVal;
             }
 
-            default -> throw new IllegalArgumentException("Condition type (" + condition.getTypeInstance() + ") is not implemented.");
+            default -> throw new NotImplementedException(condition.getTypeInstance(), "Condition type (" + condition.getTypeInstance() + ") is not implemented.");
         }
     }
 
@@ -4727,39 +4748,6 @@ public class Engine {
     private boolean isMaterialPayable(int materialToPay, CommanderInstance commander, ImmutableEffectObject check, List<ContinuousInstance> activeContinuous) {
         // Effect and activeContinuous checks to be added when continuous may affect this.
         return (commander.getMaterial() >= materialToPay);
-    }
-
-    /**
-     * @param check the EffectInstance or EffectChangeInstance being used (not a condition on it).
-     * @return the number of times the object was used, based on applicable continuous.
-     */
-    private int getTimesUsedThisTurn(ImmutableEffectObject check, List<ContinuousInstance> activeContinuous) {
-        int totalRemoved = 0;
-        for (ContinuousInstance affecting :
-            getContinuousThatApplyOnEffect(check, activeContinuous,
-                c -> switch(c.effect().getTypeInstance()) {
-                    case LowerTimesUsed, ResetTimesUsed -> true;
-                    default -> false;
-                })) {
-            if (affecting.effect().getTypeInstance() == EffectChangeType.ResetTimesUsed) return 0;
-            else totalRemoved += affecting.info().strengthOr0();
-        }
-        int used = 0;
-        for (List<GameEvent> simultaneous : room.getLog().getLog()) {
-            if (simultaneous.getFirst().getTurn() != state.turn) continue;
-            // Once per simultaneous
-            for (GameEvent e : simultaneous) {
-                // The change referenced by the effect choice equals check
-                if ((e.getChange().isPresent() && isGameChangeResolved(e) && e.getChange().get().equals(check))
-                    // The EffectInstance referenced by the effect choice equals check.
-                    // An Effect that was declined is also referenced, but wasn't used.
-                    || (check instanceof EffectInstance && e.info().as(EffectInstance.class).map(ei -> ei.equals(check)).orElse(false))) {
-                    used++;
-                    break;
-                }
-            }
-        }
-        return used - totalRemoved;
     }
 
     /* Player Input Functions */
@@ -4899,7 +4887,7 @@ public class Engine {
     /// @param choiceList Possible are added to this given {@code list}
     /// @apiNote Using {@link Engine#getPlayerChangeChoice(Controller, List)} on choiceList after this returns a {@code List<GameChoiceChange>}
     /// which is one change. This list only contains non-matching GameChoiceChange, which is determined by identity or by an Equals ChangeInfo in the change.
-    private void setChoices(List<List<Chooseable.GameChoiceChange>> choiceList,
+    void setChoices(List<List<Chooseable.GameChoiceChange>> choiceList,
                             ImmutableEffectChangeObject change,
                             EffectChangeType currentType,
                             Controller controller,
@@ -5245,7 +5233,7 @@ public class Engine {
             }
 
             // --- Placement ---
-            case Place -> choiceList.addAll(getPlacementChoices(controller, availableTargets, change, strength, true, activeContinuous,
+            case Place, PlaceWithOnlyMaterialCost -> choiceList.addAll(getPlacementChoices(controller, availableTargets, change, strength, true, activeContinuous,
                 z -> true));
 
             case PlaceAdjacentToThisCard -> choiceList.addAll(getPlacementChoices(controller, availableTargets, change, strength, true, activeContinuous,
@@ -5499,7 +5487,7 @@ public class Engine {
                 if (choiceList.isEmpty()) choiceList.add(List.of()); // Nothing to change, so it can't resolve
             }
 
-            default -> throw new IllegalArgumentException("Choice resolution for " + currentType + " doesn't exist. " +
+            default -> throw new NotImplementedException(currentType, "Choice resolution for " + currentType + " doesn't exist. " +
                 "It is either not implemented, only used by other effects during resolution, or can only be called by the System.");
         }
     }
@@ -5696,7 +5684,7 @@ public class Engine {
 
         for (CardInstance card : cards) {
             final CardsToUse using = payingCost && toUse != null && isPlacedUsingCards(card) ? toUse : null;
-            if (payingCost && !isPlaceCostLegal(card, discount, using, activeContinuous)) continue;
+            if (payingCost && !withPlaceCostOf(change, card, () -> isPlaceCostLegal(card, discount, using, activeContinuous))) continue;
 
             final boolean canBeFaceUp = !isPlacementForced(change.getTypeInstance(), ChangeDetail.PlaceShrouded.class)
                 && isMatchingTargetType(card, TargetType.CanBePlacedFaceUp,
@@ -6874,9 +6862,9 @@ public class Engine {
 
                 // --- Legality checks added based on EffectChangeType ---
                 case isPlaceable -> availableChoices.removeIf(a -> isContinuousOn(a, EffectChangeType.NotPlaceable, activeConstantContinuous)
-                    || !isPlaceCostLegal(a, getPlaceDiscount(usingEffect),
+                    || !withPlaceCostOf(usingEffect, a, () -> isPlaceCostLegal(a, getPlaceDiscount(usingEffect),
                         !isPlacedUsingCards(a) ? null : getCardsToUse(usingEffect, checkingForEffectLegality, activeConstantContinuous, lastSimultaneous),
-                        activeConstantContinuous));
+                        activeConstantContinuous)));
                 case isTargetable -> availableChoices.removeIf(a -> !isTargetable(a, activeConstantContinuous));
                 case isDamageable -> availableChoices.removeIf(a -> !isDamageable(a, activeConstantContinuous));
                 case isRestorable -> availableChoices.removeIf(a -> !isRestorable(a, activeConstantContinuous));
@@ -6931,7 +6919,7 @@ public class Engine {
                     availableChoices.removeIf(a -> directions.stream().noneMatch(d -> isAbleToMoveAnyDirection(a, d, activeConstantContinuous)));
                 }
 
-                default -> throw new IllegalArgumentException("Target Type (" + currentType + ") not yet implemented.");
+                default -> throw new NotImplementedException(currentType, "Target Type (" + currentType + ") not yet implemented.");
             }
             if (availableChoices.isEmpty()) break;
             i++;
@@ -7048,6 +7036,36 @@ public class Engine {
         return placeDiscount.discount().apply(material);
     }
 
+    /// The card whose place cost is being checked or paid with only its material cost. {@code null} if there isn't one.
+    private LivingObject onlyPayingMaterialOf = null;
+
+    /// @return the result of {@code action}, during which {@code card}'s place cost is only what {@code placing} makes it pay.
+    /// That's all of it, unless {@code placing} is, or is a condition on, a change which only pays the material cost.
+    private <T> T withPlaceCostOf(ImmutableEffectStipulationObject placing, LivingObject card, Supplier<T> action) {
+        final LivingObject outer = onlyPayingMaterialOf; // Another card may be placed while a place cost is being paid
+        onlyPayingMaterialOf = getChangeOf(placing) instanceof ImmutableEffectChangeObject change
+            && getReplacedType(change.getTypeInstance()) == EffectChangeType.PlaceWithOnlyMaterialCost ? card : null;
+        try {
+            return action.get();
+        } finally {
+            onlyPayingMaterialOf = outer;
+        }
+    }
+
+    /// @return the changes that have to be paid for {@code effect}. This is its cost, unless it's a place cost only paying its material cost,
+    /// which is the first material mentioned. The card's other conditions, and where it can be placed, still apply (CR12.4.1).
+    private List<EffectChangeInstance> getCostToPay(EffectInstance effect) {
+        if (effect.getTypeInstance() != EffectType.PlaceCost || onlyPayingMaterialOf == null || !onlyPayingMaterialOf.equals(effect.getUser()))
+            return effect.getInstanceCost();
+        return effect.getInstanceCost().stream().filter(c -> c.getTypeInstance() == EffectChangeType.PayMaterial).limit(1).toList();
+    }
+
+    /// @return the type which does something, for a type whose detail changes how another resolves (e.g. Random).
+    private static EffectChangeType getReplacedType(EffectChangeType type) {
+        while (type.getDetail() instanceof ReplacementChange replacement) type = replacement.getReplacing();
+        return type;
+    }
+
     /** @return whether the card's place cost can be paid once its material is changed by {@code discount}. */
     private boolean isPlaceCostLegal(LivingObject card, UnaryOperator<Integer> discount,
                                      List<ContinuousInstance> activeContinuous, List<LivingObject> toTest, int usedByEffectID) {
@@ -7057,6 +7075,8 @@ public class Engine {
 
     /** @param using what can be used to place the card. {@code null} if nothing is, so a card which must use cards can't be placed. */
     private boolean isPlaceCostLegal(LivingObject card, UnaryOperator<Integer> discount, CardsToUse using, List<ContinuousInstance> activeContinuous) {
+        // Only paying the material cost doesn't use cards, so it can't place a card that must (CR12.4.7).
+        if (onlyPayingMaterialOf != null && onlyPayingMaterialOf.equals(card) && isPlacedUsingCards(card)) return false;
         if (using == null || !(card instanceof CardInstance c) || !isPlacedUsingCards(card))
             return isPlaceCostLegal(card, discount, activeContinuous, livingObjects, 0);
         // The least it could cost
@@ -7069,9 +7089,7 @@ public class Engine {
     private UnaryOperator<Integer> getPlaceDiscount(ImmutableEffectStipulationObject placing) {
         if (!(getChangeOf(placing) instanceof ImmutableEffectChangeObject placingChange)) return m -> m;
         final int minus = placingChange.getStrengthInstance().getMin();
-        EffectChangeType type = placingChange.getTypeInstance();
-        while (type.getDetail() instanceof ReplacementChange replacement) type = replacement.getReplacing();
-        return switch (type) {
+        return switch (getReplacedType(placingChange.getTypeInstance())) {
             case PlaceMinusStrengthMaterialMin0, PlaceAnyAmount -> m -> Math.max(0, m - minus);
             case PlaceMinusStrengthMaterialNoMin -> m -> m - minus;
             default -> m -> m;
@@ -7652,12 +7670,12 @@ public class Engine {
 
     /** @return whether the predicate is met for any GameEvent in the current phase. */
     private boolean justHappenedThisPhase(Predicate<? super GameEvent> condition) {
-        return justOccursInGameEvents(condition, room.getLog().currentPhase());
+        return justOccursInGameEvents(condition, room.getLog().getCurrentPhase());
     }
 
     /** @return whether the predicate is met for any GameEvent in the current turn. */
     private boolean justHappenedThisTurn(Predicate<? super GameEvent> condition) {
-        return occursInList(room.getLog().getLog(state.turn).stream().flatMap(List::stream).toList(), condition);
+        return occursInList(room.getLog().getEventsFromTurn(state.turn).stream().flatMap(List::stream).toList(), condition);
     }
 
     /** @return whether the predicate is met for any GameEvent over the entire game. */
@@ -7707,6 +7725,40 @@ public class Engine {
             if (stopAt.test(room.getLog().getLog().get(i))) break;
         }
         return events;
+    }
+
+    /**
+     * @param check the EffectInstance or EffectChangeInstance being used (not a condition on it).
+     * @param events the events to check
+     * @return the number of times the object was used, based on applicable continuous.
+     */
+    private int getTimesUsedInEvents(ImmutableEffectObject check, List<List<GameEvent>> events, List<ContinuousInstance> activeContinuous) {
+        int totalRemoved = 0;
+        for (ContinuousInstance affecting :
+            getContinuousThatApplyOnEffect(check, activeContinuous,
+                c -> switch(c.effect().getTypeInstance()) {
+                    case LowerTimesUsed, ResetTimesUsed -> true;
+                    default -> false;
+                })) {
+            if (affecting.effect().getTypeInstance() == EffectChangeType.ResetTimesUsed) return 0;
+            else totalRemoved += affecting.info().strengthOr0();
+        }
+        int used = 0;
+        for (List<GameEvent> simultaneous : events) {
+            // Once per simultaneous
+            for (GameEvent e : simultaneous) {
+                // The change referenced by the effect choice equals check, and wasn't a failure.
+                // equals is first since it's much faster than searching the info, and is almost always false.
+                if ((e.getChange().isPresent() && e.getChange().get().equals(check) && isGameChangeResolved(e))
+                    // The EffectInstance referenced by the effect choice equals check.
+                    // An Effect that was declined is also referenced, but wasn't used.
+                    || (check instanceof EffectInstance && e.info().as(EffectInstance.class).map(ei -> ei.equals(check)).orElse(false))) {
+                    used++;
+                    break;
+                }
+            }
+        }
+        return used - totalRemoved;
     }
 
     /* --- Helper Functions --- */
