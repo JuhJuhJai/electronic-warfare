@@ -4842,7 +4842,7 @@ public class Engine {
     /// Helper function for getChoices. Adds {@code List<GameChoiceChange} to choiceList based on instance type of the given change.
     /// @param choiceList Possible are added to this given {@code list}
     /// @apiNote Using {@link Engine#getPlayerChangeChoice(Controller, List)} on choiceList after this returns a {@code List<GameChoiceChange>}
-    /// which is one change. This list only contains non-matching GameChoiceChange, which is detemined by identity or by an Equals ChangeInfo in the change.
+    /// which is one change. This list only contains non-matching GameChoiceChange, which is determined by identity or by an Equals ChangeInfo in the change.
     private void setChoices(List<List<Chooseable.GameChoiceChange>> choiceList,
                             ImmutableEffectChangeObject change,
                             EffectChangeType currentType,
@@ -6783,7 +6783,8 @@ public class Engine {
                 case CardsJustDestroyed, CardsJustDiscarded, CardsJustDisplaced, CardsJustDestroyedOrDiscarded,
                      CardsJustDestroyedByOpponent, CardsJustDrawn,
                      CardsJustDestroyedExceptByAttack, CardsJustDestroyedExceptByAttackOrDiscarded,
-                     CardsJustRestored, CardsJustDamaged, CardsJustPlaced, CardsJustUnshrouded -> {
+                     CardsJustRestored, CardsJustDamaged, CardsJustPlaced, CardsJustUnshrouded,
+                     JustUsed -> {
                     availableChoices.removeIf(candidate -> !justOccursInGameEvents(e -> e.getChange().isPresent() && e.info().hasTarget(candidate)
                         && switch(currentType) {
                         case CardsJustDestroyed -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Destroy;
@@ -6800,6 +6801,8 @@ public class Engine {
                         case CardsJustDrawn -> e.getChange().get().getTypeInstance().toString().contains("Draw"); // Since draw includes add to hand
                         case CardsJustPlaced -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Place;
                         case CardsJustUnshrouded -> e.getChange().get().getTypeInstance().getSimultType() == SimultType.Unshroud;
+                        case JustUsed -> e.info().as(ChangeInfo.Placement.class)
+                            .map(p -> p.usedCards().contains(candidate)).orElse(false);
                         default -> throw new IllegalArgumentException("How did we get here?");
                     }, lastSimultaneous));
                 }
@@ -6827,7 +6830,6 @@ public class Engine {
                         default -> throw new IllegalArgumentException("How did we get here?");
                     }));
                 }
-
 
                 // --- Ride Checks ---
                 case RideableCards -> {

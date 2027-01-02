@@ -166,15 +166,13 @@ public class Effect implements hasOriginal, isOriginal {
     }
 
     /**
-     * Abbreviation for PLACE_COST designed for cards that must be placed by a change which uses cards
-     * and follow the multiple of 3 rule for placement cost. (Displace cards until end of next
-     * aftermath whose material cost totals [x] material, then pay [x / 3] material per card used).
+     * Abbreviation for PLACE_COST designed for cards that must be placed by a change which uses cards.
+     * Displaced the used cards until the end of the second aftermath phase after resolution.
      */
-    public static Effect RITUAL_COST(CardType type, int materialCostTotal) {
+    public static Effect RITUAL_COST(CardType type, int materialCostTotal, int paymentPerCard) {
         if (!(type == CardType.ATTACK || type == CardType.PRODUCTION)) throw new IllegalArgumentException("Invalid card type (" + type + ") for Ritual Place Cost.");
-        final int paymentPerCard = (materialCostTotal + 1) / 3; // +1 for proper rounding on rituals without an exact multiple of 3 for total cost
-        return PLACE_COST(type, "By an change that uses cards, displace cards until the end of the next Aftermath Phase " +
-            "whose material cost totals " + materialCostTotal + " material, then pay " + paymentPerCard + " for each card used.",
+        return PLACE_COST(type, "By an Effect that uses cards, displace cards until the end of the second Aftermath Phase after resolution " +
+            "whose material cost totals " + materialCostTotal + " Material, then pay " + paymentPerCard + " for each card used.",
             new ArrayList<EffectChange>(List.of(
                 EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced),
                     materialCostTotal, EffectDuration.of(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 2)),
@@ -258,6 +256,10 @@ public class Effect implements hasOriginal, isOriginal {
 
     public static Effect TRIGGER(String effectText, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {
         return TRIGGER(effectText, false, conditions, cost, effect);
+    }
+
+    public static Effect TRIGGER(String effectText, List<Condition> conditions, List<EffectChange> effect) {
+        return TRIGGER(effectText, false, conditions, List.of(), effect);
     }
 
     public static Effect FIELD_TRIGGER(String effectText, boolean usableWhileShrouded, List<Condition> conditions, List<EffectChange> cost, List<EffectChange> effect) {

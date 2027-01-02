@@ -57,7 +57,7 @@ public class ShroudedPlacementTest {
     @Test
     public void withAnUnshroud_eitherWay() {
         int shrouded = 0;
-        for (long seed = 1; seed <= 30; seed++) if (place(seed, CardDefinition.PikeTrooper, EffectChangeType.Place)) shrouded++;
+        for (long seed = 1; seed <= 30; seed++) if (Boolean.TRUE.equals(place(seed, CardDefinition.PikeTrooper, EffectChangeType.Place))) shrouded++;
         assertTrue(shrouded > 0 && shrouded < 30, "Shrouded " + shrouded);
     }
 

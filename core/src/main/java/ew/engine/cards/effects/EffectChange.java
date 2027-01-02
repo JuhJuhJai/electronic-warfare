@@ -175,9 +175,13 @@ public class EffectChange implements hasOriginal, isOriginal {
     public static EffectChange RestoreTarget(int restore) {
         return of(EffectChangeType.RestoreAll, TargetType.Target, restore);
     }
-    /// Using commander pats
+    /// Using commander pays
     public static EffectChange PayMaterial(int pay) {
         return of(EffectChangeType.PayMaterial, TargetType.UsingCommander, pay);
+    }
+    /// Using commander gains
+    public static EffectChange GainMaterial(int gain) {
+        return of(EffectChangeType.GainMaterial, TargetType.UsingCommander, gain);
     }
     /// Excavates the given number of cards from the deck for the using commander
     /// until the end of the last resolution.
@@ -395,6 +399,15 @@ public class EffectChange implements hasOriginal, isOriginal {
             case EffectChangeType t when t.getDetail() instanceof ChangeDetail.PlaceFaceUp(EffectChangeType fromPlacement) -> {
                 targets.add(TargetType.CanBePlacedFaceUpOrZone);
                 return getChangeCondition(fromPlacement, targets, strength);
+            }
+
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AndUsingSelfIn(EffectChangeType fromUsing) -> {
+                targets.add(TargetType.Self);
+                return getChangeCondition(fromUsing, targets, strength);
+            }
+
+            case EffectChangeType t when t.getDetail() instanceof ChangeDetail.AndUsingSelf(EffectChangeType fromUsing) -> {
+                return getChangeCondition(fromUsing, targets, strength);
             }
 
             case PayMaterial -> {

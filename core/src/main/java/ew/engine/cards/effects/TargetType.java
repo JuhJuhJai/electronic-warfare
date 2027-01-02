@@ -246,6 +246,9 @@ public enum TargetType {
     CardsJustDamaged(Card),
     CardsJustDrawn(Card),
 
+    /// By a place cost
+    JustUsed,
+
     // Further duration
     CardsUnshroudedThisPhase(Card),
     DamagedThisPhase(Card),

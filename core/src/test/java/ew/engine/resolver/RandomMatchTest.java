@@ -14,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -75,8 +74,8 @@ public class RandomMatchTest {
 
     @Test
     public void randomMatches_finish() {
-        final int minSeed = 1;
-        final int maxSeed = 6;
+        final int minSeed = 7;
+        final int maxSeed = 14;
         final int maxThreads = 4;
 
         try (ExecutorService executor = Executors.newFixedThreadPool(maxThreads)) {

@@ -40,13 +40,14 @@ public enum CardDefinition {
     Raptor(13),
     TradeElephant(14),
 
-    // Plantsheep(16),
+    Plantsheep(16),
+    SacrificialImp(23),
 
     InterceptNode(17),
     SliceSnatcher(18),
     PacketSniffer(19),
     ;
-    // next id: 23
+    // next id: 24
 
     public final int cardID;
     boolean isStorable = true;
@@ -556,16 +557,10 @@ public enum CardDefinition {
                 attribute = CardAttribute.Ritual;
                 health = 4;
 
-                placeCost = Effect.PLACE_COST(CardType.ATTACK,
-                    "By an change that uses cards, " +
-                        "displace cards until the end of the next Aftermath Phase whose material cost totals 6 Material, " +
-                        "then pay 2 material for each card used.",
-                    new ArrayList<EffectChange>(List.of(
-                        EffectChange.duration(EffectChangeType.DisplaceMaterial, List.of(TargetType.CurrentlyUsable, TargetType.CardsNotDisplaced), 6,
-                            EffectDuration.of(Condition.of(ConditionType.AftermathPhaseEnds, TargetType.Gamestate, 1), 2)),
-                        EffectChange.of(EffectChangeType.PayMaterial, TargetType.UsingCommander, VariableGameNum.Variable(VariableNumType.PerCardThisCardUses, 2))
-                    ))
-                );
+                // Recall that this is the effect text:
+                // By an Effect that uses cards, displace cards until the end of the second Aftermath Phase
+                // after resolution whose material cost totals 6 Material, then pay 2 material for each card used
+                placeCost = Effect.RITUAL_COST(CardType.ATTACK, 6, 2);
 
                 effects = List.of(
                     Effect.PLACED(
@@ -595,7 +590,7 @@ public enum CardDefinition {
                         "While this card is in your hand, reveal this card → " +
                             "place a ritual card from your hand using card(s) from your hand.",
                         new ArrayList<Condition>(List.of(
-                            Condition.inPosition(List.of(TargetType.CardsInHand))
+                            Condition.inPosition(TargetType.CardsInHand)
                         )),
                         new ArrayList<EffectChange>(List.of(
                             // Reveal implicitly lasts until the end of aftermath.
@@ -630,6 +625,47 @@ public enum CardDefinition {
                                 List.of(TargetType.Target, TargetType.WithMoreHealthThanOriginal),
                                 1),
                             EffectChange.DamageTarget(1)
+                        ))
+                    )
+                );
+            }
+
+            case "SacrificialImp" -> {
+                rarity = CardRarity.COMMON;
+                name = "Sacrificial Imp";
+                isToken = false;
+                isDecisive = false;
+                type = CardType.PRODUCTION;
+                attribute = CardAttribute.Ritual;
+                health = 2;
+
+                placeCost = Effect.RITUAL_COST(CardType.PRODUCTION, 3, 1);
+
+                effects = List.of(
+                    Effect.PRODUCTION(2),
+                    Effect.TRIGGER(
+                        "Always, if this card is used to place a card → gain 5 material.",
+                        new ArrayList<Condition>(List.of(
+                            // Always just means that there's no restriction on position.
+                            // This card just needs to have just been used.
+                            Condition.inPosition(TargetType.JustUsed)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.GainMaterial(5)
+                        ))
+                    ),
+                    Effect.ACTIVATABLE(
+                        "While this card is in your hand, reveal this card → " +
+                            "place a ritual card from your hand using card(s) from your hand, including this card.",
+                        new ArrayList<Condition>(List.of(
+                            Condition.inPosition(TargetType.CardsInHand)
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            EffectChange.duration(EffectChangeType.Reveal, TargetType.Self, 1, EffectDuration.END_AFTERMATH())
+                        )),
+                        new ArrayList<EffectChange>(List.of(
+                            // "Including this card" actually means and this card, no matter where it is.
+                            EffectChange.of(EffectChangeType.PlaceUsingHandAndSelfIn, List.of(TargetType.CardsInHand, TargetType.CardsYouUse, TargetType.RitualCards), 1)
                         ))
                     )
                 );
@@ -1094,6 +1130,7 @@ public enum CardDefinition {
 
             case "Win" -> {
                 // Delete this card later.
+                // This is here so that games actually do end. It's pretty easy to do nothing and throw.
                 // isStorable = false;
                 rarity = CardRarity.COMMON;
                 name = "Win";
@@ -1112,7 +1149,7 @@ public enum CardDefinition {
                             {false, false, false, false, false, false, false},
                             {false, false, false, true , false, false, false},
                             {false, false, false, false, false, false, false},
-                            {false, false, false, true , false, false, false},
+                            {false, false, false, false, false, false, false},
                             {false, false, false, false, false, false, false},
                             {false, false, false, false, false, false, false}
                         })

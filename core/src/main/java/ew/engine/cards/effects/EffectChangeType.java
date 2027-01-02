@@ -111,6 +111,9 @@ public enum EffectChangeType {
     PlaceConspiracyTokenShrouded(9, PlaceShrouded(PlaceConspiracyToken)),
 
     PlaceUsingHand(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersCardsInHand)),
+        PlaceUsingHandAndSelfIn(9, AndUsingSelfIn(PlaceUsingHand)),
+        PlaceUsingHandAndSelf(9, AndUsingSelf(PlaceUsingHand)),
+        PlaceUsingHandAndTarget(9, AndUsingTarget(PlaceUsingHand)),
     PlaceUsingYourCardsOnField(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersFieldCards)),
     PlaceUsingDestroyed(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersDestroyedCards)),
     PlaceUsingDiscard(9, PlaceUsing(TargetType.PlacementCostCanBeMetByUsersDiscardedCards)),

@@ -141,6 +141,24 @@ public sealed interface ChangeDetail {
     static PlaceFaceUp PlaceFaceUp(EffectChangeType fromPlacement) {
         return new PlaceFaceUp(fromPlacement); }
 
+    /// For a placement that uses cards, this means that self must be included in the used things.
+    record AndUsingSelfIn(EffectChangeType fromUsing) implements ChangeDetail, ReplacementChange {
+        public EffectChangeType getReplacing() { return fromUsing(); } }
+    static AndUsingSelfIn AndUsingSelfIn(EffectChangeType fromUsing) {
+        return new AndUsingSelfIn(fromUsing); }
+
+    /// For a placement that uses cards, this means that self must be included in the used things, and be in the same location as the used things.
+    record AndUsingSelf(EffectChangeType fromUsing) implements ChangeDetail, ReplacementChange {
+        public EffectChangeType getReplacing() { return fromUsing(); } }
+    static AndUsingSelf AndUsingSelf(EffectChangeType fromUsing) {
+        return new AndUsingSelf(fromUsing); }
+
+    /// For a placement that uses cards, this means that every target of the user must be included in the used things.
+    record AndUsingTarget(EffectChangeType fromUsing) implements ChangeDetail, ReplacementChange {
+        public EffectChangeType getReplacing() { return fromUsing(); } }
+    static AndUsingTarget AndUsingTarget(EffectChangeType fromUsing) {
+        return new AndUsingTarget(fromUsing); }
+
     /// @param fromChoice The effect change type to change the controller of to opponent.
     record OpponentControls(EffectChangeType fromChoice) implements ChangeDetail, ReplacementChange {
         public EffectChangeType getReplacing() { return fromChoice(); } }
